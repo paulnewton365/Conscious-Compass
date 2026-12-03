@@ -16,7 +16,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.24.2';
+const APP_VERSION = '4.24.3';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -581,8 +581,8 @@ function PerplexityCheck() {
 
 function GrokCheck() {
   return <ConnectionCheck field="grok-check" title="X audits and the teaser X pulse: Grok" url="/api/grok?check=1"
-    notConfigured="Not set up: XAI_API_KEY needs adding in Vercel." cost="Free: reads the key and the models it can use."
-    okText={(d) => `${d.keyName ? `key "${d.keyName}", ` : ''}model ${d.model} available. X audits can run.`} />;
+    notConfigured="Not set up: XAI_API_KEY needs adding in Vercel." cost="Checks the key and the model, then runs one small X search, a few cents at most."
+    okText={(d) => `${d.keyName ? `key "${d.keyName}", ` : ''}model ${d.model}, a test X search worked${d.fallback ? ` (in the fallback form: ${d.attempt})` : ''}${d.postsFetched ? `, ${d.postsFetched} posts read` : ''}. X audits can run.`} />;
 }
 
 // Admin User Management Page
@@ -14814,6 +14814,7 @@ function TeaserReport({ record, busy, progress, error, audienceBusy = false, onA
                   <li key={src.id} className={ok ? 'dc-src is-ok' : 'dc-src is-failed'} title={st?.error || undefined}>
                     <b>{src.label}</b>
                     <span>{ok ? (src.id === 'website' ? `${st.pages.length} page${st.pages.length === 1 ? '' : 's'}` : src.id === 'xPulse' && st.postsFetched ? `${st.postsFetched} posts` : 'ok') : (EXTRA_TEASER_SOURCES.some(x => x.id === src.id) ? 'skipped' : 'failed')}</span>
+                    {!ok && st?.error && EXTRA_TEASER_SOURCES.some(x => x.id === src.id) && <em className="dc-meta" data-field={`${src.id}-error`}>{String(st.error).slice(0, 240)}</em>}
                   </li>
                 );
               })}

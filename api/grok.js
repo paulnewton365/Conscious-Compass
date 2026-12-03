@@ -1,7 +1,7 @@
 // Grok X audits (v4.24.0).
 //
 // POST { kind, brand, url, context, social, coverage }  runs one audit and returns it
-// GET  ?check=1                                         the key and the model, checked for free (v4.24.2)
+// GET  ?check=1                                         the key, the model and one small X search (v4.24.3)
 // GET  ?ping=1                                          whether XAI_API_KEY is set
 //
 // Kinds: social (the X conversation about the brand), earned (how coverage
@@ -27,7 +27,7 @@ const TIMEOUT_MS = 280000;
 
 const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-export function buildGrokRequest(input, { now = new Date(), model = DEFAULT_MODEL, structured = true } = {}) {
+export function buildGrokRequest(input, { now = new Date(), model = DEFAULT_MODEL, structured = true, bare = false, toolCalls = null } = {}) {
   const kind = input.kind;
   const w = xWindow(now);
   const a = {
@@ -43,11 +43,14 @@ export function buildGrokRequest(input, { now = new Date(), model = DEFAULT_MODE
       { role: 'system', content: GROK_INSTRUCTIONS },
       { role: 'user', content: grokPrompt(kind, a, now) + (structured ? '' : '\n\nAnswer with the JSON object only, no other text.') },
     ],
-    tools: [
+    // bare: the plainest form xAI documents (no date filter, no call cap),
+    // tried last when a fuller request is refused. The prompt still names
+    // the window and the cap on posts.
+    tools: bare ? [{ type: 'x_search' }, { type: 'web_search' }] : [
       { type: 'x_search', from_date: w.from, to_date: w.to },
       { type: 'web_search' },
     ],
-    max_tool_calls: GROK_LIMITS[kind].toolCalls,
+    ...(bare ? {} : { max_tool_calls: toolCalls || GROK_LIMITS[kind].toolCalls }),
     ...(structured ? { text: { format: { type: 'json_schema', name: `grok_${kind}_audit`, schema: GROK_SCHEMA, strict: true } } } : {}),
   };
 }
@@ -87,12 +90,34 @@ const failMessage = (r, body) => (r.status === 401 || r.status === 403 ? 'xAI re
   : r.status === 429 ? 'xAI is rate limiting requests. Try again in a minute.'
   : body?.error?.message || (typeof body?.error === 'string' ? body.error : '') || `xAI said HTTP ${r.status}.`);
 
-// A model that refuses the structured format with tools gets the same
-// question once more, asked to answer in JSON.
-const formatRefused = (r, body) => r.status === 400 && /format|schema|json|structured/i.test(JSON.stringify(body || {}));
+// A request xAI refuses as malformed is asked again in a plainer form:
+// first without the structured format (answer in JSON instead), then also
+// without the date filter and the call cap (v4.24.3). Key, credit and rate
+// problems are not retried.
+const refused = (r) => r.status === 400 || r.status === 404 || r.status === 422;
+export const ATTEMPTS = [
+  { structured: true, label: 'structured output' },
+  { structured: false, label: 'JSON in the answer' },
+  { structured: false, bare: true, label: 'plain X search' },
+];
+export async function callGrok(input, { key, model, fetchImpl = fetch, signal, toolCalls = null }) {
+  const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' };
+  const tried = [];
+  for (const a of ATTEMPTS) {
+    const r = await fetchImpl(XAI, { method: 'POST', headers, body: JSON.stringify(buildGrokRequest(input, { model, structured: a.structured, bare: !!a.bare, toolCalls })), signal });
+    const body = await r.json().catch(() => ({}));
+    if (r.ok) return { r, body, attempt: a.label, tried };
+    const msg = failMessage(r, body);
+    tried.push(`${a.label}: ${msg}`);
+    console.error(`grok ${input.kind} refused (${a.label}), HTTP ${r.status}:`, JSON.stringify(body).slice(0, 800));
+    if (!refused(r)) return { r, body, attempt: a.label, tried };
+  }
+  return { r: { ok: false, status: 400 }, body: {}, attempt: null, tried };
+}
 
-// Connection check (v4.24.2). Free: reads the key's own record and the
-// models the account can use, and says whether the configured model is one.
+// Connection check (v4.24.2). Reads the key's own record and the models the
+// account can use, says whether the configured model is one, then (v4.24.3)
+// makes one small real X search in the audits' own form.
 export async function checkConnection(key, res, fetchImpl = fetch) {
   const model = process.env.XAI_MODEL || DEFAULT_MODEL;
   const headers = { Authorization: `Bearer ${key}`, Accept: 'application/json' };
@@ -108,13 +133,21 @@ export async function checkConnection(key, res, fetchImpl = fetch) {
     if (kb.api_key_blocked || kb.api_key_disabled || kb.team_blocked) return res.status(502).json({ configured: true, ok: false, error: kb.team_blocked ? 'xAI has blocked the team on this key. Check billing in the xAI console.' : 'This key is blocked or disabled in the xAI console.' });
     const ids = (Array.isArray(m.body?.data) ? m.body.data : []).map(x => x?.id).filter(Boolean);
     const hasModel = ids.includes(model);
-    return res.status(200).json({
-      configured: true,
-      ok: hasModel,
-      model,
-      keyName: kb.name || null,
-      ...(hasModel ? {} : { error: `The key works, but ${model} is not one of its models${ids.length ? ` (it has ${ids.filter(i => /grok/i.test(i)).slice(0, 6).join(', ')})` : ''}. Set XAI_MODEL in Vercel to one of them.` }),
-    });
+    if (!hasModel) return res.status(200).json({ configured: true, ok: false, model, keyName: kb.name || null, error: `The key works, but ${model} is not one of its models${ids.length ? ` (it has ${ids.filter(i => /grok/i.test(i)).slice(0, 6).join(', ')})` : ''}. Set XAI_MODEL in Vercel to one of them.` });
+    // A live run (v4.24.3): one X search, in the same form the audits use,
+    // so a request xAI refuses shows here with its reason. A few cents at most.
+    clearTimeout(timeout);
+    const live = new AbortController();
+    const t2 = setTimeout(() => live.abort(), 120000);
+    try {
+      const { r, body, attempt, tried } = await callGrok({ kind: 'pulse', brand: 'xAI', url: 'https://x.ai' }, { key, model, fetchImpl, signal: live.signal, toolCalls: 1 });
+      if (!r.ok) return res.status(200).json({ configured: true, ok: false, model, keyName: kb.name || null, error: `Key and model are fine, but a test X search failed. ${tried.join(' | ')}` });
+      const out = shapeGrokResult(body);
+      if (out.status !== 'completed') return res.status(200).json({ configured: true, ok: false, model, keyName: kb.name || null, error: `A test X search ran (${attempt}) but its answer could not be read. Send this to Claude: ${JSON.stringify(body).slice(0, 400)}` });
+      return res.status(200).json({ configured: true, ok: true, model, keyName: kb.name || null, attempt, fallback: attempt !== ATTEMPTS[0].label, postsFetched: out.postsFetched, cost: out.cost });
+    } finally {
+      clearTimeout(t2);
+    }
   } catch (err) {
     return res.status(504).json({ configured: true, ok: false, error: err.name === 'AbortError' ? 'xAI took too long to answer.' : (err.message || 'The check failed.') });
   } finally {
@@ -140,17 +173,14 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   if (!String(b.brand || '').trim()) return res.status(400).json({ error: 'A brand name is required.' });
 
   const model = process.env.XAI_MODEL || DEFAULT_MODEL;
-  const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const call = (structured) => fetchImpl(XAI, { method: 'POST', headers, body: JSON.stringify(buildGrokRequest(b, { model, structured })), signal: controller.signal })
-      .then(async r => ({ r, body: await r.json().catch(() => ({})) }));
-    let { r, body } = await call(true);
-    if (formatRefused(r, body)) ({ r, body } = await call(false));
-    if (!r.ok) return res.status(502).json({ error: failMessage(r, body) });
+    const { r, body, attempt, tried } = await callGrok(b, { key, model, fetchImpl, signal: controller.signal });
+    if (!r.ok) return res.status(502).json({ error: tried.length > 1 ? `xAI refused every form of the request. ${tried.join(' | ')}` : (tried[0]?.replace(/^[^:]+: /, '') || failMessage(r, body)) });
     const out = shapeGrokResult(body);
-    return res.status(out.status === 'completed' ? 200 : 502).json({ kind: b.kind, ...out });
+    if (out.status !== 'completed') console.error(`grok ${b.kind} unreadable (${attempt}):`, JSON.stringify(body).slice(0, 1500));
+    return res.status(out.status === 'completed' ? 200 : 502).json({ kind: b.kind, attempt, ...out });
   } catch (err) {
     if (err.name === 'AbortError') return res.status(504).json({ error: 'Grok took too long to answer. Try again.' });
     console.error('grok error:', err);

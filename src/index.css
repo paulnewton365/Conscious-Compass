@@ -1341,6 +1341,8 @@ button { font: inherit; color: inherit; }
 .dc-inline { display: flex; align-items: center; gap: var(--cc-s-3); flex-wrap: wrap; }
 .dc-src-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .dc-src { display: inline-flex; gap: 6px; align-items: center; height: 26px; padding: 0 10px; border: var(--cc-border); border-radius: var(--cc-r-1); font-size: var(--cc-fs-meta); }
+.dc-src:has(em) { height: auto; flex-basis: 100%; flex-wrap: wrap; padding: 4px 10px; }
+.dc-src em { font-style: normal; }
 .dc-src b { font-weight: var(--cc-w-semi); color: var(--cc-ink); }
 .dc-src.is-ok span { color: var(--cc-pos); }
 .dc-src.is-failed { border-color: var(--cc-rust-text); }

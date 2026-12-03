@@ -250,16 +250,47 @@ test('v4.24.2: connection checks for Perplexity and Grok on the admin page', asy
 
   // Grok: free, the key's record and the account's models.
   process.env.XAI_API_KEY = 'xai';
-  const gFetch = (models, key = {}) => async (url) => {
+  const live = [];
+  let liveAnswer = () => ({ ok: true, status: 200, json: async () => ({ output_text: JSON.stringify(SOCIAL), usage: { server_side_tool_usage_details: { x_posts_fetched: 3 } } }) });
+  const gFetch = (models, key = {}) => async (url, opts = {}) => {
     if (String(url).includes('/auth/v1/user')) return auth;
     if (String(url).endsWith('/v1/api-key')) return { ok: true, status: 200, json: async () => ({ name: 'compass', ...key }) };
     if (String(url).endsWith('/v1/models')) return { ok: true, status: 200, json: async () => ({ data: models.map(id => ({ id })) }) };
+    if (String(url) === 'https://api.x.ai/v1/responses') { live.push(JSON.parse(opts.body)); return liveAnswer(JSON.parse(opts.body)); }
     return { ok: false, status: 404, json: async () => ({}) };
   };
   res = mk();
   await api.default({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { check: '1' } }, res, { fetchImpl: gFetch(['grok-4.7', 'grok-4.6']) });
   assert.equal(res.body.ok, true);
   assert.equal(res.body.keyName, 'compass');
+  assert.equal(live.length, 1, 'one small live X search');
+  assert.equal(live[0].max_tool_calls, 1);
+  assert.equal(res.body.fallback, false);
+  assert.equal(res.body.postsFetched, 3);
+  // v4.24.3: a refused request falls back to plainer forms, and the check says so.
+  live.length = 0;
+  liveAnswer = (b) => (b.text || b.max_tool_calls ? { ok: false, status: 400, json: async () => ({ error: 'Invalid argument: from_date' }) } : { ok: true, status: 200, json: async () => ({ output_text: JSON.stringify(SOCIAL) }) });
+  res = mk();
+  await api.default({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { check: '1' } }, res, { fetchImpl: gFetch(['grok-4.7']) });
+  assert.equal(res.body.ok, true);
+  assert.equal(res.body.fallback, true);
+  assert.equal(res.body.attempt, 'plain X search');
+  assert.deepEqual(live.map(b => [!!b.text, !!b.max_tool_calls]), [[true, true], [false, true], [false, false]]);
+  assert.deepEqual(live[2].tools, [{ type: 'x_search' }, { type: 'web_search' }]);
+  // Refused in every form: the check names xAI's reason.
+  liveAnswer = () => ({ ok: false, status: 400, json: async () => ({ error: 'Invalid argument: tools' }) });
+  res = mk();
+  await api.default({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { check: '1' } }, res, { fetchImpl: gFetch(['grok-4.7']) });
+  assert.equal(res.body.ok, false);
+  assert.match(res.body.error, /a test X search failed\. structured output: Invalid argument: tools \| JSON in the answer: .* \| plain X search: /);
+  // Credit problems are not retried.
+  live.length = 0;
+  liveAnswer = () => ({ ok: false, status: 402, json: async () => ({}) });
+  res = mk();
+  await api.default({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { check: '1' } }, res, { fetchImpl: gFetch(['grok-4.7']) });
+  assert.equal(live.length, 1);
+  assert.match(res.body.error, /out of credit/);
+  liveAnswer = () => ({ ok: true, status: 200, json: async () => ({ output_text: JSON.stringify(SOCIAL) }) });
   res = mk();
   await api.default({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { check: '1' } }, res, { fetchImpl: gFetch(['grok-4.6', 'grok-4-1-fast']) });
   assert.equal(res.body.ok, false);
@@ -271,5 +302,6 @@ test('v4.24.2: connection checks for Perplexity and Grok on the admin page', asy
   delete process.env.XAI_API_KEY;
 
   assert.ok(app.includes('<SerpApiCheck />\n        <PerplexityCheck />\n        <GrokCheck />'));
+  assert.ok(app.includes('data-field={`${src.id}-error`}'), 'a skipped teaser source shows its reason');
   assert.ok(app.includes('url="/api/media-audit?check=1"') && app.includes('url="/api/grok?check=1"'));
 });
