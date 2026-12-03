@@ -2,6 +2,7 @@
 //
 // POST { brand, url, industry, peers[] }   starts a background research run, returns { id }
 // GET  ?id=<run id>                       the run's status; when complete, the audit
+// POST { kind: 'snapshot', brand, url }    a quick cited coverage snapshot, answered at once (v4.24.0)
 // GET  ?ping=1                            whether PERPLEXITY_API_KEY is set
 //
 // The earned media step used to ask the assessor to paste three months of
@@ -151,6 +152,37 @@ export function shapeResult(body) {
   };
 }
 
+// A quick coverage and reputation snapshot (v4.24.0): one
+// synchronous Sonar search with citations, not a background research run.
+export const SNAPSHOT_MODEL = 'sonar-pro';
+export function buildSnapshotRequest({ brand, url, industry }, { model = SNAPSHOT_MODEL } = {}) {
+  return {
+    model,
+    messages: [
+      { role: 'system', content: 'You are a media analyst at a communications agency. Report only what you found, with citations. Write in US English and do not use em dashes.' },
+      { role: 'user', content: `Give a short, cited snapshot of third-party coverage and reputation for ${clip(brand, 120)}${url ? ` (${clip(url, 200)})` : ''}${industry ? `, a company in ${clip(industry, 80)}` : ''}, over roughly the last six months.
+
+Cover, in short plain paragraphs or bullets:
+1. Coverage: the most notable independent articles, interviews or features (outlet, date, one line each), and whether coverage is mostly the brand's own announcements or independent.
+2. Reputation: how analysts, reviewers, customers or critics describe the brand; any controversy, litigation, regulatory action or recurring criticism.
+3. Recognition: awards, rankings, analyst mentions or partnerships reported by third parties.
+4. Gaps: what you looked for and did not find.
+Keep it under 350 words. Never invent an article, an outlet or a figure; if there is little coverage, say so plainly.` },
+    ],
+    search_recency_filter: 'year',
+  };
+}
+export function shapeSnapshot(body) {
+  const text = String(body?.choices?.[0]?.message?.content || '').replace(/[—–]/g, '-').trim();
+  if (text.length < 40) return { status: 'failed', error: 'Perplexity returned almost nothing.' };
+  const seen = new Set();
+  const sources = [];
+  const add = (url, title = '') => { if (url && !seen.has(url)) { seen.add(url); sources.push({ url, title: clip(title, 200) }); } };
+  (Array.isArray(body?.search_results) ? body.search_results : []).forEach(r => add(r?.url, r?.title));
+  (Array.isArray(body?.citations) ? body.citations : []).forEach(u => add(typeof u === 'string' ? u : u?.url));
+  return { status: 'completed', text: text.slice(0, 6000), sources: sources.slice(0, 30), cost: body?.usage?.cost?.total_cost ?? null };
+}
+
 export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   const user = await requireUser(req, res, { fetchImpl });
   if (!user) return;
@@ -163,15 +195,23 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
 
   const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' };
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25000);
+  const parsed = req.method === 'POST' ? (() => { try { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch { return {}; } })() : null;
+  const timeout = setTimeout(() => controller.abort(), parsed?.kind === 'snapshot' ? 55000 : 25000);
   const fail = (r, body) => (r.status === 401 ? 'Perplexity rejected the key. Check PERPLEXITY_API_KEY in Vercel.'
     : r.status === 402 ? 'The Perplexity account is out of credit. Top it up in the API settings.'
     : r.status === 429 ? 'Perplexity is rate limiting requests. Try again in a minute.'
     : body?.error?.message || body?.error || `Perplexity said HTTP ${r.status}.`);
   try {
     if (req.method === 'POST') {
-      const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+      const b = parsed || {};
       if (!String(b.brand || '').trim()) return res.status(400).json({ error: 'A brand name is required.' });
+      if (b.kind === 'snapshot') {
+        const r = await fetchImpl(`${PPLX}/chat/completions`, { method: 'POST', headers, body: JSON.stringify(buildSnapshotRequest(b, { model: process.env.PERPLEXITY_FAST_MODEL || SNAPSHOT_MODEL })), signal: controller.signal });
+        const body = await r.json().catch(() => ({}));
+        if (!r.ok) return res.status(502).json({ error: fail(r, body) });
+        const out = shapeSnapshot(body);
+        return res.status(out.status === 'completed' ? 200 : 502).json(out);
+      }
       const r = await fetchImpl(`${PPLX}/v1/agent`, { method: 'POST', headers, body: JSON.stringify(buildRequest(b)), signal: controller.signal });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) return res.status(502).json({ error: fail(r, body) });

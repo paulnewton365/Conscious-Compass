@@ -161,5 +161,5 @@ test('the earned media step: audit required, paste optional, both feed the analy
   assert.ok(app.includes('const run = assessmentData.mediaAuditRun;'));
   // The internal readout shows it; the quality record counts it as a source.
   assert.ok(app.includes('Media Audit (Perplexity)'));
-  assert.deepEqual(q.stepSources('earnedMedia').map(([name]) => name), ['Auto-assess', 'Media audit']);
+  assert.deepEqual(q.stepSources('earnedMedia').map(([name]) => name), ['Auto-assess', 'Media audit', 'Grok social pickup']);
 });

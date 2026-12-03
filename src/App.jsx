@@ -2,9 +2,11 @@ import React, { useState, useEffect, useRef, useMemo, useCallback, useContext } 
 import { QUALITY_STEPS, QUALITY_LABELS, judgeQuality, stepChecklist, needsReview, clientAssessedBy, NA_REASON_MIN } from './lib/assessmentQuality.js';
 import { useQualityTracker } from './lib/qualityTracker.js';
 import { usePerplexityAudit } from './lib/usePerplexityAudit.js';
+import { useGrokAudit } from './lib/useGrokAudit.js';
+import { GROK_KINDS, grokPromptBlock, coverageForGrok, teaserXPulse, X_LEVEL_WORDS, X_REPLY_WORDS } from './lib/grokAudits.js';
 import { AI_ENGINES, QUERY_POINTS, engineScoringPrompt, parseEngineScores, convergenceFrom, applyAiConvergence, convergencePromptBlock } from './lib/aiConvergence.js';
 import { webAuditPromptBlock, systemPromptBlock, averageScore } from './lib/perplexityAudits.js';
-import { peersFromContext, mediaAuditText, mediaAuditPromptBlock, startMediaAudit, waitForMediaAudit, normalizeAudit, ratioLine } from './lib/mediaAudit.js';
+import { peersFromContext, mediaAuditText, mediaAuditPromptBlock, startMediaAudit, waitForMediaAudit, normalizeAudit, ratioLine, teaserCoverageSnapshot } from './lib/mediaAudit.js';
 import { TRUST_LENSES, TRUST_FOUNDATION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, hasFootprintData, ATTRIBUTES, BUSINESS_MODELS, getMaturityStage, MATURITY_STAGES, SERVICE_RECOMMENDATIONS, FRAMEWORK_VERSION, CAMPAIGN_LADDER, CAMPAIGN_MODIFIERS, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_EVIDENCE_RULE, getCampaignLevel, applyCampaignModifiers, computeTrustLenses } from './data/rubric';
 import { attributesMentioned } from './data/attributeGlossary.js';
 import { ecStatusNote, nextIssueAt, NEWSLETTER_HOUSE_IMAGES, houseImageFor, noDashes, NEWSLETTER_EC_COPY, followUpText, newsletterDocument, newsletterDocxName, plural as countOf, readMinutes, SIGNALS_AUTHOR, SIGNALS_SERIES, SIGNALS_CLOSE, signalsLayout, signalsRuns, signalsHtml, signalsDocument, signalsDocxName } from './lib/newsletter.js';
@@ -14,7 +16,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.23.0';
+const APP_VERSION = '4.24.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -125,7 +127,7 @@ import { buildTeaserEco, applyEarnedCreativeLift, buildEcoSection, clientEcoSect
 import { footprintView, VIEWBOX as FP_VIEWBOX, GROUPS as FP_GROUPS } from './lib/footprintChart';
 import { trustLensView } from './lib/trustLensView';
 import { THESIS_NAME, THESIS_TENETS, thesisPromptBlock, THESIS_SCHEMA, parseThesis, thesisTextRows, levelLabel } from './data/thesis';
-import { TEASER_SOURCES, SUSTAINABILITY_SOURCE, TEASER_VERSION, isCurrentMethod, normaliseUrl, validateTeaserInput, gatherEvidence, gatherWebsite, siteTextOf, scoreTeaser, evidenceCoverage, makeTeaserClientPayload } from './lib/teaser';
+import { TEASER_SOURCES, SUSTAINABILITY_SOURCE, EXTRA_TEASER_SOURCES, TEASER_VERSION, isCurrentMethod, normaliseUrl, validateTeaserInput, gatherEvidence, gatherWebsite, siteTextOf, scoreTeaser, evidenceCoverage, makeTeaserClientPayload } from './lib/teaser';
 import { runAudienceQuestions, harvestAudience, ideasFromHarvest, audienceView, clientAudienceQuestions, buildIdeasWorkbook, AQ_COPY, searchBudget, aqSource } from './lib/audienceQuestions';
 import { gatherSearchEvidence, searchPromptBlock, searchFactLines, marketName, STEP_SIGNALS, stepSearchBlock, measuredFieldText, isMeasuredText, domainOf } from './lib/searchEvidence';
 import { fetchWikipediaCheck, wikipediaState, wikipediaFieldText, wikipediaPromptLine, isVerifiedText, gateRecommendation } from './lib/wikipediaCheck';
@@ -2897,6 +2899,36 @@ function PerplexityAuditBlock({ kind, pa, analysisAt = null }) {
   );
 }
 
+// A Grok X audit on the website, social and earned steps (v4.24.0): its
+// figures and the editable report the analysis and scoring read.
+function GrokAuditBlock({ kind, ga, analysisAt = null }) {
+  const label = GROK_KINDS[kind].label;
+  const a = ga.audit;
+  const stale = ga.ranAt && analysisAt && ga.ranAt > analysisAt;
+  return (
+    <>
+      {ga.running && <p className="dc-meta" role="status">Grok is reading X. This usually takes a minute or two.</p>}
+      {ga.error && <div className="dc-alert is-error" role="alert">{ga.error}</div>}
+      {(ga.text || a) && (
+        <AssessBlock title={`Grok ${label.toLowerCase()}`} labelFor={`ga-${kind}`} status="Complete"
+          desc="What people say on X, read by Grok. Check it and correct anything wrong; the analysis and the final scores read it.">
+          {a && (
+            <ul className="dc-audit-figures" data-field={`grok-${kind}-figures`}>
+              {a.scorecard.filter(r => r.score != null).map(r => <li key={r.dimension}><strong>{r.score}</strong><span>{r.dimension}</span></li>)}
+              {kind === 'social' && a.volume.postsRead > 0 && <li><strong>{a.sentiment.positive}%</strong><span>positive, {a.sentiment.negative}% negative</span></li>}
+              {kind === 'earned' && a.shareOfConversation.peers.length > 0 && <li><strong>{a.shareOfConversation.brandShare}%</strong><span>share of X conversation</span></li>}
+              {kind === 'website' && a.claims.length > 0 && <li><strong>{a.claims.filter(c => c.verdict === 'supported').length} of {a.claims.length}</strong><span>claims supported on X</span></li>}
+              {ga.postsFetched ? <li><strong>{ga.postsFetched}</strong><span>posts read</span></li> : null}
+            </ul>
+          )}
+          {stale && <p className="dc-note is-warn">The analysis was written before this audit. Run the analysis again to include it.</p>}
+          <textarea className="dc-textarea is-tall dc-audit-text" id={`ga-${kind}`} value={ga.text} onChange={(e) => ga.setText(e.target.value)} />
+        </AssessBlock>
+      )}
+    </>
+  );
+}
+
 // The quality record's live checklist (v4.19.0). Provided around the four
 // evidence steps only. It shows what the assessor has done on this step and
 // never the judgement: that is on the report.
@@ -3915,6 +3947,9 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
   // The Perplexity website audit (v4.21.0).
   const pa = usePerplexityAudit({ kind: 'website', data: assessmentData, setData: setAssessmentData,
     input: { brand: project.brandName, url: project.websiteUrl, businessModel: project.businessModel, context: project.assessorContext || '' } });
+  // The light Grok check: does the X conversation bear out the site's claims (v4.24.0).
+  const ga = useGrokAudit({ kind: 'website', data: assessmentData, setData: setAssessmentData,
+    input: { brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || '' } });
   const [error, setError] = useState(null);
   const [images, setImages] = useState(assessmentData.images || []);
   const [pagesReviewed, setPagesReviewed] = useState(assessmentData.pagesReviewed || '');
@@ -4185,7 +4220,7 @@ SCREENSHOTS PROVIDED: ${images.length} image(s) showing key pages
 
 ${assessmentData.observations ? `ASSESSOR OBSERVATIONS:\n${assessmentData.observations}` : ''}
 
-${assessmentData.autoAssessContent ? `AUTO-ASSESS WEBSITE ANALYSIS (previously generated - integrate these findings):\n${assessmentData.autoAssessContent}\n` : ''}${pa.text ? `\nPERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor; integrate its findings, cite its examples where they hold, and count each finding once with the auto-assessment):\n${pa.text.slice(0, 16000)}\n` : ''}
+${assessmentData.autoAssessContent ? `AUTO-ASSESS WEBSITE ANALYSIS (previously generated - integrate these findings):\n${assessmentData.autoAssessContent}\n` : ''}${pa.text ? `\nPERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor; integrate its findings, cite its examples where they hold, and count each finding once with the auto-assessment):\n${pa.text.slice(0, 16000)}\n` : ''}${ga.text ? `\nCLAIMS VERSUS THE X CONVERSATION (Grok's X search, checked by the assessor; a light check of whether what people say on X bears out the site's main claims. Use it where the site's claims are discussed, and count it once):\n${ga.text.slice(0, 6000)}\n` : ''}
 
 ${seoAssessment ? `SEO VISIBILITY ASSESSMENT (previously generated):\n${seoAssessment}\n` : ''}
 
@@ -4323,6 +4358,7 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
         // When the analysis was written, and from which Perplexity audit (v4.21.0).
         analyzedAt: new Date().toISOString(),
         perplexityContent: pa.text,
+        grokContent: ga.text,
       });
     } catch (err) {
       setError(err.message);
@@ -4343,6 +4379,7 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
   const completionItems = [
     { label: 'Auto-assess', done: !!assessmentData.autoAssessContent },
     { label: 'Perplexity audit', done: !!pa.text.trim(), optional: true },
+    { label: 'Grok X check', done: !!ga.text.trim(), optional: true },
     { label: 'SEO check', done: !!seoAssessment },
     { label: 'Screenshots', done: screenshotsDone },
     { label: 'Pages listed', done: !!pagesReviewed },
@@ -4409,6 +4446,12 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
             {pa.running ? 'Researching...' : pa.text ? 'Run audit again' : 'Run website audit'}
           </button>
         </div>
+        <div className="dc-action-foot">
+          <p><strong>Claims versus conversation, through Grok.</strong> A light check of whether what people say on X over the last 90 days bears out the site's main claims. Takes a minute or two.</p>
+          <button type="button" onClick={ga.run} disabled={ga.running} aria-busy={ga.running || undefined} className="btn-primary is-on-dark">
+            {ga.running ? 'Reading X...' : ga.text ? 'Run check again' : 'Run X check'}
+          </button>
+        </div>
       </section>
       {assessmentData.autoAssessContent && (
         <AssessBlock title="Website auto-assessment" status="Complete">
@@ -4416,6 +4459,7 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
         </AssessBlock>
       )}
       <PerplexityAuditBlock kind="website" pa={pa} analysisAt={assessmentData.analyzedAt || null} />
+      <GrokAuditBlock kind="website" ga={ga} analysisAt={assessmentData.analyzedAt || null} />
 
       <AssessBlock title="Pages reviewed" labelFor="ws-pages" desc="List the pages you reviewed (e.g., Homepage, About, Services, Contact, Blog)">
         <input className="dc-input" id="ws-pages" type="text" value={pagesReviewed}
@@ -4548,6 +4592,10 @@ function SocialMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
   // The Perplexity social audit (v4.21.0). It reads the social links this step has found.
   const pa = usePerplexityAudit({ kind: 'social', data: assessmentData, setData: setAssessmentData,
     input: { brand: project.brandName, url: project.websiteUrl, businessModel: project.businessModel, context: project.assessorContext || '',
+      social: { linkedinUrl: assessmentData.linkedinUrl, xUrl: assessmentData.xUrl, socialHealthCheckStructured: assessmentData.socialHealthCheckStructured || null } } });
+  // The X conversation audit through Grok (v4.24.0): what others say on X.
+  const ga = useGrokAudit({ kind: 'social', data: assessmentData, setData: setAssessmentData,
+    input: { brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || '',
       social: { linkedinUrl: assessmentData.linkedinUrl, xUrl: assessmentData.xUrl, socialHealthCheckStructured: assessmentData.socialHealthCheckStructured || null } } });
   const [runAllStage, setRunAllStage] = useState('');
   const [runAllProgress, setRunAllProgress] = useState(0);
@@ -4975,6 +5023,10 @@ ${noSocialBlock}${pa.text ? `=== PERPLEXITY SOCIAL AUDIT ===
 Web research by Perplexity, checked and possibly corrected by the assessor. Integrate its findings and cite its example posts where they hold; count each finding once with the channel data below. Where it and the channel data disagree, prefer the one that cites a specific post or figure.
 ${pa.text.slice(0, 16000)}
 
+` : ''}${ga.text ? `=== THE X CONVERSATION (Grok) ===
+What other people say about the brand on X over the last 90 days, read by Grok's X search and checked by the assessor: volume, sentiment, main voices, recurring praise and complaints, and whether the brand replies. Use it for reputation, listening and responsiveness; count each finding once with the channel data below.
+${ga.text.slice(0, 8000)}
+
 ` : ''}${healthStructRef.current?.websiteAndSocial ? `=== WEBSITE AND SOCIAL AS ONE SYSTEM (from the health check) ===
 ${systemPromptBlock(healthStructRef.current)}
 
@@ -5066,7 +5118,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
 
       const allImages = [...images, ...instagramImages];
       const result = await callClaude(prompt, apiKey, allImages[0], allImages.slice(1));
-      setAssessmentData({ status: 'complete', content: result, ...inputs, socialImages: images, instagramImages, noSocialPresence, noSocialNote, socialAutoEdited: autoEdited, analyzedAt: new Date().toISOString(), perplexityContent: pa.text });
+      setAssessmentData({ status: 'complete', content: result, ...inputs, socialImages: images, instagramImages, noSocialPresence, noSocialNote, socialAutoEdited: autoEdited, analyzedAt: new Date().toISOString(), perplexityContent: pa.text, grokContent: ga.text });
     } catch (err) {
       setError(err.message);
       if (silent) throw err;
@@ -5151,6 +5203,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
   const completionItems = [
     { label: 'Health check', done: !!socialHealthCheck, optional: true },
     { label: 'Perplexity audit', done: !!pa.text.trim(), optional: true },
+    { label: 'Grok X audit', done: !!ga.text.trim(), optional: true },
     { label: 'Channels', done: noSocialDeclared || leadChannelsCovered >= REQUIRED_LEAD_CHANNELS },
     { label: 'Screenshot', done: noSocialDeclared || screenshotsDone },
     { label: 'Campaign', done: noSocialDeclared || !!(inputs.campaignAuto || inputs.campaignContent), optional: true },
@@ -5279,6 +5332,12 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
           </button>
         </div>
         <div className="dc-action-foot">
+          <p><strong>X conversation, through Grok.</strong> What other people say about the brand on X over the last 90 days: volume, sentiment, the main voices, recurring praise and complaints, and whether the brand replies. Takes a minute or two.</p>
+          <button type="button" onClick={ga.run} disabled={ga.running} aria-busy={ga.running || undefined} className="btn-primary is-on-dark">
+            {ga.running ? 'Reading X...' : ga.text ? 'Run X audit again' : 'Run X audit'}
+          </button>
+        </div>
+        <div className="dc-action-foot">
           <p><strong>Run everything.</strong> Checks every channel and how the website and social work as one system, searches trademarks, then writes the assessment.</p>
           <button type="button" onClick={runEverything} disabled={isRunningAll || isAutoChecking || isProcessing} aria-busy={isRunningAll || undefined} className="btn-primary is-on-dark">
             {isRunningAll ? 'Running...' : 'Run everything'}
@@ -5286,6 +5345,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
         </div>
       </section>
       <PerplexityAuditBlock kind="social" pa={pa} analysisAt={assessmentData.analyzedAt || null} />
+      <GrokAuditBlock kind="social" ga={ga} analysisAt={assessmentData.analyzedAt || null} />
 
       <AssessBlock title="Social media health check" status={socialHealthCheck ? 'Complete' : null}
         desc="Fills the channel fields below. Re-running updates auto-checked content only and never overwrites your notes."
@@ -5850,6 +5910,11 @@ function EarnedMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
   const [auditError, setAuditError] = useState(null);
   const auditStop = useRef(false);
   const peers = peersFromContext(project.assessorContext);
+  // Social pickup of coverage through Grok (v4.24.0): which coverage travelled
+  // on X, who shared it, and share of the X conversation against competitors.
+  // It checks the coverage the media audit found, when there is one.
+  const ga = useGrokAudit({ kind: 'earned', data: assessmentData, setData: setAssessmentData,
+    input: () => ({ brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || '', coverage: coverageForGrok(assessmentData.mediaAudit?.audit) }) });
   const auditFigures = normalizeAudit(assessmentData.mediaAudit?.audit);
 
   const keepAudit = (res) => {
@@ -6005,7 +6070,10 @@ ${auditText ? auditText.slice(0, 14000) : 'Not run'}
 
 ADDITIONAL COVERAGE PROVIDED BY THE ASSESSOR (coverage search may not reach):
 ${coveragePaste || 'None'}
-
+${ga.text ? `
+SOCIAL PICKUP ON X (Grok's X search over the last 90 days, checked by the assessor): which coverage and earned creative travelled on X, who shared it, and the brand's share of the X conversation against competitors. Use it for reach, amplification and third-party validation; it is not more coverage, so do not count its items as coverage items.
+${ga.text.slice(0, 8000)}
+` : ''}
 Treat the media audit's coverage list, the Google News counts (last 90 days) and anything you find yourself as one body of coverage: count each item once. Use the audit's longer window to judge whether coverage holds up between announcements. Use the audit's announcement-led versus independent split, sentiment and share of voice, and say where your own search disagrees with them.
 
 ${assessmentData.observations ? `ASSESSOR OBSERVATIONS TO CONSIDER:\n${assessmentData.observations}` : ''}
@@ -6032,7 +6100,7 @@ Provide a comprehensive earned media assessment:
 Write in flowing prose with specific examples. End with priority recommendations.`;
 
       const result = await callClaude(prompt, apiKey);
-      setAssessmentData({ status: 'complete', content: result, coveragePaste, mediaAuditContent: auditText, searchUsedAt: stepSearchBlock(search?.evidence, 'earnedMedia') ? search.gatheredAt : null });
+      setAssessmentData({ status: 'complete', content: result, coveragePaste, mediaAuditContent: auditText, grokContent: ga.text, analyzedAt: new Date().toISOString(), searchUsedAt: stepSearchBlock(search?.evidence, 'earnedMedia') ? search.gatheredAt : null });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -6050,6 +6118,7 @@ Write in flowing prose with specific examples. End with priority recommendations
     { label: 'Media audit', done: hasCoverage },
     { label: 'Auto-assess', done: !!assessmentData.autoAssessContent },
     { label: 'Additional coverage', done: !!coveragePaste.trim(), optional: true },
+    { label: 'Grok social pickup', done: !!ga.text.trim(), optional: true },
     { label: 'Analysis', done: isComplete },
   ];
   const blocker = stillNeeded(completionItems.filter(i => !i.optional));
@@ -6098,6 +6167,12 @@ Write in flowing prose with specific examples. End with priority recommendations
             {isAutoAssessing ? 'Assessing...' : assessmentData.autoAssessContent ? 'Run auto-assess again' : 'Run auto-assess'}
           </button>
         </div>
+        <div className="dc-action-foot">
+          <p><strong>Social pickup, through Grok.</strong> Which coverage and earned creative travelled on X over the last 90 days, who shared it, and the brand's share of the X conversation against {peers.length ? `the competitors named in Setup` : 'the closest competitors Grok identifies'}. Run it after the media audit so it can check the coverage the audit found. Takes a minute or two.</p>
+          <button type="button" onClick={ga.run} disabled={ga.running} aria-busy={ga.running || undefined} className="btn-primary is-on-dark">
+            {ga.running ? 'Reading X...' : ga.text ? 'Run pickup again' : 'Run social pickup'}
+          </button>
+        </div>
       </section>
       {auditRunning && <p className="dc-meta" role="status">Researching coverage: {elapsedLabel} so far.</p>}
       {auditError && <div className="dc-alert is-error" role="alert">{auditError}</div>}
@@ -6116,6 +6191,8 @@ Write in flowing prose with specific examples. End with priority recommendations
             onChange={(e) => { setAuditText(e.target.value); setAssessmentData({ mediaAuditContent: e.target.value }); }} />
         </AssessBlock>
       )}
+
+      <GrokAuditBlock kind="earned" ga={ga} analysisAt={assessmentData.analyzedAt || null} />
 
       {assessmentData.autoAssessContent && (
         <AssessBlock title="Performance assessment" status="Complete">
@@ -6902,14 +6979,14 @@ ${(() => {
   const risk = pd.consistencyAnalysis?.match(/OVERALL RISK RATING:\s*(Low|Medium|High)/i)?.[1] || 'Not assessed';
   return `\nDIGITAL ESTATE (${props.length + 1} properties — consistency risk: ${risk}):\n${table}\n${pd.consistencyAnalysis ? `Consistency analysis:\n${cap(pd.consistencyAnalysis, 800)}` : 'No consistency analysis run.'}`;
 })()}
-${scoringInputs.website?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.website.perplexityAudit.audit, 'website', scoringInputs.website.perplexityContent)}\n` : ''}
+${scoringInputs.website?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.website.perplexityAudit.audit, 'website', scoringInputs.website.perplexityContent)}\n` : ''}${scoringInputs.website?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.website.grokAudit.audit, 'website', scoringInputs.website.grokContent)}\n` : ''}
 SOCIAL MEDIA:
 ${scoringInputs.social.noSocialPresence ? `CONFIRMED: This brand has NO social media presence. The assessor verified this. What they checked: ${cap(scoringInputs.social.noSocialNote, 400) || 'no detail recorded'}
 This is established fact, not missing data. Score the absence on its consequences rather than withholding judgment or defaulting to a mid-range score. A total absence from social is a material gap in AWARE (no audience relationship or listening) and SENTIENT (no emotional connection being built), and it weakens AWAKE where the category conversation happens on social. If absence is a defensible strategic choice for this business model and sector, credit it in COGENT, whose rubric rewards deliberate channel choices, rather than excusing the gap elsewhere.
 ` : ''}${cap(scoringInputs.social.content)}
 ${[field('Glassdoor', cap([scoringInputs.social.glassdoorAuto, scoringInputs.social.glassdoorContent].filter(Boolean).join('\n'), 400)), field('Employee Advocacy', cap(scoringInputs.social.employeeAdvocacy, 300)), field('Campaign & Paid Signals', cap([scoringInputs.social.campaignAuto, scoringInputs.social.campaignContent, scoringInputs.social.paidMediaContent, scoringInputs.social.hashtagContent].filter(Boolean).join('\n'), 600)), field('Awards', cap(scoringInputs.social.awardsRecognition, 300)), field('WIPO', scoringInputs.social.wipoContent), field('Notes', scoringInputs.social.observations)].filter(Boolean).join('\n')}
 YouTube: ${scoringInputs.social.youtubeContent?.includes('[API Data]') ? 'Verified metrics included' : 'Manual only'}
-${scoringInputs.social?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.social.perplexityAudit.audit, 'social', scoringInputs.social.perplexityContent)}\n` : ''}${scoringInputs.social?.socialHealthCheckStructured?.websiteAndSocial ? `\n${systemPromptBlock(scoringInputs.social.socialHealthCheckStructured)}\n` : ''}
+${scoringInputs.social?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.social.perplexityAudit.audit, 'social', scoringInputs.social.perplexityContent)}\n` : ''}${scoringInputs.social?.socialHealthCheckStructured?.websiteAndSocial ? `\n${systemPromptBlock(scoringInputs.social.socialHealthCheckStructured)}\n` : ''}${scoringInputs.social?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.social.grokAudit.audit, 'social', scoringInputs.social.grokContent)}\n` : ''}
 AI REPUTATION:
 ${(() => {
   const ai = scoringInputs.aiReputation;
@@ -6939,7 +7016,7 @@ ${(() => {
 EARNED MEDIA:
 ${cap(scoringInputs.earnedMedia.content)}
 ${field('Notes', scoringInputs.earnedMedia.observations) || ''}
-${scoringInputs.earnedMedia.mediaAudit?.audit ? `${mediaAuditPromptBlock(scoringInputs.earnedMedia.mediaAudit.audit)}\nWhere the earned media analysis reports figures the assessor corrected, use those.\n` : ''}
+${scoringInputs.earnedMedia.mediaAudit?.audit ? `${mediaAuditPromptBlock(scoringInputs.earnedMedia.mediaAudit.audit)}\nWhere the earned media analysis reports figures the assessor corrected, use those.\n` : ''}${scoringInputs.earnedMedia.grokAudit?.audit ? `${grokPromptBlock(scoringInputs.earnedMedia.grokAudit.audit, 'earned', scoringInputs.earnedMedia.grokContent)}\n` : ''}
 ${scoringInputs.search?.evidence ? searchPromptBlock(scoringInputs.search.evidence, { reflected: [['website', scoringInputs.website], ['AI reputation', scoringInputs.aiReputation], ['earned media', scoringInputs.earnedMedia]].filter(([, d]) => d?.searchUsedAt && d.searchUsedAt === scoringInputs.search.gatheredAt).map(([n]) => n) }) : 'SEARCH EVIDENCE: not gathered for this assessment. Treat these signals as unknown, not absent.'}
 ${scoringInputs.wikipediaCheck?.status === 'ok' ? `\n${wikipediaPromptLine(scoringInputs.wikipediaCheck)}\n` : ''}
 SCORING RUBRIC v2.8 — Score each attribute 0-100:
@@ -7597,6 +7674,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
   }
   if (assessments.website?.websiteContent) evaluatedInputs.push('website content and messaging');
   if (assessments.website?.perplexityContent) evaluatedInputs.push('Website audit of journey, conversion, trust and storytelling (Perplexity web research)');
+  if (assessments.website?.grokContent) evaluatedInputs.push("Whether the X conversation bears out the website's claims (Grok X search)");
   if (assessments.website?.images?.length > 0) evaluatedInputs.push(`${assessments.website.images.length} website screenshot(s) analyzed for brand alignment, storytelling, and visual consistency`);
   
   // Social Media inputs
@@ -7610,6 +7688,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
   if (assessments.social?.campaignAuto || assessments.social?.campaignContent || assessments.social?.paidMediaContent) evaluatedInputs.push('campaign activity, paid media and hashtag signals across platforms');
   if (assessments.social?.thirdPartyAuto) evaluatedInputs.push('third-party social conversation and sentiment');
   if (assessments.social?.perplexityContent) evaluatedInputs.push('Social audit of every active channel (Perplexity web research)');
+  if (assessments.social?.grokContent) evaluatedInputs.push('The X conversation about the brand over 90 days (Grok X search)');
   if (assessments.social?.socialHealthCheckStructured?.websiteAndSocial) evaluatedInputs.push('How the website and social presence work as one system');
   if (assessments.social?.socialImages?.length > 0) evaluatedInputs.push(`${assessments.social.socialImages.length} social media screenshot(s)`);
   
@@ -7626,6 +7705,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
   
   // Earned Media inputs
   if (assessments.earnedMedia?.mediaAuditContent) evaluatedInputs.push('Media audit of the last six months of coverage (Perplexity web research)');
+  if (assessments.earnedMedia?.grokContent) evaluatedInputs.push('Social pickup of coverage and share of the X conversation (Grok X search)');
   if (assessments.earnedMedia?.coveragePaste) evaluatedInputs.push('Additional earned media coverage provided by the assessor');
 
   // Build comprehensive evaluation description
@@ -8988,6 +9068,14 @@ ${content.slice(0, 8000)}`;
                       </div>
                     </div>
                   )}
+                  {assessments.website?.grokContent && (
+                    <div data-field="website-grok-readout">
+                      <h5 className="text-sm font-medium text-[#15171A] mb-2">Claims versus the X conversation (Grok)</h5>
+                      <div className="bg-white p-4 max-h-64 overflow-y-auto">
+                        <pre className="text-sm text-[#2E3238] whitespace-pre-wrap font-sans">{assessments.website.grokContent}</pre>
+                      </div>
+                    </div>
+                  )}
                   {assessments.website?.seoAssessment && (
                     <div>
                       <h5 className="text-sm font-medium text-[#C23B22] mb-2">SEO Visibility Assessment</h5>
@@ -9032,6 +9120,14 @@ ${content.slice(0, 8000)}`;
                       <h5 className="text-sm font-medium text-[#15171A] mb-2">Social Audit (Perplexity)</h5>
                       <div className="bg-white p-4 max-h-64 overflow-y-auto">
                         <pre className="text-sm text-[#2E3238] whitespace-pre-wrap font-sans">{assessments.social.perplexityContent}</pre>
+                      </div>
+                    </div>
+                  )}
+                  {assessments.social?.grokContent && (
+                    <div data-field="social-grok-readout">
+                      <h5 className="text-sm font-medium text-[#15171A] mb-2">X Conversation Audit (Grok)</h5>
+                      <div className="bg-white p-4 max-h-64 overflow-y-auto">
+                        <pre className="text-sm text-[#2E3238] whitespace-pre-wrap font-sans">{assessments.social.grokContent}</pre>
                       </div>
                     </div>
                   )}
@@ -9117,6 +9213,14 @@ ${content.slice(0, 8000)}`;
                       <h5 className="text-sm font-medium text-[#2F6B55] mb-2">Media Audit (Perplexity)</h5>
                       <div className="bg-white p-4 max-h-64 overflow-y-auto">
                         <pre className="text-sm text-[#2E3238] whitespace-pre-wrap font-sans">{assessments.earnedMedia.mediaAuditContent}</pre>
+                      </div>
+                    </div>
+                  )}
+                  {assessments.earnedMedia?.grokContent && (
+                    <div data-field="earned-grok-readout">
+                      <h5 className="text-sm font-medium text-[#15171A] mb-2">Social Pickup on X (Grok)</h5>
+                      <div className="bg-white p-4 max-h-64 overflow-y-auto">
+                        <pre className="text-sm text-[#2E3238] whitespace-pre-wrap font-sans">{assessments.earnedMedia.grokContent}</pre>
                       </div>
                     </div>
                   )}
@@ -14258,6 +14362,32 @@ async function teaserSearchCall(prompt, { searchUses = 5, maxTokens = 3000 } = {
 // cannot appear here. The packet was drawn from a sample without an
 // opportunity, services, a sustainability read or a brand image; those are
 // kept, in the packet's vocabulary, whenever the payload carries them.
+// The X pulse on the teaser read (v4.24.0): how much people say about the
+// brand on X, the tone, and what comes up. Whitelisted by clientXPulse.
+function XPulsePanel({ pulse }) {
+  const s = pulse.sentiment;
+  return (
+    <div className="dc-xpulse">
+      <p className="dc-body"><strong>{X_LEVEL_WORDS[pulse.level] || 'The conversation'}</strong> about the brand on X over the last 90 days{pulse.postsRead ? `, from about ${pulse.postsRead} posts read` : ''}. The brand {X_REPLY_WORDS[pulse.replies] || 'does not reply'} there.</p>
+      {s && (
+        <ul className="dc-xpulse-tone" aria-label="Tone of the posts read">
+          <li><b>{s.positive}%</b><span>positive</span></li>
+          <li><b>{s.neutral}%</b><span>neutral</span></li>
+          <li><b>{s.mixed}%</b><span>mixed</span></li>
+          <li><b>{s.negative}%</b><span>negative</span></li>
+        </ul>
+      )}
+      {pulse.summary.length > 0 && <ul className="dc-xpulse-list">{pulse.summary.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+      {(pulse.praise.length > 0 || pulse.complaints.length > 0) && (
+        <div className="dc-xpulse-cols">
+          {pulse.praise.length > 0 && <div><span className="dc-kicker">What people praise</span><ul className="dc-xpulse-list">{pulse.praise.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+          {pulse.complaints.length > 0 && <div><span className="dc-kicker">What people question</span><ul className="dc-xpulse-list">{pulse.complaints.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TeaserClientView({ payload, heroImage = null, baseline = null }) {
   const motionRef = useScrollMotion();
   if (!payload) return null;
@@ -14435,6 +14565,13 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
         );
       })()}
 
+      {payload.xPulse && (
+        <section className="dc-tz-sec" data-field="x-pulse">
+          <h2 className="dc-h">The conversation on X</h2>
+          <XPulsePanel pulse={payload.xPulse} />
+        </section>
+      )}
+
       {payload.fullAssessmentWouldResolve?.length > 0 && (
         <section className="dc-tz-sec">
           <h2 className="dc-h">What a full assessment would settle</h2>
@@ -14448,7 +14585,7 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
 
       <footer className="dc-method">
         <span className="dc-kicker">How this read was made</span>
-        <p>An indicative read against the Conscious Compass framework v{payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: the brand's website, a social scan, an AI perception read, review and search signals, and an earned media scan. Scores use the Compass rubric, judged on the evidence this read can reach: signals it could not see count neither for nor against. Confidence shows how much evidence sits behind each one. The full assessment adds six AI engines, verified channel data, technical and paid media audits, and expert review.</p>
+        <p>An indicative read against the Conscious Compass framework v{payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: the brand's website, a social scan, an AI perception read, review and search signals, {payload.xPulse ? 'an earned media scan and a read of the conversation on X' : 'and an earned media scan'}. Scores use the Compass rubric, judged on the evidence this read can reach: signals it could not see count neither for nor against. Confidence shows how much evidence sits behind each one. The full assessment adds six AI engines, verified channel data, technical and paid media audits, and expert review.</p>
       </footer>
     </article>
   );
@@ -14459,7 +14596,7 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
 // real: each source reports its own result, and scoring reports when it starts
 // and ends. Sources run in parallel, so several can be current at once.
 function TeaserProgress({ statuses, scoring, elapsed }) {
-  const sources = [...TEASER_SOURCES, ...(statuses.sustainability ? [SUSTAINABILITY_SOURCE] : []), ...(statuses.audienceQuestions ? [{ id: 'audienceQuestions', label: 'Audience questions' }] : []), ...(statuses.searchSignals ? [{ id: 'searchSignals', label: 'Google brand search' }] : [])];
+  const sources = [...TEASER_SOURCES, ...(statuses.sustainability ? [SUSTAINABILITY_SOURCE] : []), ...(statuses.audienceQuestions ? [{ id: 'audienceQuestions', label: 'Audience questions' }] : []), ...(statuses.searchSignals ? [{ id: 'searchSignals', label: 'Google brand search' }] : []), ...EXTRA_TEASER_SOURCES.filter(x => statuses[x.id])];
   const cls = (st) => (st === 'ok' ? 'is-done' : st === 'failed' ? 'is-done is-failed' : st === 'running' ? 'is-current' : undefined);
   const scoringState = scoring === 'ok' ? 'ok' : scoring === 'running' ? 'running' : 'pending';
   const total = sources.length + 1;
@@ -14553,7 +14690,7 @@ function TeaserReport({ record, busy, progress, error, audienceBusy = false, onA
   // Only once there is a score to compare: before the first score there is
   // nothing "scored without a stage" (v3.98.0).
   const stagePending = record.result && record.stage && record.result.companyStage !== record.stage;
-  const sourceList = [...TEASER_SOURCES, ...(sources.sustainability ? [SUSTAINABILITY_SOURCE] : [])];
+  const sourceList = [...TEASER_SOURCES, ...(sources.sustainability ? [SUSTAINABILITY_SOURCE] : []), ...EXTRA_TEASER_SOURCES.filter(x => sources[x.id])];
   const back = (e) => { e.preventDefault(); if (!busy) onBack(); };
 
   // Packet screen 21 (and 20 while running): toolbar, blocked notice, the
@@ -14636,7 +14773,7 @@ function TeaserReport({ record, busy, progress, error, audienceBusy = false, onA
                 return (
                   <li key={src.id} className={ok ? 'dc-src is-ok' : 'dc-src is-failed'} title={st?.error || undefined}>
                     <b>{src.label}</b>
-                    <span>{ok ? (src.id === 'website' ? `${st.pages.length} page${st.pages.length === 1 ? '' : 's'}` : 'ok') : 'failed'}</span>
+                    <span>{ok ? (src.id === 'website' ? `${st.pages.length} page${st.pages.length === 1 ? '' : 's'}` : src.id === 'xPulse' && st.postsFetched ? `${st.postsFetched} posts` : 'ok') : (EXTRA_TEASER_SOURCES.some(x => x.id === src.id) ? 'skipped' : 'failed')}</span>
                   </li>
                 );
               })}
@@ -14875,6 +15012,10 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
       runAudience: audienceFor(rec),
       runSearch: searchFor(rec),
       checkWikipedia: true,
+      // Grok's X pulse and Perplexity's coverage snapshot (v4.24.0). Optional:
+      // without a key or on failure the teaser goes on without them.
+      runXPulse: (inp) => teaserXPulse({ ...inp, context: inp.context || '' }),
+      runCoverage: (inp) => teaserCoverageSnapshot(inp),
       onProgress: (id, st) => setStatuses(prev => ({ ...prev, [id]: st })),
     });
   };

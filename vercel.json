@@ -32,6 +32,9 @@
     },
     "api/wikipedia.js": {
       "maxDuration": 60
+    },
+    "api/grok.js": {
+      "maxDuration": 300
     }
   },
   "rewrites": [

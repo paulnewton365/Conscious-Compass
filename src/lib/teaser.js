@@ -34,6 +34,7 @@ import { sectorPromptBlock } from '../data/sectorProfiles.js';
 import { clientAudienceQuestions } from './audienceQuestions.js';
 import { searchPromptBlock } from './searchEvidence.js';
 import { fetchWikipediaCheck, wikipediaPromptLine } from './wikipediaCheck.js';
+import { grokPromptBlock, clientXPulse } from './grokAudits.js';
 
 // 2.0 (v3.32): scoring calibrated to what a teaser can observe, and no
 // campaign modifier. Results carry the version so teasers scored with 1.0
@@ -57,7 +58,10 @@ import { fetchWikipediaCheck, wikipediaPromptLine } from './wikipediaCheck.js';
 // 2.9 (v4.20.2): about content found by following the site's own links, not
 // by guessing /about; an error page is never evidence, and a missing guessed
 // address is never read as a broken link.
-export const TEASER_VERSION = '2.9';
+// 2.10 (v4.24.0): a quick pulse of the X conversation through Grok, and a
+// cited coverage and reputation snapshot through Perplexity. Both optional:
+// without a key, or when a run fails, the teaser goes on without them.
+export const TEASER_VERSION = '2.10';
 export const isCurrentMethod = (result) => !!result && result.teaserVersion === TEASER_VERSION;
 
 // Sources in the order they are shown while a teaser runs. `required` sources
@@ -301,7 +305,7 @@ export async function gatherKnowledgeGraph(input, fetchImpl) {
 // brand search page and autocomplete, in the markets the audience run named.
 // It never counts toward the sources needed to score; the scoring prompt
 // reads it when it succeeded.
-export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, onProgress = () => {} }) {
+export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, onProgress = () => {} }) {
   const website = gatherWebsite(input, fetchImpl);
   website.catch(() => {});
   const audience = runAudience ? website.then(w => siteTextOf(w), () => '').then(text => runAudience(text)) : null;
@@ -319,6 +323,10 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
     // never counts toward scoring, and read by the prompt when it succeeded.
     ...(checkWikipedia ? { wikipedia: () => fetchWikipediaCheck({ brandName: input.brandName, websiteUrl: normaliseUrl(input.websiteUrl) }, fetchImpl) } : {}),
     ...(runSearch ? { searchSignals: () => (audience ? audience.catch(() => null) : Promise.resolve(null)).then(a => runSearch(a)) } : {}),
+    // Optional extra reads (v4.24.0, method 2.10). Each reports its own
+    // status and never counts toward the minimum.
+    ...(runXPulse ? { xPulse: () => runXPulse(input) } : {}),
+    ...(runCoverage ? { coverageSnapshot: () => runCoverage(input) } : {}),
   };
 
   const sources = {};
@@ -328,7 +336,7 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
     try {
       const out = await run();
       // The audience record reports its own status and is kept whole.
-      if (id === 'audienceQuestions' || id === 'searchSignals' || id === 'wikipedia') {
+      if (KEPT_WHOLE.includes(id)) {
         sources[id] = { ...out, ms: Date.now() - started };
         onProgress(id, out.status === 'ok' ? 'ok' : 'failed');
         return;
@@ -345,6 +353,13 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
 
   return { gatheredAt: new Date().toISOString(), sources };
 }
+
+// Sources that report their own status and are kept whole.
+const KEPT_WHOLE = ['audienceQuestions', 'searchSignals', 'wikipedia', 'xPulse', 'coverageSnapshot'];
+export const EXTRA_TEASER_SOURCES = [
+  { id: 'xPulse', label: 'X conversation (Grok)' },
+  { id: 'coverageSnapshot', label: 'Coverage snapshot (Perplexity)' },
+];
 
 // The website pages as one block of text, for the audience questions pass.
 export const siteTextOf = (website) => (website?.pages || []).map(p => `[${p.url}]\n${p.text}`).join('\n\n');
@@ -402,7 +417,7 @@ export function buildTeaserScoringPrompt(input, evidence) {
   return `You are producing an INDICATIVE teaser read of ${input.brandName} against the Conscious Compass Framework v${FRAMEWORK_VERSION}. ${brandLine(input)}
 
 CALIBRATED TO THIS PASS. Read this first, it governs every score:
-- What this pass can see: the brand's own website pages; when listed below, Google's page one and autocomplete for the brand name, measured in code; a web-searched scan of social accounts, Glassdoor, campaigns and third-party chatter; one AI engine's read with web search; recent news, review platforms, Wikipedia, community discussion and first-page search; and a web-searched earned media scan.
+- What this pass can see: the brand's own website pages; when listed below, Google's page one and autocomplete for the brand name, measured in code; a web-searched scan of social accounts, Glassdoor, campaigns and third-party chatter; one AI engine's read with web search; recent news, review platforms, Wikipedia, community discussion and first-page search; a web-searched earned media scan; and, when listed below, a cited coverage snapshot and a read of the conversation on X.
 - What it cannot see: the other AI engines, verified channel analytics, paid media libraries in depth, technical and SEO audits, screenshots, expert review, and any coverage a handful of searches does not surface.
 - Before scoring an attribute, decide which of its strong and moderate signals this pass could reach. Answer the attribute's fundamental question against those signals only.
 - A signal this pass could not reach counts neither for nor against. Never read its absence as weakness.
@@ -436,7 +451,12 @@ ${s.knowledgeGraph?.status === 'ok' ? `KNOWLEDGE GRAPH (verified API data):\n${s
 ${sourceBlock('REVIEWS, SEARCH AND COMMUNITY', s.thirdParty, 'third-party signals')}
 
 ${sourceBlock('EARNED MEDIA', s.earned, 'web-searched scan')}
-${s.searchSignals?.status === 'ok' ? `
+${s.coverageSnapshot?.status === 'ok' ? `
+COVERAGE AND REPUTATION SNAPSHOT (Perplexity search with citations, last six months; overlaps the earned media and third-party scans, so count each item once):
+${trimTo(s.coverageSnapshot.text, 4000)}
+` : ''}${s.xPulse?.status === 'ok' && s.xPulse.audit ? `
+${grokPromptBlock(s.xPulse.audit, 'pulse')}
+` : ''}${s.searchSignals?.status === 'ok' ? `
 ${searchPromptBlock(s.searchSignals, { label: 'SEARCH EVIDENCE: BRAND SEARCH PAGE AND AUTOCOMPLETE' })}
 ` : ''}
 ${isCso(input) ? `\n${sourceBlock('SUSTAINABILITY NARRATIVE', s.sustainability, 'web-searched scan of sustainability claims, progress and candour')}\n` : ''}
@@ -716,6 +736,8 @@ export function makeTeaserClientPayload(record) {
     // What the audience is asking (v4.15.0): ideas and the real questions
     // they answer, whitelisted in its own module. Null without ideas.
     audienceQuestions: clientAudienceQuestions(record.evidence?.sources?.audienceQuestions),
+    // The X pulse (v4.24.0), whitelisted in its own module. Null without one.
+    xPulse: clientXPulse(record.evidence?.sources?.xPulse),
     frameworkVersion: r.frameworkVersion,
   };
 }

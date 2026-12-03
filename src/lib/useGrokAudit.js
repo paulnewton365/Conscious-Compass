@@ -1,0 +1,41 @@
+// Runs a Grok X audit on its step (v4.24.0). One call that takes a minute or
+// two; the result is saved with the step as grokContent (the editable
+// report the analysis reads) and grokAudit (the structured answer scoring
+// reads).
+import { useEffect, useRef, useState } from 'react';
+import { runGrokAudit, grokAuditText, normalizeGrokAudit } from './grokAudits.js';
+
+export function useGrokAudit({ kind, data = {}, setData, input }) {
+  const [text, setTextState] = useState(data.grokContent || '');
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState(null);
+  const inputRef = useRef(input);
+  const setRef = useRef(setData);
+  useEffect(() => { inputRef.current = input; setRef.current = setData; });
+
+  const run = async () => {
+    if (text.trim() && !window.confirm('Run the Grok X audit again? This replaces the current audit, including any corrections made to it.')) return;
+    setError(null);
+    setRunning(true);
+    const inp = typeof inputRef.current === 'function' ? inputRef.current() : inputRef.current;
+    const res = await runGrokAudit({ kind, ...inp });
+    setRunning(false);
+    if (res.status !== 'completed') {
+      setError(res.notConfigured ? 'Grok is not set up: XAI_API_KEY needs adding in Vercel.' : `The X audit did not finish: ${res.error || 'unknown error'}.`);
+      return;
+    }
+    const ranAt = new Date().toISOString();
+    const t = grokAuditText(res.audit, kind, { ranAt, postsFetched: res.postsFetched, brand: inp?.brand });
+    setTextState(t);
+    setRef.current({ grokContent: t, grokAudit: { audit: res.audit, ranAt, citations: res.citations || [], postsFetched: res.postsFetched ?? null, cost: res.cost ?? null } });
+  };
+
+  return {
+    text,
+    setText: (v) => { setTextState(v); setRef.current({ grokContent: v }); },
+    running, error, run,
+    audit: normalizeGrokAudit(data.grokAudit?.audit, kind),
+    ranAt: data.grokAudit?.ranAt || null,
+    postsFetched: data.grokAudit?.postsFetched ?? null,
+  };
+}

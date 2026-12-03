@@ -164,3 +164,16 @@ export async function waitForMediaAudit(id, { startedAt = Date.now(), fetchImpl 
   }
   return { status: 'stopped' };
 }
+
+// The teaser's coverage and reputation snapshot (v4.24.0): one quick cited
+// Perplexity search, as a teaser evidence source with its own status.
+export async function teaserCoverageSnapshot({ brandName, websiteUrl, industryName = '' }, fetchImpl = fetch) {
+  try {
+    const r = await fetchImpl('/api/media-audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'snapshot', brand: brandName, url: websiteUrl, industry: industryName }) });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok || body.status !== 'completed') return { status: 'failed', error: body.notConfigured ? 'Perplexity is not set up (PERPLEXITY_API_KEY).' : (body.error || `HTTP ${r.status}`) };
+    return { status: 'ok', text: body.text, sources: body.sources || [], cost: body.cost ?? null };
+  } catch (e) {
+    return { status: 'failed', error: e?.message || 'unreachable' };
+  }
+}

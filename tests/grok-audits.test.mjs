@@ -1,0 +1,201 @@
+// Grok X audits (v4.24.0): the X conversation on the social step, social
+// pickup on the earned step, claims versus conversation on the website step,
+// and an X pulse plus a Perplexity coverage snapshot on the teaser.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as g from '../src/lib/grokAudits.js';
+import * as api from '../api/grok.js';
+import * as media from '../api/media-audit.js';
+import * as q from '../src/lib/assessmentQuality.js';
+import { gatherEvidence, buildTeaserScoringPrompt, makeTeaserClientPayload, TEASER_VERSION } from '../src/lib/teaser.js';
+import { reportData, xPulseLine } from '../src/lib/teaserReport.js';
+import { versionAtLeast } from '../src/data/rubric.js';
+
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+const NOW = new Date('2026-12-01T12:00:00Z');
+
+const SOCIAL = {
+  summary: ['Customers praise install speed — but billing draws complaints.', 'The brand never replies to questions.'],
+  scorecard: [
+    { dimension: 'Conversation volume', score: 6, justification: 'About 80 posts a month.', example: 'https://x.com/a/status/1' },
+    { dimension: 'Sentiment', score: 5, justification: 'Mixed.', example: '' },
+    { dimension: 'Influential voices', score: 7, justification: 'Two trade reporters.', example: 'https://x.com/b/status/2' },
+    { dimension: 'Brand responsiveness', score: 2, justification: 'No replies seen.', example: '' },
+  ],
+  volume: { level: 'moderate', postsRead: 96, note: 'Spikes around the funding news.' },
+  sentiment: { positive: 40, neutral: 35, negative: 20, mixed: 5 },
+  voices: [{ handle: '@tradeReporter', role: 'journalist', stance: 'positive', note: 'Covered the launch.', url: 'https://x.com/b/status/2' }],
+  praise: ['Fast installs'],
+  complaints: ['Billing errors'],
+  brandReplies: { level: 'none', note: 'The account only broadcasts.' },
+  pickup: [], shareOfConversation: { brandShare: 0, peers: [], note: '' }, claims: [], limitations: ['Private accounts are not visible.'],
+};
+
+test('prompts: the 90 day window, the cap on posts, Setup competitors and the coverage to check', () => {
+  const input = { brand: 'Quaise Energy', url: 'https://quaise.com', context: 'Key competitors: Fervo, Eavor\nPrimary audiences: utilities', social: { xUrl: 'https://x.com/QuaiseEnergy' } };
+  const s = g.grokPrompt('social', input, NOW);
+  assert.match(s, /from 2026-09-02 to 2026-12-01 \(the last 90 days\)/);
+  assert.match(s, /Read no more than 120 posts/);
+  assert.match(s, /https:\/\/x\.com\/QuaiseEnergy/);
+  assert.match(s, /Brand responsiveness/);
+  assert.ok(!/[—–]/.test(s), 'no dashes');
+  const e = g.grokPrompt('earned', { ...input, coverage: [{ title: 'Drilling to 20 km', outlet: 'Canary Media', url: 'https://canarymedia.com/x' }] }, NOW);
+  assert.match(e, /these competitors: Fervo, Eavor/);
+  assert.match(e, /Drilling to 20 km \(Canary Media\) https:\/\/canarymedia\.com\/x/);
+  assert.match(e, /do not|Never invent/);
+  assert.match(g.grokPrompt('website', input, NOW), /Keep this light/);
+  assert.match(g.grokPrompt('pulse', input, NOW), /Read no more than 50 posts/);
+});
+
+test('the request: X search over the window, web search, capped tool calls, structured output', () => {
+  const r = api.buildGrokRequest({ kind: 'social', brand: 'Quaise' }, { now: NOW });
+  assert.equal(r.model, 'grok-4.7');
+  assert.deepEqual(r.tools[0], { type: 'x_search', from_date: '2026-09-02', to_date: '2026-12-01' });
+  assert.deepEqual(r.tools[1], { type: 'web_search' });
+  assert.equal(r.max_tool_calls, 10);
+  assert.equal(r.text.format.type, 'json_schema');
+  assert.equal(r.text.format.strict, true);
+  const plain = api.buildGrokRequest({ kind: 'pulse', brand: 'Quaise' }, { now: NOW, structured: false });
+  assert.equal(plain.text, undefined);
+  assert.equal(plain.max_tool_calls, 5);
+  assert.match(plain.input[1].content, /JSON object only/);
+});
+
+test('the answer is read with its citations, posts read and cost', () => {
+  const body = { model: 'grok-4.7', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(SOCIAL), annotations: [{ url: 'https://x.com/a/status/1' }] }] }], citations: ['https://x.com/b/status/2'], usage: { cost_in_usd_ticks: 1234500000, server_side_tool_usage_details: { x_posts_fetched: 96 } } };
+  const r = api.shapeGrokResult(body);
+  assert.equal(r.status, 'completed');
+  assert.deepEqual(r.citations, ['https://x.com/b/status/2', 'https://x.com/a/status/1']);
+  assert.equal(r.postsFetched, 96);
+  assert.equal(r.cost, 0.1235);
+  assert.equal(api.shapeGrokResult({ output_text: 'no json here' }).status, 'failed');
+});
+
+test('the endpoint: signed in, key required, retries without the format when it is refused', async () => {
+  process.env.SUPABASE_URL = 'https://sb.test';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
+  const res = () => { const r = { code: 200, body: null }; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; r.end = () => r; r.setHeader = () => r; return r; };
+  const sent = [];
+  const fetchImpl = async (url, opts = {}) => {
+    if (String(url).includes('/auth/v1/user')) return { ok: true, json: async () => ({ id: 'u1' }) };
+    if (String(url) === 'https://api.x.ai/v1/responses') {
+      const b = JSON.parse(opts.body);
+      sent.push(b);
+      if (b.text) return { ok: false, status: 400, json: async () => ({ error: { message: 'response format not supported with tools' } }) };
+      return { ok: true, status: 200, json: async () => ({ output_text: JSON.stringify(SOCIAL) }) };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  delete process.env.XAI_API_KEY;
+  const none = res();
+  await api.default({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { ping: '1' } }, none, { fetchImpl });
+  assert.equal(none.code, 503);
+  assert.equal(none.body.notConfigured, true);
+  process.env.XAI_API_KEY = 'xai';
+  const bad = res();
+  await api.default({ method: 'POST', headers: { authorization: 'Bearer t' }, body: { kind: 'nope', brand: 'Q' } }, bad, { fetchImpl });
+  assert.equal(bad.code, 400);
+  const ok = res();
+  await api.default({ method: 'POST', headers: { authorization: 'Bearer t' }, body: { kind: 'social', brand: 'Quaise' } }, ok, { fetchImpl });
+  assert.equal(ok.code, 200);
+  assert.equal(ok.body.status, 'completed');
+  assert.equal(sent.length, 2, 'asked again, in plain JSON');
+  const anon = res();
+  await api.default({ method: 'POST', headers: {}, body: { kind: 'social', brand: 'x' } }, anon, { fetchImpl });
+  assert.equal(anon.code, 401);
+  assert.equal(vercel.functions['api/grok.js'].maxDuration, 300);
+  delete process.env.XAI_API_KEY;
+});
+
+test('the editable report: marked automated, no dashes, and corrections reach scoring', () => {
+  const t = g.grokAuditText(SOCIAL, 'social', { ranAt: '2026-12-01T00:00:00Z', postsFetched: 96 });
+  assert.ok(t.startsWith(g.GROK_AUDIT_PREFIX));
+  assert.ok(q.isAutoText(t), 'the quality record reads it as automated');
+  assert.ok(!/[—–]/.test(t));
+  assert.match(t, /- Sentiment: 40% positive, 35% neutral, 20% negative, 5% mixed\./);
+  assert.match(t, /The brand does not reply on X\./);
+  const block = g.grokPromptBlock(SOCIAL, 'social');
+  assert.match(block, /Influential voices 7\/10 \(evidence for AWAKE\)/);
+  assert.match(block, /Sentiment 5\/10 \(evidence for REFLECTIVE, AWARE\)/);
+  assert.match(block, /Count each finding once/);
+  const edited = t.replace('- Brand responsiveness: 2/10. No replies seen.', '- Brand responsiveness: 6/10. It replies by DM; Grok missed it.');
+  assert.match(g.grokPromptBlock(SOCIAL, 'social', edited), /Brand responsiveness 6\/10 \(evidence for AWARE\): It replies by DM; Grok missed it\./);
+});
+
+test('earned and website runs: pickup, share of X conversation and claims', () => {
+  const raw = { ...SOCIAL, scorecard: [{ dimension: 'Coverage pickup on X', score: 4, justification: 'Two items shared.', example: '' }, { dimension: 'Quality of amplifiers', score: 3, justification: 'Mostly staff.', example: '' }, { dimension: 'Share of X conversation', score: 5, justification: 'Third of four.', example: '' }],
+    pickup: [{ item: 'Drilling to 20 km', url: 'https://x.com/c/status/3', sharedBy: 'staff and one analyst', note: 'Low reach.' }],
+    shareOfConversation: { brandShare: 22, peers: [{ name: 'Fervo', share: 50 }, { name: 'Eavor', share: 28 }], note: 'Post counts.' } };
+  const t = g.grokAuditText(raw, 'earned', { brand: 'Quaise' });
+  assert.match(t, /SHARE OF X CONVERSATION\n- Quaise: 22%\n- Fervo: 50%/);
+  const b = g.grokPromptBlock(raw, 'earned');
+  assert.match(b, /Quality of amplifiers 3\/10 \(evidence for INTENTIONAL\)/);
+  assert.match(b, /the brand 22%, Fervo 50%, Eavor 28%/);
+  const w = { ...SOCIAL, scorecard: [{ dimension: 'Claims borne out on X', score: 4, justification: 'One of three.', example: '' }], claims: [{ claim: 'Fastest installs', verdict: 'supported', evidence: 'Customers say so.', url: '' }, { claim: 'Carbon negative', verdict: 'contradicted', evidence: 'Critics dispute it.', url: 'https://x.com/d/status/4' }] };
+  assert.match(g.grokAuditText(w, 'website'), /- Contradicted: Carbon negative\. Critics dispute it\./);
+  assert.match(g.grokPromptBlock(w, 'website'), /Claims borne out on X 4\/10 \(evidence for INTENTIONAL, REFLECTIVE\)/);
+  assert.deepEqual(g.coverageForGrok({ items: [{ title: 'A', origin: 'wire' }, { title: 'B', origin: 'independent' }] }).map(x => x.title), ['B', 'A']);
+  assert.equal(g.normalizeGrokAudit({}, 'social'), null, 'nothing found is not an audit');
+});
+
+test('the steps: a row in each automated panel, a block, the analysis, scoring, readouts and the record', () => {
+  for (const kind of ['website', 'social', 'earned']) assert.ok(app.includes(`<GrokAuditBlock kind="${kind}" ga={ga}`), kind);
+  assert.ok(app.includes('Claims versus conversation, through Grok.'));
+  assert.ok(app.includes('X conversation, through Grok.'));
+  assert.ok(app.includes('Social pickup, through Grok.'));
+  assert.ok(app.includes("grokPromptBlock(scoringInputs.website.grokAudit.audit, 'website', scoringInputs.website.grokContent)"));
+  assert.ok(app.includes("grokPromptBlock(scoringInputs.social.grokAudit.audit, 'social', scoringInputs.social.grokContent)"));
+  assert.ok(app.includes("grokPromptBlock(scoringInputs.earnedMedia.grokAudit.audit, 'earned', scoringInputs.earnedMedia.grokContent)"));
+  assert.ok(app.includes('=== THE X CONVERSATION (Grok) ==='));
+  assert.ok(app.includes('SOCIAL PICKUP ON X (Grok'));
+  assert.ok(app.includes('CLAIMS VERSUS THE X CONVERSATION (Grok'));
+  assert.ok(app.includes('X Conversation Audit (Grok)') && app.includes('Social Pickup on X (Grok)'));
+  assert.deepEqual(q.stepSources('website').map(([n]) => n).slice(-1), ['Grok X check']);
+  assert.deepEqual(q.stepSources('social').map(([n]) => n).slice(-1), ['Grok X conversation audit']);
+  // One dark panel per step still.
+  ['website-automated', 'social-automated', 'media-audit'].forEach(f => assert.ok(app.includes(`<section className="dc-panel-dark dc-action is-stacked" data-field="${f}">`)));
+});
+
+test('teaser: the X pulse and the coverage snapshot are optional, scored when present, and shown to the prospect', async () => {
+  assert.equal(TEASER_VERSION, '2.10');
+  assert.ok(versionAtLeast(TEASER_VERSION, '2.9'), 'later than 2.9');
+  const input = { brandName: 'Quaise', websiteUrl: 'https://quaise.com', businessModel: 'b2b' };
+  const fetchImpl = async () => ({ ok: true, status: 200, text: async () => '<html><body>Quaise drills geothermal wells deep enough to reach supercritical heat anywhere.</body></html>', json: async () => ({}) });
+  const callSearch = async () => 'A web-searched scan that found plenty to say about this brand and its channels.';
+  const ev = await gatherEvidence(input, {
+    fetchImpl, callSearch,
+    runXPulse: async () => ({ status: 'ok', audit: { ...SOCIAL, scorecard: [] }, text: 'x', postsFetched: 40 }),
+    runCoverage: async () => ({ status: 'failed', error: 'Perplexity is not set up (PERPLEXITY_API_KEY).' }),
+  });
+  assert.equal(ev.sources.xPulse.status, 'ok');
+  assert.equal(ev.sources.coverageSnapshot.status, 'failed', 'a failure is kept, and the teaser goes on');
+  const prompt = buildTeaserScoringPrompt(input, ev);
+  assert.match(prompt, /X CONVERSATION PULSE \(Grok's X search over the last 90 days\):/);
+  assert.ok(!prompt.includes('COVERAGE AND REPUTATION SNAPSHOT'), 'only when it ran');
+  const withSnap = buildTeaserScoringPrompt(input, { ...ev, sources: { ...ev.sources, coverageSnapshot: { status: 'ok', text: 'Canary Media featured the drilling test in October.' } } });
+  assert.match(withSnap, /COVERAGE AND REPUTATION SNAPSHOT \(Perplexity search with citations/);
+  const rec = { brand_name: 'Quaise', website_url: 'https://quaise.com', evidence: ev, result: { scores: {}, lensScores: {}, overall: 50, frameworkVersion: '2.18' } };
+  const payload = makeTeaserClientPayload(rec);
+  assert.deepEqual(Object.keys(payload.xPulse).sort(), ['complaints', 'level', 'postsRead', 'praise', 'replies', 'sentiment', 'summary']);
+  assert.ok(!JSON.stringify(payload.xPulse).includes('@tradeReporter'), 'no handles reach the prospect');
+  assert.equal(makeTeaserClientPayload({ ...rec, evidence: { sources: {} } }).xPulse, null);
+  const data = reportData(payload);
+  assert.match(data.method, /a read of the conversation on X/);
+  assert.match(xPulseLine(payload.xPulse), /^A steady conversation about the brand: 40% of posts positive/);
+  assert.ok(app.includes('<XPulsePanel pulse={payload.xPulse} />'));
+  assert.ok(app.includes('runXPulse: (inp) => teaserXPulse('));
+  assert.ok(app.includes('runCoverage: (inp) => teaserCoverageSnapshot(inp)'));
+});
+
+test('the Perplexity snapshot: one quick cited search, answered at once', () => {
+  const r = media.buildSnapshotRequest({ brand: 'Quaise', url: 'https://quaise.com' });
+  assert.equal(r.model, 'sonar-pro');
+  assert.match(r.messages[1].content, /Never invent an article/);
+  const out = media.shapeSnapshot({ choices: [{ message: { content: 'Canary Media featured the drilling test — in October, with analyst comment.' } }], search_results: [{ url: 'https://canarymedia.com/x', title: 'Drilling' }], citations: ['https://canarymedia.com/x', 'https://other.com/y'] });
+  assert.equal(out.status, 'completed');
+  assert.ok(!/[—–]/.test(out.text));
+  assert.equal(out.sources.length, 2);
+  assert.equal(media.shapeSnapshot({ choices: [{ message: { content: 'short' } }] }).status, 'failed');
+});

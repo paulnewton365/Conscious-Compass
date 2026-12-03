@@ -122,8 +122,8 @@ test('the steps: one automated panel each, the audit optional, feeding the analy
   assert.ok(app.includes('=== PERPLEXITY SOCIAL AUDIT ==='));
   assert.ok(app.includes('Website Audit (Perplexity)') && app.includes('Social Audit (Perplexity)'));
   assert.ok(app.includes('The analysis was written before this audit. Run the analysis again to include it.'));
-  assert.deepEqual(q.stepSources('website').map(([n]) => n).slice(-1), ['Perplexity website audit']);
-  assert.deepEqual(q.stepSources('social').map(([n]) => n).slice(-1), ['Perplexity social audit']);
+  assert.deepEqual(q.stepSources('website').map(([n]) => n).slice(-2, -1), ['Perplexity website audit']);
+  assert.deepEqual(q.stepSources('social').map(([n]) => n).slice(-2, -1), ['Perplexity social audit']);
 });
 
 test('corrections the assessor makes in the report are what scoring reads', () => {

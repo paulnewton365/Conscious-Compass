@@ -361,20 +361,45 @@ function pageEvidence(d, data) {
   y = deepest;
 
   // The opportunity, sized to its copy and pinned above the footer.
-  if (data.opportunity) {
-    const oppW = a.width - 170;
-    let size = 19;
-    let h = d.paragraphHeight(data.opportunity, oppW, { family: 'display', size, lineHeight: 1.5 });
-    // Long copy steps down rather than running off the page.
-    while (h > 210 && size > 14) {
-      size -= 1;
-      h = d.paragraphHeight(data.opportunity, oppW, { family: 'display', size, lineHeight: 1.5 });
+  const oppW = a.width - 170;
+  let size = 19;
+  let h = data.opportunity ? d.paragraphHeight(data.opportunity, oppW, { family: 'display', size, lineHeight: 1.5 }) : 0;
+  // Long copy steps down rather than running off the page.
+  while (data.opportunity && h > 210 && size > 14) {
+    size -= 1;
+    h = d.paragraphHeight(data.opportunity, oppW, { family: 'display', size, lineHeight: 1.5 });
+  }
+  const oppTop = data.opportunity ? a.bottom - h - 44 : a.bottom;
+
+  // The X pulse (v4.24.0), in the space between the evidence and the
+  // opportunity. Left out when the evidence fills the page: the web read
+  // always carries it.
+  if (data.xPulse) {
+    const body = xPulseLine(data.xPulse);
+    const bh = d.paragraphHeight(body, a.width, { family: 'ui', size: 13.5, lineHeight: 1.5 });
+    const top = y + 36;
+    if (top + 22 + bh < oppTop - 20) {
+      d.rule(a.left, top - 14, a.width);
+      d.text('On X, last 90 days'.toUpperCase(), a.left, top + 6, { family: 'ui-bold', size: 11, color: C.muted, spacing: 1.5 });
+      d.paragraph(body, a.left, top + 28, a.width, { family: 'ui', size: 13.5, color: C.body, lineHeight: 1.5 });
+      y = top + 28 + bh;
     }
-    const oppY = Math.max(y + 24, a.bottom - h - 44);
+  }
+
+  if (data.opportunity) {
+    const oppY = Math.max(y + 24, oppTop);
     d.rule(a.left, oppY, a.width, C.ink);
     d.text('The opportunity'.toUpperCase(), a.left, oppY + 30, { family: 'ui-bold', size: 11, color: C.accentText, spacing: 1.5 });
     d.paragraph(data.opportunity, a.left + 170, oppY + 30, oppW, { family: 'display', size, color: C.ink, lineHeight: 1.5 });
   }
+}
+
+const X_LEVEL = { none: 'Almost no conversation about the brand', low: 'A light conversation about the brand', moderate: 'A steady conversation about the brand', high: 'A busy conversation about the brand' };
+const X_REPLIES = { none: 'does not reply', rarely: 'rarely replies', sometimes: 'sometimes replies', often: 'often replies', noAccount: 'has no account' };
+export function xPulseLine(p) {
+  const tone = p.sentiment ? `: ${p.sentiment.positive}% of posts positive, ${p.sentiment.neutral}% neutral, ${p.sentiment.mixed}% mixed and ${p.sentiment.negative}% negative` : '';
+  const lead = `${X_LEVEL[p.level] || 'The conversation about the brand'}${tone}. The brand ${X_REPLIES[p.replies] || 'does not reply'} there.`;
+  return [lead, ...(p.summary || []).slice(0, 2)].join(' ');
 }
 
 function pageLevers(d, data, pageNo = 5) {
@@ -599,6 +624,7 @@ export function reportData(payload) {
     questions: payload.fullAssessmentWouldResolve || [],
     // Already whitelisted by clientAudienceQuestions; null without ideas.
     audience: payload.audienceQuestions?.ideas?.length ? payload.audienceQuestions : null,
-    method: `An indicative read against the Conscious Compass framework v${payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: the brand's website, a social scan, an AI perception read, review and search signals, and an earned media scan. Scores use the Compass rubric, judged on the evidence this read can reach. The full assessment adds six AI engines, verified channel data, technical and paid media audits, and expert review.${payload.audienceQuestions?.ideas?.length ?  " Audience questions come from the \u201cPeople also ask\u201d questions in Google search, for the niche named from the brand's homepage. Answers were looked for on the homepage and about page only." : ''}`,
+    xPulse: payload.xPulse || null,
+    method: `An indicative read against the Conscious Compass framework v${payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: the brand's website, a social scan, an AI perception read, review and search signals, ${payload.xPulse ? 'an earned media scan and a read of the conversation on X' : 'and an earned media scan'}. Scores use the Compass rubric, judged on the evidence this read can reach. The full assessment adds six AI engines, verified channel data, technical and paid media audits, and expert review.${payload.audienceQuestions?.ideas?.length ?  " Audience questions come from the \u201cPeople also ask\u201d questions in Google search, for the niche named from the brand's homepage. Answers were looked for on the homepage and about page only." : ''}`,
   };
 }

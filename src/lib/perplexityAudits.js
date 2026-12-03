@@ -299,8 +299,15 @@ export function webAuditText(audit, kind, { ranAt = null } = {}) {
 // The scorecard and summary as the assessor left them (v4.21.2): corrections
 // made in the editable report reach scoring, not only Perplexity's original.
 export function readEditedAudit(text, kind) {
+  if (!AUDIT_KINDS[kind]) return null;
+  return readScorecardText(text);
+}
+
+// The EXECUTIVE SUMMARY and SCORECARD sections of an editable audit report,
+// as the assessor left them. Shared with the Grok X audits (v4.24.0).
+export function readScorecardText(text) {
   const t = String(text || '');
-  if (!t.trim() || !AUDIT_KINDS[kind]) return null;
+  if (!t.trim()) return null;
   const section = (name) => {
     const m = new RegExp(`(^|\\n)${name}\\n([\\s\\S]*?)(\\n\\n|$)`).exec(t);
     return m ? m[2].split('\n').map(l => l.trim()).filter(l => l.startsWith('- ')).map(l => l.slice(2).trim()) : [];
