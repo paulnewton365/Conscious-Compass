@@ -160,3 +160,13 @@ test('v4.21.3: three regional searches at once, with free sources the checks can
   assert.ok(src.includes('earnedCreativeStop = true;'), 'a run that ends early stops the search');
   assert.ok(src.includes('signal: ctl.signal,'), 'no search runs past the deadline');
 });
+
+test('v4.23.0: below three stories, one more search runs for openly readable sources', async () => {
+  const sc = await import('../api/refresh-stay-conscious.js');
+  const scSrc = readFileSync(new URL('../api/refresh-stay-conscious.js', import.meta.url), 'utf8');
+  assert.equal(sc.STORY_FLOOR, 3);
+  assert.ok(scSrc.includes('if (chosen.length < STORY_FLOOR && Date.now() - started < RESCUE_START_BY_MS) {'));
+  assert.ok(scSrc.includes('openly readable without a subscription'));
+  assert.ok(scSrc.includes('chosen = fillStories(chosen, rescue.items);'));
+  assert.deepEqual(sc.fillStories([{ headline: 'A', category: 'x' }], [{ headline: 'B', category: 'y' }, { headline: 'C', category: 'y' }]).map(i => i.headline), ['A', 'B', 'C']);
+});

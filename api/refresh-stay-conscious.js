@@ -87,6 +87,12 @@ export const WIDER_TARGET = 6;
 // first six are checked, so a story that fails its check is replaced without
 // waiting. They may go back up to three months for a well-sourced story.
 export const BACKUP_COUNT = 6;
+// The floor (v4.23.0): an issue needs at least three stories, a lead and two
+// more. When fewer pass after the first six and the backups, one more search
+// runs at once, for openly readable sources, if it can start within three
+// minutes of the job's five.
+export const STORY_FLOOR = 3;
+export const RESCUE_START_BY_MS = 180000;
 export function widerPrompt(history, { need, kept = [], tried = [] }) {
   const used = new Set(kept.map(i => i.category));
   const open = STORY_CATEGORIES.filter(c => !used.has(c));
@@ -279,9 +285,26 @@ Write exactly ${repeats.length} replacement item(s), for these categories: ${rep
     const first = await factCheckStories(items, checkOpts);
     const backups = await backupsReady;
     const fresh = backups.items.filter(b => !items.some(x => headlineOverlap(b.headline, x.headline) >= REPEAT_THRESHOLD));
-    const chosen = fillStories(first.items, fresh);
+    let chosen = fillStories(first.items, fresh);
+    // Below the floor: one more search, for stories whose sources can be read
+    // in full (v4.23.0).
+    let rescue = { items: [], reports: [] };
+    if (chosen.length < STORY_FLOOR && Date.now() - started < RESCUE_START_BY_MS) {
+      const triedSoFar = [...items, ...backups.items, ...backups.reports.map(r => ({ headline: r.headline }))];
+      rescue = await ask(`${widerPrompt(history, { need: WIDER_TARGET, kept: chosen, tried: triedSoFar })}
+
+This issue is short of stories that could be confirmed. Choose only stories whose source page states every fact you use, and that is openly readable without a subscription: company newsrooms and press releases, research reports, regulators and government sites, and open news sites.`)
+        .catch(() => [])
+        .then(more => {
+          const f = checkAgainstHistory(more, past);
+          return f.items.filter((_, i) => !f.repeats.some(r => r.i === i)).filter(it => ![...chosen, ...items].some(x => headlineOverlap(it.headline, x.headline) >= REPEAT_THRESHOLD));
+        })
+        .then(usable => factCheckStories(usable, checkOpts))
+        .catch(() => ({ items: [], reports: [] }));
+      chosen = fillStories(chosen, rescue.items);
+    }
     const widened = chosen.length - Math.min(first.items.length, WIDER_TARGET);
-    const checked = { items: chosen, reports: [...first.reports, ...backups.reports.map(r => ({ ...r, wider: true, used: chosen.some(c => c.headline === r.headline) }))] };
+    const checked = { items: chosen, reports: [...first.reports, ...backups.reports.map(r => ({ ...r, wider: true, used: chosen.some(c => c.headline === r.headline) })), ...rescue.reports.map(r => ({ ...r, wider: true, rescue: true, used: chosen.some(c => c.headline === r.headline) }))] };
     const parsed = { items: checked.items };
     const refreshedAt = new Date().toISOString();
     const report = { checkedAt: refreshedAt, stories: checked.reports, passed: parsed.items.length };

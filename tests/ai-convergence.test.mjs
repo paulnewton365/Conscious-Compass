@@ -1,0 +1,82 @@
+// Agreement between the AI engines (framework 2.18, v4.23.0).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as ac from '../src/lib/aiConvergence.js';
+import { FRAMEWORK_VERSION, ATTRIBUTES } from '../src/data/rubric.js';
+
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const all = (n) => Object.fromEntries(ac.QUERY_POINTS.map(p => [p.id, n]));
+const es = (map) => ({ engines: Object.fromEntries(Object.entries(map).map(([k, scores]) => [k, { scores, discoverability: null, confused: false, headline: `${k} says x.` }])), notes: {} });
+
+test('framework 2.18; every attribute the questions map to exists', () => {
+  assert.equal(FRAMEWORK_VERSION, '2.18');
+  const ids = ATTRIBUTES.map(a => a.id);
+  ac.QUERY_POINTS.forEach(p => p.attrs.forEach(a => assert.ok(ids.includes(a), `${p.id} -> ${a}`)));
+  assert.equal(ac.QUERY_POINTS.length, 9, 'the nine questions of the engine prompt');
+  assert.deepEqual(ac.AI_ENGINES.map(e => e.key), ['claude', 'chatgpt', 'gemini', 'perplexity', 'copilot', 'grok']);
+});
+
+test('convergence lifts a little, divergence costs more, and nothing happens with fewer than three engines', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 9].map(ac.modifierForSpread), [2, 2, 1, 0, -1.5, -3, -4]);
+  const agree = ac.convergenceFrom(es({ claude: all(7), chatgpt: all(7), gemini: all(8) }));
+  assert.equal(agree.applies, true);
+  assert.equal(agree.index, 89);
+  assert.equal(agree.modifiers.COGENT, 2);
+  assert.ok(agree.points.every(p => p.agreement === 'converge'));
+  const split = ac.convergenceFrom(es({ claude: all(9), chatgpt: all(3), gemini: all(6), grok: all(4) }));
+  assert.equal(split.modifiers.REFLECTIVE, -4);
+  assert.ok(split.points.every(p => p.agreement === 'diverge'));
+  const two = ac.convergenceFrom(es({ claude: all(9), chatgpt: all(2) }));
+  assert.equal(two.applies, false);
+  assert.deepEqual(two.modifiers, {});
+});
+
+test('the adjustment is applied in code from 2.18, recorded, and never applied to earlier scores', () => {
+  const scores = Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 60 }]));
+  const split = es({ claude: all(9), chatgpt: all(3), gemini: all(6) });
+  const now = ac.applyAiConvergence(scores, split, '2.18');
+  assert.equal(now.COGENT.score, 56);
+  assert.equal(now.COGENT.aiConvergenceApplied, -4);
+  assert.equal(now.ATTENTIVE.score, 60, 'no question measures Attentive');
+  assert.equal(now.aiConvergence.applies, true);
+  assert.equal(now.aiConvergence.points.length, 9);
+  assert.equal(ac.applyAiConvergence(scores, split, '2.17'), scores, 'before 2.18: untouched');
+  const agree = ac.applyAiConvergence(scores, es({ claude: all(8), chatgpt: all(8), gemini: all(8), grok: all(8) }), '2.18');
+  assert.equal(agree.VISIONARY.score, 62);
+  // Findings stay the thrust: the most it can move any attribute is +2 or -4.
+  assert.ok(ATTRIBUTES.every(a => Math.abs(now[a.id].score - 60) <= 4 && agree[a.id].score - 60 <= 2));
+});
+
+test('the scorer is asked to score each engine on its own, and its answer is read safely', () => {
+  const p = ac.engineScoringPrompt('MKB', [{ name: 'Claude', text: 'a' }, { name: 'Grok', text: 'b' }]);
+  assert.match(p, /Do not smooth the scores toward each other/);
+  assert.match(p, /=== GROK ===/);
+  const raw = JSON.stringify({ engines: { Claude: { scores: { ...all(7), purpose: 11 }, discoverability: 6, confused: false, headline: 'Clear — and specific.' }, Grok: { scores: all(null) } }, notes: { values: 'Engines split on values.' } });
+  const parsed = ac.parseEngineScores(`Here: ${raw}`, ['claude', 'grok']);
+  assert.deepEqual(Object.keys(parsed.engines), ['claude'], 'an engine with no scores is left out');
+  assert.equal(parsed.engines.claude.scores.purpose, null, 'out of range is no score');
+  assert.ok(!parsed.engines.claude.headline.includes('—'));
+  assert.equal(parsed.notes.values, 'Engines split on values.');
+  assert.equal(ac.parseEngineScores('nonsense'), null);
+});
+
+test('the scoring prompt names every engine and says findings come first', () => {
+  const b = ac.convergencePromptBlock(es({ claude: all(9), chatgpt: all(3), gemini: all(6), copilot: all(5), perplexity: all(6), grok: all(4) }));
+  ['Claude', 'ChatGPT', 'Gemini', 'Perplexity', 'Copilot', 'Grok'].forEach(n => assert.match(b, new RegExp(`- ${n}: `)));
+  assert.match(b, /every engine below must be considered/);
+  assert.match(b, /Score on the findings first/);
+  assert.match(b, /do not add one yourself/);
+});
+
+test('wiring: scored with the synthesis, backstopped at scoring, applied after the lift, charted in both reports', () => {
+  assert.ok(app.includes('const [result, engineScores] = await Promise.all([callClaude(prompt, apiKey), scoreEngineAnswers(project.brandName, answers, apiKey)]);'));
+  assert.ok(app.includes('Consider every AI engine response above; none may be left out.'));
+  assert.ok(app.includes('const engineScores = await scoreEngineAnswers(project.brandName, scoringInputs.aiReputation, apiKey);'));
+  assert.ok(app.includes('if (ai?.engineScores) parts.push(convergencePromptBlock(ai.engineScores));'));
+  assert.ok(app.includes('applyAiConvergence(applyEarnedCreativeLift(applyCampaignModifiers(parsed, level), FRAMEWORK_VERSION), scoringInputs.aiReputation?.engineScores, FRAMEWORK_VERSION)'));
+  assert.ok(app.includes('<AiEngineChart engineScores={assessments.aiReputation.engineScores} />'));
+  assert.ok(app.includes('<AiEngineChart engineScores={payload.aiEngines} />'));
+  // Engine colours: the reference palette's first six slots, no red.
+  assert.ok(app.includes("const ENGINE_COLORS = { claude: '#257de0', chatgpt: '#f47230', gemini: '#00b894', perplexity: '#f2a600', copilot: '#ee7fac', grok: '#008a17' };"));
+});

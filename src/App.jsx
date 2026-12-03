@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback, useContext } 
 import { QUALITY_STEPS, QUALITY_LABELS, judgeQuality, stepChecklist, needsReview, clientAssessedBy, NA_REASON_MIN } from './lib/assessmentQuality.js';
 import { useQualityTracker } from './lib/qualityTracker.js';
 import { usePerplexityAudit } from './lib/usePerplexityAudit.js';
+import { AI_ENGINES, QUERY_POINTS, engineScoringPrompt, parseEngineScores, convergenceFrom, applyAiConvergence, convergencePromptBlock } from './lib/aiConvergence.js';
 import { webAuditPromptBlock, systemPromptBlock, averageScore } from './lib/perplexityAudits.js';
 import { peersFromContext, mediaAuditText, mediaAuditPromptBlock, startMediaAudit, waitForMediaAudit, normalizeAudit, ratioLine } from './lib/mediaAudit.js';
 import { TRUST_LENSES, TRUST_FOUNDATION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, hasFootprintData, ATTRIBUTES, BUSINESS_MODELS, getMaturityStage, MATURITY_STAGES, SERVICE_RECOMMENDATIONS, FRAMEWORK_VERSION, CAMPAIGN_LADDER, CAMPAIGN_MODIFIERS, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_EVIDENCE_RULE, getCampaignLevel, applyCampaignModifiers, computeTrustLenses } from './data/rubric';
@@ -13,7 +14,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.22.0';
+const APP_VERSION = '4.23.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -1093,6 +1094,97 @@ function compressImage(dataUrl, maxSizeMB = 3.5) {
     
     img.src = dataUrl;
   });
+}
+
+// Each AI engine's answer, scored question by question (framework 2.18), so
+// agreement between the engines can be shown and counted. Never throws.
+async function scoreEngineAnswers(brand, ai, apiKey) {
+  const answers = AI_ENGINES.map(e => ({ key: e.key, name: e.name, text: ai?.[`${e.key}Manual`] })).filter(a => String(a.text || '').trim());
+  if (answers.length < 2) return null;
+  try {
+    const raw = await callClaude(engineScoringPrompt(brand, answers), apiKey, null, [], 0, true, 4000);
+    return parseEngineScores(raw, answers.map(a => a.key));
+  } catch (e) {
+    console.warn('Engine scoring failed:', e?.message || e);
+    return null;
+  }
+}
+
+// Where the AI engines agree and differ, question by question (v4.23.0).
+// One row per question: a grey band from the lowest to the highest engine
+// score, a dot per engine, and the spread. A dot plot shows divergence more
+// plainly than grouped bars would with six engines and nine questions.
+const ENGINE_COLORS = { claude: '#257de0', chatgpt: '#f47230', gemini: '#00b894', perplexity: '#f2a600', copilot: '#ee7fac', grok: '#008a17' };
+function AiEngineChart({ engineScores, compact = false }) {
+  const [hover, setHover] = useState(null);
+  const [asTable, setAsTable] = useState(false);
+  const conv = convergenceFrom(engineScores);
+  if (!conv.engineKeys.length) return null;
+  const name = (k) => AI_ENGINES.find(e => e.key === k)?.name || k;
+  const W = 720, labelW = 210, rightW = 90, rowH = compact ? 30 : 36, top = 28;
+  const plotW = W - labelW - rightW;
+  const x = (v) => labelW + ((v - 1) / 9) * plotW;
+  const H = top + conv.points.length * rowH + 8;
+  const agreeText = { converge: 'Converge', mixed: 'Mixed', diverge: 'Diverge' };
+  return (
+    <figure className="dc-ai-chart" data-field="ai-engine-chart">
+      <figcaption className="dc-ai-chart-cap">
+        <span>How each AI engine describes the brand, question by question (1 to 10). The grey band runs from the lowest engine score to the highest: the wider it is, the more the engines disagree.</span>
+        {conv.index != null && <strong className="dc-ai-chart-index">Convergence {conv.index}/100</strong>}
+      </figcaption>
+      <ul className="dc-ai-chart-legend" aria-label="Engines">
+        {conv.engineKeys.map(k => <li key={k}><i style={{ background: ENGINE_COLORS[k] }} />{name(k)}</li>)}
+      </ul>
+      {!asTable ? (
+        <div className="dc-ai-chart-wrap">
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="AI engine scores per question" className="dc-ai-chart-svg">
+            {[1, 4, 7, 10].map(t => (
+              <g key={t}>
+                <line x1={x(t)} x2={x(t)} y1={top - 6} y2={H - 8} className="dc-ai-grid" />
+                <text x={x(t)} y={top - 12} textAnchor="middle" className="dc-ai-tick">{t}</text>
+              </g>
+            ))}
+            {conv.points.map((p, i) => {
+              const y = top + i * rowH + rowH / 2;
+              const vals = conv.engineKeys.filter(k => p.scores[k] != null);
+              return (
+                <g key={p.id}>
+                  <text x={labelW - 12} y={y + 4} textAnchor="end" className="dc-ai-label">{p.label}</text>
+                  {p.min != null && p.max != null && <rect x={x(p.min) - 6} y={y - 6} width={Math.max(12, x(p.max) - x(p.min) + 12)} height={12} rx={6} className="dc-ai-band" />}
+                  {vals.map((k, j) => {
+                    const sameBefore = vals.slice(0, j).filter(o => p.scores[o] === p.scores[k]).length;
+                    const cy = y + (sameBefore % 2 ? 1 : -1) * Math.ceil(sameBefore / 2) * 5;
+                    return (
+                      <circle key={k} cx={x(p.scores[k])} cy={cy} r={hover?.p === p.id && hover?.k === k ? 7 : 5.5} fill={ENGINE_COLORS[k]} stroke="#fff" strokeWidth="2"
+                        onMouseEnter={() => setHover({ p: p.id, k })} onMouseLeave={() => setHover(null)} onFocus={() => setHover({ p: p.id, k })} onBlur={() => setHover(null)} tabIndex={0}>
+                        <title>{`${name(k)}, ${p.label}: ${p.scores[k]}/10`}</title>
+                      </circle>
+                    );
+                  })}
+                  <text x={W - 4} y={y + 4} textAnchor="end" className={`dc-ai-agree is-${p.agreement || 'none'}`}>{p.spread == null ? 'n/a' : `${agreeText[p.agreement]} (${p.spread})`}</text>
+                </g>
+              );
+            })}
+          </svg>
+          {hover && (() => { const p = conv.points.find(q => q.id === hover.p); return <p className="dc-ai-chart-tip" role="status">{name(hover.k)} gives {p.label.toLowerCase()} {p.scores[hover.k]}/10. {p.note}</p>; })()}
+        </div>
+      ) : (
+        <div className="dc-table-wrap">
+          <table className="dc-table">
+            <thead><tr><th>Question</th>{conv.engineKeys.map(k => <th key={k}>{name(k)}</th>)}<th>Spread</th></tr></thead>
+            <tbody>{conv.points.map(p => <tr key={p.id}><td>{p.label}</td>{conv.engineKeys.map(k => <td key={k}>{p.scores[k] ?? '-'}</td>)}<td>{p.spread ?? 'n/a'}</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+      <button type="button" className="dc-link-btn" onClick={() => setAsTable(t => !t)}>{asTable ? 'Show as chart' : 'Show as table'}</button>
+      {!compact && conv.points.some(p => p.note) && (
+        <ul className="dc-ai-chart-notes">
+          {conv.points.filter(p => p.agreement === 'diverge' && p.note).map(p => <li key={p.id}><strong>{p.label}:</strong> {p.note}</li>)}
+        </ul>
+      )}
+      {conv.confused.length > 0 && <p className="dc-note is-warn">{conv.confused.map(name).join(', ')} confused the brand with another entity.</p>}
+    </figure>
+  );
 }
 
 // Shared voice guidance applied to every prose output across the app.
@@ -5543,9 +5635,9 @@ ${trustpilotContent ? `TRUSTPILOT REVIEWS (third-party signal, not an AI engine)
 ${searchSnapshotContent ? (isMeasuredText(searchSnapshotContent) && search?.evidence ? `GOOGLE SEARCH PAGE, AI OVERVIEWS AND AUTOCOMPLETE, ${stepSearchBlock(search.evidence, 'aiSnapshot')}\n` : `SEARCH SNAPSHOT (synthesised read of top search results, not an AI engine):\n${searchSnapshotContent}\n`) : ''}
 ${assessmentData.observations ? `ASSESSOR OBSERVATIONS:\n${assessmentData.observations}` : ''}
 
-Provide a comprehensive AI reputation assessment:
-1. Convergence — Where do the sources agree? (likely accurate signals)
-2. Divergence — Where do they differ, and what might explain it?
+Provide a comprehensive AI reputation assessment. Consider every AI engine response above; none may be left out. Lead with the findings: what the engines and the other sources say about the brand. Then give real weight to where the engines agree and where they do not, question by question, because agreement is evidence: engines that converge are reading a strong, consistent signal; engines that diverge are reading a weak or contradictory one.
+1. Convergence — Where do the sources agree, and on which questions? (likely accurate signals)
+2. Divergence — Where do they differ, on which questions, which engines stand apart, and what might explain it?
 3. Sentiment — Overall tone and brand framing across the evidence
 4. Gaps — What can't be answered about this brand from any source? What's absent?
 5. Name Confusion — Do the sources conflate this brand with a namesake, a look-alike competitor, or an irrelevant category? Flag any answer describing the wrong entity, and say how badly it pollutes the brand's identity.
@@ -5554,9 +5646,12 @@ ${reputationFlags ? `7. Reputation Risks — How do the identified flags (${repu
 
 Write in flowing prose. Refer to the AI engines collectively. Do not state or imply a specific number of them, and never write phrases like "the four AI systems" or "all four engines". Treat the search, news, review, Wikipedia, and community signals as part of the same review, not as afterthoughts. If reputation flags were provided, they must be woven throughout the analysis, not confined to a single section.`;
 
-      const result = await callClaude(prompt, apiKey);
+      // The synthesis and the engine-by-engine scores (framework 2.18) run together.
+      const answers = Object.fromEntries(engines.map(e => [`${e.key}Manual`, manualInput[e.key]]));
+      const [result, engineScores] = await Promise.all([callClaude(prompt, apiKey), scoreEngineAnswers(project.brandName, answers, apiKey)]);
       setAssessmentData({ status: 'complete',
         content: result,
+        engineScores: engineScores || null,
         claudeManual: manualInput.claude,
         geminiManual: manualInput.gemini,
         chatgptManual: manualInput.chatgpt,
@@ -5721,6 +5816,13 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
         )}>
         {isComplete && <AssessOutput>{assessmentData.content}</AssessOutput>}
       </AssessBlock>
+
+      {isComplete && assessmentData.engineScores && (
+        <AssessBlock title="Where the engines agree and differ" status="Complete"
+          desc="Each engine's answer scored per question. Convergence lifts the attributes these questions measure a little in the final scores; divergence pulls them down more.">
+          <AiEngineChart engineScores={assessmentData.engineScores} compact />
+        </AssessBlock>
+      )}
 
       {proceedError && <div className="dc-alert is-warn" role="alert">{proceedError}</div>}
       <AssessFoot onPrev={onPrev} canProceed={canProceed} onProceed={handleProceed} blocker={blocker} />
@@ -6497,6 +6599,7 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
     justification: false,
     challenges: false,
     trust: true,
+    aiEngines: true,
     footprint: true,
     campaign: true,
     benchmark: true,
@@ -6744,6 +6847,16 @@ HOW TO TREAT A CHALLENGE. Read this carefully, it protects the integrity of the 
       }
     }
 
+    // Engine-by-engine scores (framework 2.18): written with the synthesis; for
+    // an assessment synthesised before 2.18, scored now, so every engine counts.
+    if (!consistencyCheck && !scoringInputs.aiReputation?.engineScores) {
+      const engineScores = await scoreEngineAnswers(project.brandName, scoringInputs.aiReputation, apiKey);
+      if (engineScores) {
+        scoringInputs = { ...scoringInputs, aiReputation: { ...scoringInputs.aiReputation, engineScores } };
+        setAssessments(prev => ({ ...prev, aiReputation: { ...prev.aiReputation, engineScores } }));
+      }
+    }
+
     // Search evidence (framework 2.14): gathered once, before the first run,
     // and stored, so every pass and every rescore reads the same numbers.
     if (!consistencyCheck && !scoringInputs.search) {
@@ -6810,7 +6923,9 @@ ${(() => {
   ].filter(([, v]) => v);
   const parts = [];
   if (ai?.reputationFlags) parts.push(`FLAGS (known reputation risks — must be weighted against REFLECTIVE (conduct against claims) and AWARE (trust); against INTENTIONAL only where a flag undermines a credential): ${cap(ai.reputationFlags, 400)}`);
-  if (engines.length) parts.push(engines.map(([name, val]) => `[${name}] ${cap(val, 500)}`).join('\n\n'));
+  if (engines.length) parts.push(engines.map(([name, val]) => `[${name}] ${cap(val, 700)}`).join('\n\n'));
+  // Every engine, question by question, and where they agree (framework 2.18).
+  if (ai?.engineScores) parts.push(convergencePromptBlock(ai.engineScores));
   if (ai?.wikipediaContent) parts.push(`Wikipedia: ${cap(ai.wikipediaContent, 400)}`);
   if (ai?.redditAnswersContent) parts.push(`Reddit: ${cap(ai.redditAnswersContent, 400)}`);
   if (ai?.googleNewsContent) parts.push(`Google News (third-party): ${cap(ai.googleNewsContent, 400)}`);
@@ -7104,7 +7219,8 @@ ${FOOTPRINT_CHANNELS.map(c => `      "${c.id}": { "level": 0-10, "evidence": "ma
             const level = parsed.campaignCoherence?.level;
             // Campaign modifiers first, then the earned creative lift, which
             // stacks on them (framework 2.11).
-            const adjusted = applyEarnedCreativeLift(applyCampaignModifiers(parsed, level), FRAMEWORK_VERSION);
+            // Then agreement between the AI engines (framework 2.18).
+            const adjusted = applyAiConvergence(applyEarnedCreativeLift(applyCampaignModifiers(parsed, level), FRAMEWORK_VERSION), scoringInputs.aiReputation?.engineScores, FRAMEWORK_VERSION);
             // How earned creative could help, cleaned (v3.115.0). Null when the
             // pass wrote nothing usable: the section then builds from the scores.
             adjusted.earnedCreativeOpportunity = parseOpportunity(parsed.earnedCreativeOpportunity);
@@ -7585,7 +7701,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
     });
   };
 
-  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date) });
+  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null });
 
 
 
@@ -8442,6 +8558,7 @@ ${content.slice(0, 8000)}`;
     'Brand footprint',
     'Campaign coherence',
     'Trust and credibility',
+    ...(assessments.aiReputation?.engineScores ? ['How the AI engines see the brand'] : []),
     'Sustainability narrative',
     'Benchmark comparison',
     'How earned creative could help',
@@ -8621,6 +8738,22 @@ ${content.slice(0, 8000)}`;
           <TrustLensPanel scores={scores} findings={scores.trustFindings || []} overall={overall} />
         )}
       </section>
+
+      {/* How the AI engines see the brand (framework 2.18) */}
+      {assessments.aiReputation?.engineScores && (
+        <section className="dc-section dc-reveal" id="ai-engines">
+          <SectionHeading order={sectionOrder} label="How the AI engines see the brand" open={expandedSections.aiEngines}
+            onToggle={() => toggleSection('aiEngines')} />
+          {expandedSections.aiEngines && (
+            <>
+              <AiEngineChart engineScores={assessments.aiReputation.engineScores} />
+              {scores.aiConvergence?.applies && Object.keys(scores.aiConvergence.modifiers || {}).length > 0 && (
+                <p className="dc-meta" data-field="ai-convergence-effect">Effect on the scores: {Object.entries(scores.aiConvergence.modifiers).filter(([, v]) => v).map(([a, v]) => `${ATTRIBUTES.find(x => x.id === a)?.name || a} ${v > 0 ? '+' : ''}${v}`).join(', ') || 'none'}, applied after scoring for how far the engines agree.</p>
+              )}
+            </>
+          )}
+        </section>
+      )}
 
       {/* Sustainability narrative (framework 2.10) - Collapsible */}
       <div className="dc-reveal" data-section="thesis">
@@ -11169,7 +11302,7 @@ function ElapsedTime({ since }) {
 // heads ClientReportView actually renders, so the two cannot drift.
 const CLIENT_REPORT_SECTIONS = [
   'results at a glance', 'brand maturity', 'attribute analysis', 'brand footprint',
-  'campaign coherence', 'trust and credibility', 'the sustainability narrative',
+  'campaign coherence', 'trust and credibility', 'how the AI engines see the brand', 'the sustainability narrative',
   'how earned creative could help', "what this brand's audience is asking", 'the benchmark comparison', 'the conclusions',
 ];
 const CLIENT_REPORT_SECTIONS_TEXT = `${CLIENT_REPORT_SECTIONS.slice(0, -1).join(', ')} and ${CLIENT_REPORT_SECTIONS.at(-1)}`;
@@ -11300,6 +11433,7 @@ function ClientLinksModal({ assessments, profile, onClose }) {
       // Reissuing must not silently drop the note the client already had.
       assessorNote: src.project?.clientNote || null,
       assessedBy: clientAssessedBy(src.assessments?.quality, null, src.project?.date),
+      engineScores: src.assessments?.aiReputation?.engineScores || null,
     });
     const { error: err } = await resetClientReportPassword({ token: link.token, payload, password: newPassword });
     if (err) setError('Reset failed: ' + err.message);
@@ -12034,11 +12168,14 @@ function ClientAssessorNote({ note, compact = false }) {
   );
 }
 
-function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null }) {
+function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null }) {
   return {
     // Who assessed it and when (v4.19.0). Only the name and the date: the
     // quality judgement never leaves the internal report.
     assessedBy: assessedBy?.name ? { name: String(assessedBy.name), date: assessedBy.date || null } : null,
+    // The engine-by-engine scores for the chart (framework 2.18): numbers and
+    // short headlines only.
+    aiEngines: engineScores?.engines ? { engines: Object.fromEntries(Object.entries(engineScores.engines).map(([k, v]) => [k, { scores: v.scores, confused: !!v.confused, headline: '' }])), notes: engineScores.notes || {} } : null,
     // A note written by the assessor for this client, attributed to them by
     // name. Deliberately kept out of the scores object: it is commentary from
     // a person, not an output of the framework, and must never read as one.
@@ -12294,6 +12431,7 @@ function ClientReportView({ payload }) {
     ...(hasFootprintData(payload.footprint) ? ['Brand footprint'] : []),
     ...(campaignStage ? ['Campaign coherence'] : []),
     'Trust and credibility',
+    ...(payload.aiEngines ? ['How the AI engines see the brand'] : []),
     ...(scores?.sustainabilityNarrative ? ['Sustainability narrative'] : []),
     ...(payload.eco?.opportunities?.length ? ['How earned creative could help'] : []),
     ...(payload.audienceQuestions ? ["What this brand's audience is asking"] : []),
@@ -12427,6 +12565,14 @@ function ClientReportView({ payload }) {
           <SectionHeading order={clientSections} label="Trust and credibility" />
           <TrustLensPanel scores={scores} overall={overall} showFindings={false} />
         </section>
+
+        {/* ── How the AI engines see the brand (framework 2.18) ── */}
+        {payload.aiEngines && (
+          <section className="dc-section dc-reveal" id="ai-engines">
+            <SectionHeading order={clientSections} label="How the AI engines see the brand" />
+            <AiEngineChart engineScores={payload.aiEngines} />
+          </section>
+        )}
 
         {/* ── Sustainability narrative (framework 2.10) ───────── */}
         {scores?.sustainabilityNarrative && (
