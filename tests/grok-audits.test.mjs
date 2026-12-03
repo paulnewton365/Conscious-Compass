@@ -189,13 +189,36 @@ test('teaser: the X pulse and the coverage snapshot are optional, scored when pr
   assert.ok(app.includes('runCoverage: (inp) => teaserCoverageSnapshot(inp)'));
 });
 
-test('the Perplexity snapshot: one quick cited search, answered at once', () => {
+test('the Perplexity snapshot: one quick cited Agent API search on the low preset, answered at once', async () => {
   const r = media.buildSnapshotRequest({ brand: 'Quaise', url: 'https://quaise.com' });
-  assert.equal(r.model, 'sonar-pro');
-  assert.match(r.messages[1].content, /Never invent an article/);
-  const out = media.shapeSnapshot({ choices: [{ message: { content: 'Canary Media featured the drilling test — in October, with analyst comment.' } }], search_results: [{ url: 'https://canarymedia.com/x', title: 'Drilling' }], citations: ['https://canarymedia.com/x', 'https://other.com/y'] });
+  assert.equal(r.preset, 'low');
+  assert.equal(r.background, undefined, 'answered at once, not a background run');
+  assert.equal(r.model, undefined);
+  assert.match(r.input, /Never invent an article/);
+  const body = { status: 'completed', output: [
+    { type: 'search_results', results: [{ url: 'https://canarymedia.com/x', title: 'Drilling' }] },
+    { type: 'message', content: [{ type: 'output_text', text: 'Canary Media featured the drilling test — in October, with analyst comment.', annotations: [{ url: 'https://other.com/y' }] }] },
+  ] };
+  const out = media.shapeSnapshot(body);
   assert.equal(out.status, 'completed');
   assert.ok(!/[—–]/.test(out.text));
   assert.equal(out.sources.length, 2);
-  assert.equal(media.shapeSnapshot({ choices: [{ message: { content: 'short' } }] }).status, 'failed');
+  assert.equal(media.shapeSnapshot({ output_text: 'short' }).status, 'failed');
+  // The endpoint calls the Agent API, not the retired Sonar chat completions.
+  process.env.SUPABASE_URL = 'https://sb.test';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
+  process.env.PERPLEXITY_API_KEY = 'pplx';
+  const urls = [];
+  const fetchImpl = async (url, opts = {}) => {
+    urls.push(String(url));
+    if (String(url).includes('/auth/v1/user')) return { ok: true, json: async () => ({ id: 'u1' }) };
+    if (String(url).endsWith('/v1/agent')) { assert.equal(JSON.parse(opts.body).preset, 'low'); return { ok: true, status: 200, json: async () => body }; }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const res = { code: 200, body: null }; res.status = (c) => { res.code = c; return res; }; res.json = (b) => { res.body = b; return res; }; res.end = () => res; res.setHeader = () => res;
+  await media.default({ method: 'POST', headers: { authorization: 'Bearer t' }, body: { kind: 'snapshot', brand: 'Quaise' } }, res, { fetchImpl });
+  assert.equal(res.code, 200);
+  assert.equal(res.body.status, 'completed');
+  assert.ok(!urls.some(u => u.includes('chat/completions')));
+  delete process.env.PERPLEXITY_API_KEY;
 });

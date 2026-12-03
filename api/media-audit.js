@@ -152,34 +152,41 @@ export function shapeResult(body) {
   };
 }
 
-// A quick coverage and reputation snapshot (v4.24.0): one
-// synchronous Sonar search with citations, not a background research run.
-export const SNAPSHOT_MODEL = 'sonar-pro';
-export function buildSnapshotRequest({ brand, url, industry }, { model = SNAPSHOT_MODEL } = {}) {
+// A quick coverage and reputation snapshot (v4.24.0; v4.24.1 on the Agent
+// API, since Perplexity retired Sonar chat completions in September 2026).
+// One synchronous Agent API call on the "low" preset (Sonar Pro's
+// replacement), with citations; not a background research run.
+export const SNAPSHOT_PRESET = 'low';
+export function buildSnapshotRequest({ brand, url, industry }, { preset = SNAPSHOT_PRESET } = {}) {
   return {
-    model,
-    messages: [
-      { role: 'system', content: 'You are a media analyst at a communications agency. Report only what you found, with citations. Write in US English and do not use em dashes.' },
-      { role: 'user', content: `Give a short, cited snapshot of third-party coverage and reputation for ${clip(brand, 120)}${url ? ` (${clip(url, 200)})` : ''}${industry ? `, a company in ${clip(industry, 80)}` : ''}, over roughly the last six months.
+    preset,
+    instructions: 'You are a media analyst at a communications agency. Search the web before you answer, and report only what you found, with citations. Write in US English and do not use em dashes.',
+    input: `Give a short, cited snapshot of third-party coverage and reputation for ${clip(brand, 120)}${url ? ` (${clip(url, 200)})` : ''}${industry ? `, a company in ${clip(industry, 80)}` : ''}, over roughly the last six months.
 
 Cover, in short plain paragraphs or bullets:
 1. Coverage: the most notable independent articles, interviews or features (outlet, date, one line each), and whether coverage is mostly the brand's own announcements or independent.
 2. Reputation: how analysts, reviewers, customers or critics describe the brand; any controversy, litigation, regulatory action or recurring criticism.
 3. Recognition: awards, rankings, analyst mentions or partnerships reported by third parties.
 4. Gaps: what you looked for and did not find.
-Keep it under 350 words. Never invent an article, an outlet or a figure; if there is little coverage, say so plainly.` },
-    ],
-    search_recency_filter: 'year',
+Keep it under 350 words. Never invent an article, an outlet or a figure; if there is little coverage, say so plainly.`,
   };
 }
 export function shapeSnapshot(body) {
-  const text = String(body?.choices?.[0]?.message?.content || '').replace(/[—–]/g, '-').trim();
+  const output = Array.isArray(body?.output) ? body.output : [];
+  const raw = body?.output_text || output
+    .filter(o => o?.type === 'message')
+    .flatMap(o => (o.content || []).filter(c => c?.type === 'output_text').map(c => c.text || ''))
+    .join('');
+  const text = String(raw || '').replace(/[—–]/g, '-').trim();
+  if (body?.status && body.status !== 'completed') return { status: 'failed', error: body?.error?.message || `The search ended as ${body.status}.` };
   if (text.length < 40) return { status: 'failed', error: 'Perplexity returned almost nothing.' };
   const seen = new Set();
   const sources = [];
-  const add = (url, title = '') => { if (url && !seen.has(url)) { seen.add(url); sources.push({ url, title: clip(title, 200) }); } };
-  (Array.isArray(body?.search_results) ? body.search_results : []).forEach(r => add(r?.url, r?.title));
-  (Array.isArray(body?.citations) ? body.citations : []).forEach(u => add(typeof u === 'string' ? u : u?.url));
+  const add = (u, title = '') => { if (u && !seen.has(u)) { seen.add(u); sources.push({ url: u, title: clip(title, 200) }); } };
+  output.forEach(o => {
+    if (o?.type === 'search_results') (o.results || []).forEach(r => add(r?.url, r?.title));
+    if (o?.type === 'message') (o.content || []).forEach(c => (c.annotations || []).forEach(a => add(a?.url, a?.title)));
+  });
   return { status: 'completed', text: text.slice(0, 6000), sources: sources.slice(0, 30), cost: body?.usage?.cost?.total_cost ?? null };
 }
 
@@ -206,7 +213,7 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
       const b = parsed || {};
       if (!String(b.brand || '').trim()) return res.status(400).json({ error: 'A brand name is required.' });
       if (b.kind === 'snapshot') {
-        const r = await fetchImpl(`${PPLX}/chat/completions`, { method: 'POST', headers, body: JSON.stringify(buildSnapshotRequest(b, { model: process.env.PERPLEXITY_FAST_MODEL || SNAPSHOT_MODEL })), signal: controller.signal });
+        const r = await fetchImpl(`${PPLX}/v1/agent`, { method: 'POST', headers, body: JSON.stringify(buildSnapshotRequest(b, { preset: process.env.PERPLEXITY_FAST_PRESET || SNAPSHOT_PRESET })), signal: controller.signal });
         const body = await r.json().catch(() => ({}));
         if (!r.ok) return res.status(502).json({ error: fail(r, body) });
         const out = shapeSnapshot(body);
