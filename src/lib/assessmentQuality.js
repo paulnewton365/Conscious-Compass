@@ -72,7 +72,7 @@ export function stepSources(stepId, data = {}) {
   ];
   if (stepId === 'aiReputation') return [
     ['Claude', ['claudeManual']], ['ChatGPT', ['chatgptManual']], ['Gemini', ['geminiManual']],
-    ['Perplexity', ['perplexityManual']], ['Copilot', ['copilotManual']],
+    ['Perplexity', ['perplexityManual']], ['Copilot', ['copilotManual']], ['Grok', ['grokManual']],
     ['Wikipedia', ['wikipediaContent']], ['Reddit', ['redditAnswersContent']],
     ['Trustpilot', ['trustpilotContent']], ['Google search', ['searchSnapshotContent']],
     ['Google News', ['googleNewsContent']],

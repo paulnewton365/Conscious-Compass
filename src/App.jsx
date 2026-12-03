@@ -13,7 +13,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.21.3';
+const APP_VERSION = '4.22.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -5350,6 +5350,7 @@ function AIReputationPage({ assessmentData, setAssessmentData, apiKey, project, 
     chatgpt: assessmentData.chatgptManual || '',
     perplexity: assessmentData.perplexityManual || '',
     copilot: assessmentData.copilotManual || '',
+    grok: assessmentData.grokManual || '',
   });
   const [isProcessing, setIsProcessing] = useState({});
   const [error, setError] = useState(null);
@@ -5440,6 +5441,8 @@ ${reputationFlags}` : ''}`;
     { key: 'gemini',      name: 'Gemini',             brand: 'Google',          url: 'https://gemini.google.com/app',  color: '#4285F4', hover: '#3367D6' },
     { key: 'perplexity',  name: 'Perplexity',         brand: 'Perplexity AI',   url: 'https://www.perplexity.ai/',     color: '#20B2AA', hover: '#178C84' },
     { key: 'copilot',     name: 'Copilot',            brand: 'Microsoft',       url: 'https://copilot.microsoft.com/', color: '#0078D4', hover: '#005A9E' },
+    // v4.22.0: Grok, pasted like the others.
+    { key: 'grok',        name: 'Grok',               brand: 'xAI',             url: 'https://grok.com/',              color: '#2E3238', hover: '#15171A' },
   ];
 
   const filledCount = engines.filter(e => !!manualInput[e.key]).length;
@@ -5559,6 +5562,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
         chatgptManual: manualInput.chatgpt,
         perplexityManual: manualInput.perplexity,
         copilotManual: manualInput.copilot,
+        grokManual: manualInput.grok,
         reputationFlags,
         wikipediaContent,
         redditAnswersContent: redditContent,
@@ -6802,6 +6806,7 @@ ${(() => {
     ['ChatGPT', ai?.chatgptManual],
     ['Perplexity', ai?.perplexityManual],
     ['Copilot', ai?.copilotManual],
+    ['Grok', ai?.grokManual],
   ].filter(([, v]) => v);
   const parts = [];
   if (ai?.reputationFlags) parts.push(`FLAGS (known reputation risks — must be weighted against REFLECTIVE (conduct against claims) and AWARE (trust); against INTENTIONAL only where a flag undermines a credential): ${cap(ai.reputationFlags, 400)}`);
@@ -7499,6 +7504,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
   if (assessments.aiReputation?.chatgptManual) evaluatedInputs.push('ChatGPT brand perception');
   if (assessments.aiReputation?.perplexityManual) evaluatedInputs.push('Perplexity AI brand perception');
   if (assessments.aiReputation?.copilotManual) evaluatedInputs.push('Microsoft Copilot brand perception');
+  if (assessments.aiReputation?.grokManual) evaluatedInputs.push('xAI Grok brand perception');
   if (assessments.aiReputation?.wikipediaContent) evaluatedInputs.push('Wikipedia presence and AI training signal');
   if (assessments.aiReputation?.redditAnswersContent) evaluatedInputs.push('Reddit Answers AI search visibility');
   
@@ -8003,7 +8009,7 @@ ${content.slice(0, 8000)}`;
 
             // ── WHAT WE EVALUATED ─────────────────────────────────
             ...secHead('Method', 'What we evaluated'),
-            body(`This assessment was conducted using Antenna Group's Brand Consciousness Framework v${FRAMEWORK_VERSION}, evaluating ${project.brandName} across four key dimensions. ${websiteEvalDescriptionDocx} Social media presence was analyzed across LinkedIn, X, Instagram, and YouTube for brand consistency and engagement. AI reputation was assessed across up to five AI engines (Claude, Gemini, ChatGPT, Perplexity, Microsoft Copilot), supplemented by Wikipedia presence, Reddit community perception, and third-party news, review, and search signals. Earned media coverage from the past 3 months was reviewed for sentiment, message penetration, and share of voice. The business model (${project.businessModel.toUpperCase()}) and industry context (${INDUSTRIES.find(i => i.id === project.industry)?.name || project.industry}) were applied to weight attribute importance appropriately.`),
+            body(`This assessment was conducted using Antenna Group's Brand Consciousness Framework v${FRAMEWORK_VERSION}, evaluating ${project.brandName} across four key dimensions. ${websiteEvalDescriptionDocx} Social media presence was analyzed across LinkedIn, X, Instagram, and YouTube for brand consistency and engagement. AI reputation was assessed across up to six AI engines (Claude, Gemini, ChatGPT, Perplexity, Microsoft Copilot, Grok), supplemented by Wikipedia presence, Reddit community perception, and third-party news, review, and search signals. Earned media coverage from the past 3 months was reviewed for sentiment, message penetration, and share of voice. The business model (${project.businessModel.toUpperCase()}) and industry context (${INDUSTRIES.find(i => i.id === project.industry)?.name || project.industry}) were applied to weight attribute importance appropriately.`),
 
             // ── ATTRIBUTE ANALYSIS ───────────────────────────────
             ...secHead('The eight attributes', 'Attribute analysis'),
@@ -8802,7 +8808,7 @@ ${content.slice(0, 8000)}`;
         {expandedSections.evaluated && (
           <div style={{ marginTop: 32 }}>
             <p className="text-[15px] text-[#2E3238]" style={{ lineHeight: 1.6, maxWidth: '72ch' }}>
-              This assessment was conducted using Antenna Group's Brand Consciousness Framework v{FRAMEWORK_VERSION}, evaluating {project.brandName} across four key dimensions. {websiteEvalDescription} Social media presence was analyzed across LinkedIn, X, Instagram, and YouTube for brand consistency and engagement. AI reputation was assessed across up to five AI engines (Claude, Gemini, ChatGPT, Perplexity, Microsoft Copilot), supplemented by Wikipedia presence, Reddit community perception, and third-party news, review, and search signals, to understand how AI systems perceive and represent the brand. Earned media coverage from the past 3 months was reviewed for sentiment, message penetration, and share of voice. The business model ({project.businessModel.toUpperCase()}) and industry context ({industryName}) were applied to weight attribute importance appropriately.
+              This assessment was conducted using Antenna Group's Brand Consciousness Framework v{FRAMEWORK_VERSION}, evaluating {project.brandName} across four key dimensions. {websiteEvalDescription} Social media presence was analyzed across LinkedIn, X, Instagram, and YouTube for brand consistency and engagement. AI reputation was assessed across up to six AI engines (Claude, Gemini, ChatGPT, Perplexity, Microsoft Copilot, Grok), supplemented by Wikipedia presence, Reddit community perception, and third-party news, review, and search signals, to understand how AI systems perceive and represent the brand. Earned media coverage from the past 3 months was reviewed for sentiment, message penetration, and share of voice. The business model ({project.businessModel.toUpperCase()}) and industry context ({industryName}) were applied to weight attribute importance appropriately.
             </p>
           </div>
         )}
@@ -12953,6 +12959,9 @@ function SharedReportView({ report, onClose }) {
                     report.assessmentSummary.hasClaudeAI && 'Claude',
                     report.assessmentSummary.hasGeminiAI && 'Gemini',
                     report.assessmentSummary.hasChatGPT && 'ChatGPT',
+                    report.assessmentSummary.hasPerplexityAI && 'Perplexity',
+                    report.assessmentSummary.hasCopilot && 'Copilot',
+                    report.assessmentSummary.hasGrok && 'Grok',
                   ].filter(Boolean).join(', ') || 'AI platforms queried'}
                 </p>
               </div>
@@ -14293,7 +14302,7 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
 
       <footer className="dc-method">
         <span className="dc-kicker">How this read was made</span>
-        <p>An indicative read against the Conscious Compass framework v{payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: the brand's website, a social scan, an AI perception read, review and search signals, and an earned media scan. Scores use the Compass rubric, judged on the evidence this read can reach: signals it could not see count neither for nor against. Confidence shows how much evidence sits behind each one. The full assessment adds five AI engines, verified channel data, technical and paid media audits, and expert review.</p>
+        <p>An indicative read against the Conscious Compass framework v{payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: the brand's website, a social scan, an AI perception read, review and search signals, and an earned media scan. Scores use the Compass rubric, judged on the evidence this read can reach: signals it could not see count neither for nor against. Confidence shows how much evidence sits behind each one. The full assessment adds six AI engines, verified channel data, technical and paid media audits, and expert review.</p>
       </footer>
     </article>
   );
@@ -16046,6 +16055,9 @@ function AppContent() {
         hasClaudeAI: !!assessment.assessments?.aiReputation?.claudeManual,
         hasGeminiAI: !!assessment.assessments?.aiReputation?.geminiManual,
         hasChatGPT: !!assessment.assessments?.aiReputation?.chatgptManual,
+        hasPerplexityAI: !!assessment.assessments?.aiReputation?.perplexityManual,
+        hasCopilot: !!assessment.assessments?.aiReputation?.copilotManual,
+        hasGrok: !!assessment.assessments?.aiReputation?.grokManual,
         hasEarnedMedia: !!assessment.assessments?.earnedMedia?.earnedMediaAnalysis,
         forceIncludeServices: forceIncludeServices, // Services to force-include based on AI reputation issues
       },

@@ -825,7 +825,7 @@ test('the outcome line says how the passes ended, and the recap tallies the read
     aiReputation: { claudeManual: 'a', geminiManual: 'b', wikipediaContent: 'w' },
     earnedMedia: {},
   }, { websiteUrl: 'https://www.mkb.com/about', additionalProperties: [{ url: 'https://shop.mkb.com' }] });
-  assert.deepEqual(rows.map(r => r.detail), ['mkb.com \u00b7 2 properties \u00b7 technical audit', 'No social presence, confirmed', '2 of 5 AI engines \u00b7 Wikipedia', 'Not completed']);
+  assert.deepEqual(rows.map(r => r.detail), ['mkb.com \u00b7 2 properties \u00b7 technical audit', 'No social presence, confirmed', '2 of 6 AI engines \u00b7 Wikipedia', 'Not completed']);
   assert.equal(rows[3].missing, true);
   for (const r of rows) assert.ok(!/\u2014/.test(r.detail));
 });

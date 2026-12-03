@@ -164,8 +164,8 @@ test('the synthesis line counts every source going in and names what is missing'
     wikipediaContent: 'w', redditAnswersContent: 'r', trustpilotContent: '', searchSnapshotContent: '', googleNewsContent: '',
   });
   const text = container.textContent;
-  assert.ok(text.includes('Ready to combine 4 of 5 AI engines with Wikipedia, Reddit, Google search and Google News.'), text.match(/Ready[^.]*\.[^.]*\./)?.[0]);
-  assert.ok(text.includes('Not yet added: Copilot and Trustpilot.'));
+  assert.ok(text.includes('Ready to combine 4 of 6 AI engines with Wikipedia, Reddit, Google search and Google News.'), text.match(/Ready[^.]*\.[^.]*\./)?.[0]);
+  assert.ok(text.includes('Not yet added: Copilot, Grok and Trustpilot.'));
   assert.ok(text.includes('Generate synthesis (8 sources)'));
   assert.ok(!text.includes('engines pasted.'));
   await React.act(async () => root.unmount());

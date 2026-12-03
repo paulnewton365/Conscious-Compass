@@ -136,3 +136,14 @@ test('corrections the assessor makes in the report are what scoring reads', () =
   assert.match(b, /Authenticity 7\/10/, 'untouched rows keep Perplexity\'s score');
   assert.match(pa.webAuditPromptBlock(RAW, 'website'), /Conversion Architecture 3\/10/, 'without an edited text, the original');
 });
+
+test('v4.22.0: Grok is a sixth AI engine, pasted like the others, and reaches synthesis, scoring and the reports', () => {
+  assert.ok(app.includes("{ key: 'grok',        name: 'Grok',               brand: 'xAI',             url: 'https://grok.com/',"));
+  assert.ok(app.includes("grok: assessmentData.grokManual || '',"));
+  assert.ok(app.includes('grokManual: manualInput.grok,'));
+  assert.ok(app.includes("['Grok', ai?.grokManual],"), 'scoring reads it');
+  assert.ok(app.includes("evaluatedInputs.push('xAI Grok brand perception')"));
+  assert.ok(app.includes('up to six AI engines (Claude, Gemini, ChatGPT, Perplexity, Microsoft Copilot, Grok)'));
+  assert.ok(app.includes("report.assessmentSummary.hasGrok && 'Grok'"));
+  assert.ok(q.stepSources('aiReputation').some(([n]) => n === 'Grok'));
+});

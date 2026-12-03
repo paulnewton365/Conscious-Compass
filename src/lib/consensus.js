@@ -356,9 +356,9 @@ export function evidenceRecap(assessments = {}, project = {}) {
   const props = (project.additionalProperties || []).filter(p => p?.url).length;
   const website = has(w.content) ? [host, props ? `${props + 1} properties` : null, w.techAudit ? 'technical audit' : null, has(w.seoAssessment) ? 'SEO read' : null].filter(Boolean) : [];
   const social = s.noSocialPresence ? ['No social presence, confirmed'] : has(s.content) ? ['Channel readout', s.youtubeContent?.includes('[API Data]') ? 'YouTube metrics' : null, has(s.glassdoorAuto) || has(s.glassdoorContent) ? 'Glassdoor' : null, has(s.awardsRecognition) ? 'awards' : null].filter(Boolean) : [];
-  const engines = ['claudeManual', 'geminiManual', 'chatgptManual', 'perplexityManual', 'copilotManual'].filter(k => has(ai[k])).length;
+  const engines = ['claudeManual', 'geminiManual', 'chatgptManual', 'perplexityManual', 'copilotManual', 'grokManual'].filter(k => has(ai[k])).length;
   const aiSources = [['wikipediaContent', 'Wikipedia'], ['redditAnswersContent', 'Reddit'], ['googleNewsContent', 'Google News'], ['trustpilotContent', 'Trustpilot'], ['searchSnapshotContent', 'search results']].filter(([k]) => has(ai[k])).map(([, n]) => n);
-  const aiParts = [engines ? `${engines} of 5 AI engines` : null, ...aiSources, !engines && !aiSources.length && has(ai.content) ? 'Synthesis' : null].filter(Boolean);
+  const aiParts = [engines ? `${engines} of 6 AI engines` : null, ...aiSources, !engines && !aiSources.length && has(ai.content) ? 'Synthesis' : null].filter(Boolean);
   const earned = has(e.content) ? ['Coverage readout'] : [];
   const row = (name, parts) => ({ name, detail: parts.length ? parts.join(' · ') : 'Not completed', missing: !parts.length });
   return [row('Website', website), row('Social', social), row('AI reputation', aiParts), row('Earned media', earned)];
