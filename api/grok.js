@@ -1,6 +1,7 @@
 // Grok X audits (v4.24.0).
 //
 // POST { kind, brand, url, context, social, coverage }  runs one audit and returns it
+// GET  ?check=1                                         the key and the model, checked for free (v4.24.2)
 // GET  ?ping=1                                          whether XAI_API_KEY is set
 //
 // Kinds: social (the X conversation about the brand), earned (how coverage
@@ -90,6 +91,37 @@ const failMessage = (r, body) => (r.status === 401 || r.status === 403 ? 'xAI re
 // question once more, asked to answer in JSON.
 const formatRefused = (r, body) => r.status === 400 && /format|schema|json|structured/i.test(JSON.stringify(body || {}));
 
+// Connection check (v4.24.2). Free: reads the key's own record and the
+// models the account can use, and says whether the configured model is one.
+export async function checkConnection(key, res, fetchImpl = fetch) {
+  const model = process.env.XAI_MODEL || DEFAULT_MODEL;
+  const headers = { Authorization: `Bearer ${key}`, Accept: 'application/json' };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const [k, m] = await Promise.all([
+      fetchImpl('https://api.x.ai/v1/api-key', { headers, signal: controller.signal }).then(async r => ({ r, body: await r.json().catch(() => ({})) })),
+      fetchImpl('https://api.x.ai/v1/models', { headers, signal: controller.signal }).then(async r => ({ r, body: await r.json().catch(() => ({})) })),
+    ]);
+    if (!m.r.ok) return res.status(502).json({ configured: true, ok: false, error: failMessage(m.r, m.body) });
+    const kb = k.r.ok ? k.body : {};
+    if (kb.api_key_blocked || kb.api_key_disabled || kb.team_blocked) return res.status(502).json({ configured: true, ok: false, error: kb.team_blocked ? 'xAI has blocked the team on this key. Check billing in the xAI console.' : 'This key is blocked or disabled in the xAI console.' });
+    const ids = (Array.isArray(m.body?.data) ? m.body.data : []).map(x => x?.id).filter(Boolean);
+    const hasModel = ids.includes(model);
+    return res.status(200).json({
+      configured: true,
+      ok: hasModel,
+      model,
+      keyName: kb.name || null,
+      ...(hasModel ? {} : { error: `The key works, but ${model} is not one of its models${ids.length ? ` (it has ${ids.filter(i => /grok/i.test(i)).slice(0, 6).join(', ')})` : ''}. Set XAI_MODEL in Vercel to one of them.` }),
+    });
+  } catch (err) {
+    return res.status(504).json({ configured: true, ok: false, error: err.name === 'AbortError' ? 'xAI took too long to answer.' : (err.message || 'The check failed.') });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   const user = await requireUser(req, res, { fetchImpl });
   if (!user) return;
@@ -99,6 +131,7 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   const key = process.env.XAI_API_KEY;
   if (!key) return res.status(503).json({ notConfigured: true, error: 'XAI_API_KEY is not set in Vercel.' });
   if (req.method === 'GET' && req.query?.ping === '1') return res.status(200).json({ configured: true });
+  if (req.method === 'GET' && req.query?.check === '1') return checkConnection(key, res, fetchImpl);
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   let b;

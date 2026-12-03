@@ -222,3 +222,54 @@ test('the Perplexity snapshot: one quick cited Agent API search on the low prese
   assert.ok(!urls.some(u => u.includes('chat/completions')));
   delete process.env.PERPLEXITY_API_KEY;
 });
+
+test('v4.24.2: connection checks for Perplexity and Grok on the admin page', async () => {
+  process.env.SUPABASE_URL = 'https://sb.test';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
+  const mk = () => { const r = { code: 200, body: null }; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; r.end = () => r; r.setHeader = () => r; return r; };
+  const auth = { ok: true, json: async () => ({ id: 'u1' }) };
+
+  // Perplexity: a tiny live call to the Agent API, the fast preset.
+  process.env.PERPLEXITY_API_KEY = 'pplx';
+  let sent = null;
+  const pFetch = (status) => async (url, opts = {}) => {
+    if (String(url).includes('/auth/v1/user')) return auth;
+    if (String(url).endsWith('/v1/agent')) { sent = JSON.parse(opts.body); return { ok: status === 200, status, json: async () => (status === 200 ? { model: 'perplexity/sonar', output_text: 'OK' } : { error: { message: 'gone' } }) }; }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  let res = mk();
+  await media.default({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { check: '1' } }, res, { fetchImpl: pFetch(200) });
+  assert.equal(res.body.ok, true);
+  assert.deepEqual(sent, media.CHECK_REQUEST);
+  assert.equal(sent.preset, 'fast');
+  res = mk();
+  await media.default({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { check: '1' } }, res, { fetchImpl: pFetch(402) });
+  assert.equal(res.body.ok, false);
+  assert.match(res.body.error, /out of credit/);
+  delete process.env.PERPLEXITY_API_KEY;
+
+  // Grok: free, the key's record and the account's models.
+  process.env.XAI_API_KEY = 'xai';
+  const gFetch = (models, key = {}) => async (url) => {
+    if (String(url).includes('/auth/v1/user')) return auth;
+    if (String(url).endsWith('/v1/api-key')) return { ok: true, status: 200, json: async () => ({ name: 'compass', ...key }) };
+    if (String(url).endsWith('/v1/models')) return { ok: true, status: 200, json: async () => ({ data: models.map(id => ({ id })) }) };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  res = mk();
+  await api.default({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { check: '1' } }, res, { fetchImpl: gFetch(['grok-4.7', 'grok-4.6']) });
+  assert.equal(res.body.ok, true);
+  assert.equal(res.body.keyName, 'compass');
+  res = mk();
+  await api.default({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { check: '1' } }, res, { fetchImpl: gFetch(['grok-4.6', 'grok-4-1-fast']) });
+  assert.equal(res.body.ok, false);
+  assert.match(res.body.error, /grok-4\.7 is not one of its models \(it has grok-4\.6, grok-4-1-fast\)\. Set XAI_MODEL/);
+  res = mk();
+  await api.default({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { check: '1' } }, res, { fetchImpl: gFetch(['grok-4.7'], { api_key_blocked: true }) });
+  assert.equal(res.body.ok, false);
+  assert.match(res.body.error, /blocked or disabled/);
+  delete process.env.XAI_API_KEY;
+
+  assert.ok(app.includes('<SerpApiCheck />\n        <PerplexityCheck />\n        <GrokCheck />'));
+  assert.ok(app.includes('url="/api/media-audit?check=1"') && app.includes('url="/api/grok?check=1"'));
+});

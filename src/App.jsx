@@ -16,7 +16,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.24.1';
+const APP_VERSION = '4.24.2';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -547,6 +547,44 @@ function SerpApiCheck() {
   );
 }
 
+// Perplexity and Grok connection checks (v4.24.2), beside SerpApi's. Each
+// makes a real call, so a bad key, an empty account, a retired endpoint or a
+// model the account cannot use shows here before an assessment hits it.
+function ConnectionCheck({ field, title, url, notConfigured, okText, cost }) {
+  const [state, setState] = useState(null);
+  const run = async () => {
+    setState({ running: true });
+    try {
+      const r = await fetch(url);
+      const d = await r.json().catch(() => ({}));
+      setState(d.notConfigured ? { error: notConfigured } : !r.ok || !d.ok ? { error: d.error || `HTTP ${r.status}` } : d);
+    } catch (e) { setState({ error: e.message }); }
+  };
+  return (
+    <div className="dc-alert" data-field={field} style={{ marginBottom: 24 }}>
+      <strong>{title}</strong>
+      <div className="dc-inline">
+        <button type="button" className="btn-secondary is-sm" onClick={run} disabled={state?.running}>{state?.running ? 'Checking...' : 'Check connection'}</button>
+        {state?.ok && <span className="dc-meta">Connected · {okText(state)}</span>}
+        {!state && <span className="dc-meta">{cost}</span>}
+        {state?.error && <span className="dc-note is-warn">{state.error}</span>}
+      </div>
+    </div>
+  );
+}
+
+function PerplexityCheck() {
+  return <ConnectionCheck field="perplexity-check" title="Website, social and media audits, teaser coverage snapshot: Perplexity" url="/api/media-audit?check=1"
+    notConfigured="Not set up: PERPLEXITY_API_KEY needs adding in Vercel." cost="Makes one tiny call to the Agent API, about half a cent."
+    okText={(d) => `the Agent API answered${d.model ? ` (${d.model})` : ''}. Audits and the teaser snapshot can run.`} />;
+}
+
+function GrokCheck() {
+  return <ConnectionCheck field="grok-check" title="X audits and the teaser X pulse: Grok" url="/api/grok?check=1"
+    notConfigured="Not set up: XAI_API_KEY needs adding in Vercel." cost="Free: reads the key and the models it can use."
+    okText={(d) => `${d.keyName ? `key "${d.keyName}", ` : ''}model ${d.model} available. X audits can run.`} />;
+}
+
 // Admin User Management Page
 function AdminPage({ currentUser, onBack }) {
   const [users, setUsers] = useState([]);
@@ -652,6 +690,8 @@ function AdminPage({ currentUser, onBack }) {
         </div>
 
         <SerpApiCheck />
+        <PerplexityCheck />
+        <GrokCheck />
 
         <AssessmentQualityAdmin currentUser={currentUser} adminName={users.find(u => u.id === currentUser?.id)?.full_name || null} />
 

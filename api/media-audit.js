@@ -3,6 +3,7 @@
 // POST { brand, url, industry, peers[] }   starts a background research run, returns { id }
 // GET  ?id=<run id>                       the run's status; when complete, the audit
 // POST { kind: 'snapshot', brand, url }    a quick cited coverage snapshot, answered at once (v4.24.0)
+// GET  ?check=1                           a tiny live call to the Agent API (v4.24.2)
 // GET  ?ping=1                            whether PERPLEXITY_API_KEY is set
 //
 // The earned media step used to ask the assessor to paste three months of
@@ -157,6 +158,7 @@ export function shapeResult(body) {
 // One synchronous Agent API call on the "low" preset (Sonar Pro's
 // replacement), with citations; not a background research run.
 export const SNAPSHOT_PRESET = 'low';
+export const CHECK_REQUEST = { preset: 'fast', input: 'Reply with the single word OK.' };
 export function buildSnapshotRequest({ brand, url, industry }, { preset = SNAPSHOT_PRESET } = {}) {
   return {
     preset,
@@ -209,6 +211,15 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
     : r.status === 429 ? 'Perplexity is rate limiting requests. Try again in a minute.'
     : body?.error?.message || body?.error || `Perplexity said HTTP ${r.status}.`);
   try {
+    // Connection check (v4.24.2): the smallest real call to the Agent API the
+    // audits use (the fast preset, a one-word answer, about half a cent), so a
+    // bad key, an empty account or a retired endpoint shows here first.
+    if (req.method === 'GET' && req.query?.check === '1') {
+      const r = await fetchImpl(`${PPLX}/v1/agent`, { method: 'POST', headers, body: JSON.stringify(CHECK_REQUEST), signal: controller.signal });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) return res.status(502).json({ configured: true, ok: false, error: fail(r, body) });
+      return res.status(200).json({ configured: true, ok: true, model: body?.model || null, cost: body?.usage?.cost?.total_cost ?? null });
+    }
     if (req.method === 'POST') {
       const b = parsed || {};
       if (!String(b.brand || '').trim()) return res.status(400).json({ error: 'A brand name is required.' });
