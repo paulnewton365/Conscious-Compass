@@ -305,3 +305,9 @@ test('v4.24.2: connection checks for Perplexity and Grok on the admin page', asy
   assert.ok(app.includes('data-field={`${src.id}-error`}'), 'a skipped teaser source shows its reason');
   assert.ok(app.includes('url="/api/media-audit?check=1"') && app.includes('url="/api/grok?check=1"'));
 });
+
+test('v4.24.4: the prospect never sees an X handle or a link in the pulse', () => {
+  const p = g.clientXPulse({ status: 'ok', audit: { ...SOCIAL, scorecard: [], summary: ['@tradeReporter praised the launch https://x.com/b/status/2 widely.'], complaints: ['@angry_user says billing is wrong'] } });
+  assert.equal(p.summary[0], 'one account praised the launch widely.');
+  assert.equal(p.complaints[0], 'one account says billing is wrong');
+});

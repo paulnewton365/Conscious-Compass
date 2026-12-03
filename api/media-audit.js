@@ -205,7 +205,7 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' };
   const controller = new AbortController();
   const parsed = req.method === 'POST' ? (() => { try { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch { return {}; } })() : null;
-  const timeout = setTimeout(() => controller.abort(), parsed?.kind === 'snapshot' ? 55000 : 25000);
+  const timeout = setTimeout(() => controller.abort(), parsed?.kind === 'snapshot' ? 110000 : 25000);
   const fail = (r, body) => (r.status === 401 ? 'Perplexity rejected the key. Check PERPLEXITY_API_KEY in Vercel.'
     : r.status === 402 ? 'The Perplexity account is out of credit. Top it up in the API settings.'
     : r.status === 429 ? 'Perplexity is rate limiting requests. Try again in a minute.'

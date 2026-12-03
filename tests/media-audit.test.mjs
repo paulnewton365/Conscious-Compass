@@ -99,7 +99,7 @@ test('the endpoint: signed in, key required, starts a run and polls it', async (
   const anon = res();
   await handler({ method: 'POST', headers: {}, body: { brand: 'x' } }, anon, { fetchImpl });
   assert.equal(anon.code, 401);
-  assert.equal(vercel.functions['api/media-audit.js'].maxDuration, 60);
+  assert.equal(vercel.functions['api/media-audit.js'].maxDuration, 120, 'v4.24.4: room for the snapshot');
 });
 
 test('peers come from the competitors named in Setup', () => {

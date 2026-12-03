@@ -16,7 +16,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.24.3';
+const APP_VERSION = '4.24.4';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -2956,7 +2956,7 @@ function GrokAuditBlock({ kind, ga, analysisAt = null }) {
             <ul className="dc-audit-figures" data-field={`grok-${kind}-figures`}>
               {a.scorecard.filter(r => r.score != null).map(r => <li key={r.dimension}><strong>{r.score}</strong><span>{r.dimension}</span></li>)}
               {kind === 'social' && a.volume.postsRead > 0 && <li><strong>{a.sentiment.positive}%</strong><span>positive, {a.sentiment.negative}% negative</span></li>}
-              {kind === 'earned' && a.shareOfConversation.peers.length > 0 && <li><strong>{a.shareOfConversation.brandShare}%</strong><span>share of X conversation</span></li>}
+              {kind === 'earned' && a.shareOfConversation.peers.length > 0 && <li><strong>{a.shareOfConversation.brandShare}%</strong><span>of posts, against {a.shareOfConversation.peers.map(p => p.name).join(', ')}</span></li>}
               {kind === 'website' && a.claims.length > 0 && <li><strong>{a.claims.filter(c => c.verdict === 'supported').length} of {a.claims.length}</strong><span>claims supported on X</span></li>}
               {ga.postsFetched ? <li><strong>{ga.postsFetched}</strong><span>posts read</span></li> : null}
             </ul>
@@ -4471,8 +4471,8 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
       <section className="dc-panel-dark dc-action is-stacked" data-field="website-automated">
         <div>
           <div className="dc-kicker">Automated</div>
-          <h2 className="dc-h is-card">Auto-assess and Perplexity audit</h2>
-          <p>Two web-searched reads of the site that feed the analysis with your observations.</p>
+          <h2 className="dc-h is-card">Auto-assess, Perplexity audit and Grok check</h2>
+          <p>Three automated reads of the site that feed the analysis with your observations.</p>
         </div>
         <div className="dc-action-foot">
           <p><strong>Auto-assess website.</strong> Analysis across 8 dimensions: Information Architecture, Design System, Layout, Content Strategy, UX, Data Visualization, Imagery, and Audience Optimization, then how the website and social presence work as one system.</p>
@@ -5356,8 +5356,8 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
       <section className="dc-panel-dark dc-action is-stacked" data-field="social-automated">
         <div>
           <div className="dc-kicker">Automated</div>
-          <h2 className="dc-h is-card">Run everything, and the Perplexity audit</h2>
-          <p>Review and edit the results below rather than sourcing them by hand. Start the Perplexity audit first: it takes a few minutes, and the analysis reads it if it has finished.</p>
+          <h2 className="dc-h is-card">Run everything, and the Perplexity and Grok audits</h2>
+          <p>Review and edit the results below rather than sourcing them by hand. Start the Perplexity and Grok audits first: they take a few minutes, and the analysis reads them if they have finished.</p>
           {isRunningAll && (
             <div className="dc-action-run" role="status" aria-live="polite">
               <div className="dc-lens-bar is-overall"><i style={{ width: `${runAllProgress}%` }}></i></div>
@@ -6192,8 +6192,8 @@ Write in flowing prose with specific examples. End with priority recommendations
       <section className="dc-panel-dark dc-action is-stacked" data-field="media-audit">
         <div>
           <div className="dc-kicker">Automated</div>
-          <h2 className="dc-h is-card">Media audit and auto-assess</h2>
-          <p>Two web-searched reads that feed the analysis with your observations.</p>
+          <h2 className="dc-h is-card">Media audit, auto-assess and social pickup</h2>
+          <p>Three automated reads that feed the analysis with your observations.</p>
         </div>
         <div className="dc-action-foot">
           <p><strong>Media audit, through Perplexity.</strong> The last six months of coverage: every item with its link, sentiment by outlet, announcement-led versus independent coverage, and share of voice against {peers.length ? `the competitors named in Setup (${peers.join(', ')})` : 'peers it identifies. To choose the peers, add a line such as "Key competitors: A, B, C" to the context in Setup'}. It takes a few minutes and keeps running if you carry on with the step.</p>

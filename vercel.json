@@ -28,7 +28,7 @@
       "maxDuration": 60
     },
     "api/media-audit.js": {
-      "maxDuration": 60
+      "maxDuration": 120
     },
     "api/wikipedia.js": {
       "maxDuration": 60

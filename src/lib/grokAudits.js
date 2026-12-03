@@ -370,6 +370,10 @@ export async function teaserXPulse({ brandName, websiteUrl, context = '' }, fetc
   };
 }
 
+// No handles or links reach the prospect: Grok's own sentences can name
+// accounts, which the read should not single out.
+const anonymous = (t) => String(t || '').replace(/https?:\/\/\S+/g, '').replace(/@[A-Za-z0-9_]{1,15}\b/g, 'one account').replace(/\s{2,}/g, ' ').trim();
+
 // What the prospect sees of the X pulse: a few plain lines, whitelisted
 // field by field. Null when there is nothing worth showing.
 export function clientXPulse(source) {
@@ -381,9 +385,9 @@ export function clientXPulse(source) {
     postsRead: a.volume.postsRead,
     sentiment: a.volume.postsRead ? { ...a.sentiment } : null,
     replies: a.brandReplies.level,
-    summary: a.summary.slice(0, 3),
-    praise: a.praise.slice(0, 2),
-    complaints: a.complaints.slice(0, 2),
+    summary: a.summary.slice(0, 3).map(anonymous),
+    praise: a.praise.slice(0, 2).map(anonymous),
+    complaints: a.complaints.slice(0, 2).map(anonymous),
   };
 }
 export const X_LEVEL_WORDS = { none: 'Almost no conversation', low: 'A light conversation', moderate: 'A steady conversation', high: 'A busy conversation' };
