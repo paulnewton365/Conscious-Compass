@@ -80,3 +80,27 @@ test('wiring: scored with the synthesis, backstopped at scoring, applied after t
   // Engine colours: the reference palette's first six slots, no red.
   assert.ok(app.includes("const ENGINE_COLORS = { claude: '#257de0', chatgpt: '#f47230', gemini: '#00b894', perplexity: '#f2a600', copilot: '#ee7fac', grok: '#008a17' };"));
 });
+
+test('v4.25.5: the engines chart is page markup in the report type scale, not a stretched SVG', () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const start = app.indexOf('function AiEngineChart(');
+  const body = app.slice(start, app.indexOf('\n}\n', start));
+  assert.ok(!body.includes('<svg'), 'no scaled SVG');
+  assert.ok(body.includes('className="dc-ai-grid"') && body.includes('dc-ai-dot'));
+  assert.match(css, /\.dc-ai-label \{ font-size: var\(--cc-fs-ui\)/);
+  assert.match(css, /\.dc-ai-index strong \{ font: var\(--cc-w-regular\) var\(--cc-fs-num-m\)\/1 var\(--cc-serif\)/);
+});
+
+test('v4.25.5: the chart says what the scores, agreement and convergence mean', () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const start = app.indexOf('function AiEngineChart(');
+  const body = app.slice(start, app.indexOf('\n}\n', start));
+  assert.ok(body.includes('data-field="ai-chart-key"'));
+  assert.match(body, /how clear, specific, well evidenced and favorable a picture/);
+  assert.match(body, /Agree: 2 points or less\. Mixed: 3 to 4\. Split: 5 or more\./);
+  assert.match(body, /adds up to 2 points to the Compass attributes that question informs, and a split takes off up to 4/);
+  assert.ok(body.includes('Vague or unfavorable') && body.includes('Clear and favorable'));
+  assert.ok(body.includes('className="dc-ai-informs"'), 'each question names the attribute it informs');
+});
+

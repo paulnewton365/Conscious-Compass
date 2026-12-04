@@ -1960,21 +1960,61 @@ button { font: inherit; color: inherit; }
 .dc-xpulse-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
 .dc-check.is-inline { display: inline-grid; align-items: center; font-size: 13px; margin-right: 8px; }
 
-/* Where the AI engines agree and differ (v4.23.0) */
-.dc-ai-chart { margin: 16px 0; }
-.dc-ai-chart-cap { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; font-size: 13px; color: #5B6068; }
-.dc-ai-chart-index { font-size: 14px; color: #15171A; white-space: nowrap; }
-.dc-ai-chart-legend { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: #2E3238; }
-.dc-ai-chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.dc-ai-chart-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-.dc-ai-chart-wrap { overflow-x: auto; }
-.dc-ai-chart-svg { width: 100%; min-width: 560px; height: auto; display: block; }
-.dc-ai-grid { stroke: #DEDAD2; stroke-width: 1; }
-.dc-ai-tick { font-size: 11px; fill: #8A8E95; }
-.dc-ai-label { font-size: 13px; fill: #2E3238; }
-.dc-ai-band { fill: #ECEAE5; }
-.dc-ai-agree { font-size: 12px; fill: #5B6068; }
-.dc-ai-agree.is-converge { fill: #2F6B55; font-weight: 600; }
-.dc-ai-agree.is-diverge { fill: #8A5A00; font-weight: 600; }
-.dc-ai-chart-tip { font-size: 13px; color: #2E3238; margin: 6px 0 0; }
-.dc-ai-chart-notes { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: #2E3238; display: flex; flex-direction: column; gap: 4px; }
+/* Where the AI engines agree and differ (v4.23.0; page markup since v4.25.5,
+   in the report's own type scale) */
+.dc-ai-chart { margin: var(--cc-s-4, 16px) 0 0; }
+.dc-ai-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; }
+.dc-ai-cap { font-size: var(--cc-fs-ui); line-height: var(--cc-lh-body); color: var(--cc-muted); max-width: 62ch; margin: 0; }
+.dc-ai-index { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.dc-ai-index strong { font: var(--cc-w-regular) var(--cc-fs-num-m)/1 var(--cc-serif); color: var(--cc-ink); font-variant-numeric: tabular-nums; }
+.dc-ai-index small { font: var(--cc-w-regular) var(--cc-fs-ui)/1 var(--cc-sans); color: var(--cc-muted); margin-left: 2px; }
+.dc-ai-key { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 32px; margin: 24px 0 0; padding: 16px 0; border-top: 1px solid var(--cc-rule); border-bottom: 1px solid var(--cc-rule); }
+.dc-ai-key > div { display: flex; flex-direction: column; gap: 6px; }
+.dc-ai-key dd { margin: 0; font-size: var(--cc-fs-meta); line-height: 1.5; color: var(--cc-body); }
+.dc-ai-informs { display: block; margin-top: 2px; font-size: var(--cc-fs-meta); color: var(--cc-faint); }
+.dc-ai-row.is-scale { min-height: 28px; border-bottom: 0; }
+.dc-ai-end { position: absolute; top: 50%; transform: translateY(-50%); font-size: var(--cc-fs-meta); color: var(--cc-muted); }
+.dc-ai-end.is-low { left: 0; }
+.dc-ai-end.is-high { right: 0; }
+.dc-ai-legend { list-style: none; padding: 0; margin: 20px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--cc-fs-meta); color: var(--cc-body); }
+.dc-ai-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.dc-ai-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dc-ai-wrap { overflow-x: auto; }
+.dc-ai-grid { min-width: 560px; }
+.dc-ai-row { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) 96px; gap: 24px; align-items: stretch; min-height: 44px; border-bottom: 1px solid var(--cc-rule); }
+.dc-ai-row > :not(.dc-ai-plot) { align-self: center; }
+.dc-ai-row.is-axis { min-height: 32px; border-bottom: var(--cc-border-strong, 1px solid var(--cc-ink)); }
+.dc-ai-chart.is-compact .dc-ai-row:not(.is-axis) { min-height: 36px; }
+.dc-ai-row .is-right { text-align: right; }
+.dc-ai-label { font-size: var(--cc-fs-ui); line-height: var(--cc-lh-ui); color: var(--cc-ink); }
+.dc-ai-plot { position: relative; min-height: 32px; margin: 0 8px; }
+.dc-ai-tick { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: var(--cc-fs-th); color: var(--cc-faint); font-variant-numeric: tabular-nums; }
+.dc-ai-gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--cc-rule); transform: translateX(-.5px); }
+.dc-ai-band { position: absolute; top: 50%; height: 4px; margin-top: -2px; background: var(--cc-sep); border-radius: 2px; }
+.dc-ai-dot { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0; border: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--cc-paper); cursor: default; transition: transform .12s ease; }
+.dc-ai-dot.is-on, .dc-ai-dot:focus-visible { transform: scale(1.35); outline: none; box-shadow: 0 0 0 2px var(--cc-paper), 0 0 0 3px var(--cc-ink); z-index: 1; }
+.dc-ai-agree { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font: var(--cc-w-semi) var(--cc-fs-label)/1.3 var(--cc-sans); letter-spacing: var(--cc-tracking-label); text-transform: uppercase; color: var(--cc-muted); }
+.dc-ai-agree small { font: var(--cc-w-regular) var(--cc-fs-meta)/1.3 var(--cc-sans); letter-spacing: 0; text-transform: none; color: var(--cc-faint); }
+.dc-ai-agree.is-converge { color: var(--cc-pos); }
+.dc-ai-agree.is-diverge { color: var(--cc-warn); }
+.dc-ai-tip { font-size: var(--cc-fs-meta); color: var(--cc-body); margin: 10px 0 0; min-height: 1.4em; }
+.dc-ai-notes { margin: 12px 0 0; padding-left: 18px; font-size: var(--cc-fs-ui); line-height: var(--cc-lh-body); color: var(--cc-body); display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 720px) {
+  .dc-ai-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .dc-ai-index { align-items: flex-start; }
+  /* On a phone each question takes two lines: its name and agreement, then
+     the full-width scale. */
+  .dc-ai-grid { min-width: 0; }
+  .dc-ai-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label agree" "plot plot"; gap: 4px 12px; padding: 10px 0 6px; }
+  .dc-ai-row > :first-child { grid-area: label; }
+  .dc-ai-row > .dc-ai-plot { grid-area: plot; min-height: 24px; }
+  .dc-ai-row > :last-child { grid-area: agree; }
+  .dc-ai-row.is-axis { grid-template-areas: "plot plot"; padding: 4px 0; }
+  .dc-ai-row.is-axis > .dc-kicker { display: none; }
+  .dc-ai-agree { flex-direction: row; align-items: baseline; gap: 6px; }
+  .dc-ai-key { grid-template-columns: 1fr; }
+  .dc-ai-row.is-scale { grid-template-areas: "plot plot"; padding: 0; }
+  .dc-ai-row.is-scale > span { display: none; }
+  .dc-ai-end { font-size: var(--cc-fs-th); max-width: 48%; line-height: 1.3; }
+  .dc-ai-end.is-high { text-align: right; }
+}

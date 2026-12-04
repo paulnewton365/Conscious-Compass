@@ -102900,7 +102900,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.25.4";
+var APP_VERSION = "4.25.5";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -103864,80 +103864,108 @@ async function scoreEngineAnswers(brand, ai, apiKey) {
   }
 }
 var ENGINE_COLORS = { claude: "#257de0", chatgpt: "#f47230", gemini: "#00b894", perplexity: "#f2a600", copilot: "#ee7fac", grok: "#008a17" };
+var AGREE_WORDS = { converge: "Agree", mixed: "Mixed", diverge: "Split" };
 function AiEngineChart({ engineScores, compact = false }) {
   const [hover, setHover] = useState3(null);
   const [asTable, setAsTable] = useState3(false);
   const conv = convergenceFrom(engineScores);
   if (!conv.engineKeys.length) return null;
   const name = (k) => AI_ENGINES.find((e) => e.key === k)?.name || k;
-  const W = 720, labelW = 210, rightW = 90, rowH = compact ? 30 : 36, top = 28;
-  const plotW = W - labelW - rightW;
-  const x = (v) => labelW + (v - 1) / 9 * plotW;
-  const H = top + conv.points.length * rowH + 8;
-  const agreeText = { converge: "Converge", mixed: "Mixed", diverge: "Diverge" };
-  return /* @__PURE__ */ jsxs("figure", { className: "dc-ai-chart", "data-field": "ai-engine-chart", children: [
-    /* @__PURE__ */ jsxs("figcaption", { className: "dc-ai-chart-cap", children: [
-      /* @__PURE__ */ jsx("span", { children: "How each AI engine describes the brand, question by question (1 to 10). The grey band runs from the lowest engine score to the highest: the wider it is, the more the engines disagree." }),
-      conv.index != null && /* @__PURE__ */ jsxs("strong", { className: "dc-ai-chart-index", children: [
-        "Convergence ",
-        conv.index,
-        "/100"
+  const pos = (v) => `${(v - 1) / 9 * 100}%`;
+  const ticks = [1, 4, 7, 10];
+  const tip = hover && (() => {
+    const p = conv.points.find((q) => q.id === hover.p);
+    return p ? `${name(hover.k)} gives ${p.label.toLowerCase()} ${p.scores[hover.k]}/10.${p.note ? ` ${p.note}` : ""}` : null;
+  })();
+  return /* @__PURE__ */ jsxs("figure", { className: `dc-ai-chart${compact ? " is-compact" : ""}`, "data-field": "ai-engine-chart", children: [
+    /* @__PURE__ */ jsxs("div", { className: "dc-ai-head", children: [
+      /* @__PURE__ */ jsx("p", { className: "dc-ai-cap", children: "How each AI engine describes the brand, question by question. Each dot is one engine; the band runs from the lowest engine score to the highest, so the wider it is, the more the engines disagree." }),
+      conv.index != null && /* @__PURE__ */ jsxs("div", { className: "dc-ai-index", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Convergence" }),
+        /* @__PURE__ */ jsxs("strong", { children: [
+          conv.index,
+          /* @__PURE__ */ jsx("small", { children: "/100" })
+        ] })
       ] })
     ] }),
-    /* @__PURE__ */ jsx("ul", { className: "dc-ai-chart-legend", "aria-label": "Engines", children: conv.engineKeys.map((k) => /* @__PURE__ */ jsxs("li", { children: [
+    /* @__PURE__ */ jsxs("dl", { className: "dc-ai-key", "data-field": "ai-chart-key", children: [
+      /* @__PURE__ */ jsxs("div", { children: [
+        /* @__PURE__ */ jsx("dt", { className: "dc-kicker", children: "The score" }),
+        /* @__PURE__ */ jsx("dd", { children: "1 to 10 for how clear, specific, well evidenced and favorable a picture of the brand each engine gives on that question. 1 is vague, wrong or unfavorable; 10 is clear, accurate and favorable." })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { children: [
+        /* @__PURE__ */ jsx("dt", { className: "dc-kicker", children: "Agreement" }),
+        /* @__PURE__ */ jsx("dd", { children: "The gap between the highest and lowest engine score. Agree: 2 points or less. Mixed: 3 to 4. Split: 5 or more." })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { children: [
+        /* @__PURE__ */ jsx("dt", { className: "dc-kicker", children: "Convergence" }),
+        /* @__PURE__ */ jsx("dd", { children: "100 means every engine scored every question alike. Where engines agree, it adds up to 2 points to the Compass attributes that question informs, and a split takes off up to 4." })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsx("ul", { className: "dc-ai-legend", "aria-label": "Engines", children: conv.engineKeys.map((k) => /* @__PURE__ */ jsxs("li", { children: [
       /* @__PURE__ */ jsx("i", { style: { background: ENGINE_COLORS[k] } }),
       name(k)
     ] }, k)) }),
-    !asTable ? /* @__PURE__ */ jsxs("div", { className: "dc-ai-chart-wrap", children: [
-      /* @__PURE__ */ jsxs("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "AI engine scores per question", className: "dc-ai-chart-svg", children: [
-        [1, 4, 7, 10].map((t) => /* @__PURE__ */ jsxs("g", { children: [
-          /* @__PURE__ */ jsx("line", { x1: x(t), x2: x(t), y1: top - 6, y2: H - 8, className: "dc-ai-grid" }),
-          /* @__PURE__ */ jsx("text", { x: x(t), y: top - 12, textAnchor: "middle", className: "dc-ai-tick", children: t })
-        ] }, t)),
-        conv.points.map((p, i) => {
-          const y = top + i * rowH + rowH / 2;
+    !asTable ? /* @__PURE__ */ jsxs("div", { className: "dc-ai-wrap", children: [
+      /* @__PURE__ */ jsxs("div", { className: "dc-ai-grid", role: "img", "aria-label": "AI engine scores per question", children: [
+        /* @__PURE__ */ jsxs("div", { className: "dc-ai-row is-axis", "aria-hidden": "true", children: [
+          /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Question" }),
+          /* @__PURE__ */ jsx("div", { className: "dc-ai-plot", children: ticks.map((t) => /* @__PURE__ */ jsx("span", { className: "dc-ai-tick", style: { left: pos(t) }, children: t }, t)) }),
+          /* @__PURE__ */ jsx("span", { className: "dc-kicker is-right", children: "Agreement" })
+        ] }),
+        conv.points.map((p) => {
           const vals = conv.engineKeys.filter((k) => p.scores[k] != null);
-          return /* @__PURE__ */ jsxs("g", { children: [
-            /* @__PURE__ */ jsx("text", { x: labelW - 12, y: y + 4, textAnchor: "end", className: "dc-ai-label", children: p.label }),
-            p.min != null && p.max != null && /* @__PURE__ */ jsx("rect", { x: x(p.min) - 6, y: y - 6, width: Math.max(12, x(p.max) - x(p.min) + 12), height: 12, rx: 6, className: "dc-ai-band" }),
-            vals.map((k, j) => {
-              const sameBefore = vals.slice(0, j).filter((o) => p.scores[o] === p.scores[k]).length;
-              const cy = y + (sameBefore % 2 ? 1 : -1) * Math.ceil(sameBefore / 2) * 5;
-              return /* @__PURE__ */ jsx(
-                "circle",
-                {
-                  cx: x(p.scores[k]),
-                  cy,
-                  r: hover?.p === p.id && hover?.k === k ? 7 : 5.5,
-                  fill: ENGINE_COLORS[k],
-                  stroke: "#fff",
-                  strokeWidth: "2",
-                  onMouseEnter: () => setHover({ p: p.id, k }),
-                  onMouseLeave: () => setHover(null),
-                  onFocus: () => setHover({ p: p.id, k }),
-                  onBlur: () => setHover(null),
-                  tabIndex: 0,
-                  children: /* @__PURE__ */ jsx("title", { children: `${name(k)}, ${p.label}: ${p.scores[k]}/10` })
-                },
-                k
-              );
-            }),
-            /* @__PURE__ */ jsx("text", { x: W - 4, y: y + 4, textAnchor: "end", className: `dc-ai-agree is-${p.agreement || "none"}`, children: p.spread == null ? "n/a" : `${agreeText[p.agreement]} (${p.spread})` })
+          return /* @__PURE__ */ jsxs("div", { className: "dc-ai-row", children: [
+            /* @__PURE__ */ jsxs("span", { className: "dc-ai-label", children: [
+              p.label,
+              p.attrs?.length > 0 && /* @__PURE__ */ jsxs("small", { className: "dc-ai-informs", children: [
+                "Informs ",
+                p.attrs.map((a) => a.charAt(0) + a.slice(1).toLowerCase()).join(", ")
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxs("div", { className: "dc-ai-plot", children: [
+              ticks.map((t) => /* @__PURE__ */ jsx("b", { className: "dc-ai-gridline", style: { left: pos(t) } }, t)),
+              p.min != null && p.max != null && /* @__PURE__ */ jsx("span", { className: "dc-ai-band", style: { left: pos(p.min), width: `calc(${(p.max - p.min) / 9 * 100}% + 0px)` } }),
+              vals.map((k) => {
+                const same = vals.filter((o) => p.scores[o] === p.scores[k]);
+                const offset = (same.indexOf(k) - (same.length - 1) / 2) * 11;
+                const on = hover?.p === p.id && hover?.k === k;
+                return /* @__PURE__ */ jsx(
+                  "button",
+                  {
+                    type: "button",
+                    className: `dc-ai-dot${on ? " is-on" : ""}`,
+                    style: { left: `calc(${pos(p.scores[k])} + ${offset}px)`, background: ENGINE_COLORS[k] },
+                    "aria-label": `${name(k)}, ${p.label}: ${p.scores[k]} out of 10`,
+                    title: `${name(k)}: ${p.scores[k]}/10`,
+                    onMouseEnter: () => setHover({ p: p.id, k }),
+                    onMouseLeave: () => setHover(null),
+                    onFocus: () => setHover({ p: p.id, k }),
+                    onBlur: () => setHover(null)
+                  },
+                  k
+                );
+              })
+            ] }),
+            /* @__PURE__ */ jsx("span", { className: `dc-ai-agree is-${p.agreement || "none"}`, children: p.spread == null ? "n/a" : /* @__PURE__ */ jsxs(Fragment, { children: [
+              AGREE_WORDS[p.agreement],
+              /* @__PURE__ */ jsxs("small", { children: [
+                "spread ",
+                p.spread
+              ] })
+            ] }) })
           ] }, p.id);
-        })
+        }),
+        /* @__PURE__ */ jsxs("div", { className: "dc-ai-row is-scale", "aria-hidden": "true", children: [
+          /* @__PURE__ */ jsx("span", {}),
+          /* @__PURE__ */ jsxs("div", { className: "dc-ai-plot", children: [
+            /* @__PURE__ */ jsx("span", { className: "dc-ai-end is-low", children: "Vague or unfavorable" }),
+            /* @__PURE__ */ jsx("span", { className: "dc-ai-end is-high", children: "Clear and favorable" })
+          ] }),
+          /* @__PURE__ */ jsx("span", {})
+        ] })
       ] }),
-      hover && (() => {
-        const p = conv.points.find((q) => q.id === hover.p);
-        return /* @__PURE__ */ jsxs("p", { className: "dc-ai-chart-tip", role: "status", children: [
-          name(hover.k),
-          " gives ",
-          p.label.toLowerCase(),
-          " ",
-          p.scores[hover.k],
-          "/10. ",
-          p.note
-        ] });
-      })()
+      /* @__PURE__ */ jsx("p", { className: "dc-ai-tip", role: "status", children: tip || "\xA0" })
     ] }) : /* @__PURE__ */ jsx("div", { className: "dc-table-wrap", children: /* @__PURE__ */ jsxs("table", { className: "dc-table", children: [
       /* @__PURE__ */ jsx("thead", { children: /* @__PURE__ */ jsxs("tr", { children: [
         /* @__PURE__ */ jsx("th", { children: "Question" }),
@@ -103951,7 +103979,7 @@ function AiEngineChart({ engineScores, compact = false }) {
       ] }, p.id)) })
     ] }) }),
     /* @__PURE__ */ jsx("button", { type: "button", className: "dc-link-btn", onClick: () => setAsTable((t) => !t), children: asTable ? "Show as chart" : "Show as table" }),
-    !compact && conv.points.some((p) => p.note) && /* @__PURE__ */ jsx("ul", { className: "dc-ai-chart-notes", children: conv.points.filter((p) => p.agreement === "diverge" && p.note).map((p) => /* @__PURE__ */ jsxs("li", { children: [
+    !compact && conv.points.some((p) => p.agreement === "diverge" && p.note) && /* @__PURE__ */ jsx("ul", { className: "dc-ai-notes", children: conv.points.filter((p) => p.agreement === "diverge" && p.note).map((p) => /* @__PURE__ */ jsxs("li", { children: [
       /* @__PURE__ */ jsxs("strong", { children: [
         p.label,
         ":"

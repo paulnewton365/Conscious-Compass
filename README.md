@@ -4,7 +4,7 @@
 
 A React-based tool for evaluating brands across eight consciousness attributes using AI-powered analysis.
 
-![Version](https://img.shields.io/badge/version-4.25.4-blue)
+![Version](https://img.shields.io/badge/version-4.25.5-blue)
 ![Framework](https://img.shields.io/badge/framework-v2.18-green)
 ![Status](https://img.shields.io/badge/status-live-brightgreen)
 
@@ -619,6 +619,8 @@ Evidence is gathered automatically and in parallel: website pages, a social scan
 **The earned Grok check runs as two (v4.25.3).** Social pickup asked Grok to trace the coverage on X and to measure share of conversation against each competitor in one run, which could pass the time limit. It now runs as two shorter Grok runs at once: one traces which coverage travelled on X and who shared it (up to eight items, five searches, 80 posts), the other measures share of conversation against up to three competitors (four searches, 60 posts). Their results are combined into the one report. If only one finishes, the report keeps it and says what is missing. xAI does not accept background runs on its Responses API, so splitting the work is the way to stay inside Vercel's five minutes.
 
 **Glued Grok answers are read apart (v4.25.4).** Grok can return more than one JSON object in an answer, an empty draft followed by the real audit, glued together, which could not be read as one. Each message is now read on its own, every object in the text is found by matching braces outside strings, and the one that says the most is kept.
+
+**The AI engines chart in the report's own style (v4.25.5).** "How the AI engines see the brand" was drawn as a fixed-size SVG stretched to the page, so on a wide screen its text was scaled up by about 1.7 times and looked unlike the rest of the report. It is now page markup in the report's type scale: the caption in the UI size, convergence as a serif figure with a small-caps label like the report's other figures, question names at the UI size, a column of agreement labels (Agree, Mixed, Split, with the spread beneath) in the report's label style, hairline rules between rows, and smaller dots spaced so engines with the same score sit side by side. On a phone each question takes two lines, its name and agreement above a full-width scale. The chart now says what it shows: a key explains the score (1 to 10 for how clear, specific, well evidenced and favorable a picture each engine gives; 1 vague, wrong or unfavorable, 10 clear, accurate and favorable), agreement (the gap between the highest and lowest engine: Agree 2 or less, Mixed 3 to 4, Split 5 or more) and convergence (100 when every engine scores every question alike; agreement adds up to 2 points to the attributes a question informs, a split takes off up to 4). The ends of the scale are labelled, and each question names the Compass attribute it informs.
 
 **Grok joins the AI reputation step (v4.22.0).** Grok (xAI) is a sixth AI engine on the AI reputation step, pasted by hand like the other five: an engine card with a link to grok.com and a paste box. It counts toward the three engines needed for the synthesis, appears in the synthesis readiness line and the quality record's sources, goes into the synthesis and the final scoring alongside the other engines, and is named in the report's methodology ("up to six AI engines"), the evaluated inputs and the shared report summary. No new key and no cost.
 

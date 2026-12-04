@@ -17,7 +17,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.25.4';
+const APP_VERSION = '4.25.5';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -1154,62 +1154,80 @@ async function scoreEngineAnswers(brand, ai, apiKey) {
 }
 
 // Where the AI engines agree and differ, question by question (v4.23.0).
-// One row per question: a grey band from the lowest to the highest engine
-// score, a dot per engine, and the spread. A dot plot shows divergence more
-// plainly than grouped bars would with six engines and nine questions.
+// One row per question: a band from the lowest to the highest engine score,
+// a dot per engine, and how far they agree. Drawn in page markup, not a
+// scaled SVG (v4.25.5), so its type and sizes match the rest of the report
+// at any width.
 const ENGINE_COLORS = { claude: '#257de0', chatgpt: '#f47230', gemini: '#00b894', perplexity: '#f2a600', copilot: '#ee7fac', grok: '#008a17' };
+const AGREE_WORDS = { converge: 'Agree', mixed: 'Mixed', diverge: 'Split' };
 function AiEngineChart({ engineScores, compact = false }) {
   const [hover, setHover] = useState(null);
   const [asTable, setAsTable] = useState(false);
   const conv = convergenceFrom(engineScores);
   if (!conv.engineKeys.length) return null;
   const name = (k) => AI_ENGINES.find(e => e.key === k)?.name || k;
-  const W = 720, labelW = 210, rightW = 90, rowH = compact ? 30 : 36, top = 28;
-  const plotW = W - labelW - rightW;
-  const x = (v) => labelW + ((v - 1) / 9) * plotW;
-  const H = top + conv.points.length * rowH + 8;
-  const agreeText = { converge: 'Converge', mixed: 'Mixed', diverge: 'Diverge' };
+  const pos = (v) => `${((v - 1) / 9) * 100}%`;
+  const ticks = [1, 4, 7, 10];
+  const tip = hover && (() => { const p = conv.points.find(q => q.id === hover.p); return p ? `${name(hover.k)} gives ${p.label.toLowerCase()} ${p.scores[hover.k]}/10.${p.note ? ` ${p.note}` : ''}` : null; })();
   return (
-    <figure className="dc-ai-chart" data-field="ai-engine-chart">
-      <figcaption className="dc-ai-chart-cap">
-        <span>How each AI engine describes the brand, question by question (1 to 10). The grey band runs from the lowest engine score to the highest: the wider it is, the more the engines disagree.</span>
-        {conv.index != null && <strong className="dc-ai-chart-index">Convergence {conv.index}/100</strong>}
-      </figcaption>
-      <ul className="dc-ai-chart-legend" aria-label="Engines">
+    <figure className={`dc-ai-chart${compact ? ' is-compact' : ''}`} data-field="ai-engine-chart">
+      <div className="dc-ai-head">
+        <p className="dc-ai-cap">How each AI engine describes the brand, question by question. Each dot is one engine; the band runs from the lowest engine score to the highest, so the wider it is, the more the engines disagree.</p>
+        {conv.index != null && (
+          <div className="dc-ai-index">
+            <span className="dc-kicker">Convergence</span>
+            <strong>{conv.index}<small>/100</small></strong>
+          </div>
+        )}
+      </div>
+      <dl className="dc-ai-key" data-field="ai-chart-key">
+        <div><dt className="dc-kicker">The score</dt><dd>1 to 10 for how clear, specific, well evidenced and favorable a picture of the brand each engine gives on that question. 1 is vague, wrong or unfavorable; 10 is clear, accurate and favorable.</dd></div>
+        <div><dt className="dc-kicker">Agreement</dt><dd>The gap between the highest and lowest engine score. Agree: 2 points or less. Mixed: 3 to 4. Split: 5 or more.</dd></div>
+        <div><dt className="dc-kicker">Convergence</dt><dd>100 means every engine scored every question alike. Where engines agree, it adds up to 2 points to the Compass attributes that question informs, and a split takes off up to 4.</dd></div>
+      </dl>
+      <ul className="dc-ai-legend" aria-label="Engines">
         {conv.engineKeys.map(k => <li key={k}><i style={{ background: ENGINE_COLORS[k] }} />{name(k)}</li>)}
       </ul>
       {!asTable ? (
-        <div className="dc-ai-chart-wrap">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="AI engine scores per question" className="dc-ai-chart-svg">
-            {[1, 4, 7, 10].map(t => (
-              <g key={t}>
-                <line x1={x(t)} x2={x(t)} y1={top - 6} y2={H - 8} className="dc-ai-grid" />
-                <text x={x(t)} y={top - 12} textAnchor="middle" className="dc-ai-tick">{t}</text>
-              </g>
-            ))}
-            {conv.points.map((p, i) => {
-              const y = top + i * rowH + rowH / 2;
+        <div className="dc-ai-wrap">
+          <div className="dc-ai-grid" role="img" aria-label="AI engine scores per question">
+            <div className="dc-ai-row is-axis" aria-hidden="true">
+              <span className="dc-kicker">Question</span>
+              <div className="dc-ai-plot">{ticks.map(t => <span key={t} className="dc-ai-tick" style={{ left: pos(t) }}>{t}</span>)}</div>
+              <span className="dc-kicker is-right">Agreement</span>
+            </div>
+            {conv.points.map(p => {
               const vals = conv.engineKeys.filter(k => p.scores[k] != null);
               return (
-                <g key={p.id}>
-                  <text x={labelW - 12} y={y + 4} textAnchor="end" className="dc-ai-label">{p.label}</text>
-                  {p.min != null && p.max != null && <rect x={x(p.min) - 6} y={y - 6} width={Math.max(12, x(p.max) - x(p.min) + 12)} height={12} rx={6} className="dc-ai-band" />}
-                  {vals.map((k, j) => {
-                    const sameBefore = vals.slice(0, j).filter(o => p.scores[o] === p.scores[k]).length;
-                    const cy = y + (sameBefore % 2 ? 1 : -1) * Math.ceil(sameBefore / 2) * 5;
-                    return (
-                      <circle key={k} cx={x(p.scores[k])} cy={cy} r={hover?.p === p.id && hover?.k === k ? 7 : 5.5} fill={ENGINE_COLORS[k]} stroke="#fff" strokeWidth="2"
-                        onMouseEnter={() => setHover({ p: p.id, k })} onMouseLeave={() => setHover(null)} onFocus={() => setHover({ p: p.id, k })} onBlur={() => setHover(null)} tabIndex={0}>
-                        <title>{`${name(k)}, ${p.label}: ${p.scores[k]}/10`}</title>
-                      </circle>
-                    );
-                  })}
-                  <text x={W - 4} y={y + 4} textAnchor="end" className={`dc-ai-agree is-${p.agreement || 'none'}`}>{p.spread == null ? 'n/a' : `${agreeText[p.agreement]} (${p.spread})`}</text>
-                </g>
+                <div key={p.id} className="dc-ai-row">
+                  <span className="dc-ai-label">{p.label}{p.attrs?.length > 0 && <small className="dc-ai-informs">Informs {p.attrs.map(a => a.charAt(0) + a.slice(1).toLowerCase()).join(', ')}</small>}</span>
+                  <div className="dc-ai-plot">
+                    {ticks.map(t => <b key={t} className="dc-ai-gridline" style={{ left: pos(t) }} />)}
+                    {p.min != null && p.max != null && <span className="dc-ai-band" style={{ left: pos(p.min), width: `calc(${((p.max - p.min) / 9) * 100}% + 0px)` }} />}
+                    {vals.map(k => {
+                      const same = vals.filter(o => p.scores[o] === p.scores[k]);
+                      const offset = (same.indexOf(k) - (same.length - 1) / 2) * 11;
+                      const on = hover?.p === p.id && hover?.k === k;
+                      return (
+                        <button type="button" key={k} className={`dc-ai-dot${on ? ' is-on' : ''}`} style={{ left: `calc(${pos(p.scores[k])} + ${offset}px)`, background: ENGINE_COLORS[k] }}
+                          aria-label={`${name(k)}, ${p.label}: ${p.scores[k]} out of 10`} title={`${name(k)}: ${p.scores[k]}/10`}
+                          onMouseEnter={() => setHover({ p: p.id, k })} onMouseLeave={() => setHover(null)} onFocus={() => setHover({ p: p.id, k })} onBlur={() => setHover(null)} />
+                      );
+                    })}
+                  </div>
+                  <span className={`dc-ai-agree is-${p.agreement || 'none'}`}>
+                    {p.spread == null ? 'n/a' : <>{AGREE_WORDS[p.agreement]}<small>spread {p.spread}</small></>}
+                  </span>
+                </div>
               );
             })}
-          </svg>
-          {hover && (() => { const p = conv.points.find(q => q.id === hover.p); return <p className="dc-ai-chart-tip" role="status">{name(hover.k)} gives {p.label.toLowerCase()} {p.scores[hover.k]}/10. {p.note}</p>; })()}
+            <div className="dc-ai-row is-scale" aria-hidden="true">
+              <span />
+              <div className="dc-ai-plot"><span className="dc-ai-end is-low">Vague or unfavorable</span><span className="dc-ai-end is-high">Clear and favorable</span></div>
+              <span />
+            </div>
+          </div>
+          <p className="dc-ai-tip" role="status">{tip || ' '}</p>
         </div>
       ) : (
         <div className="dc-table-wrap">
@@ -1220,8 +1238,8 @@ function AiEngineChart({ engineScores, compact = false }) {
         </div>
       )}
       <button type="button" className="dc-link-btn" onClick={() => setAsTable(t => !t)}>{asTable ? 'Show as chart' : 'Show as table'}</button>
-      {!compact && conv.points.some(p => p.note) && (
-        <ul className="dc-ai-chart-notes">
+      {!compact && conv.points.some(p => p.agreement === 'diverge' && p.note) && (
+        <ul className="dc-ai-notes">
           {conv.points.filter(p => p.agreement === 'diverge' && p.note).map(p => <li key={p.id}><strong>{p.label}:</strong> {p.note}</li>)}
         </ul>
       )}
