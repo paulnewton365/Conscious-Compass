@@ -106,7 +106,6 @@ export function grokPrompt(kind, input = {}, now = new Date()) {
   const w = xWindow(now);
   const b = brandLines(input);
   const window = `from ${w.from} to ${w.to} (the last ${X_WINDOW_DAYS} days)`;
-  const competitors = b.competitors.length ? b.competitors.slice(0, 6).join(', ') : '';
 
   if (kind === 'social') return `Audit the conversation about ${clip(input.brand, 120)} on X ${window}.
 
