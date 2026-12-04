@@ -146,6 +146,6 @@ test('teasers read the verified result too', () => {
 
 test('the social step saves its Knowledge Graph and YouTube results', () => {
   assert.ok(!app.includes('setAssessmentData(prev => ({ ...prev, youtubeAuto'), 'an updater the setter cannot store');
-  assert.ok(app.includes('setAssessmentData({ youtubeAuto: ytStats });'));
+  assert.ok(app.includes('setAssessmentData({ youtubeAuto: text, youtubeInsights: insights,'), 'v4.25.0: saved as an object, with the insights');
   assert.ok(!app.includes("setAssessmentData(prev => ({ ...prev, wikipediaContent: prev.wikipediaContent?.includes('[Knowledge Graph]')"));
 });

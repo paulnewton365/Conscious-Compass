@@ -332,7 +332,7 @@ var init_perplexityAudits = __esm({
         ]
       }
     };
-    clip = (s2, n2) => String(s2 ?? "").replace(/\s+/g, " ").trim().slice(0, n2);
+    clip = (s2, n3) => String(s2 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
     str = { type: "string" };
     obj = (properties) => ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties });
     WEB_AUDIT_SCHEMA = obj({
@@ -341,7 +341,7 @@ var init_perplexityAudits = __esm({
       scorecard: { type: "array", items: obj({ dimension: str, score: { type: "number" }, justification: str, example: str }) },
       report: str
     });
-    tidy = (v, n2) => String(v ?? "").replace(/[—–]/g, "-").replace(/[ \t]+/g, " ").trim().slice(0, n2);
+    tidy = (v, n3) => String(v ?? "").replace(/[—–]/g, "-").replace(/[ \t]+/g, " ").trim().slice(0, n3);
     averageScore = (audit) => {
       const s2 = (audit?.scorecard || []).filter((r) => r.score != null && r.dimension !== "Competitive Benchmark");
       return s2.length ? Math.round(s2.reduce((a, r) => a + r.score, 0) / s2.length * 10) / 10 : null;
@@ -586,8 +586,8 @@ var init_grokAudits = __esm({
       pulse: { label: "X conversation pulse", dimensions: [] }
     };
     isGrokKind = (k) => Object.prototype.hasOwnProperty.call(GROK_KINDS, k);
-    clip2 = (s2, n2) => String(s2 ?? "").replace(/\s+/g, " ").trim().slice(0, n2);
-    tidy2 = (v, n2) => String(v ?? "").replace(/[—–]/g, "-").replace(/[ \t]+/g, " ").trim().slice(0, n2);
+    clip2 = (s2, n3) => String(s2 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
+    tidy2 = (v, n3) => String(v ?? "").replace(/[—–]/g, "-").replace(/[ \t]+/g, " ").trim().slice(0, n3);
     str2 = { type: "string" };
     num = { type: "number" };
     obj2 = (properties) => ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties });
@@ -611,11 +611,11 @@ var init_grokAudits = __esm({
       limitations: { type: "array", items: str2 }
     });
     pct2 = (v) => {
-      const n2 = Number(v);
-      return Number.isFinite(n2) ? Math.max(0, Math.min(100, Math.round(n2))) : 0;
+      const n3 = Number(v);
+      return Number.isFinite(n3) ? Math.max(0, Math.min(100, Math.round(n3))) : 0;
     };
     oneOf = (v, list2, d) => list2.includes(v) ? v : d;
-    list = (v, n2, len = 300) => (Array.isArray(v) ? v : []).map((x) => tidy2(x, len)).filter(Boolean).slice(0, n2);
+    list = (v, n3, len = 300) => (Array.isArray(v) ? v : []).map((x) => tidy2(x, len)).filter(Boolean).slice(0, n3);
     link = (u) => /^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim().slice(0, 300) : "";
     sentimentLine = (s2) => `${s2.positive}% positive, ${s2.neutral}% neutral, ${s2.negative}% negative, ${s2.mixed}% mixed`;
     REPLY_WORDS = { none: "does not reply", rarely: "rarely replies", sometimes: "sometimes replies", often: "often replies", noAccount: "has no X account" };
@@ -635,12 +635,12 @@ var init_grokAudits = __esm({
 
 // src/data/rubric.js
 function getCampaignLevel(level) {
-  const n2 = Number.isFinite(Number(level)) ? Math.round(Number(level)) : 0;
-  return CAMPAIGN_LADDER.find((l) => l.level === n2) || CAMPAIGN_LADDER[0];
+  const n3 = Number.isFinite(Number(level)) ? Math.round(Number(level)) : 0;
+  return CAMPAIGN_LADDER.find((l) => l.level === n3) || CAMPAIGN_LADDER[0];
 }
 function getCampaignModifier(level, attributeId) {
-  const n2 = Number.isFinite(Number(level)) ? Math.round(Number(level)) : 0;
-  const band = CAMPAIGN_MODIFIERS[Math.max(0, Math.min(5, n2))] || CAMPAIGN_MODIFIERS[0];
+  const n3 = Number.isFinite(Number(level)) ? Math.round(Number(level)) : 0;
+  const band = CAMPAIGN_MODIFIERS[Math.max(0, Math.min(5, n3))] || CAMPAIGN_MODIFIERS[0];
   if (CAMPAIGN_MODIFIER_ATTRIBUTES.primary.includes(attributeId)) return band.primary;
   if (CAMPAIGN_MODIFIER_ATTRIBUTES.secondary.includes(attributeId)) return band.secondary;
   return 0;
@@ -680,8 +680,8 @@ function hasFootprintData(footprint) {
   });
 }
 function getPresenceLevel(level) {
-  const n2 = Number.isFinite(Number(level)) ? Math.max(0, Math.min(FOOTPRINT_PRESENCE_MAX, Math.round(Number(level)))) : 0;
-  return FOOTPRINT_PRESENCE_BANDS.find((b) => n2 >= b.min && n2 <= b.max) || FOOTPRINT_PRESENCE_BANDS[0];
+  const n3 = Number.isFinite(Number(level)) ? Math.max(0, Math.min(FOOTPRINT_PRESENCE_MAX, Math.round(Number(level)))) : 0;
+  return FOOTPRINT_PRESENCE_BANDS.find((b) => n3 >= b.min && n3 <= b.max) || FOOTPRINT_PRESENCE_BANDS[0];
 }
 function summariseFootprint(footprint) {
   if (!footprint || !footprint.channels) return null;
@@ -718,9 +718,9 @@ function summariseFootprint(footprint) {
   };
 }
 function versionAtLeast2(v, min2) {
-  const a = String(v || "").split(".").map((n2) => Number.parseInt(n2, 10));
-  const b = String(min2).split(".").map((n2) => Number.parseInt(n2, 10));
-  if (!a.length || a.some((n2) => !Number.isFinite(n2))) return false;
+  const a = String(v || "").split(".").map((n3) => Number.parseInt(n3, 10));
+  const b = String(min2).split(".").map((n3) => Number.parseInt(n3, 10));
+  if (!a.length || a.some((n3) => !Number.isFinite(n3))) return false;
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     const x = a[i] || 0, y = b[i] || 0;
     if (x !== y) return x > y;
@@ -1292,7 +1292,7 @@ function wikipediaPromptLine(check) {
   if (!f) return "";
   const state2 = wikipediaState(check);
   const guide = state2 === "none" ? "A gap in INTENTIONAL (third-party notability), scaled by stage; not a problem." : state2 === "thin" ? "A page exists: never describe the brand as absent from Wikipedia. It is thin, which is a modest gap in INTENTIONAL." : "A substantive page exists: credit it in INTENTIONAL (third-party notability). Never describe the brand as absent from Wikipedia.";
-  return `WIKIPEDIA (verified against Wikipedia and Wikidata, ${day(check.checkedAt)}; this takes precedence over any other source on Wikipedia): ${f} ${guide}`;
+  return `WIKIPEDIA (verified against Wikipedia and Wikidata, ${day2(check.checkedAt)}; this takes precedence over any other source on Wikipedia): ${f} ${guide}`;
 }
 function gateRecommendation(rec, { wikipedia = "unknown" } = {}) {
   if (!rec || rec.title !== WIKIPEDIA_SERVICE) return rec;
@@ -1301,15 +1301,15 @@ function gateRecommendation(rec, { wikipedia = "unknown" } = {}) {
   if (wikipedia === "unknown") return { ...rec, ...WIKIPEDIA_REVIEW };
   return rec;
 }
-var SUBSTANTIVE, VERIFIED_PREFIX, day, wikipediaFieldText, isVerifiedText, WIKIPEDIA_SERVICE, WIKIPEDIA_STRENGTHEN, WIKIPEDIA_REVIEW;
+var SUBSTANTIVE, VERIFIED_PREFIX, day2, wikipediaFieldText, isVerifiedText, WIKIPEDIA_SERVICE, WIKIPEDIA_STRENGTHEN, WIKIPEDIA_REVIEW;
 var init_wikipediaCheck = __esm({
   "src/lib/wikipediaCheck.js"() {
     SUBSTANTIVE = { externalLinks: 15, length: 1e4 };
     VERIFIED_PREFIX = "[Verified: Wikipedia and Wikidata";
-    day = (iso) => iso ? new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
+    day2 = (iso) => iso ? new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
     wikipediaFieldText = (check) => {
       const f = wikipediaFacts(check);
-      return f ? `${VERIFIED_PREFIX}, ${day(check.checkedAt)}]
+      return f ? `${VERIFIED_PREFIX}, ${day2(check.checkedAt)}]
 ${f}` : "";
     };
     isVerifiedText = (t) => String(t || "").startsWith(VERIFIED_PREFIX);
@@ -25741,7 +25741,7 @@ var init_thesis = __esm({
 ${THESIS_TENETS.map((t) => `      "${t.id}": { "level": "buried|surfacing|breaking", "reason": "Under 25 words, naming the evidence." }`).join(",\n")}
     }
   }`;
-    clean3 = (v, n2) => String(v || "").trim().slice(0, n2);
+    clean3 = (v, n3) => String(v || "").trim().slice(0, n3);
     levelLabel = (id) => THESIS_LEVELS.find((l) => l.id === id)?.label || "Not rated";
   }
 });
@@ -26123,9 +26123,9 @@ var require_BufferList = __commonJS({
         }
         return ret;
       };
-      BufferList.prototype.concat = function concat(n2) {
+      BufferList.prototype.concat = function concat(n3) {
         if (this.length === 0) return Buffer2.alloc(0);
-        var ret = Buffer2.allocUnsafe(n2 >>> 0);
+        var ret = Buffer2.allocUnsafe(n3 >>> 0);
         var p = this.head;
         var i = 0;
         while (p) {
@@ -26951,17 +26951,17 @@ var require_string_decoder = __commonJS({
       return r;
     }
     function base64Text(buf, i) {
-      var n2 = (buf.length - i) % 3;
-      if (n2 === 0) return buf.toString("base64", i);
-      this.lastNeed = 3 - n2;
+      var n3 = (buf.length - i) % 3;
+      if (n3 === 0) return buf.toString("base64", i);
+      this.lastNeed = 3 - n3;
       this.lastTotal = 3;
-      if (n2 === 1) {
+      if (n3 === 1) {
         this.lastChar[0] = buf[buf.length - 1];
       } else {
         this.lastChar[0] = buf[buf.length - 2];
         this.lastChar[1] = buf[buf.length - 1];
       }
-      return buf.toString("base64", i, buf.length - n2);
+      return buf.toString("base64", i, buf.length - n3);
     }
     function base64End(buf) {
       var r = buf && buf.length ? this.write(buf) : "";
@@ -27177,55 +27177,55 @@ var require_stream_readable = __commonJS({
       return this;
     };
     var MAX_HWM = 8388608;
-    function computeNewHighWaterMark(n2) {
-      if (n2 >= MAX_HWM) {
-        n2 = MAX_HWM;
+    function computeNewHighWaterMark(n3) {
+      if (n3 >= MAX_HWM) {
+        n3 = MAX_HWM;
       } else {
-        n2--;
-        n2 |= n2 >>> 1;
-        n2 |= n2 >>> 2;
-        n2 |= n2 >>> 4;
-        n2 |= n2 >>> 8;
-        n2 |= n2 >>> 16;
-        n2++;
+        n3--;
+        n3 |= n3 >>> 1;
+        n3 |= n3 >>> 2;
+        n3 |= n3 >>> 4;
+        n3 |= n3 >>> 8;
+        n3 |= n3 >>> 16;
+        n3++;
       }
-      return n2;
+      return n3;
     }
-    function howMuchToRead(n2, state2) {
-      if (n2 <= 0 || state2.length === 0 && state2.ended) return 0;
+    function howMuchToRead(n3, state2) {
+      if (n3 <= 0 || state2.length === 0 && state2.ended) return 0;
       if (state2.objectMode) return 1;
-      if (n2 !== n2) {
+      if (n3 !== n3) {
         if (state2.flowing && state2.length) return state2.buffer.head.data.length;
         else return state2.length;
       }
-      if (n2 > state2.highWaterMark) state2.highWaterMark = computeNewHighWaterMark(n2);
-      if (n2 <= state2.length) return n2;
+      if (n3 > state2.highWaterMark) state2.highWaterMark = computeNewHighWaterMark(n3);
+      if (n3 <= state2.length) return n3;
       if (!state2.ended) {
         state2.needReadable = true;
         return 0;
       }
       return state2.length;
     }
-    Readable.prototype.read = function(n2) {
-      debug("read", n2);
-      n2 = parseInt(n2, 10);
+    Readable.prototype.read = function(n3) {
+      debug("read", n3);
+      n3 = parseInt(n3, 10);
       var state2 = this._readableState;
-      var nOrig = n2;
-      if (n2 !== 0) state2.emittedReadable = false;
-      if (n2 === 0 && state2.needReadable && (state2.length >= state2.highWaterMark || state2.ended)) {
+      var nOrig = n3;
+      if (n3 !== 0) state2.emittedReadable = false;
+      if (n3 === 0 && state2.needReadable && (state2.length >= state2.highWaterMark || state2.ended)) {
         debug("read: emitReadable", state2.length, state2.ended);
         if (state2.length === 0 && state2.ended) endReadable(this);
         else emitReadable(this);
         return null;
       }
-      n2 = howMuchToRead(n2, state2);
-      if (n2 === 0 && state2.ended) {
+      n3 = howMuchToRead(n3, state2);
+      if (n3 === 0 && state2.ended) {
         if (state2.length === 0) endReadable(this);
         return null;
       }
       var doRead = state2.needReadable;
       debug("need readable", doRead);
-      if (state2.length === 0 || state2.length - n2 < state2.highWaterMark) {
+      if (state2.length === 0 || state2.length - n3 < state2.highWaterMark) {
         doRead = true;
         debug("length less than watermark", doRead);
       }
@@ -27239,20 +27239,20 @@ var require_stream_readable = __commonJS({
         if (state2.length === 0) state2.needReadable = true;
         this._read(state2.highWaterMark);
         state2.sync = false;
-        if (!state2.reading) n2 = howMuchToRead(nOrig, state2);
+        if (!state2.reading) n3 = howMuchToRead(nOrig, state2);
       }
       var ret;
-      if (n2 > 0) ret = fromList(n2, state2);
+      if (n3 > 0) ret = fromList(n3, state2);
       else ret = null;
       if (ret === null) {
         state2.needReadable = true;
-        n2 = 0;
+        n3 = 0;
       } else {
-        state2.length -= n2;
+        state2.length -= n3;
       }
       if (state2.length === 0) {
         if (!state2.ended) state2.needReadable = true;
-        if (nOrig !== n2 && state2.ended) endReadable(this);
+        if (nOrig !== n3 && state2.ended) endReadable(this);
       }
       if (ret !== null) this.emit("data", ret);
       return ret;
@@ -27301,7 +27301,7 @@ var require_stream_readable = __commonJS({
       }
       state2.readingMore = false;
     }
-    Readable.prototype._read = function(n2) {
+    Readable.prototype._read = function(n3) {
       this.emit("error", new Error("_read() is not implemented"));
     };
     Readable.prototype.pipe = function(dest, pipeOpts) {
@@ -27537,11 +27537,11 @@ var require_stream_readable = __commonJS({
           })(i);
         }
       }
-      for (var n2 = 0; n2 < kProxyEvents.length; n2++) {
-        stream.on(kProxyEvents[n2], this.emit.bind(this, kProxyEvents[n2]));
+      for (var n3 = 0; n3 < kProxyEvents.length; n3++) {
+        stream.on(kProxyEvents[n3], this.emit.bind(this, kProxyEvents[n3]));
       }
-      this._read = function(n3) {
-        debug("wrapped _read", n3);
+      this._read = function(n4) {
+        debug("wrapped _read", n4);
         if (paused) {
           paused = false;
           stream.resume();
@@ -27559,44 +27559,44 @@ var require_stream_readable = __commonJS({
       }
     });
     Readable._fromList = fromList;
-    function fromList(n2, state2) {
+    function fromList(n3, state2) {
       if (state2.length === 0) return null;
       var ret;
       if (state2.objectMode) ret = state2.buffer.shift();
-      else if (!n2 || n2 >= state2.length) {
+      else if (!n3 || n3 >= state2.length) {
         if (state2.decoder) ret = state2.buffer.join("");
         else if (state2.buffer.length === 1) ret = state2.buffer.head.data;
         else ret = state2.buffer.concat(state2.length);
         state2.buffer.clear();
       } else {
-        ret = fromListPartial(n2, state2.buffer, state2.decoder);
+        ret = fromListPartial(n3, state2.buffer, state2.decoder);
       }
       return ret;
     }
-    function fromListPartial(n2, list2, hasStrings) {
+    function fromListPartial(n3, list2, hasStrings) {
       var ret;
-      if (n2 < list2.head.data.length) {
-        ret = list2.head.data.slice(0, n2);
-        list2.head.data = list2.head.data.slice(n2);
-      } else if (n2 === list2.head.data.length) {
+      if (n3 < list2.head.data.length) {
+        ret = list2.head.data.slice(0, n3);
+        list2.head.data = list2.head.data.slice(n3);
+      } else if (n3 === list2.head.data.length) {
         ret = list2.shift();
       } else {
-        ret = hasStrings ? copyFromBufferString(n2, list2) : copyFromBuffer(n2, list2);
+        ret = hasStrings ? copyFromBufferString(n3, list2) : copyFromBuffer(n3, list2);
       }
       return ret;
     }
-    function copyFromBufferString(n2, list2) {
+    function copyFromBufferString(n3, list2) {
       var p = list2.head;
       var c = 1;
       var ret = p.data;
-      n2 -= ret.length;
+      n3 -= ret.length;
       while (p = p.next) {
         var str3 = p.data;
-        var nb = n2 > str3.length ? str3.length : n2;
+        var nb = n3 > str3.length ? str3.length : n3;
         if (nb === str3.length) ret += str3;
-        else ret += str3.slice(0, n2);
-        n2 -= nb;
-        if (n2 === 0) {
+        else ret += str3.slice(0, n3);
+        n3 -= nb;
+        if (n3 === 0) {
           if (nb === str3.length) {
             ++c;
             if (p.next) list2.head = p.next;
@@ -27612,18 +27612,18 @@ var require_stream_readable = __commonJS({
       list2.length -= c;
       return ret;
     }
-    function copyFromBuffer(n2, list2) {
-      var ret = Buffer2.allocUnsafe(n2);
+    function copyFromBuffer(n3, list2) {
+      var ret = Buffer2.allocUnsafe(n3);
       var p = list2.head;
       var c = 1;
       p.data.copy(ret);
-      n2 -= p.data.length;
+      n3 -= p.data.length;
       while (p = p.next) {
         var buf = p.data;
-        var nb = n2 > buf.length ? buf.length : n2;
-        buf.copy(ret, ret.length - n2, 0, nb);
-        n2 -= nb;
-        if (n2 === 0) {
+        var nb = n3 > buf.length ? buf.length : n3;
+        buf.copy(ret, ret.length - n3, 0, nb);
+        n3 -= nb;
+        if (n3 === 0) {
           if (nb === buf.length) {
             ++c;
             if (p.next) list2.head = p.next;
@@ -27736,7 +27736,7 @@ var require_stream_transform = __commonJS({
         if (ts.needTransform || rs.needReadable || rs.length < rs.highWaterMark) this._read(rs.highWaterMark);
       }
     };
-    Transform.prototype._read = function(n2) {
+    Transform.prototype._read = function(n3) {
       var ts = this._transformState;
       if (ts.writechunk !== null && ts.writecb && !ts.transforming) {
         ts.transforming = true;
@@ -29554,12 +29554,12 @@ var require_crc32 = __commonJS({
     var utils2 = require_utils();
     function makeTable() {
       var c, table = [];
-      for (var n2 = 0; n2 < 256; n2++) {
-        c = n2;
+      for (var n3 = 0; n3 < 256; n3++) {
+        c = n3;
         for (var k = 0; k < 8; k++) {
           c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
         }
-        table[n2] = c;
+        table[n3] = c;
       }
       return table;
     }
@@ -30020,7 +30020,7 @@ var require_trees = __commonJS({
       var base = desc.stat_desc.extra_base;
       var max_length = desc.stat_desc.max_length;
       var h;
-      var n2, m;
+      var n3, m;
       var bits;
       var xbits;
       var f;
@@ -30030,25 +30030,25 @@ var require_trees = __commonJS({
       }
       tree[s2.heap[s2.heap_max] * 2 + 1] = 0;
       for (h = s2.heap_max + 1; h < HEAP_SIZE; h++) {
-        n2 = s2.heap[h];
-        bits = tree[tree[n2 * 2 + 1] * 2 + 1] + 1;
+        n3 = s2.heap[h];
+        bits = tree[tree[n3 * 2 + 1] * 2 + 1] + 1;
         if (bits > max_length) {
           bits = max_length;
           overflow++;
         }
-        tree[n2 * 2 + 1] = bits;
-        if (n2 > max_code) {
+        tree[n3 * 2 + 1] = bits;
+        if (n3 > max_code) {
           continue;
         }
         s2.bl_count[bits]++;
         xbits = 0;
-        if (n2 >= base) {
-          xbits = extra[n2 - base];
+        if (n3 >= base) {
+          xbits = extra[n3 - base];
         }
-        f = tree[n2 * 2];
+        f = tree[n3 * 2];
         s2.opt_len += f * (bits + xbits);
         if (has_stree) {
-          s2.static_len += f * (stree[n2 * 2 + 1] + xbits);
+          s2.static_len += f * (stree[n3 * 2 + 1] + xbits);
         }
       }
       if (overflow === 0) {
@@ -30065,8 +30065,8 @@ var require_trees = __commonJS({
         overflow -= 2;
       } while (overflow > 0);
       for (bits = max_length; bits !== 0; bits--) {
-        n2 = s2.bl_count[bits];
-        while (n2 !== 0) {
+        n3 = s2.bl_count[bits];
+        while (n3 !== 0) {
           m = s2.heap[--h];
           if (m > max_code) {
             continue;
@@ -30075,7 +30075,7 @@ var require_trees = __commonJS({
             s2.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
             tree[m * 2 + 1] = bits;
           }
-          n2--;
+          n3--;
         }
       }
     }
@@ -30083,20 +30083,20 @@ var require_trees = __commonJS({
       var next_code = new Array(MAX_BITS + 1);
       var code = 0;
       var bits;
-      var n2;
+      var n3;
       for (bits = 1; bits <= MAX_BITS; bits++) {
         next_code[bits] = code = code + bl_count[bits - 1] << 1;
       }
-      for (n2 = 0; n2 <= max_code; n2++) {
-        var len = tree[n2 * 2 + 1];
+      for (n3 = 0; n3 <= max_code; n3++) {
+        var len = tree[n3 * 2 + 1];
         if (len === 0) {
           continue;
         }
-        tree[n2 * 2] = bi_reverse(next_code[len]++, len);
+        tree[n3 * 2] = bi_reverse(next_code[len]++, len);
       }
     }
     function tr_static_init() {
-      var n2;
+      var n3;
       var bits;
       var length;
       var code;
@@ -30105,7 +30105,7 @@ var require_trees = __commonJS({
       length = 0;
       for (code = 0; code < LENGTH_CODES - 1; code++) {
         base_length[code] = length;
-        for (n2 = 0; n2 < 1 << extra_lbits[code]; n2++) {
+        for (n3 = 0; n3 < 1 << extra_lbits[code]; n3++) {
           _length_code[length++] = code;
         }
       }
@@ -30113,60 +30113,60 @@ var require_trees = __commonJS({
       dist = 0;
       for (code = 0; code < 16; code++) {
         base_dist[code] = dist;
-        for (n2 = 0; n2 < 1 << extra_dbits[code]; n2++) {
+        for (n3 = 0; n3 < 1 << extra_dbits[code]; n3++) {
           _dist_code[dist++] = code;
         }
       }
       dist >>= 7;
       for (; code < D_CODES; code++) {
         base_dist[code] = dist << 7;
-        for (n2 = 0; n2 < 1 << extra_dbits[code] - 7; n2++) {
+        for (n3 = 0; n3 < 1 << extra_dbits[code] - 7; n3++) {
           _dist_code[256 + dist++] = code;
         }
       }
       for (bits = 0; bits <= MAX_BITS; bits++) {
         bl_count[bits] = 0;
       }
-      n2 = 0;
-      while (n2 <= 143) {
-        static_ltree[n2 * 2 + 1] = 8;
-        n2++;
+      n3 = 0;
+      while (n3 <= 143) {
+        static_ltree[n3 * 2 + 1] = 8;
+        n3++;
         bl_count[8]++;
       }
-      while (n2 <= 255) {
-        static_ltree[n2 * 2 + 1] = 9;
-        n2++;
+      while (n3 <= 255) {
+        static_ltree[n3 * 2 + 1] = 9;
+        n3++;
         bl_count[9]++;
       }
-      while (n2 <= 279) {
-        static_ltree[n2 * 2 + 1] = 7;
-        n2++;
+      while (n3 <= 279) {
+        static_ltree[n3 * 2 + 1] = 7;
+        n3++;
         bl_count[7]++;
       }
-      while (n2 <= 287) {
-        static_ltree[n2 * 2 + 1] = 8;
-        n2++;
+      while (n3 <= 287) {
+        static_ltree[n3 * 2 + 1] = 8;
+        n3++;
         bl_count[8]++;
       }
       gen_codes(static_ltree, L_CODES + 1, bl_count);
-      for (n2 = 0; n2 < D_CODES; n2++) {
-        static_dtree[n2 * 2 + 1] = 5;
-        static_dtree[n2 * 2] = bi_reverse(n2, 5);
+      for (n3 = 0; n3 < D_CODES; n3++) {
+        static_dtree[n3 * 2 + 1] = 5;
+        static_dtree[n3 * 2] = bi_reverse(n3, 5);
       }
       static_l_desc = new StaticTreeDesc(static_ltree, extra_lbits, LITERALS + 1, L_CODES, MAX_BITS);
       static_d_desc = new StaticTreeDesc(static_dtree, extra_dbits, 0, D_CODES, MAX_BITS);
       static_bl_desc = new StaticTreeDesc(new Array(0), extra_blbits, 0, BL_CODES, MAX_BL_BITS);
     }
     function init_block(s2) {
-      var n2;
-      for (n2 = 0; n2 < L_CODES; n2++) {
-        s2.dyn_ltree[n2 * 2] = 0;
+      var n3;
+      for (n3 = 0; n3 < L_CODES; n3++) {
+        s2.dyn_ltree[n3 * 2] = 0;
       }
-      for (n2 = 0; n2 < D_CODES; n2++) {
-        s2.dyn_dtree[n2 * 2] = 0;
+      for (n3 = 0; n3 < D_CODES; n3++) {
+        s2.dyn_dtree[n3 * 2] = 0;
       }
-      for (n2 = 0; n2 < BL_CODES; n2++) {
-        s2.bl_tree[n2 * 2] = 0;
+      for (n3 = 0; n3 < BL_CODES; n3++) {
+        s2.bl_tree[n3 * 2] = 0;
       }
       s2.dyn_ltree[END_BLOCK * 2] = 1;
       s2.opt_len = s2.static_len = 0;
@@ -30190,10 +30190,10 @@ var require_trees = __commonJS({
       utils2.arraySet(s2.pending_buf, s2.window, buf, len, s2.pending);
       s2.pending += len;
     }
-    function smaller(tree, n2, m, depth) {
-      var _n2 = n2 * 2;
+    function smaller(tree, n3, m, depth) {
+      var _n2 = n3 * 2;
       var _m2 = m * 2;
-      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n2] <= depth[m];
+      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n3] <= depth[m];
     }
     function pqdownheap(s2, tree, k) {
       var v = s2.heap[k];
@@ -30250,17 +30250,17 @@ var require_trees = __commonJS({
       var stree = desc.stat_desc.static_tree;
       var has_stree = desc.stat_desc.has_stree;
       var elems = desc.stat_desc.elems;
-      var n2, m;
+      var n3, m;
       var max_code = -1;
       var node;
       s2.heap_len = 0;
       s2.heap_max = HEAP_SIZE;
-      for (n2 = 0; n2 < elems; n2++) {
-        if (tree[n2 * 2] !== 0) {
-          s2.heap[++s2.heap_len] = max_code = n2;
-          s2.depth[n2] = 0;
+      for (n3 = 0; n3 < elems; n3++) {
+        if (tree[n3 * 2] !== 0) {
+          s2.heap[++s2.heap_len] = max_code = n3;
+          s2.depth[n3] = 0;
         } else {
-          tree[n2 * 2 + 1] = 0;
+          tree[n3 * 2 + 1] = 0;
         }
       }
       while (s2.heap_len < 2) {
@@ -30273,12 +30273,12 @@ var require_trees = __commonJS({
         }
       }
       desc.max_code = max_code;
-      for (n2 = s2.heap_len >> 1; n2 >= 1; n2--) {
-        pqdownheap(s2, tree, n2);
+      for (n3 = s2.heap_len >> 1; n3 >= 1; n3--) {
+        pqdownheap(s2, tree, n3);
       }
       node = elems;
       do {
-        n2 = s2.heap[
+        n3 = s2.heap[
           1
           /*SMALLEST*/
         ];
@@ -30296,11 +30296,11 @@ var require_trees = __commonJS({
           1
           /*SMALLEST*/
         ];
-        s2.heap[--s2.heap_max] = n2;
+        s2.heap[--s2.heap_max] = n3;
         s2.heap[--s2.heap_max] = m;
-        tree[node * 2] = tree[n2 * 2] + tree[m * 2];
-        s2.depth[node] = (s2.depth[n2] >= s2.depth[m] ? s2.depth[n2] : s2.depth[m]) + 1;
-        tree[n2 * 2 + 1] = tree[m * 2 + 1] = node;
+        tree[node * 2] = tree[n3 * 2] + tree[m * 2];
+        s2.depth[node] = (s2.depth[n3] >= s2.depth[m] ? s2.depth[n3] : s2.depth[m]) + 1;
+        tree[n3 * 2 + 1] = tree[m * 2 + 1] = node;
         s2.heap[
           1
           /*SMALLEST*/
@@ -30320,7 +30320,7 @@ var require_trees = __commonJS({
       gen_codes(tree, max_code, s2.bl_count);
     }
     function scan_tree(s2, tree, max_code) {
-      var n2;
+      var n3;
       var prevlen = -1;
       var curlen;
       var nextlen = tree[0 * 2 + 1];
@@ -30332,9 +30332,9 @@ var require_trees = __commonJS({
         min_count = 3;
       }
       tree[(max_code + 1) * 2 + 1] = 65535;
-      for (n2 = 0; n2 <= max_code; n2++) {
+      for (n3 = 0; n3 <= max_code; n3++) {
         curlen = nextlen;
-        nextlen = tree[(n2 + 1) * 2 + 1];
+        nextlen = tree[(n3 + 1) * 2 + 1];
         if (++count < max_count && curlen === nextlen) {
           continue;
         } else if (count < min_count) {
@@ -30364,7 +30364,7 @@ var require_trees = __commonJS({
       }
     }
     function send_tree(s2, tree, max_code) {
-      var n2;
+      var n3;
       var prevlen = -1;
       var curlen;
       var nextlen = tree[0 * 2 + 1];
@@ -30375,9 +30375,9 @@ var require_trees = __commonJS({
         max_count = 138;
         min_count = 3;
       }
-      for (n2 = 0; n2 <= max_code; n2++) {
+      for (n3 = 0; n3 <= max_code; n3++) {
         curlen = nextlen;
-        nextlen = tree[(n2 + 1) * 2 + 1];
+        nextlen = tree[(n3 + 1) * 2 + 1];
         if (++count < max_count && curlen === nextlen) {
           continue;
         } else if (count < min_count) {
@@ -30438,17 +30438,17 @@ var require_trees = __commonJS({
     }
     function detect_data_type(s2) {
       var black_mask = 4093624447;
-      var n2;
-      for (n2 = 0; n2 <= 31; n2++, black_mask >>>= 1) {
-        if (black_mask & 1 && s2.dyn_ltree[n2 * 2] !== 0) {
+      var n3;
+      for (n3 = 0; n3 <= 31; n3++, black_mask >>>= 1) {
+        if (black_mask & 1 && s2.dyn_ltree[n3 * 2] !== 0) {
           return Z_BINARY;
         }
       }
       if (s2.dyn_ltree[9 * 2] !== 0 || s2.dyn_ltree[10 * 2] !== 0 || s2.dyn_ltree[13 * 2] !== 0) {
         return Z_TEXT;
       }
-      for (n2 = 32; n2 < LITERALS; n2++) {
-        if (s2.dyn_ltree[n2 * 2] !== 0) {
+      for (n3 = 32; n3 < LITERALS; n3++) {
+        if (s2.dyn_ltree[n3 * 2] !== 0) {
           return Z_TEXT;
         }
       }
@@ -30537,14 +30537,14 @@ var require_adler32 = __commonJS({
   "node_modules/jszip/node_modules/pako/lib/zlib/adler32.js"(exports, module) {
     "use strict";
     function adler32(adler, buf, len, pos) {
-      var s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n2 = 0;
+      var s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n3 = 0;
       while (len !== 0) {
-        n2 = len > 2e3 ? 2e3 : len;
-        len -= n2;
+        n3 = len > 2e3 ? 2e3 : len;
+        len -= n3;
         do {
           s1 = s1 + buf[pos++] | 0;
           s2 = s2 + s1 | 0;
-        } while (--n2);
+        } while (--n3);
         s1 %= 65521;
         s2 %= 65521;
       }
@@ -30560,12 +30560,12 @@ var require_crc322 = __commonJS({
     "use strict";
     function makeTable() {
       var c, table = [];
-      for (var n2 = 0; n2 < 256; n2++) {
-        c = n2;
+      for (var n3 = 0; n3 < 256; n3++) {
+        c = n3;
         for (var k = 0; k < 8; k++) {
           c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
         }
-        table[n2] = c;
+        table[n3] = c;
       }
       return table;
     }
@@ -30773,7 +30773,7 @@ var require_deflate = __commonJS({
     }
     function fill_window(s2) {
       var _w_size = s2.w_size;
-      var p, n2, m, more, str3;
+      var p, n3, m, more, str3;
       do {
         more = s2.window_size - s2.lookahead - s2.strstart;
         if (s2.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD)) {
@@ -30781,25 +30781,25 @@ var require_deflate = __commonJS({
           s2.match_start -= _w_size;
           s2.strstart -= _w_size;
           s2.block_start -= _w_size;
-          n2 = s2.hash_size;
-          p = n2;
+          n3 = s2.hash_size;
+          p = n3;
           do {
             m = s2.head[--p];
             s2.head[p] = m >= _w_size ? m - _w_size : 0;
-          } while (--n2);
-          n2 = _w_size;
-          p = n2;
+          } while (--n3);
+          n3 = _w_size;
+          p = n3;
           do {
             m = s2.prev[--p];
             s2.prev[p] = m >= _w_size ? m - _w_size : 0;
-          } while (--n2);
+          } while (--n3);
           more += _w_size;
         }
         if (s2.strm.avail_in === 0) {
           break;
         }
-        n2 = read_buf(s2.strm, s2.window, s2.strstart + s2.lookahead, more);
-        s2.lookahead += n2;
+        n3 = read_buf(s2.strm, s2.window, s2.strstart + s2.lookahead, more);
+        s2.lookahead += n3;
         if (s2.lookahead + s2.insert >= MIN_MATCH) {
           str3 = s2.strstart - s2.insert;
           s2.ins_h = s2.window[str3];
@@ -31584,7 +31584,7 @@ var require_deflate = __commonJS({
     function deflateSetDictionary(strm, dictionary) {
       var dictLength = dictionary.length;
       var s2;
-      var str3, n2;
+      var str3, n3;
       var wrap;
       var avail;
       var next;
@@ -31623,13 +31623,13 @@ var require_deflate = __commonJS({
       fill_window(s2);
       while (s2.lookahead >= MIN_MATCH) {
         str3 = s2.strstart;
-        n2 = s2.lookahead - (MIN_MATCH - 1);
+        n3 = s2.lookahead - (MIN_MATCH - 1);
         do {
           s2.ins_h = (s2.ins_h << s2.hash_shift ^ s2.window[str3 + MIN_MATCH - 1]) & s2.hash_mask;
           s2.prev[str3 & s2.w_mask] = s2.head[s2.ins_h];
           s2.head[s2.ins_h] = str3;
           str3++;
-        } while (--n2);
+        } while (--n3);
         s2.strstart = str3;
         s2.lookahead = MIN_MATCH - 1;
         fill_window(s2);
@@ -32795,7 +32795,7 @@ var require_inflate = __commonJS({
       var ret;
       var hbuf = new utils2.Buf8(4);
       var opts;
-      var n2;
+      var n3;
       var order = (
         /* permutation of code lengths */
         [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
@@ -33292,8 +33292,8 @@ var require_inflate = __commonJS({
                   state2.lens[state2.have++] = here_val;
                 } else {
                   if (here_val === 16) {
-                    n2 = here_bits + 2;
-                    while (bits < n2) {
+                    n3 = here_bits + 2;
+                    while (bits < n3) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -33313,8 +33313,8 @@ var require_inflate = __commonJS({
                     hold >>>= 2;
                     bits -= 2;
                   } else if (here_val === 17) {
-                    n2 = here_bits + 3;
-                    while (bits < n2) {
+                    n3 = here_bits + 3;
+                    while (bits < n3) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -33329,8 +33329,8 @@ var require_inflate = __commonJS({
                     hold >>>= 3;
                     bits -= 3;
                   } else {
-                    n2 = here_bits + 7;
-                    while (bits < n2) {
+                    n3 = here_bits + 7;
+                    while (bits < n3) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -33474,8 +33474,8 @@ var require_inflate = __commonJS({
             /* falls through */
             case LENEXT:
               if (state2.extra) {
-                n2 = state2.extra;
-                while (bits < n2) {
+                n3 = state2.extra;
+                while (bits < n3) {
                   if (have === 0) {
                     break inf_leave;
                   }
@@ -33544,8 +33544,8 @@ var require_inflate = __commonJS({
             /* falls through */
             case DISTEXT:
               if (state2.extra) {
-                n2 = state2.extra;
-                while (bits < n2) {
+                n3 = state2.extra;
+                while (bits < n3) {
                   if (have === 0) {
                     break inf_leave;
                   }
@@ -34813,8 +34813,8 @@ var require_DataReader = __commonJS({
        * @param {number} n the number of bytes to skip.
        * @throws {Error} if the new index is out of the data.
        */
-      skip: function(n2) {
-        this.setIndex(this.index + n2);
+      skip: function(n3) {
+        this.setIndex(this.index + n3);
       },
       /**
        * Get the byte at the specified index.
@@ -35601,16 +35601,16 @@ __export(teaserExport_exports, {
   exportFilename: () => exportFilename,
   sheetName: () => sheetName
 });
-function thesisCells(n2) {
+function thesisCells(n3) {
   const out = { thesisVerdict: "" };
   THESIS_TENETS.forEach((t) => {
     out[`tenet_${t.id}`] = "";
   });
-  if (!n2) return out;
-  if (!n2.present) return { ...out, thesisVerdict: "No sustainability narrative" };
-  out.thesisVerdict = n2.verdict?.label || "";
+  if (!n3) return out;
+  if (!n3.present) return { ...out, thesisVerdict: "No sustainability narrative" };
+  out.thesisVerdict = n3.verdict?.label || "";
   THESIS_TENETS.forEach((t) => {
-    out[`tenet_${t.id}`] = n2.tenets?.[t.id]?.level ? levelLabel(n2.tenets[t.id].level) : "";
+    out[`tenet_${t.id}`] = n3.tenets?.[t.id]?.level ? levelLabel(n3.tenets[t.id].level) : "";
   });
   return out;
 }
@@ -35793,16 +35793,16 @@ var init_teaserExport = __esm({
     columnsFor = ({ thesis = false } = {}) => thesis ? [...EXPORT_COLUMNS, ...THESIS_COLUMNS] : EXPORT_COLUMNS;
     esc = (v) => String(v ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     colName = (i) => {
-      let n2 = i + 1, s2 = "";
-      while (n2) {
-        const m = (n2 - 1) % 26;
+      let n3 = i + 1, s2 = "";
+      while (n3) {
+        const m = (n3 - 1) % 26;
         s2 = String.fromCharCode(65 + m) + s2;
-        n2 = Math.floor((n2 - 1) / 26);
+        n3 = Math.floor((n3 - 1) / 26);
       }
       return s2;
     };
     S = { title: 1, sub: 2, header: 3, text: 4, green: 5, orange: 6, red: 7, wrap: 8, muted: 9, empty: 10, signed: 11 };
-    bandStyle = (n2) => n2 === null || n2 === void 0 ? S.empty : n2 >= 70 ? S.green : n2 >= 45 ? S.orange : S.red;
+    bandStyle = (n3) => n3 === null || n3 === void 0 ? S.empty : n3 >= 70 ? S.green : n3 >= 45 ? S.orange : S.red;
     STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="1"><numFmt numFmtId="164" formatCode="+0;-0;0"/></numFmts>
@@ -35881,13 +35881,13 @@ function marketsFor(stage, suggested = []) {
   return ["us", ...extra];
 }
 function buildSubtopicPrompt(input, siteText, mode = "full") {
-  const n2 = (AQ_MODES[mode] || AQ_MODES.full).subtopics;
+  const n3 = (AQ_MODES[mode] || AQ_MODES.full).subtopics;
   const markets = isMultiMarket(input.stage);
   return `${brandLine(input)}
 
 First, read the brand's HOMEPAGE (the first page below) and name its niche: the specific market it serves, as its own buyers would describe it. Specific, not a broad category: "rooftop solar for New Jersey homeowners", not "renewable energy"; "grid analytics software for utilities", not "software". Write it to follow the word "about" in a sentence, in lowercase unless a word is a proper noun, under 9 words, no brand name.
 
-Then name ${n2} subtopics of that niche its buyers research before they buy.
+Then name ${n3} subtopics of that niche its buyers research before they buy.
 
 For each subtopic, write the plain search a buyer would type into Google. Rules:
 - Niche searches, never the brand's name or a competitor's name. We want what the niche's audience asks, not what it asks about this brand.
@@ -36057,9 +36057,9 @@ async function runAudienceQuestions(input, { siteText = "", mode = "full", fetch
   return { ...out, markets: harvested.markets || ["us"], ...keepSerps ? { serps: harvested.serps || [] } : {} };
 }
 function nicheText(record) {
-  const n2 = String(record?.niche || record?.category || "").trim();
-  if (!n2) return "";
-  return /^[A-Z][a-z]/.test(n2) && !record?.niche ? n2.charAt(0).toLowerCase() + n2.slice(1) : n2;
+  const n3 = String(record?.niche || record?.category || "").trim();
+  if (!n3) return "";
+  return /^[A-Z][a-z]/.test(n3) && !record?.niche ? n3.charAt(0).toLowerCase() + n3.slice(1) : n3;
 }
 function audienceView(record, { audience = "internal" } = {}) {
   if (!record || !Array.isArray(record.ideas)) return null;
@@ -36113,8 +36113,8 @@ function clientAudienceQuestions(record) {
 function ideaRows(record) {
   const v = audienceView(record, { audience: "client" });
   if (!v) return [];
-  return v.ideas.map((i, n2) => ({
-    n: n2 + 1,
+  return v.ideas.map((i, n3) => ({
+    n: n3 + 1,
     title: i.title,
     questions: i.questions.join("\n"),
     gap: i.gapLabel,
@@ -36209,7 +36209,7 @@ var init_audienceQuestions = __esm({
       notConfigured: "Audience questions need the SerpApi key. Add SERPAPI_API_KEY in Vercel and redeploy.",
       none: "Google returned too few questions about this niche to build ideas on. Nothing has been invented to fill the gap."
     };
-    clean4 = (v, n2 = 300) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n2);
+    clean4 = (v, n3 = 300) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
     normQ = (q) => String(q || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
     ATTR_IDS = ATTRIBUTES.map((a) => a.id);
     attrName = (id) => ATTRIBUTES.find((a) => a.id === id)?.name || id;
@@ -36280,7 +36280,7 @@ function measureAio(serps, brandDomain) {
       counts[d] = (counts[d] || 0) + 1;
     });
   });
-  const topCited = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3).map(([domain, n2]) => ({ domain, overviews: n2 }));
+  const topCited = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3).map(([domain, n3]) => ({ domain, overviews: n3 }));
   return {
     searched,
     shown: shown.length,
@@ -36305,7 +36305,7 @@ function measureRanking(serps, brandDomain) {
     onPageOne: ranked.length,
     averagePosition: ranked.length ? Math.round(ranked.reduce((t, r) => t + r.position, 0) / ranked.length * 10) / 10 : null,
     rows,
-    topRankers: Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3).map(([domain, n2]) => ({ domain, searches: n2 }))
+    topRankers: Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3).map(([domain, n3]) => ({ domain, searches: n3 }))
   };
 }
 async function fillAiOverviews(serps, fetchImpl) {
@@ -36364,7 +36364,7 @@ function buildLabelPrompt(input, raw) {
     }
     if (r.news?.length) {
       lines.push(`NEWS (${gl.toUpperCase()}):`);
-      r.news.slice(0, 60).forEach((n2, i) => lines.push(`N${gl}${i} | ${n2.source} | ${n2.title}`));
+      r.news.slice(0, 60).forEach((n3, i) => lines.push(`N${gl}${i} | ${n3.source} | ${n3.title}`));
     }
   });
   return `The brand is ${input.brandName} (${input.websiteUrl})${input.industryName ? `, in ${input.industryName}` : ""}. Label the Google results below. Do not count or score anything: code does that.
@@ -36431,30 +36431,30 @@ function measureAutocomplete(list2, labels, gl, brand) {
 }
 function measureNews(list2, labels, gl, now = /* @__PURE__ */ new Date()) {
   if (!list2) return null;
-  const labelled = list2.map((n2, i) => ({ ...n2, l: labels.N?.[`N${gl}${i}`] }));
-  const anyLabels = labelled.some((n2) => n2.l);
-  const recent = labelled.map((n2) => ({ ...n2, t: Date.parse(n2.publishedAt) })).filter((n2) => Number.isFinite(n2.t) && n2.t <= now.getTime() && now.getTime() - n2.t <= 90 * dayMs).filter((n2) => anyLabels ? n2.l?.about === true : true);
+  const labelled = list2.map((n3, i) => ({ ...n3, l: labels.N?.[`N${gl}${i}`] }));
+  const anyLabels = labelled.some((n3) => n3.l);
+  const recent = labelled.map((n3) => ({ ...n3, t: Date.parse(n3.publishedAt) })).filter((n3) => Number.isFinite(n3.t) && n3.t <= now.getTime() && now.getTime() - n3.t <= 90 * dayMs).filter((n3) => anyLabels ? n3.l?.about === true : true);
   const seen = /* @__PURE__ */ new Set();
-  const items = recent.sort((a, b) => b.t - a.t).filter((n2) => {
-    const k = normTitle(n2.title);
+  const items = recent.sort((a, b) => b.t - a.t).filter((n3) => {
+    const k = normTitle(n3.title);
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
   const byMonth = [0, 0, 0];
-  items.forEach((n2) => {
-    const m = Math.min(2, Math.floor((now.getTime() - n2.t) / (30 * dayMs)));
+  items.forEach((n3) => {
+    const m = Math.min(2, Math.floor((now.getTime() - n3.t) / (30 * dayMs)));
     byMonth[m] += 1;
   });
   const outlets = {};
-  items.forEach((n2) => {
-    if (n2.source) outlets[n2.source] = (outlets[n2.source] || 0) + 1;
+  items.forEach((n3) => {
+    if (n3.source) outlets[n3.source] = (outlets[n3.source] || 0) + 1;
   });
-  const clustered = items.filter((n2) => items.some((o) => o !== n2 && Math.abs(o.t - n2.t) <= 3 * dayMs)).length;
+  const clustered = items.filter((n3) => items.some((o) => o !== n3 && Math.abs(o.t - n3.t) <= 3 * dayMs)).length;
   const tally = (key, allowed) => {
     const out = {};
-    items.forEach((n2) => {
-      const v = n2.l?.[key];
+    items.forEach((n3) => {
+      const v = n3.l?.[key];
       if (allowed.includes(v)) out[v] = (out[v] || 0) + 1;
     });
     return out;
@@ -36464,12 +36464,12 @@ function measureNews(list2, labels, gl, now = /* @__PURE__ */ new Date()) {
     // Most recent month first.
     byMonth,
     outlets: Object.keys(outlets).length,
-    topOutlets: Object.entries(outlets).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5).map(([name, n2]) => ({ name, articles: n2 })),
+    topOutlets: Object.entries(outlets).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5).map(([name, n3]) => ({ name, articles: n3 })),
     clusteredShare: items.length ? Math.round(clustered / items.length * 100) : null,
     tiers: tally("tier", TIERS),
     angles: tally("angle", ANGLES2),
-    excludedNamesake: anyLabels ? labelled.filter((n2) => n2.l && n2.l.about === false).length : 0,
-    items: items.slice(0, 25).map((n2) => ({ title: n2.title, source: n2.source, publishedAt: n2.publishedAt, tier: n2.l?.tier || null, angle: n2.l?.angle || null }))
+    excludedNamesake: anyLabels ? labelled.filter((n3) => n3.l && n3.l.about === false).length : 0,
+    items: items.slice(0, 25).map((n3) => ({ title: n3.title, source: n3.source, publishedAt: n3.publishedAt, tier: n3.l?.tier || null, angle: n3.l?.angle || null }))
   };
 }
 async function gatherSearchEvidence(input, { mode = "full", harvest = null, fetchImpl, callModel }) {
@@ -36573,11 +36573,11 @@ function searchFactLinesAll(rec) {
       );
     }
     if (m.news) {
-      const n2 = m.news;
-      if (!n2.articles) add("news", `Google News${where}: no articles about the brand in the last 90 days.`, "A gap, scaled by stage; not a problem.");
+      const n3 = m.news;
+      if (!n3.articles) add("news", `Google News${where}: no articles about the brand in the last 90 days.`, "A gap, scaled by stage; not a problem.");
       else add(
         "news",
-        `Google News${where}: ${n2.articles} articles about the brand in the last 90 days (by month, most recent first: ${n2.byMonth.join(", ")}) from ${n2.outlets} outlets. Top outlets: ${n2.topOutlets.map((o) => `${o.name} (${o.articles})`).join(", ")}. ${n2.clusteredShare}% fall within three days of another article.${Object.keys(n2.tiers).length ? ` Tiers: ${Object.entries(n2.tiers).map(([k, v]) => `${k} ${v}`).join(", ")}.` : ""}${Object.keys(n2.angles).length ? ` Angles: ${Object.entries(n2.angles).map(([k, v]) => `${k} ${v}`).join(", ")}.` : ""}`,
+        `Google News${where}: ${n3.articles} articles about the brand in the last 90 days (by month, most recent first: ${n3.byMonth.join(", ")}) from ${n3.outlets} outlets. Top outlets: ${n3.topOutlets.map((o) => `${o.name} (${o.articles})`).join(", ")}. ${n3.clusteredShare}% fall within three days of another article.${Object.keys(n3.tiers).length ? ` Tiers: ${Object.entries(n3.tiers).map(([k, v]) => `${k} ${v}`).join(", ")}.` : ""}${Object.keys(n3.angles).length ? ` Angles: ${Object.entries(n3.angles).map(([k, v]) => `${k} ${v}`).join(", ")}.` : ""}`,
         "Bears on AWAKE (media coverage earned, not announced) and INTENTIONAL (industry recognition, third-party credibility). Hostile coverage named in the headlines is an observed problem for REFLECTIVE and AWARE."
       );
     }
@@ -37212,9 +37212,9 @@ var init_teaser = __esm({
       const stage = findStage(input.stage);
       return `The brand is ${input.brandName} (${normaliseUrl(input.websiteUrl)}), a ${String(input.businessModel).toUpperCase()} business${input.industryName ? ` in ${input.industryName}` : ""}${stage ? `, at the ${stage.name} stage (${stage.what})` : ""}.`;
     };
-    trimTo = (text, n2) => {
+    trimTo = (text, n3) => {
       const t = String(text || "").trim();
-      return t.length > n2 ? `${t.slice(0, n2)}... [truncated]` : t;
+      return t.length > n3 ? `${t.slice(0, n3)}... [truncated]` : t;
     };
     samePage = (a, b) => a.slice(0, 600).replace(/\s+/g, " ") === b.slice(0, 600).replace(/\s+/g, " ");
     KEPT_WHOLE = ["audienceQuestions", "searchSignals", "wikipedia", "xPulse", "coverageSnapshot"];
@@ -37594,11 +37594,11 @@ function requireEvents() {
     }
     this._maxListeners = this._maxListeners || void 0;
   };
-  EventEmitter.prototype.setMaxListeners = function setMaxListeners(n2) {
-    if (typeof n2 !== "number" || n2 < 0 || NumberIsNaN(n2)) {
-      throw new RangeError('The value of "n" is out of range. It must be a non-negative number. Received ' + n2 + ".");
+  EventEmitter.prototype.setMaxListeners = function setMaxListeners(n3) {
+    if (typeof n3 !== "number" || n3 < 0 || NumberIsNaN(n3)) {
+      throw new RangeError('The value of "n" is out of range. It must be a non-negative number. Received ' + n3 + ".");
     }
-    this._maxListeners = n2;
+    this._maxListeners = n3;
     return this;
   };
   function _getMaxListeners(that) {
@@ -37840,9 +37840,9 @@ function requireEvents() {
   EventEmitter.prototype.eventNames = function eventNames() {
     return this._eventsCount > 0 ? ReflectOwnKeys(this._events) : [];
   };
-  function arrayClone(arr, n2) {
-    var copy = new Array(n2);
-    for (var i = 0; i < n2; ++i)
+  function arrayClone(arr, n3) {
+    var copy = new Array(n3);
+    for (var i = 0; i < n3; ++i)
       copy[i] = arr[i];
     return copy;
   }
@@ -38086,8 +38086,8 @@ function requireBase64Js() {
     }
     return arr;
   }
-  function tripletToBase64(num5) {
-    return lookup[num5 >> 18 & 63] + lookup[num5 >> 12 & 63] + lookup[num5 >> 6 & 63] + lookup[num5 & 63];
+  function tripletToBase64(num6) {
+    return lookup[num6 >> 18 & 63] + lookup[num6 >> 12 & 63] + lookup[num6 >> 6 & 63] + lookup[num6 & 63];
   }
   function encodeChunk(uint8, start, end) {
     var tmp;
@@ -38595,9 +38595,9 @@ function requireBuffer() {
       }
     }
     Buffer2.prototype._isBuffer = true;
-    function swap(b, n2, m) {
-      var i = b[n2];
-      b[n2] = b[m];
+    function swap(b, n3, m) {
+      var i = b[n3];
+      b[n3] = b[m];
       b[m] = i;
     }
     Buffer2.prototype.swap16 = function swap16() {
@@ -41313,8 +41313,8 @@ function requireUtil() {
         braces = ["[", "]"];
       }
       if (isFunction(value)) {
-        var n2 = value.name ? ": " + value.name : "";
-        base = " [Function" + n2 + "]";
+        var n3 = value.name ? ": " + value.name : "";
+        base = " [Function" + n3 + "]";
       }
       if (isRegExp(value)) {
         base = " " + RegExp.prototype.toString.call(value);
@@ -41523,8 +41523,8 @@ function requireUtil() {
     function objectToString(o) {
       return Object.prototype.toString.call(o);
     }
-    function pad(n2) {
-      return n2 < 10 ? "0" + n2.toString(10) : n2.toString(10);
+    function pad(n3) {
+      return n3 < 10 ? "0" + n3.toString(10) : n3.toString(10);
     }
     var months = [
       "Jan",
@@ -41786,9 +41786,9 @@ function requireBuffer_list() {
       }
     }, {
       key: "concat",
-      value: function concat(n2) {
+      value: function concat(n3) {
         if (this.length === 0) return Buffer2.alloc(0);
-        var ret = Buffer2.allocUnsafe(n2 >>> 0);
+        var ret = Buffer2.allocUnsafe(n3 >>> 0);
         var p = this.head;
         var i = 0;
         while (p) {
@@ -41801,15 +41801,15 @@ function requireBuffer_list() {
       // Consumes a specified amount of bytes or characters from the buffered data.
     }, {
       key: "consume",
-      value: function consume(n2, hasStrings) {
+      value: function consume(n3, hasStrings) {
         var ret;
-        if (n2 < this.head.data.length) {
-          ret = this.head.data.slice(0, n2);
-          this.head.data = this.head.data.slice(n2);
-        } else if (n2 === this.head.data.length) {
+        if (n3 < this.head.data.length) {
+          ret = this.head.data.slice(0, n3);
+          this.head.data = this.head.data.slice(n3);
+        } else if (n3 === this.head.data.length) {
           ret = this.shift();
         } else {
-          ret = hasStrings ? this._getString(n2) : this._getBuffer(n2);
+          ret = hasStrings ? this._getString(n3) : this._getBuffer(n3);
         }
         return ret;
       }
@@ -41821,18 +41821,18 @@ function requireBuffer_list() {
       // Consumes a specified amount of characters from the buffered data.
     }, {
       key: "_getString",
-      value: function _getString(n2) {
+      value: function _getString(n3) {
         var p = this.head;
         var c = 1;
         var ret = p.data;
-        n2 -= ret.length;
+        n3 -= ret.length;
         while (p = p.next) {
           var str3 = p.data;
-          var nb = n2 > str3.length ? str3.length : n2;
+          var nb = n3 > str3.length ? str3.length : n3;
           if (nb === str3.length) ret += str3;
-          else ret += str3.slice(0, n2);
-          n2 -= nb;
-          if (n2 === 0) {
+          else ret += str3.slice(0, n3);
+          n3 -= nb;
+          if (n3 === 0) {
             if (nb === str3.length) {
               ++c;
               if (p.next) this.head = p.next;
@@ -41851,18 +41851,18 @@ function requireBuffer_list() {
       // Consumes a specified amount of bytes from the buffered data.
     }, {
       key: "_getBuffer",
-      value: function _getBuffer(n2) {
-        var ret = Buffer2.allocUnsafe(n2);
+      value: function _getBuffer(n3) {
+        var ret = Buffer2.allocUnsafe(n3);
         var p = this.head;
         var c = 1;
         p.data.copy(ret);
-        n2 -= p.data.length;
+        n3 -= p.data.length;
         while (p = p.next) {
           var buf = p.data;
-          var nb = n2 > buf.length ? buf.length : n2;
-          buf.copy(ret, ret.length - n2, 0, nb);
-          n2 -= nb;
-          if (n2 === 0) {
+          var nb = n3 > buf.length ? buf.length : n3;
+          buf.copy(ret, ret.length - n3, 0, nb);
+          n3 -= nb;
+          if (n3 === 0) {
             if (nb === buf.length) {
               ++c;
               if (p.next) this.head = p.next;
@@ -42966,17 +42966,17 @@ function requireString_decoder() {
     return r;
   }
   function base64Text(buf, i) {
-    var n2 = (buf.length - i) % 3;
-    if (n2 === 0) return buf.toString("base64", i);
-    this.lastNeed = 3 - n2;
+    var n3 = (buf.length - i) % 3;
+    if (n3 === 0) return buf.toString("base64", i);
+    this.lastNeed = 3 - n3;
     this.lastTotal = 3;
-    if (n2 === 1) {
+    if (n3 === 1) {
       this.lastChar[0] = buf[buf.length - 1];
     } else {
       this.lastChar[0] = buf[buf.length - 2];
       this.lastChar[1] = buf[buf.length - 1];
     }
-    return buf.toString("base64", i, buf.length - n2);
+    return buf.toString("base64", i, buf.length - n3);
   }
   function base64End(buf) {
     var r = buf && buf.length ? this.write(buf) : "";
@@ -43464,55 +43464,55 @@ function require_stream_readable2() {
     return this;
   };
   var MAX_HWM = 1073741824;
-  function computeNewHighWaterMark(n2) {
-    if (n2 >= MAX_HWM) {
-      n2 = MAX_HWM;
+  function computeNewHighWaterMark(n3) {
+    if (n3 >= MAX_HWM) {
+      n3 = MAX_HWM;
     } else {
-      n2--;
-      n2 |= n2 >>> 1;
-      n2 |= n2 >>> 2;
-      n2 |= n2 >>> 4;
-      n2 |= n2 >>> 8;
-      n2 |= n2 >>> 16;
-      n2++;
+      n3--;
+      n3 |= n3 >>> 1;
+      n3 |= n3 >>> 2;
+      n3 |= n3 >>> 4;
+      n3 |= n3 >>> 8;
+      n3 |= n3 >>> 16;
+      n3++;
     }
-    return n2;
+    return n3;
   }
-  function howMuchToRead(n2, state2) {
-    if (n2 <= 0 || state2.length === 0 && state2.ended) return 0;
+  function howMuchToRead(n3, state2) {
+    if (n3 <= 0 || state2.length === 0 && state2.ended) return 0;
     if (state2.objectMode) return 1;
-    if (n2 !== n2) {
+    if (n3 !== n3) {
       if (state2.flowing && state2.length) return state2.buffer.head.data.length;
       else return state2.length;
     }
-    if (n2 > state2.highWaterMark) state2.highWaterMark = computeNewHighWaterMark(n2);
-    if (n2 <= state2.length) return n2;
+    if (n3 > state2.highWaterMark) state2.highWaterMark = computeNewHighWaterMark(n3);
+    if (n3 <= state2.length) return n3;
     if (!state2.ended) {
       state2.needReadable = true;
       return 0;
     }
     return state2.length;
   }
-  Readable.prototype.read = function(n2) {
-    debug("read", n2);
-    n2 = parseInt(n2, 10);
+  Readable.prototype.read = function(n3) {
+    debug("read", n3);
+    n3 = parseInt(n3, 10);
     var state2 = this._readableState;
-    var nOrig = n2;
-    if (n2 !== 0) state2.emittedReadable = false;
-    if (n2 === 0 && state2.needReadable && ((state2.highWaterMark !== 0 ? state2.length >= state2.highWaterMark : state2.length > 0) || state2.ended)) {
+    var nOrig = n3;
+    if (n3 !== 0) state2.emittedReadable = false;
+    if (n3 === 0 && state2.needReadable && ((state2.highWaterMark !== 0 ? state2.length >= state2.highWaterMark : state2.length > 0) || state2.ended)) {
       debug("read: emitReadable", state2.length, state2.ended);
       if (state2.length === 0 && state2.ended) endReadable(this);
       else emitReadable(this);
       return null;
     }
-    n2 = howMuchToRead(n2, state2);
-    if (n2 === 0 && state2.ended) {
+    n3 = howMuchToRead(n3, state2);
+    if (n3 === 0 && state2.ended) {
       if (state2.length === 0) endReadable(this);
       return null;
     }
     var doRead = state2.needReadable;
     debug("need readable", doRead);
-    if (state2.length === 0 || state2.length - n2 < state2.highWaterMark) {
+    if (state2.length === 0 || state2.length - n3 < state2.highWaterMark) {
       doRead = true;
       debug("length less than watermark", doRead);
     }
@@ -43526,21 +43526,21 @@ function require_stream_readable2() {
       if (state2.length === 0) state2.needReadable = true;
       this._read(state2.highWaterMark);
       state2.sync = false;
-      if (!state2.reading) n2 = howMuchToRead(nOrig, state2);
+      if (!state2.reading) n3 = howMuchToRead(nOrig, state2);
     }
     var ret;
-    if (n2 > 0) ret = fromList(n2, state2);
+    if (n3 > 0) ret = fromList(n3, state2);
     else ret = null;
     if (ret === null) {
       state2.needReadable = state2.length <= state2.highWaterMark;
-      n2 = 0;
+      n3 = 0;
     } else {
-      state2.length -= n2;
+      state2.length -= n3;
       state2.awaitDrain = 0;
     }
     if (state2.length === 0) {
       if (!state2.ended) state2.needReadable = true;
-      if (nOrig !== n2 && state2.ended) endReadable(this);
+      if (nOrig !== n3 && state2.ended) endReadable(this);
     }
     if (ret !== null) this.emit("data", ret);
     return ret;
@@ -43602,7 +43602,7 @@ function require_stream_readable2() {
     }
     state2.readingMore = false;
   }
-  Readable.prototype._read = function(n2) {
+  Readable.prototype._read = function(n3) {
     errorOrDestroy(this, new ERR_METHOD_NOT_IMPLEMENTED("_read()"));
   };
   Readable.prototype.pipe = function(dest, pipeOpts) {
@@ -43867,8 +43867,8 @@ function require_stream_readable2() {
         })(i);
       }
     }
-    for (var n2 = 0; n2 < kProxyEvents.length; n2++) {
-      stream.on(kProxyEvents[n2], this.emit.bind(this, kProxyEvents[n2]));
+    for (var n3 = 0; n3 < kProxyEvents.length; n3++) {
+      stream.on(kProxyEvents[n3], this.emit.bind(this, kProxyEvents[n3]));
     }
     this._read = function(n22) {
       debug("wrapped _read", n22);
@@ -43929,17 +43929,17 @@ function require_stream_readable2() {
       return this._readableState.length;
     }
   });
-  function fromList(n2, state2) {
+  function fromList(n3, state2) {
     if (state2.length === 0) return null;
     var ret;
     if (state2.objectMode) ret = state2.buffer.shift();
-    else if (!n2 || n2 >= state2.length) {
+    else if (!n3 || n3 >= state2.length) {
       if (state2.decoder) ret = state2.buffer.join("");
       else if (state2.buffer.length === 1) ret = state2.buffer.first();
       else ret = state2.buffer.concat(state2.length);
       state2.buffer.clear();
     } else {
-      ret = state2.buffer.consume(n2, state2.decoder);
+      ret = state2.buffer.consume(n3, state2.decoder);
     }
     return ret;
   }
@@ -44052,7 +44052,7 @@ function require_stream_transform2() {
       if (ts.needTransform || rs.needReadable || rs.length < rs.highWaterMark) this._read(rs.highWaterMark);
     }
   };
-  Transform.prototype._read = function(n2) {
+  Transform.prototype._read = function(n3) {
     var ts = this._transformState;
     if (ts.writechunk !== null && !ts.transforming) {
       ts.transforming = true;
@@ -45071,8 +45071,8 @@ function requireSax() {
           var parent = parser.tags[parser.tags.length - 1] || parser;
           if (parser.opt.xmlns && tag.ns !== parent.ns) {
             Object.keys(tag.ns).forEach(function(p) {
-              var n2 = tag.ns[p];
-              emitNode(parser, "onclosenamespace", { prefix: p, uri: n2 });
+              var n3 = tag.ns[p];
+              emitNode(parser, "onclosenamespace", { prefix: p, uri: n3 });
             });
           }
         }
@@ -45084,7 +45084,7 @@ function requireSax() {
       function parseEntity(parser) {
         var entity = parser.entity;
         var entityLC = entity.toLowerCase();
-        var num5;
+        var num6;
         var numStr = "";
         if (parser.ENTITIES[entity]) {
           return parser.ENTITIES[entity];
@@ -45096,20 +45096,20 @@ function requireSax() {
         if (entity.charAt(0) === "#") {
           if (entity.charAt(1) === "x") {
             entity = entity.slice(2);
-            num5 = parseInt(entity, 16);
-            numStr = num5.toString(16);
+            num6 = parseInt(entity, 16);
+            numStr = num6.toString(16);
           } else {
             entity = entity.slice(1);
-            num5 = parseInt(entity, 10);
-            numStr = num5.toString(10);
+            num6 = parseInt(entity, 10);
+            numStr = num6.toString(10);
           }
         }
         entity = entity.replace(/^0+/, "");
-        if (isNaN(num5) || numStr.toLowerCase() !== entity) {
+        if (isNaN(num6) || numStr.toLowerCase() !== entity) {
           strictFail(parser, "Invalid character entity");
           return "&" + parser.entity + ";";
         }
-        return String.fromCodePoint(num5);
+        return String.fromCodePoint(num6);
       }
       function beginWhiteSpace(parser, c) {
         if (c === "<") {
@@ -46694,22 +46694,22 @@ function requireUtils() {
     return lo >>> 0;
   }
   utils.sum64_5_lo = sum64_5_lo;
-  function rotr64_hi(ah, al, num5) {
-    var r = al << 32 - num5 | ah >>> num5;
+  function rotr64_hi(ah, al, num6) {
+    var r = al << 32 - num6 | ah >>> num6;
     return r >>> 0;
   }
   utils.rotr64_hi = rotr64_hi;
-  function rotr64_lo(ah, al, num5) {
-    var r = ah << 32 - num5 | al >>> num5;
+  function rotr64_lo(ah, al, num6) {
+    var r = ah << 32 - num6 | al >>> num6;
     return r >>> 0;
   }
   utils.rotr64_lo = rotr64_lo;
-  function shr64_hi(ah, al, num5) {
-    return ah >>> num5;
+  function shr64_hi(ah, al, num6) {
+    return ah >>> num6;
   }
   utils.shr64_hi = shr64_hi;
-  function shr64_lo(ah, al, num5) {
-    var r = ah << 32 - num5 | al >>> num5;
+  function shr64_lo(ah, al, num6) {
+    var r = ah << 32 - num6 | al >>> num6;
     return r >>> 0;
   }
   utils.shr64_lo = shr64_lo;
@@ -48093,8 +48093,8 @@ function requireJszip_min() {
               var t = "function" == typeof commonjsRequire && commonjsRequire;
               if (!e2 && t) return t(r, true);
               if (l) return l(r, true);
-              var n2 = new Error("Cannot find module '" + r + "'");
-              throw n2.code = "MODULE_NOT_FOUND", n2;
+              var n3 = new Error("Cannot find module '" + r + "'");
+              throw n3.code = "MODULE_NOT_FOUND", n3;
             }
             var i = o[r] = { exports: {} };
             a[r][0].call(i.exports, function(e3) {
@@ -48109,40 +48109,40 @@ function requireJszip_min() {
       })({ 1: [function(e, t, r) {
         var d = e("./utils"), c = e("./support"), p = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
         r.encode = function(e2) {
-          for (var t2, r2, n2, i, s2, a, o, h = [], u = 0, l = e2.length, f = l, c2 = "string" !== d.getTypeOf(e2); u < e2.length; ) f = l - u, n2 = c2 ? (t2 = e2[u++], r2 = u < l ? e2[u++] : 0, u < l ? e2[u++] : 0) : (t2 = e2.charCodeAt(u++), r2 = u < l ? e2.charCodeAt(u++) : 0, u < l ? e2.charCodeAt(u++) : 0), i = t2 >> 2, s2 = (3 & t2) << 4 | r2 >> 4, a = 1 < f ? (15 & r2) << 2 | n2 >> 6 : 64, o = 2 < f ? 63 & n2 : 64, h.push(p.charAt(i) + p.charAt(s2) + p.charAt(a) + p.charAt(o));
+          for (var t2, r2, n3, i, s2, a, o, h = [], u = 0, l = e2.length, f = l, c2 = "string" !== d.getTypeOf(e2); u < e2.length; ) f = l - u, n3 = c2 ? (t2 = e2[u++], r2 = u < l ? e2[u++] : 0, u < l ? e2[u++] : 0) : (t2 = e2.charCodeAt(u++), r2 = u < l ? e2.charCodeAt(u++) : 0, u < l ? e2.charCodeAt(u++) : 0), i = t2 >> 2, s2 = (3 & t2) << 4 | r2 >> 4, a = 1 < f ? (15 & r2) << 2 | n3 >> 6 : 64, o = 2 < f ? 63 & n3 : 64, h.push(p.charAt(i) + p.charAt(s2) + p.charAt(a) + p.charAt(o));
           return h.join("");
         }, r.decode = function(e2) {
-          var t2, r2, n2, i, s2, a, o = 0, h = 0, u = "data:";
+          var t2, r2, n3, i, s2, a, o = 0, h = 0, u = "data:";
           if (e2.substr(0, u.length) === u) throw new Error("Invalid base64 input, it looks like a data url.");
           var l, f = 3 * (e2 = e2.replace(/[^A-Za-z0-9+/=]/g, "")).length / 4;
           if (e2.charAt(e2.length - 1) === p.charAt(64) && f--, e2.charAt(e2.length - 2) === p.charAt(64) && f--, f % 1 != 0) throw new Error("Invalid base64 input, bad content length.");
-          for (l = c.uint8array ? new Uint8Array(0 | f) : new Array(0 | f); o < e2.length; ) t2 = p.indexOf(e2.charAt(o++)) << 2 | (i = p.indexOf(e2.charAt(o++))) >> 4, r2 = (15 & i) << 4 | (s2 = p.indexOf(e2.charAt(o++))) >> 2, n2 = (3 & s2) << 6 | (a = p.indexOf(e2.charAt(o++))), l[h++] = t2, 64 !== s2 && (l[h++] = r2), 64 !== a && (l[h++] = n2);
+          for (l = c.uint8array ? new Uint8Array(0 | f) : new Array(0 | f); o < e2.length; ) t2 = p.indexOf(e2.charAt(o++)) << 2 | (i = p.indexOf(e2.charAt(o++))) >> 4, r2 = (15 & i) << 4 | (s2 = p.indexOf(e2.charAt(o++))) >> 2, n3 = (3 & s2) << 6 | (a = p.indexOf(e2.charAt(o++))), l[h++] = t2, 64 !== s2 && (l[h++] = r2), 64 !== a && (l[h++] = n3);
           return l;
         };
       }, { "./support": 30, "./utils": 32 }], 2: [function(e, t, r) {
-        var n2 = e("./external"), i = e("./stream/DataWorker"), s2 = e("./stream/Crc32Probe"), a = e("./stream/DataLengthProbe");
+        var n3 = e("./external"), i = e("./stream/DataWorker"), s2 = e("./stream/Crc32Probe"), a = e("./stream/DataLengthProbe");
         function o(e2, t2, r2, n22, i2) {
           this.compressedSize = e2, this.uncompressedSize = t2, this.crc32 = r2, this.compression = n22, this.compressedContent = i2;
         }
         o.prototype = { getContentWorker: function() {
-          var e2 = new i(n2.Promise.resolve(this.compressedContent)).pipe(this.compression.uncompressWorker()).pipe(new a("data_length")), t2 = this;
+          var e2 = new i(n3.Promise.resolve(this.compressedContent)).pipe(this.compression.uncompressWorker()).pipe(new a("data_length")), t2 = this;
           return e2.on("end", function() {
             if (this.streamInfo.data_length !== t2.uncompressedSize) throw new Error("Bug : uncompressed data size mismatch");
           }), e2;
         }, getCompressedWorker: function() {
-          return new i(n2.Promise.resolve(this.compressedContent)).withStreamInfo("compressedSize", this.compressedSize).withStreamInfo("uncompressedSize", this.uncompressedSize).withStreamInfo("crc32", this.crc32).withStreamInfo("compression", this.compression);
+          return new i(n3.Promise.resolve(this.compressedContent)).withStreamInfo("compressedSize", this.compressedSize).withStreamInfo("uncompressedSize", this.uncompressedSize).withStreamInfo("crc32", this.crc32).withStreamInfo("compression", this.compression);
         } }, o.createWorkerFrom = function(e2, t2, r2) {
           return e2.pipe(new s2()).pipe(new a("uncompressedSize")).pipe(t2.compressWorker(r2)).pipe(new a("compressedSize")).withStreamInfo("compression", t2);
         }, t.exports = o;
       }, { "./external": 6, "./stream/Crc32Probe": 25, "./stream/DataLengthProbe": 26, "./stream/DataWorker": 27 }], 3: [function(e, t, r) {
-        var n2 = e("./stream/GenericWorker");
+        var n3 = e("./stream/GenericWorker");
         r.STORE = { magic: "\0\0", compressWorker: function() {
-          return new n2("STORE compression");
+          return new n3("STORE compression");
         }, uncompressWorker: function() {
-          return new n2("STORE decompression");
+          return new n3("STORE decompression");
         } }, r.DEFLATE = e("./flate");
       }, { "./flate": 7, "./stream/GenericWorker": 28 }], 4: [function(e, t, r) {
-        var n2 = e("./utils");
+        var n3 = e("./utils");
         var o = (function() {
           for (var e2, t2 = [], r2 = 0; r2 < 256; r2++) {
             e2 = r2;
@@ -48152,7 +48152,7 @@ function requireJszip_min() {
           return t2;
         })();
         t.exports = function(e2, t2) {
-          return void 0 !== e2 && e2.length ? "string" !== n2.getTypeOf(e2) ? (function(e3, t3, r2, n22) {
+          return void 0 !== e2 && e2.length ? "string" !== n3.getTypeOf(e2) ? (function(e3, t3, r2, n22) {
             var i = o, s2 = n22 + r2;
             e3 ^= -1;
             for (var a = n22; a < s2; a++) e3 = e3 >>> 8 ^ i[255 & (e3 ^ t3[a])];
@@ -48167,10 +48167,10 @@ function requireJszip_min() {
       }, { "./utils": 32 }], 5: [function(e, t, r) {
         r.base64 = false, r.binary = false, r.dir = false, r.createFolders = true, r.date = null, r.compression = null, r.compressionOptions = null, r.comment = null, r.unixPermissions = null, r.dosPermissions = null;
       }, {}], 6: [function(e, t, r) {
-        var n2 = null;
-        n2 = "undefined" != typeof Promise ? Promise : e("lie"), t.exports = { Promise: n2 };
+        var n3 = null;
+        n3 = "undefined" != typeof Promise ? Promise : e("lie"), t.exports = { Promise: n3 };
       }, { lie: 37 }], 7: [function(e, t, r) {
-        var n2 = "undefined" != typeof Uint8Array && "undefined" != typeof Uint16Array && "undefined" != typeof Uint32Array, i = e("pako"), s2 = e("./utils"), a = e("./stream/GenericWorker"), o = n2 ? "uint8array" : "array";
+        var n3 = "undefined" != typeof Uint8Array && "undefined" != typeof Uint16Array && "undefined" != typeof Uint32Array, i = e("pako"), s2 = e("./utils"), a = e("./stream/GenericWorker"), o = n3 ? "uint8array" : "array";
         function h(e2, t2) {
           a.call(this, "FlateWorker/" + e2), this._pako = null, this._pakoAction = e2, this._pakoOptions = t2, this.meta = {};
         }
@@ -48197,7 +48197,7 @@ function requireJszip_min() {
           for (r2 = 0; r2 < t2; r2++) n22 += String.fromCharCode(255 & e2), e2 >>>= 8;
           return n22;
         }
-        function n2(e2, t2, r2, n22, i2, s22) {
+        function n3(e2, t2, r2, n22, i2, s22) {
           var a, o, h = e2.file, u = e2.compression, l = s22 !== O.utf8encode, f = I.transformTo("string", s22(h.name)), c = I.transformTo("string", O.utf8encode(h.name)), d = h.comment, p = I.transformTo("string", s22(d)), m = I.transformTo("string", O.utf8encode(d)), _ = c.length !== h.name.length, g = m.length !== d.length, b = "", v = "", y = "", w = h.dir, k = h.date, x = { crc32: 0, compressedSize: 0, uncompressedSize: 0 };
           t2 && !r2 || (x.crc32 = e2.crc32, x.compressedSize = e2.compressedSize, x.uncompressedSize = e2.uncompressedSize);
           var S2 = 0;
@@ -48223,12 +48223,12 @@ function requireJszip_min() {
           this.currentSourceOffset = this.bytesWritten, this.currentFile = e2.file.name;
           var t2 = this.streamFiles && !e2.file.dir;
           if (t2) {
-            var r2 = n2(e2, t2, false, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
+            var r2 = n3(e2, t2, false, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
             this.push({ data: r2.fileRecord, meta: { percent: 0 } });
           } else this.accumulate = true;
         }, s2.prototype.closedSource = function(e2) {
           this.accumulate = false;
-          var t2 = this.streamFiles && !e2.file.dir, r2 = n2(e2, t2, true, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
+          var t2 = this.streamFiles && !e2.file.dir, r2 = n3(e2, t2, true, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
           if (this.dirRecords.push(r2.dirRecord), t2) this.push({ data: (function(e3) {
             return R3.DATA_DESCRIPTOR + A2(e3.crc32, 4) + A2(e3.compressedSize, 4) + A2(e3.uncompressedSize, 4);
           })(e2), meta: { percent: 100 } });
@@ -48236,8 +48236,8 @@ function requireJszip_min() {
           this.currentFile = null;
         }, s2.prototype.flush = function() {
           for (var e2 = this.bytesWritten, t2 = 0; t2 < this.dirRecords.length; t2++) this.push({ data: this.dirRecords[t2], meta: { percent: 100 } });
-          var r2 = this.bytesWritten - e2, n22 = (function(e3, t3, r3, n3, i2) {
-            var s22 = I.transformTo("string", i2(n3));
+          var r2 = this.bytesWritten - e2, n22 = (function(e3, t3, r3, n32, i2) {
+            var s22 = I.transformTo("string", i2(n32));
             return R3.CENTRAL_DIRECTORY_END + "\0\0\0\0" + A2(e3, 2) + A2(e3, 2) + A2(t3, 4) + A2(r3, 4) + A2(s22.length, 2) + s22;
           })(this.dirRecords.length, r2, e2, this.zipComment, this.encodeFileName);
           this.push({ data: n22, meta: { percent: 100 } });
@@ -48268,16 +48268,16 @@ function requireJszip_min() {
           for (var e2 = this._sources, t2 = 0; t2 < e2.length; t2++) e2[t2].lock();
         }, t.exports = s2;
       }, { "../crc32": 4, "../signature": 23, "../stream/GenericWorker": 28, "../utf8": 31, "../utils": 32 }], 9: [function(e, t, r) {
-        var u = e("../compressions"), n2 = e("./ZipFileWorker");
+        var u = e("../compressions"), n3 = e("./ZipFileWorker");
         r.generateWorker = function(e2, a, t2) {
-          var o = new n2(a.streamFiles, t2, a.platform, a.encodeFileName), h = 0;
+          var o = new n3(a.streamFiles, t2, a.platform, a.encodeFileName), h = 0;
           try {
             e2.forEach(function(e3, t3) {
               h++;
               var r2 = (function(e4, t4) {
-                var r3 = e4 || t4, n3 = u[r3];
-                if (!n3) throw new Error(r3 + " is not a valid compression method !");
-                return n3;
+                var r3 = e4 || t4, n32 = u[r3];
+                if (!n32) throw new Error(r3 + " is not a valid compression method !");
+                return n32;
               })(t3.options.compression, a.compression), n22 = t3.options.compressionOptions || a.compressionOptions || {}, i = t3.dir, s2 = t3.date;
               t3._compressWorker(r2, n22).withStreamInfo("file", { name: e3, dir: i, date: s2, comment: t3.comment || "", unixPermissions: t3.unixPermissions, dosPermissions: t3.dosPermissions }).pipe(o);
             }), o.entriesCount = h;
@@ -48287,20 +48287,20 @@ function requireJszip_min() {
           return o;
         };
       }, { "../compressions": 3, "./ZipFileWorker": 8 }], 10: [function(e, t, r) {
-        function n2() {
-          if (!(this instanceof n2)) return new n2();
+        function n3() {
+          if (!(this instanceof n3)) return new n3();
           if (arguments.length) throw new Error("The constructor with parameters has been removed in JSZip 3.0, please check the upgrade guide.");
           this.files = /* @__PURE__ */ Object.create(null), this.comment = null, this.root = "", this.clone = function() {
-            var e2 = new n2();
+            var e2 = new n3();
             for (var t2 in this) "function" != typeof this[t2] && (e2[t2] = this[t2]);
             return e2;
           };
         }
-        (n2.prototype = e("./object")).loadAsync = e("./load"), n2.support = e("./support"), n2.defaults = e("./defaults"), n2.version = "3.10.1", n2.loadAsync = function(e2, t2) {
-          return new n2().loadAsync(e2, t2);
-        }, n2.external = e("./external"), t.exports = n2;
+        (n3.prototype = e("./object")).loadAsync = e("./load"), n3.support = e("./support"), n3.defaults = e("./defaults"), n3.version = "3.10.1", n3.loadAsync = function(e2, t2) {
+          return new n3().loadAsync(e2, t2);
+        }, n3.external = e("./external"), t.exports = n3;
       }, { "./defaults": 5, "./external": 6, "./load": 11, "./object": 15, "./support": 30 }], 11: [function(e, t, r) {
-        var u = e("./utils"), i = e("./external"), n2 = e("./utf8"), s2 = e("./zipEntries"), a = e("./stream/Crc32Probe"), l = e("./nodejsUtils");
+        var u = e("./utils"), i = e("./external"), n3 = e("./utf8"), s2 = e("./zipEntries"), a = e("./stream/Crc32Probe"), l = e("./nodejsUtils");
         function f(n22) {
           return new i.Promise(function(e2, t2) {
             var r2 = n22.decompressed.getContentWorker().pipe(new a());
@@ -48313,7 +48313,7 @@ function requireJszip_min() {
         }
         t.exports = function(e2, o) {
           var h = this;
-          return o = u.extend(o || {}, { base64: false, checkCRC32: false, optimizedBinaryString: false, createFolders: false, decodeFileName: n2.utf8decode }), l.isNode && l.isStream(e2) ? i.Promise.reject(new Error("JSZip can't accept a stream when loading a zip file.")) : u.prepareContent("the loaded zip file", e2, true, o.optimizedBinaryString, o.base64).then(function(e3) {
+          return o = u.extend(o || {}, { base64: false, checkCRC32: false, optimizedBinaryString: false, createFolders: false, decodeFileName: n3.utf8decode }), l.isNode && l.isStream(e2) ? i.Promise.reject(new Error("JSZip can't accept a stream when loading a zip file.")) : u.prepareContent("the loaded zip file", e2, true, o.optimizedBinaryString, o.base64).then(function(e3) {
             var t2 = new s2(o);
             return t2.load(e3), t2;
           }).then(function(e3) {
@@ -48329,11 +48329,11 @@ function requireJszip_min() {
           });
         };
       }, { "./external": 6, "./nodejsUtils": 14, "./stream/Crc32Probe": 25, "./utf8": 31, "./utils": 32, "./zipEntries": 33 }], 12: [function(e, t, r) {
-        var n2 = e("../utils"), i = e("../stream/GenericWorker");
+        var n3 = e("../utils"), i = e("../stream/GenericWorker");
         function s2(e2, t2) {
           i.call(this, "Nodejs stream input adapter for " + e2), this._upstreamEnded = false, this._bindStream(t2);
         }
-        n2.inherits(s2, i), s2.prototype._bindStream = function(e2) {
+        n3.inherits(s2, i), s2.prototype._bindStream = function(e2) {
           var t2 = this;
           (this._stream = e2).pause(), e2.on("data", function(e3) {
             t2.push({ data: e3, meta: { percent: 0 } });
@@ -48349,7 +48349,7 @@ function requireJszip_min() {
         }, t.exports = s2;
       }, { "../stream/GenericWorker": 28, "../utils": 32 }], 13: [function(e, t, r) {
         var i = e("readable-stream").Readable;
-        function n2(e2, t2, r2) {
+        function n3(e2, t2, r2) {
           i.call(this, t2), this._helper = e2;
           var n22 = this;
           e2.on("data", function(e3, t3) {
@@ -48360,9 +48360,9 @@ function requireJszip_min() {
             n22.push(null);
           });
         }
-        e("../utils").inherits(n2, i), n2.prototype._read = function() {
+        e("../utils").inherits(n3, i), n3.prototype._read = function() {
           this._helper.resume();
-        }, t.exports = n2;
+        }, t.exports = n3;
       }, { "../utils": 32, "readable-stream": 16 }], 14: [function(e, t, r) {
         t.exports = { isNode: "undefined" != typeof Buffer, newBufferFrom: function(e2, t2) {
           if (Buffer.from && Buffer.from !== Uint8Array.from) return Buffer.from(e2, t2);
@@ -48400,7 +48400,7 @@ function requireJszip_min() {
         function h(e2) {
           return "[object RegExp]" === Object.prototype.toString.call(e2);
         }
-        var n2 = { load: function() {
+        var n3 = { load: function() {
           throw new Error("This method has been removed in JSZip 3.0, please check the upgrade guide.");
         }, forEach: function(e2) {
           var t2, r2, n22;
@@ -48453,16 +48453,16 @@ function requireJszip_min() {
         }, generateNodeStream: function(e2, t2) {
           return (e2 = e2 || {}).type || (e2.type = "nodebuffer"), this.generateInternalStream(e2).toNodejsStream(t2);
         } };
-        t.exports = n2;
+        t.exports = n3;
       }, { "./compressedObject": 2, "./defaults": 5, "./generate": 9, "./nodejs/NodejsStreamInputAdapter": 12, "./nodejsUtils": 14, "./stream/GenericWorker": 28, "./stream/StreamHelper": 29, "./utf8": 31, "./utils": 32, "./zipObject": 35 }], 16: [function(e, t, r) {
         t.exports = e("stream");
       }, { stream: void 0 }], 17: [function(e, t, r) {
-        var n2 = e("./DataReader");
+        var n3 = e("./DataReader");
         function i(e2) {
-          n2.call(this, e2);
+          n3.call(this, e2);
           for (var t2 = 0; t2 < this.data.length; t2++) e2[t2] = 255 & e2[t2];
         }
-        e("../utils").inherits(i, n2), i.prototype.byteAt = function(e2) {
+        e("../utils").inherits(i, n3), i.prototype.byteAt = function(e2) {
           return this.data[this.zero + e2];
         }, i.prototype.lastIndexOfSignature = function(e2) {
           for (var t2 = e2.charCodeAt(0), r2 = e2.charCodeAt(1), n22 = e2.charCodeAt(2), i2 = e2.charCodeAt(3), s2 = this.length - 4; 0 <= s2; --s2) if (this.data[s2] === t2 && this.data[s2 + 1] === r2 && this.data[s2 + 2] === n22 && this.data[s2 + 3] === i2) return s2 - this.zero;
@@ -48476,7 +48476,7 @@ function requireJszip_min() {
           return this.index += e2, t2;
         }, t.exports = i;
       }, { "../utils": 32, "./DataReader": 18 }], 18: [function(e, t, r) {
-        var n2 = e("../utils");
+        var n3 = e("../utils");
         function i(e2) {
           this.data = e2, this.length = e2.length, this.index = 0, this.zero = 0;
         }
@@ -48494,7 +48494,7 @@ function requireJszip_min() {
           for (this.checkOffset(e2), t2 = this.index + e2 - 1; t2 >= this.index; t2--) r2 = (r2 << 8) + this.byteAt(t2);
           return this.index += e2, r2;
         }, readString: function(e2) {
-          return n2.transformTo("string", this.readData(e2));
+          return n3.transformTo("string", this.readData(e2));
         }, readData: function() {
         }, lastIndexOfSignature: function() {
         }, readAndCheckSignature: function() {
@@ -48503,21 +48503,21 @@ function requireJszip_min() {
           return new Date(Date.UTC(1980 + (e2 >> 25 & 127), (e2 >> 21 & 15) - 1, e2 >> 16 & 31, e2 >> 11 & 31, e2 >> 5 & 63, (31 & e2) << 1));
         } }, t.exports = i;
       }, { "../utils": 32 }], 19: [function(e, t, r) {
-        var n2 = e("./Uint8ArrayReader");
+        var n3 = e("./Uint8ArrayReader");
         function i(e2) {
-          n2.call(this, e2);
+          n3.call(this, e2);
         }
-        e("../utils").inherits(i, n2), i.prototype.readData = function(e2) {
+        e("../utils").inherits(i, n3), i.prototype.readData = function(e2) {
           this.checkOffset(e2);
           var t2 = this.data.slice(this.zero + this.index, this.zero + this.index + e2);
           return this.index += e2, t2;
         }, t.exports = i;
       }, { "../utils": 32, "./Uint8ArrayReader": 21 }], 20: [function(e, t, r) {
-        var n2 = e("./DataReader");
+        var n3 = e("./DataReader");
         function i(e2) {
-          n2.call(this, e2);
+          n3.call(this, e2);
         }
-        e("../utils").inherits(i, n2), i.prototype.byteAt = function(e2) {
+        e("../utils").inherits(i, n3), i.prototype.byteAt = function(e2) {
           return this.data.charCodeAt(this.zero + e2);
         }, i.prototype.lastIndexOfSignature = function(e2) {
           return this.data.lastIndexOf(e2) - this.zero;
@@ -48529,45 +48529,45 @@ function requireJszip_min() {
           return this.index += e2, t2;
         }, t.exports = i;
       }, { "../utils": 32, "./DataReader": 18 }], 21: [function(e, t, r) {
-        var n2 = e("./ArrayReader");
+        var n3 = e("./ArrayReader");
         function i(e2) {
-          n2.call(this, e2);
+          n3.call(this, e2);
         }
-        e("../utils").inherits(i, n2), i.prototype.readData = function(e2) {
+        e("../utils").inherits(i, n3), i.prototype.readData = function(e2) {
           if (this.checkOffset(e2), 0 === e2) return new Uint8Array(0);
           var t2 = this.data.subarray(this.zero + this.index, this.zero + this.index + e2);
           return this.index += e2, t2;
         }, t.exports = i;
       }, { "../utils": 32, "./ArrayReader": 17 }], 22: [function(e, t, r) {
-        var n2 = e("../utils"), i = e("../support"), s2 = e("./ArrayReader"), a = e("./StringReader"), o = e("./NodeBufferReader"), h = e("./Uint8ArrayReader");
+        var n3 = e("../utils"), i = e("../support"), s2 = e("./ArrayReader"), a = e("./StringReader"), o = e("./NodeBufferReader"), h = e("./Uint8ArrayReader");
         t.exports = function(e2) {
-          var t2 = n2.getTypeOf(e2);
-          return n2.checkSupport(t2), "string" !== t2 || i.uint8array ? "nodebuffer" === t2 ? new o(e2) : i.uint8array ? new h(n2.transformTo("uint8array", e2)) : new s2(n2.transformTo("array", e2)) : new a(e2);
+          var t2 = n3.getTypeOf(e2);
+          return n3.checkSupport(t2), "string" !== t2 || i.uint8array ? "nodebuffer" === t2 ? new o(e2) : i.uint8array ? new h(n3.transformTo("uint8array", e2)) : new s2(n3.transformTo("array", e2)) : new a(e2);
         };
       }, { "../support": 30, "../utils": 32, "./ArrayReader": 17, "./NodeBufferReader": 19, "./StringReader": 20, "./Uint8ArrayReader": 21 }], 23: [function(e, t, r) {
         r.LOCAL_FILE_HEADER = "PK", r.CENTRAL_FILE_HEADER = "PK", r.CENTRAL_DIRECTORY_END = "PK", r.ZIP64_CENTRAL_DIRECTORY_LOCATOR = "PK\x07", r.ZIP64_CENTRAL_DIRECTORY_END = "PK", r.DATA_DESCRIPTOR = "PK\x07\b";
       }, {}], 24: [function(e, t, r) {
-        var n2 = e("./GenericWorker"), i = e("../utils");
+        var n3 = e("./GenericWorker"), i = e("../utils");
         function s2(e2) {
-          n2.call(this, "ConvertWorker to " + e2), this.destType = e2;
+          n3.call(this, "ConvertWorker to " + e2), this.destType = e2;
         }
-        i.inherits(s2, n2), s2.prototype.processChunk = function(e2) {
+        i.inherits(s2, n3), s2.prototype.processChunk = function(e2) {
           this.push({ data: i.transformTo(this.destType, e2.data), meta: e2.meta });
         }, t.exports = s2;
       }, { "../utils": 32, "./GenericWorker": 28 }], 25: [function(e, t, r) {
-        var n2 = e("./GenericWorker"), i = e("../crc32");
+        var n3 = e("./GenericWorker"), i = e("../crc32");
         function s2() {
-          n2.call(this, "Crc32Probe"), this.withStreamInfo("crc32", 0);
+          n3.call(this, "Crc32Probe"), this.withStreamInfo("crc32", 0);
         }
-        e("../utils").inherits(s2, n2), s2.prototype.processChunk = function(e2) {
+        e("../utils").inherits(s2, n3), s2.prototype.processChunk = function(e2) {
           this.streamInfo.crc32 = i(e2.data, this.streamInfo.crc32 || 0), this.push(e2);
         }, t.exports = s2;
       }, { "../crc32": 4, "../utils": 32, "./GenericWorker": 28 }], 26: [function(e, t, r) {
-        var n2 = e("../utils"), i = e("./GenericWorker");
+        var n3 = e("../utils"), i = e("./GenericWorker");
         function s2(e2) {
           i.call(this, "DataLengthProbe for " + e2), this.propName = e2, this.withStreamInfo(e2, 0);
         }
-        n2.inherits(s2, i), s2.prototype.processChunk = function(e2) {
+        n3.inherits(s2, i), s2.prototype.processChunk = function(e2) {
           if (e2) {
             var t2 = this.streamInfo[this.propName] || 0;
             this.streamInfo[this.propName] = t2 + e2.data.length;
@@ -48575,22 +48575,22 @@ function requireJszip_min() {
           i.prototype.processChunk.call(this, e2);
         }, t.exports = s2;
       }, { "../utils": 32, "./GenericWorker": 28 }], 27: [function(e, t, r) {
-        var n2 = e("../utils"), i = e("./GenericWorker");
+        var n3 = e("../utils"), i = e("./GenericWorker");
         function s2(e2) {
           i.call(this, "DataWorker");
           var t2 = this;
           this.dataIsReady = false, this.index = 0, this.max = 0, this.data = null, this.type = "", this._tickScheduled = false, e2.then(function(e3) {
-            t2.dataIsReady = true, t2.data = e3, t2.max = e3 && e3.length || 0, t2.type = n2.getTypeOf(e3), t2.isPaused || t2._tickAndRepeat();
+            t2.dataIsReady = true, t2.data = e3, t2.max = e3 && e3.length || 0, t2.type = n3.getTypeOf(e3), t2.isPaused || t2._tickAndRepeat();
           }, function(e3) {
             t2.error(e3);
           });
         }
-        n2.inherits(s2, i), s2.prototype.cleanUp = function() {
+        n3.inherits(s2, i), s2.prototype.cleanUp = function() {
           i.prototype.cleanUp.call(this), this.data = null;
         }, s2.prototype.resume = function() {
-          return !!i.prototype.resume.call(this) && (!this._tickScheduled && this.dataIsReady && (this._tickScheduled = true, n2.delay(this._tickAndRepeat, [], this)), true);
+          return !!i.prototype.resume.call(this) && (!this._tickScheduled && this.dataIsReady && (this._tickScheduled = true, n3.delay(this._tickAndRepeat, [], this)), true);
         }, s2.prototype._tickAndRepeat = function() {
-          this._tickScheduled = false, this.isPaused || this.isFinished || (this._tick(), this.isFinished || (n2.delay(this._tickAndRepeat, [], this), this._tickScheduled = true));
+          this._tickScheduled = false, this.isPaused || this.isFinished || (this._tick(), this.isFinished || (n3.delay(this._tickAndRepeat, [], this), this._tickScheduled = true));
         }, s2.prototype._tick = function() {
           if (this.isPaused || this.isFinished) return false;
           var e2 = null, t2 = Math.min(this.max, this.index + 16384);
@@ -48609,10 +48609,10 @@ function requireJszip_min() {
           return this.index = t2, this.push({ data: e2, meta: { percent: this.max ? this.index / this.max * 100 : 0 } });
         }, t.exports = s2;
       }, { "../utils": 32, "./GenericWorker": 28 }], 28: [function(e, t, r) {
-        function n2(e2) {
+        function n3(e2) {
           this.name = e2 || "default", this.streamInfo = {}, this.generatedError = null, this.extraStreamInfo = {}, this.isPaused = true, this.isFinished = false, this.isLocked = false, this._listeners = { data: [], end: [], error: [] }, this.previous = null;
         }
-        n2.prototype = { push: function(e2) {
+        n3.prototype = { push: function(e2) {
           this.emit("data", e2);
         }, end: function() {
           if (this.isFinished) return false;
@@ -48663,10 +48663,10 @@ function requireJszip_min() {
         }, toString: function() {
           var e2 = "Worker " + this.name;
           return this.previous ? this.previous + " -> " + e2 : e2;
-        } }, t.exports = n2;
+        } }, t.exports = n3;
       }, {}], 29: [function(e, t, r) {
-        var h = e("../utils"), i = e("./ConvertWorker"), s2 = e("./GenericWorker"), u = e("../base64"), n2 = e("../support"), a = e("../external"), o = null;
-        if (n2.nodestream) try {
+        var h = e("../utils"), i = e("./ConvertWorker"), s2 = e("./GenericWorker"), u = e("../base64"), n3 = e("../support"), a = e("../external"), o = null;
+        if (n3.nodestream) try {
           o = e("../nodejs/NodejsStreamOutputAdapter");
         } catch (e2) {
         }
@@ -48689,7 +48689,7 @@ function requireJszip_min() {
                       return h.transformTo(e4, t3);
                   }
                 })(s22, (function(e4, t3) {
-                  var r3, n3 = 0, i3 = null, s3 = 0;
+                  var r3, n32 = 0, i3 = null, s3 = 0;
                   for (r3 = 0; r3 < t3.length; r3++) s3 += t3[r3].length;
                   switch (e4) {
                     case "string":
@@ -48697,7 +48697,7 @@ function requireJszip_min() {
                     case "array":
                       return Array.prototype.concat.apply([], t3);
                     case "uint8array":
-                      for (i3 = new Uint8Array(s3), r3 = 0; r3 < t3.length; r3++) i3.set(t3[r3], n3), n3 += t3[r3].length;
+                      for (i3 = new Uint8Array(s3), r3 = 0; r3 < t3.length; r3++) i3.set(t3[r3], n32), n32 += t3[r3].length;
                       return i3;
                     case "nodebuffer":
                       return Buffer.concat(t3);
@@ -48749,13 +48749,13 @@ function requireJszip_min() {
       }, { "../base64": 1, "../external": 6, "../nodejs/NodejsStreamOutputAdapter": 13, "../support": 30, "../utils": 32, "./ConvertWorker": 24, "./GenericWorker": 28 }], 30: [function(e, t, r) {
         if (r.base64 = true, r.array = true, r.string = true, r.arraybuffer = "undefined" != typeof ArrayBuffer && "undefined" != typeof Uint8Array, r.nodebuffer = "undefined" != typeof Buffer, r.uint8array = "undefined" != typeof Uint8Array, "undefined" == typeof ArrayBuffer) r.blob = false;
         else {
-          var n2 = new ArrayBuffer(0);
+          var n3 = new ArrayBuffer(0);
           try {
-            r.blob = 0 === new Blob([n2], { type: "application/zip" }).size;
+            r.blob = 0 === new Blob([n3], { type: "application/zip" }).size;
           } catch (e2) {
             try {
               var i = new (self.BlobBuilder || self.WebKitBlobBuilder || self.MozBlobBuilder || self.MSBlobBuilder)();
-              i.append(n2), r.blob = 0 === i.getBlob("application/zip").size;
+              i.append(n3), r.blob = 0 === i.getBlob("application/zip").size;
             } catch (e3) {
               r.blob = false;
             }
@@ -48767,13 +48767,13 @@ function requireJszip_min() {
           r.nodestream = false;
         }
       }, { "readable-stream": 16 }], 31: [function(e, t, s2) {
-        for (var o = e("./utils"), h = e("./support"), r = e("./nodejsUtils"), n2 = e("./stream/GenericWorker"), u = new Array(256), i = 0; i < 256; i++) u[i] = 252 <= i ? 6 : 248 <= i ? 5 : 240 <= i ? 4 : 224 <= i ? 3 : 192 <= i ? 2 : 1;
+        for (var o = e("./utils"), h = e("./support"), r = e("./nodejsUtils"), n3 = e("./stream/GenericWorker"), u = new Array(256), i = 0; i < 256; i++) u[i] = 252 <= i ? 6 : 248 <= i ? 5 : 240 <= i ? 4 : 224 <= i ? 3 : 192 <= i ? 2 : 1;
         u[254] = u[254] = 1;
         function a() {
-          n2.call(this, "utf-8 decode"), this.leftOver = null;
+          n3.call(this, "utf-8 decode"), this.leftOver = null;
         }
         function l() {
-          n2.call(this, "utf-8 encode");
+          n3.call(this, "utf-8 encode");
         }
         s2.utf8encode = function(e2) {
           return h.nodebuffer ? r.newBufferFrom(e2, "utf-8") : (function(e3) {
@@ -48793,7 +48793,7 @@ function requireJszip_min() {
             }
             return a2.length !== r2 && (a2.subarray ? a2 = a2.subarray(0, r2) : a2.length = r2), o.applyFromCharCode(a2);
           })(e2 = o.transformTo(h.uint8array ? "uint8array" : "array", e2));
-        }, o.inherits(a, n2), a.prototype.processChunk = function(e2) {
+        }, o.inherits(a, n3), a.prototype.processChunk = function(e2) {
           var t2 = o.transformTo(h.uint8array ? "uint8array" : "array", e2.data);
           if (this.leftOver && this.leftOver.length) {
             if (h.uint8array) {
@@ -48810,12 +48810,12 @@ function requireJszip_min() {
           n22 !== t2.length && (h.uint8array ? (i2 = t2.subarray(0, n22), this.leftOver = t2.subarray(n22, t2.length)) : (i2 = t2.slice(0, n22), this.leftOver = t2.slice(n22, t2.length))), this.push({ data: s2.utf8decode(i2), meta: e2.meta });
         }, a.prototype.flush = function() {
           this.leftOver && this.leftOver.length && (this.push({ data: s2.utf8decode(this.leftOver), meta: {} }), this.leftOver = null);
-        }, s2.Utf8DecodeWorker = a, o.inherits(l, n2), l.prototype.processChunk = function(e2) {
+        }, s2.Utf8DecodeWorker = a, o.inherits(l, n3), l.prototype.processChunk = function(e2) {
           this.push({ data: s2.utf8encode(e2.data), meta: e2.meta });
         }, s2.Utf8EncodeWorker = l;
       }, { "./nodejsUtils": 14, "./stream/GenericWorker": 28, "./support": 30, "./utils": 32 }], 32: [function(e, t, a) {
         var o = e("./support"), h = e("./base64"), r = e("./nodejsUtils"), u = e("./external");
-        function n2(e2) {
+        function n3(e2) {
           return e2;
         }
         function l(e2, t2) {
@@ -48871,7 +48871,7 @@ function requireJszip_min() {
         }
         a.applyFromCharCode = s2;
         var c = {};
-        c.string = { string: n2, array: function(e2) {
+        c.string = { string: n3, array: function(e2) {
           return l(e2, new Array(e2.length));
         }, arraybuffer: function(e2) {
           return c.string.uint8array(e2).buffer;
@@ -48879,7 +48879,7 @@ function requireJszip_min() {
           return l(e2, new Uint8Array(e2.length));
         }, nodebuffer: function(e2) {
           return l(e2, r.allocBuffer(e2.length));
-        } }, c.array = { string: s2, array: n2, arraybuffer: function(e2) {
+        } }, c.array = { string: s2, array: n3, arraybuffer: function(e2) {
           return new Uint8Array(e2).buffer;
         }, uint8array: function(e2) {
           return new Uint8Array(e2);
@@ -48889,7 +48889,7 @@ function requireJszip_min() {
           return s2(new Uint8Array(e2));
         }, array: function(e2) {
           return f(new Uint8Array(e2), new Array(e2.byteLength));
-        }, arraybuffer: n2, uint8array: function(e2) {
+        }, arraybuffer: n3, uint8array: function(e2) {
           return new Uint8Array(e2);
         }, nodebuffer: function(e2) {
           return r.newBufferFrom(new Uint8Array(e2));
@@ -48897,7 +48897,7 @@ function requireJszip_min() {
           return f(e2, new Array(e2.length));
         }, arraybuffer: function(e2) {
           return e2.buffer;
-        }, uint8array: n2, nodebuffer: function(e2) {
+        }, uint8array: n3, nodebuffer: function(e2) {
           return r.newBufferFrom(e2);
         } }, c.nodebuffer = { string: s2, array: function(e2) {
           return f(e2, new Array(e2.length));
@@ -48905,7 +48905,7 @@ function requireJszip_min() {
           return c.nodebuffer.uint8array(e2).buffer;
         }, uint8array: function(e2) {
           return f(e2, new Uint8Array(e2.length));
-        }, nodebuffer: n2 }, a.transformTo = function(e2, t2) {
+        }, nodebuffer: n3 }, a.transformTo = function(e2, t2) {
           if (t2 = t2 || "", !e2) return t2;
           a.checkSupport(e2);
           var r2 = a.getTypeOf(t2);
@@ -48937,15 +48937,15 @@ function requireJszip_min() {
           for (e2 = 0; e2 < arguments.length; e2++) for (t2 in arguments[e2]) Object.prototype.hasOwnProperty.call(arguments[e2], t2) && void 0 === r2[t2] && (r2[t2] = arguments[e2][t2]);
           return r2;
         }, a.prepareContent = function(r2, e2, n22, i2, s22) {
-          return u.Promise.resolve(e2).then(function(n3) {
-            return o.blob && (n3 instanceof Blob || -1 !== ["[object File]", "[object Blob]"].indexOf(Object.prototype.toString.call(n3))) && "undefined" != typeof FileReader ? new u.Promise(function(t2, r3) {
+          return u.Promise.resolve(e2).then(function(n32) {
+            return o.blob && (n32 instanceof Blob || -1 !== ["[object File]", "[object Blob]"].indexOf(Object.prototype.toString.call(n32))) && "undefined" != typeof FileReader ? new u.Promise(function(t2, r3) {
               var e3 = new FileReader();
               e3.onload = function(e4) {
                 t2(e4.target.result);
               }, e3.onerror = function(e4) {
                 r3(e4.target.error);
-              }, e3.readAsArrayBuffer(n3);
-            }) : n3;
+              }, e3.readAsArrayBuffer(n32);
+            }) : n32;
           }).then(function(e3) {
             var t2 = a.getTypeOf(e3);
             return t2 ? ("arraybuffer" === t2 ? e3 = a.transformTo("uint8array", e3) : "string" === t2 && (s22 ? e3 = h.decode(e3) : n22 && true !== i2 && (e3 = (function(e4) {
@@ -48954,7 +48954,7 @@ function requireJszip_min() {
           });
         };
       }, { "./base64": 1, "./external": 6, "./nodejsUtils": 14, "./support": 30, setimmediate: 54 }], 33: [function(e, t, r) {
-        var n2 = e("./reader/readerFor"), i = e("./utils"), s2 = e("./signature"), a = e("./zipEntry"), o = e("./support");
+        var n3 = e("./reader/readerFor"), i = e("./utils"), s2 = e("./signature"), a = e("./zipEntry"), o = e("./support");
         function h(e2) {
           this.files = [], this.loadOptions = e2;
         }
@@ -49001,12 +49001,12 @@ function requireJszip_min() {
           if (0 < n22) this.isSignature(t2, s2.CENTRAL_FILE_HEADER) || (this.reader.zero = n22);
           else if (n22 < 0) throw new Error("Corrupted zip: missing " + Math.abs(n22) + " bytes.");
         }, prepareReader: function(e2) {
-          this.reader = n2(e2);
+          this.reader = n3(e2);
         }, load: function(e2) {
           this.prepareReader(e2), this.readEndOfCentral(), this.readCentralDir(), this.readLocalFiles();
         } }, t.exports = h;
       }, { "./reader/readerFor": 22, "./signature": 23, "./support": 30, "./utils": 32, "./zipEntry": 34 }], 34: [function(e, t, r) {
-        var n2 = e("./reader/readerFor"), s2 = e("./utils"), i = e("./compressedObject"), a = e("./crc32"), o = e("./utf8"), h = e("./compressions"), u = e("./support");
+        var n3 = e("./reader/readerFor"), s2 = e("./utils"), i = e("./compressedObject"), a = e("./crc32"), o = e("./utf8"), h = e("./compressions"), u = e("./support");
         function l(e2, t2) {
           this.options = e2, this.loadOptions = t2;
         }
@@ -49033,7 +49033,7 @@ function requireJszip_min() {
           this.dir = !!(16 & this.externalFileAttributes), 0 == e2 && (this.dosPermissions = 63 & this.externalFileAttributes), 3 == e2 && (this.unixPermissions = this.externalFileAttributes >> 16 & 65535), this.dir || "/" !== this.fileNameStr.slice(-1) || (this.dir = true);
         }, parseZIP64ExtraField: function() {
           if (this.extraFields[1]) {
-            var e2 = n2(this.extraFields[1].value);
+            var e2 = n3(this.extraFields[1].value);
             this.uncompressedSize === s2.MAX_VALUE_32BITS && (this.uncompressedSize = e2.readInt(8)), this.compressedSize === s2.MAX_VALUE_32BITS && (this.compressedSize = e2.readInt(8)), this.localHeaderOffset === s2.MAX_VALUE_32BITS && (this.localHeaderOffset = e2.readInt(8)), this.diskNumberStart === s2.MAX_VALUE_32BITS && (this.diskNumberStart = e2.readInt(4));
           }
         }, readExtraFields: function(e2) {
@@ -49060,24 +49060,24 @@ function requireJszip_min() {
         }, findExtraFieldUnicodePath: function() {
           var e2 = this.extraFields[28789];
           if (e2) {
-            var t2 = n2(e2.value);
+            var t2 = n3(e2.value);
             return 1 !== t2.readInt(1) ? null : a(this.fileName) !== t2.readInt(4) ? null : o.utf8decode(t2.readData(e2.length - 5));
           }
           return null;
         }, findExtraFieldUnicodeComment: function() {
           var e2 = this.extraFields[25461];
           if (e2) {
-            var t2 = n2(e2.value);
+            var t2 = n3(e2.value);
             return 1 !== t2.readInt(1) ? null : a(this.fileComment) !== t2.readInt(4) ? null : o.utf8decode(t2.readData(e2.length - 5));
           }
           return null;
         } }, t.exports = l;
       }, { "./compressedObject": 2, "./compressions": 3, "./crc32": 4, "./reader/readerFor": 22, "./support": 30, "./utf8": 31, "./utils": 32 }], 35: [function(e, t, r) {
-        function n2(e2, t2, r2) {
+        function n3(e2, t2, r2) {
           this.name = e2, this.dir = r2.dir, this.date = r2.date, this.comment = r2.comment, this.unixPermissions = r2.unixPermissions, this.dosPermissions = r2.dosPermissions, this._data = t2, this._dataBinary = r2.binary, this.options = { compression: r2.compression, compressionOptions: r2.compressionOptions };
         }
         var s2 = e("./stream/StreamHelper"), i = e("./stream/DataWorker"), a = e("./utf8"), o = e("./compressedObject"), h = e("./stream/GenericWorker");
-        n2.prototype = { internalStream: function(e2) {
+        n3.prototype = { internalStream: function(e2) {
           var t2 = null, r2 = "string";
           try {
             if (!e2) throw new Error("No output type specified.");
@@ -49102,11 +49102,11 @@ function requireJszip_min() {
         } };
         for (var u = ["asText", "asBinary", "asNodeBuffer", "asUint8Array", "asArrayBuffer"], l = function() {
           throw new Error("This method has been removed in JSZip 3.0, please check the upgrade guide.");
-        }, f = 0; f < u.length; f++) n2.prototype[u[f]] = l;
-        t.exports = n2;
+        }, f = 0; f < u.length; f++) n3.prototype[u[f]] = l;
+        t.exports = n3;
       }, { "./compressedObject": 2, "./stream/DataWorker": 27, "./stream/GenericWorker": 28, "./stream/StreamHelper": 29, "./utf8": 31 }], 36: [function(e, l, t) {
         (function(t2) {
-          var r, n2, e2 = t2.MutationObserver || t2.WebKitMutationObserver;
+          var r, n3, e2 = t2.MutationObserver || t2.WebKitMutationObserver;
           if (e2) {
             var i = 0, s2 = new e2(u), a = t2.document.createTextNode("");
             s2.observe(a, { characterData: true }), r = function() {
@@ -49129,25 +49129,25 @@ function requireJszip_min() {
           var h = [];
           function u() {
             var e3, t3;
-            n2 = true;
+            n3 = true;
             for (var r2 = h.length; r2; ) {
               for (t3 = h, h = [], e3 = -1; ++e3 < r2; ) t3[e3]();
               r2 = h.length;
             }
-            n2 = false;
+            n3 = false;
           }
           l.exports = function(e3) {
-            1 !== h.push(e3) || n2 || r();
+            1 !== h.push(e3) || n3 || r();
           };
         }).call(this, "undefined" != typeof commonjsGlobal ? commonjsGlobal : "undefined" != typeof self ? self : "undefined" != typeof window ? window : {});
       }, {}], 37: [function(e, t, r) {
         var i = e("immediate");
         function u() {
         }
-        var l = {}, s2 = ["REJECTED"], a = ["FULFILLED"], n2 = ["PENDING"];
+        var l = {}, s2 = ["REJECTED"], a = ["FULFILLED"], n3 = ["PENDING"];
         function o(e2) {
           if ("function" != typeof e2) throw new TypeError("resolver must be a function");
-          this.state = n2, this.queue = [], this.outcome = void 0, e2 !== u && d(this, e2);
+          this.state = n3, this.queue = [], this.outcome = void 0, e2 !== u && d(this, e2);
         }
         function h(e2, t2, r2) {
           this.promise = e2, "function" == typeof t2 && (this.onFulfilled = t2, this.callFulfilled = this.otherCallFulfilled), "function" == typeof r2 && (this.onRejected = r2, this.callRejected = this.otherCallRejected);
@@ -49208,7 +49208,7 @@ function requireJszip_min() {
         }, o.prototype.then = function(e2, t2) {
           if ("function" != typeof e2 && this.state === a || "function" != typeof t2 && this.state === s2) return this;
           var r2 = new this.constructor(u);
-          this.state !== n2 ? f(r2, this.state === a ? e2 : t2, this.outcome) : this.queue.push(new h(r2, e2, t2));
+          this.state !== n3 ? f(r2, this.state === a ? e2 : t2, this.outcome) : this.queue.push(new h(r2, e2, t2));
           return r2;
         }, h.prototype.callFulfilled = function(e2) {
           l.resolve(this.promise, e2);
@@ -49268,8 +49268,8 @@ function requireJszip_min() {
           return s22;
         };
       }, { immediate: 36 }], 38: [function(e, t, r) {
-        var n2 = {};
-        (0, e("./lib/utils/common").assign)(n2, e("./lib/deflate"), e("./lib/inflate"), e("./lib/zlib/constants")), t.exports = n2;
+        var n3 = {};
+        (0, e("./lib/utils/common").assign)(n3, e("./lib/deflate"), e("./lib/inflate"), e("./lib/zlib/constants")), t.exports = n3;
       }, { "./lib/deflate": 39, "./lib/inflate": 40, "./lib/utils/common": 41, "./lib/zlib/constants": 44 }], 39: [function(e, t, r) {
         var a = e("./zlib/deflate"), o = e("./utils/common"), h = e("./utils/strings"), i = e("./zlib/messages"), s2 = e("./zlib/zstream"), u = Object.prototype.toString, l = 0, f = -1, c = 0, d = 8;
         function p(e2) {
@@ -49285,7 +49285,7 @@ function requireJszip_min() {
             this._dict_set = true;
           }
         }
-        function n2(e2, t2) {
+        function n3(e2, t2) {
           var r2 = new p(t2);
           if (r2.push(e2, true), r2.err) throw r2.msg || i[r2.err];
           return r2.result;
@@ -49303,25 +49303,25 @@ function requireJszip_min() {
           this.chunks.push(e2);
         }, p.prototype.onEnd = function(e2) {
           e2 === l && ("string" === this.options.to ? this.result = this.chunks.join("") : this.result = o.flattenChunks(this.chunks)), this.chunks = [], this.err = e2, this.msg = this.strm.msg;
-        }, r.Deflate = p, r.deflate = n2, r.deflateRaw = function(e2, t2) {
-          return (t2 = t2 || {}).raw = true, n2(e2, t2);
+        }, r.Deflate = p, r.deflate = n3, r.deflateRaw = function(e2, t2) {
+          return (t2 = t2 || {}).raw = true, n3(e2, t2);
         }, r.gzip = function(e2, t2) {
-          return (t2 = t2 || {}).gzip = true, n2(e2, t2);
+          return (t2 = t2 || {}).gzip = true, n3(e2, t2);
         };
       }, { "./utils/common": 41, "./utils/strings": 42, "./zlib/deflate": 46, "./zlib/messages": 51, "./zlib/zstream": 53 }], 40: [function(e, t, r) {
-        var c = e("./zlib/inflate"), d = e("./utils/common"), p = e("./utils/strings"), m = e("./zlib/constants"), n2 = e("./zlib/messages"), i = e("./zlib/zstream"), s2 = e("./zlib/gzheader"), _ = Object.prototype.toString;
+        var c = e("./zlib/inflate"), d = e("./utils/common"), p = e("./utils/strings"), m = e("./zlib/constants"), n3 = e("./zlib/messages"), i = e("./zlib/zstream"), s2 = e("./zlib/gzheader"), _ = Object.prototype.toString;
         function a(e2) {
           if (!(this instanceof a)) return new a(e2);
           this.options = d.assign({ chunkSize: 16384, windowBits: 0, to: "" }, e2 || {});
           var t2 = this.options;
           t2.raw && 0 <= t2.windowBits && t2.windowBits < 16 && (t2.windowBits = -t2.windowBits, 0 === t2.windowBits && (t2.windowBits = -15)), !(0 <= t2.windowBits && t2.windowBits < 16) || e2 && e2.windowBits || (t2.windowBits += 32), 15 < t2.windowBits && t2.windowBits < 48 && 0 == (15 & t2.windowBits) && (t2.windowBits |= 15), this.err = 0, this.msg = "", this.ended = false, this.chunks = [], this.strm = new i(), this.strm.avail_out = 0;
           var r2 = c.inflateInit2(this.strm, t2.windowBits);
-          if (r2 !== m.Z_OK) throw new Error(n2[r2]);
+          if (r2 !== m.Z_OK) throw new Error(n3[r2]);
           this.header = new s2(), c.inflateGetHeader(this.strm, this.header);
         }
         function o(e2, t2) {
           var r2 = new a(t2);
-          if (r2.push(e2, true), r2.err) throw r2.msg || n2[r2.err];
+          if (r2.push(e2, true), r2.err) throw r2.msg || n3[r2.err];
           return r2.result;
         }
         a.prototype.push = function(e2, t2) {
@@ -49341,7 +49341,7 @@ function requireJszip_min() {
           return (t2 = t2 || {}).raw = true, o(e2, t2);
         }, r.ungzip = o;
       }, { "./utils/common": 41, "./utils/strings": 42, "./zlib/constants": 44, "./zlib/gzheader": 47, "./zlib/inflate": 49, "./zlib/messages": 51, "./zlib/zstream": 53 }], 41: [function(e, t, r) {
-        var n2 = "undefined" != typeof Uint8Array && "undefined" != typeof Uint16Array && "undefined" != typeof Int32Array;
+        var n3 = "undefined" != typeof Uint8Array && "undefined" != typeof Uint16Array && "undefined" != typeof Int32Array;
         r.assign = function(e2) {
           for (var t2 = Array.prototype.slice.call(arguments, 1); t2.length; ) {
             var r2 = t2.shift();
@@ -49369,7 +49369,7 @@ function requireJszip_min() {
         } };
         r.setTyped = function(e2) {
           e2 ? (r.Buf8 = Uint8Array, r.Buf16 = Uint16Array, r.Buf32 = Int32Array, r.assign(r, i)) : (r.Buf8 = Array, r.Buf16 = Array, r.Buf32 = Array, r.assign(r, s2));
-        }, r.setTyped(n2);
+        }, r.setTyped(n3);
       }, {}], 42: [function(e, t, r) {
         var h = e("./common"), i = true, s2 = true;
         try {
@@ -49382,7 +49382,7 @@ function requireJszip_min() {
         } catch (e2) {
           s2 = false;
         }
-        for (var u = new h.Buf8(256), n2 = 0; n2 < 256; n2++) u[n2] = 252 <= n2 ? 6 : 248 <= n2 ? 5 : 240 <= n2 ? 4 : 224 <= n2 ? 3 : 192 <= n2 ? 2 : 1;
+        for (var u = new h.Buf8(256), n3 = 0; n3 < 256; n3++) u[n3] = 252 <= n3 ? 6 : 248 <= n3 ? 5 : 240 <= n3 ? 4 : 224 <= n3 ? 3 : 192 <= n3 ? 2 : 1;
         function l(e2, t2) {
           if (t2 < 65537 && (e2.subarray && s2 || !e2.subarray && i)) return String.fromCharCode.apply(null, h.shrinkBuf(e2, t2));
           for (var r2 = "", n22 = 0; n22 < t2; n22++) r2 += String.fromCharCode(e2[n22]);
@@ -49413,9 +49413,9 @@ function requireJszip_min() {
           return r2 < 0 ? t2 : 0 === r2 ? t2 : r2 + u[e2[r2]] > t2 ? r2 : t2;
         };
       }, { "./common": 41 }], 43: [function(e, t, r) {
-        t.exports = function(e2, t2, r2, n2) {
+        t.exports = function(e2, t2, r2, n3) {
           for (var i = 65535 & e2 | 0, s2 = e2 >>> 16 & 65535 | 0, a = 0; 0 !== r2; ) {
-            for (r2 -= a = 2e3 < r2 ? 2e3 : r2; s2 = s2 + (i = i + t2[n2++] | 0) | 0, --a; ) ;
+            for (r2 -= a = 2e3 < r2 ? 2e3 : r2; s2 = s2 + (i = i + t2[n3++] | 0) | 0, --a; ) ;
             i %= 65521, s2 %= 65521;
           }
           return i | s2 << 16 | 0;
@@ -49426,21 +49426,21 @@ function requireJszip_min() {
         var o = (function() {
           for (var e2, t2 = [], r2 = 0; r2 < 256; r2++) {
             e2 = r2;
-            for (var n2 = 0; n2 < 8; n2++) e2 = 1 & e2 ? 3988292384 ^ e2 >>> 1 : e2 >>> 1;
+            for (var n3 = 0; n3 < 8; n3++) e2 = 1 & e2 ? 3988292384 ^ e2 >>> 1 : e2 >>> 1;
             t2[r2] = e2;
           }
           return t2;
         })();
-        t.exports = function(e2, t2, r2, n2) {
-          var i = o, s2 = n2 + r2;
+        t.exports = function(e2, t2, r2, n3) {
+          var i = o, s2 = n3 + r2;
           e2 ^= -1;
-          for (var a = n2; a < s2; a++) e2 = e2 >>> 8 ^ i[255 & (e2 ^ t2[a])];
+          for (var a = n3; a < s2; a++) e2 = e2 >>> 8 ^ i[255 & (e2 ^ t2[a])];
           return -1 ^ e2;
         };
       }, {}], 46: [function(e, t, r) {
-        var h, c = e("../utils/common"), u = e("./trees"), d = e("./adler32"), p = e("./crc32"), n2 = e("./messages"), l = 0, f = 4, m = 0, _ = -2, g = -1, b = 4, i = 2, v = 8, y = 9, s2 = 286, a = 30, o = 19, w = 2 * s2 + 1, k = 15, x = 3, S2 = 258, z = S2 + x + 1, C5 = 42, E = 113, A2 = 1, I = 2, O = 3, B = 4;
+        var h, c = e("../utils/common"), u = e("./trees"), d = e("./adler32"), p = e("./crc32"), n3 = e("./messages"), l = 0, f = 4, m = 0, _ = -2, g = -1, b = 4, i = 2, v = 8, y = 9, s2 = 286, a = 30, o = 19, w = 2 * s2 + 1, k = 15, x = 3, S2 = 258, z = S2 + x + 1, C5 = 42, E = 113, A2 = 1, I = 2, O = 3, B = 4;
         function R3(e2, t2) {
-          return e2.msg = n2[t2], t2;
+          return e2.msg = n3[t2], t2;
         }
         function T(e2) {
           return (e2 << 1) - (4 < e2 ? 9 : 0);
@@ -49610,15 +49610,15 @@ function requireJszip_min() {
               }
               return e3.insert = 0, t3 === f ? (N(e3, true), 0 === e3.strm.avail_out ? O : B) : e3.last_lit && (N(e3, false), 0 === e3.strm.avail_out) ? A2 : I;
             })(n22, t2) : 3 === n22.strategy ? (function(e3, t3) {
-              for (var r3, n3, i3, s3, a3 = e3.window; ; ) {
+              for (var r3, n32, i3, s3, a3 = e3.window; ; ) {
                 if (e3.lookahead <= S2) {
                   if (j(e3), e3.lookahead <= S2 && t3 === l) return A2;
                   if (0 === e3.lookahead) break;
                 }
-                if (e3.match_length = 0, e3.lookahead >= x && 0 < e3.strstart && (n3 = a3[i3 = e3.strstart - 1]) === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3]) {
+                if (e3.match_length = 0, e3.lookahead >= x && 0 < e3.strstart && (n32 = a3[i3 = e3.strstart - 1]) === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3]) {
                   s3 = e3.strstart + S2;
                   do {
-                  } while (n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && i3 < s3);
+                  } while (n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && i3 < s3);
                   e3.match_length = S2 - (s3 - i3), e3.match_length > e3.lookahead && (e3.match_length = e3.lookahead);
                 }
                 if (e3.match_length >= x ? (r3 = u._tr_tally(e3, 1, e3.match_length - x), e3.lookahead -= e3.match_length, e3.strstart += e3.match_length, e3.match_length = 0) : (r3 = u._tr_tally(e3, 0, e3.window[e3.strstart]), e3.lookahead--, e3.strstart++), r3 && (N(e3, false), 0 === e3.strm.avail_out)) return A2;
@@ -49648,10 +49648,10 @@ function requireJszip_min() {
         };
       }, {}], 48: [function(e, t, r) {
         t.exports = function(e2, t2) {
-          var r2, n2, i, s2, a, o, h, u, l, f, c, d, p, m, _, g, b, v, y, w, k, x, S2, z, C5;
-          r2 = e2.state, n2 = e2.next_in, z = e2.input, i = n2 + (e2.avail_in - 5), s2 = e2.next_out, C5 = e2.output, a = s2 - (t2 - e2.avail_out), o = s2 + (e2.avail_out - 257), h = r2.dmax, u = r2.wsize, l = r2.whave, f = r2.wnext, c = r2.window, d = r2.hold, p = r2.bits, m = r2.lencode, _ = r2.distcode, g = (1 << r2.lenbits) - 1, b = (1 << r2.distbits) - 1;
+          var r2, n3, i, s2, a, o, h, u, l, f, c, d, p, m, _, g, b, v, y, w, k, x, S2, z, C5;
+          r2 = e2.state, n3 = e2.next_in, z = e2.input, i = n3 + (e2.avail_in - 5), s2 = e2.next_out, C5 = e2.output, a = s2 - (t2 - e2.avail_out), o = s2 + (e2.avail_out - 257), h = r2.dmax, u = r2.wsize, l = r2.whave, f = r2.wnext, c = r2.window, d = r2.hold, p = r2.bits, m = r2.lencode, _ = r2.distcode, g = (1 << r2.lenbits) - 1, b = (1 << r2.distbits) - 1;
           e: do {
-            p < 15 && (d += z[n2++] << p, p += 8, d += z[n2++] << p, p += 8), v = m[d & g];
+            p < 15 && (d += z[n3++] << p, p += 8, d += z[n3++] << p, p += 8), v = m[d & g];
             t: for (; ; ) {
               if (d >>>= y = v >>> 24, p -= y, 0 === (y = v >>> 16 & 255)) C5[s2++] = 65535 & v;
               else {
@@ -49667,7 +49667,7 @@ function requireJszip_min() {
                   e2.msg = "invalid literal/length code", r2.mode = 30;
                   break e;
                 }
-                w = 65535 & v, (y &= 15) && (p < y && (d += z[n2++] << p, p += 8), w += d & (1 << y) - 1, d >>>= y, p -= y), p < 15 && (d += z[n2++] << p, p += 8, d += z[n2++] << p, p += 8), v = _[d & b];
+                w = 65535 & v, (y &= 15) && (p < y && (d += z[n3++] << p, p += 8), w += d & (1 << y) - 1, d >>>= y, p -= y), p < 15 && (d += z[n3++] << p, p += 8, d += z[n3++] << p, p += 8), v = _[d & b];
                 r: for (; ; ) {
                   if (d >>>= y = v >>> 24, p -= y, !(16 & (y = v >>> 16 & 255))) {
                     if (0 == (64 & y)) {
@@ -49677,7 +49677,7 @@ function requireJszip_min() {
                     e2.msg = "invalid distance code", r2.mode = 30;
                     break e;
                   }
-                  if (k = 65535 & v, p < (y &= 15) && (d += z[n2++] << p, (p += 8) < y && (d += z[n2++] << p, p += 8)), h < (k += d & (1 << y) - 1)) {
+                  if (k = 65535 & v, p < (y &= 15) && (d += z[n3++] << p, (p += 8) < y && (d += z[n3++] << p, p += 8)), h < (k += d & (1 << y) - 1)) {
                     e2.msg = "invalid distance too far back", r2.mode = 30;
                     break e;
                   }
@@ -49714,11 +49714,11 @@ function requireJszip_min() {
               }
               break;
             }
-          } while (n2 < i && s2 < o);
-          n2 -= w = p >> 3, d &= (1 << (p -= w << 3)) - 1, e2.next_in = n2, e2.next_out = s2, e2.avail_in = n2 < i ? i - n2 + 5 : 5 - (n2 - i), e2.avail_out = s2 < o ? o - s2 + 257 : 257 - (s2 - o), r2.hold = d, r2.bits = p;
+          } while (n3 < i && s2 < o);
+          n3 -= w = p >> 3, d &= (1 << (p -= w << 3)) - 1, e2.next_in = n3, e2.next_out = s2, e2.avail_in = n3 < i ? i - n3 + 5 : 5 - (n3 - i), e2.avail_out = s2 < o ? o - s2 + 257 : 257 - (s2 - o), r2.hold = d, r2.bits = p;
         };
       }, {}], 49: [function(e, t, r) {
-        var I = e("../utils/common"), O = e("./adler32"), B = e("./crc32"), R3 = e("./inffast"), T = e("./inftrees"), D = 1, F = 2, N = 0, U = -2, P = 1, n2 = 852, i = 592;
+        var I = e("../utils/common"), O = e("./adler32"), B = e("./crc32"), R3 = e("./inffast"), T = e("./inftrees"), D = 1, F = 2, N = 0, U = -2, P = 1, n3 = 852, i = 592;
         function L(e2) {
           return (e2 >>> 24 & 255) + (e2 >>> 8 & 65280) + ((65280 & e2) << 8) + ((255 & e2) << 24);
         }
@@ -49727,7 +49727,7 @@ function requireJszip_min() {
         }
         function a(e2) {
           var t2;
-          return e2 && e2.state ? (t2 = e2.state, e2.total_in = e2.total_out = t2.total = 0, e2.msg = "", t2.wrap && (e2.adler = 1 & t2.wrap), t2.mode = P, t2.last = 0, t2.havedict = 0, t2.dmax = 32768, t2.head = null, t2.hold = 0, t2.bits = 0, t2.lencode = t2.lendyn = new I.Buf32(n2), t2.distcode = t2.distdyn = new I.Buf32(i), t2.sane = 1, t2.back = -1, N) : U;
+          return e2 && e2.state ? (t2 = e2.state, e2.total_in = e2.total_out = t2.total = 0, e2.msg = "", t2.wrap && (e2.adler = 1 & t2.wrap), t2.mode = P, t2.last = 0, t2.havedict = 0, t2.dmax = 32768, t2.head = null, t2.hold = 0, t2.bits = 0, t2.lencode = t2.lendyn = new I.Buf32(n3), t2.distcode = t2.distdyn = new I.Buf32(i), t2.sane = 1, t2.back = -1, N) : U;
         }
         function o(e2) {
           var t2;
@@ -50129,17 +50129,17 @@ function requireJszip_min() {
         }, r.inflateInfo = "pako inflate (from Nodeca project)";
       }, { "../utils/common": 41, "./adler32": 43, "./crc32": 45, "./inffast": 48, "./inftrees": 50 }], 50: [function(e, t, r) {
         var D = e("../utils/common"), F = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258, 0, 0], N = [16, 16, 16, 16, 16, 16, 16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 21, 21, 21, 21, 16, 72, 78], U = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577, 0, 0], P = [16, 16, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 64, 64];
-        t.exports = function(e2, t2, r2, n2, i, s2, a, o) {
+        t.exports = function(e2, t2, r2, n3, i, s2, a, o) {
           var h, u, l, f, c, d, p, m, _, g = o.bits, b = 0, v = 0, y = 0, w = 0, k = 0, x = 0, S2 = 0, z = 0, C5 = 0, E = 0, A2 = null, I = 0, O = new D.Buf16(16), B = new D.Buf16(16), R3 = null, T = 0;
           for (b = 0; b <= 15; b++) O[b] = 0;
-          for (v = 0; v < n2; v++) O[t2[r2 + v]]++;
+          for (v = 0; v < n3; v++) O[t2[r2 + v]]++;
           for (k = g, w = 15; 1 <= w && 0 === O[w]; w--) ;
           if (w < k && (k = w), 0 === w) return i[s2++] = 20971520, i[s2++] = 20971520, o.bits = 1, 0;
           for (y = 1; y < w && 0 === O[y]; y++) ;
           for (k < y && (k = y), b = z = 1; b <= 15; b++) if (z <<= 1, (z -= O[b]) < 0) return -1;
           if (0 < z && (0 === e2 || 1 !== w)) return -1;
           for (B[1] = 0, b = 1; b < 15; b++) B[b + 1] = B[b] + O[b];
-          for (v = 0; v < n2; v++) 0 !== t2[r2 + v] && (a[B[t2[r2 + v]]++] = v);
+          for (v = 0; v < n3; v++) 0 !== t2[r2 + v] && (a[B[t2[r2 + v]]++] = v);
           if (d = 0 === e2 ? (A2 = R3 = a, 19) : 1 === e2 ? (A2 = F, I -= 257, R3 = N, T -= 257, 256) : (A2 = U, R3 = P, -1), b = y, c = s2, S2 = v = E = 0, l = -1, f = (C5 = 1 << (x = k)) - 1, 1 === e2 && 852 < C5 || 2 === e2 && 592 < C5) return 1;
           for (; ; ) {
             for (p = b - S2, _ = a[v] < d ? (m = 0, a[v]) : a[v] > d ? (m = R3[T + a[v]], A2[I + a[v]]) : (m = 96, 0), h = 1 << b - S2, y = u = 1 << x; i[c + (E >> S2) + (u -= h)] = p << 24 | m << 16 | _ | 0, 0 !== u; ) ;
@@ -50160,19 +50160,19 @@ function requireJszip_min() {
         t.exports = { 2: "need dictionary", 1: "stream end", 0: "", "-1": "file error", "-2": "stream error", "-3": "data error", "-4": "insufficient memory", "-5": "buffer error", "-6": "incompatible version" };
       }, {}], 52: [function(e, t, r) {
         var i = e("../utils/common"), o = 0, h = 1;
-        function n2(e2) {
+        function n3(e2) {
           for (var t2 = e2.length; 0 <= --t2; ) e2[t2] = 0;
         }
         var s2 = 0, a = 29, u = 256, l = u + 1 + a, f = 30, c = 19, _ = 2 * l + 1, g = 15, d = 16, p = 7, m = 256, b = 16, v = 17, y = 18, w = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0], k = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13], x = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 7], S2 = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15], z = new Array(2 * (l + 2));
-        n2(z);
+        n3(z);
         var C5 = new Array(2 * f);
-        n2(C5);
+        n3(C5);
         var E = new Array(512);
-        n2(E);
+        n3(E);
         var A2 = new Array(256);
-        n2(A2);
+        n3(A2);
         var I = new Array(a);
-        n2(I);
+        n3(I);
         var O, B, R3, T = new Array(f);
         function D(e2, t2, r2, n22, i2) {
           this.static_tree = e2, this.extra_bits = t2, this.extra_base = r2, this.elems = n22, this.max_length = i2, this.has_stree = e2 && e2.length;
@@ -50234,15 +50234,15 @@ function requireJszip_min() {
           for (t2.max_code = u2, r2 = e2.heap_len >> 1; 1 <= r2; r2--) G(e2, s22, r2);
           for (i2 = h2; r2 = e2.heap[1], e2.heap[1] = e2.heap[e2.heap_len--], G(e2, s22, 1), n22 = e2.heap[1], e2.heap[--e2.heap_max] = r2, e2.heap[--e2.heap_max] = n22, s22[2 * i2] = s22[2 * r2] + s22[2 * n22], e2.depth[i2] = (e2.depth[r2] >= e2.depth[n22] ? e2.depth[r2] : e2.depth[n22]) + 1, s22[2 * r2 + 1] = s22[2 * n22 + 1] = i2, e2.heap[1] = i2++, G(e2, s22, 1), 2 <= e2.heap_len; ) ;
           e2.heap[--e2.heap_max] = e2.heap[1], (function(e3, t3) {
-            var r3, n3, i3, s3, a3, o3, h3 = t3.dyn_tree, u3 = t3.max_code, l2 = t3.stat_desc.static_tree, f2 = t3.stat_desc.has_stree, c2 = t3.stat_desc.extra_bits, d2 = t3.stat_desc.extra_base, p2 = t3.stat_desc.max_length, m2 = 0;
+            var r3, n32, i3, s3, a3, o3, h3 = t3.dyn_tree, u3 = t3.max_code, l2 = t3.stat_desc.static_tree, f2 = t3.stat_desc.has_stree, c2 = t3.stat_desc.extra_bits, d2 = t3.stat_desc.extra_base, p2 = t3.stat_desc.max_length, m2 = 0;
             for (s3 = 0; s3 <= g; s3++) e3.bl_count[s3] = 0;
-            for (h3[2 * e3.heap[e3.heap_max] + 1] = 0, r3 = e3.heap_max + 1; r3 < _; r3++) p2 < (s3 = h3[2 * h3[2 * (n3 = e3.heap[r3]) + 1] + 1] + 1) && (s3 = p2, m2++), h3[2 * n3 + 1] = s3, u3 < n3 || (e3.bl_count[s3]++, a3 = 0, d2 <= n3 && (a3 = c2[n3 - d2]), o3 = h3[2 * n3], e3.opt_len += o3 * (s3 + a3), f2 && (e3.static_len += o3 * (l2[2 * n3 + 1] + a3)));
+            for (h3[2 * e3.heap[e3.heap_max] + 1] = 0, r3 = e3.heap_max + 1; r3 < _; r3++) p2 < (s3 = h3[2 * h3[2 * (n32 = e3.heap[r3]) + 1] + 1] + 1) && (s3 = p2, m2++), h3[2 * n32 + 1] = s3, u3 < n32 || (e3.bl_count[s3]++, a3 = 0, d2 <= n32 && (a3 = c2[n32 - d2]), o3 = h3[2 * n32], e3.opt_len += o3 * (s3 + a3), f2 && (e3.static_len += o3 * (l2[2 * n32 + 1] + a3)));
             if (0 !== m2) {
               do {
                 for (s3 = p2 - 1; 0 === e3.bl_count[s3]; ) s3--;
                 e3.bl_count[s3]--, e3.bl_count[s3 + 1] += 2, e3.bl_count[p2]--, m2 -= 2;
               } while (0 < m2);
-              for (s3 = p2; 0 !== s3; s3--) for (n3 = e3.bl_count[s3]; 0 !== n3; ) u3 < (i3 = e3.heap[--r3]) || (h3[2 * i3 + 1] !== s3 && (e3.opt_len += (s3 - h3[2 * i3 + 1]) * h3[2 * i3], h3[2 * i3 + 1] = s3), n3--);
+              for (s3 = p2; 0 !== s3; s3--) for (n32 = e3.bl_count[s3]; 0 !== n32; ) u3 < (i3 = e3.heap[--r3]) || (h3[2 * i3 + 1] !== s3 && (e3.opt_len += (s3 - h3[2 * i3 + 1]) * h3[2 * i3], h3[2 * i3 + 1] = s3), n32--);
             }
           })(e2, t2), Z(s22, u2, e2.bl_count);
         }
@@ -50258,10 +50258,10 @@ function requireJszip_min() {
             s22 = i2, u2 = (o2 = 0) === a2 ? (h2 = 138, 3) : i2 === a2 ? (h2 = 6, 3) : (h2 = 7, 4);
           }
         }
-        n2(T);
+        n3(T);
         var q = false;
         function J(e2, t2, r2, n22) {
-          P(e2, (s2 << 1) + (n22 ? 1 : 0), 3), (function(e3, t3, r3, n3) {
+          P(e2, (s2 << 1) + (n22 ? 1 : 0), 3), (function(e3, t3, r3, n32) {
             M(e3), U(e3, r3), U(e3, ~r3), i.arraySet(e3.pending_buf, e3.window, t3, r3, e3.pending), e3.pending += r3;
           })(e2, t2, r2);
         }
@@ -50291,9 +50291,9 @@ function requireJszip_min() {
             var t3;
             for (X2(e3, e3.dyn_ltree, e3.l_desc.max_code), X2(e3, e3.dyn_dtree, e3.d_desc.max_code), Y(e3, e3.bl_desc), t3 = c - 1; 3 <= t3 && 0 === e3.bl_tree[2 * S2[t3] + 1]; t3--) ;
             return e3.opt_len += 3 * (t3 + 1) + 5 + 5 + 4, t3;
-          })(e2), i2 = e2.opt_len + 3 + 7 >>> 3, (s22 = e2.static_len + 3 + 7 >>> 3) <= i2 && (i2 = s22)) : i2 = s22 = r2 + 5, r2 + 4 <= i2 && -1 !== t2 ? J(e2, t2, r2, n22) : 4 === e2.strategy || s22 === i2 ? (P(e2, 2 + (n22 ? 1 : 0), 3), K(e2, z, C5)) : (P(e2, 4 + (n22 ? 1 : 0), 3), (function(e3, t3, r3, n3) {
+          })(e2), i2 = e2.opt_len + 3 + 7 >>> 3, (s22 = e2.static_len + 3 + 7 >>> 3) <= i2 && (i2 = s22)) : i2 = s22 = r2 + 5, r2 + 4 <= i2 && -1 !== t2 ? J(e2, t2, r2, n22) : 4 === e2.strategy || s22 === i2 ? (P(e2, 2 + (n22 ? 1 : 0), 3), K(e2, z, C5)) : (P(e2, 4 + (n22 ? 1 : 0), 3), (function(e3, t3, r3, n32) {
             var i3;
-            for (P(e3, t3 - 257, 5), P(e3, r3 - 1, 5), P(e3, n3 - 4, 4), i3 = 0; i3 < n3; i3++) P(e3, e3.bl_tree[2 * S2[i3] + 1], 3);
+            for (P(e3, t3 - 257, 5), P(e3, r3 - 1, 5), P(e3, n32 - 4, 4), i3 = 0; i3 < n32; i3++) P(e3, e3.bl_tree[2 * S2[i3] + 1], 3);
             V(e3, e3.dyn_ltree, t3 - 1), V(e3, e3.dyn_dtree, r3 - 1);
           })(e2, e2.l_desc.max_code + 1, e2.d_desc.max_code + 1, a2 + 1), K(e2, e2.dyn_ltree, e2.dyn_dtree)), W(e2), n22 && M(e2);
         }, r._tr_tally = function(e2, t2, r2) {
@@ -50309,7 +50309,7 @@ function requireJszip_min() {
         };
       }, {}], 54: [function(e, t, r) {
         (function(e2) {
-          !(function(r2, n2) {
+          !(function(r2, n3) {
             if (!r2.setImmediate) {
               var i, s2, t2, a, o = 1, h = {}, u = false, l = r2.document, e3 = Object.getPrototypeOf && Object.getPrototypeOf(r2);
               e3 = e3 && e3.setTimeout ? e3 : r2, i = "[object process]" === {}.toString.call(r2.process) ? function(e4) {
@@ -50369,7 +50369,7 @@ function requireJszip_min() {
                           t4(r3[0], r3[1], r3[2]);
                           break;
                         default:
-                          t4.apply(n2, r3);
+                          t4.apply(n3, r3);
                       }
                     })(t3);
                   } finally {
@@ -53991,7 +53991,7 @@ var init_dist = __esm({
     };
     DocumentAttributes = class extends XmlAttributeComponent {
       constructor(ns, Ignorable) {
-        super(__spreadValues({ Ignorable }, Object.fromEntries(ns.map((n2) => [n2, DocumentAttributeNamespaces[n2]]))));
+        super(__spreadValues({ Ignorable }, Object.fromEntries(ns.map((n3) => [n3, DocumentAttributeNamespaces[n3]]))));
         __publicField(this, "xmlKeys", __spreadValues({
           Ignorable: "mc:Ignorable"
         }, Object.fromEntries(Object.keys(DocumentAttributeNamespaces).map((key) => [key, `xmlns:${key}`]))));
@@ -58926,7 +58926,7 @@ var require_html2canvas = __commonJS({
       }
       var __assign = function() {
         __assign = Object.assign || function __assign2(t) {
-          for (var s2, i2 = 1, n2 = arguments.length; i2 < n2; i2++) {
+          for (var s2, i2 = 1, n3 = arguments.length; i2 < n3; i2++) {
             s2 = arguments[i2];
             for (var p in s2) if (Object.prototype.hasOwnProperty.call(s2, p)) t[p] = s2[p];
           }
@@ -58969,9 +58969,9 @@ var require_html2canvas = __commonJS({
         return g = { next: verb(0), "throw": verb(1), "return": verb(2) }, typeof Symbol === "function" && (g[Symbol.iterator] = function() {
           return this;
         }), g;
-        function verb(n2) {
+        function verb(n3) {
           return function(v) {
-            return step([n2, v]);
+            return step([n3, v]);
           };
         }
         function step(op) {
@@ -59388,10 +59388,10 @@ var require_html2canvas = __commonJS({
             i2--;
             var prev = classTypes[i2];
             if (Array.isArray(a2) ? a2.indexOf(prev) !== -1 : a2 === prev) {
-              var n2 = currentIndex;
-              while (n2 <= classTypes.length) {
-                n2++;
-                var next = classTypes[n2];
+              var n3 = currentIndex;
+              while (n3 <= classTypes.length) {
+                n3++;
+                var next = classTypes[n3];
                 if (next === b) {
                   return true;
                 }
@@ -67010,14 +67010,14 @@ var require_node2 = __commonJS({
               if (s2 < 16) {
                 ldt[i2++] = s2;
               } else {
-                var c = 0, n2 = 0;
+                var c = 0, n3 = 0;
                 if (s2 == 16)
-                  n2 = 3 + bits(dat, pos, 3), pos += 2, c = ldt[i2 - 1];
+                  n3 = 3 + bits(dat, pos, 3), pos += 2, c = ldt[i2 - 1];
                 else if (s2 == 17)
-                  n2 = 3 + bits(dat, pos, 7), pos += 3;
+                  n3 = 3 + bits(dat, pos, 7), pos += 3;
                 else if (s2 == 18)
-                  n2 = 11 + bits(dat, pos, 127), pos += 7;
-                while (n2--)
+                  n3 = 11 + bits(dat, pos, 127), pos += 7;
+                while (n3--)
                   ldt[i2++] = c;
               }
             }
@@ -67173,8 +67173,8 @@ var require_node2 = __commonJS({
       }
       return { t: new u8(tr), l: mbt };
     };
-    var ln = function(n2, l, d) {
-      return n2.s == -1 ? Math.max(ln(n2.l, l, d + 1), ln(n2.r, l, d + 1)) : l[n2.s] = d;
+    var ln = function(n3, l, d) {
+      return n3.s == -1 ? Math.max(ln(n3.l, l, d + 1), ln(n3.r, l, d + 1)) : l[n3.s] = d;
     };
     var lc = function(c) {
       var s2 = c.length;
@@ -67304,7 +67304,7 @@ var require_node2 = __commonJS({
         if (pos)
           w[0] = st.r >> 3;
         var opt = deo[lvl - 1];
-        var n2 = opt >> 13, c = opt & 8191;
+        var n3 = opt >> 13, c = opt & 8191;
         var msk_1 = (1 << plvl) - 1;
         var prev = st.p || new u16(32768), head = st.h || new u16(msk_1 + 1);
         var bs1_1 = Math.ceil(plvl / 3), bs2_1 = 2 * bs1_1;
@@ -67331,7 +67331,7 @@ var require_node2 = __commonJS({
             }
             var l = 2, d = 0, ch_1 = c, dif = imod - pimod & 32767;
             if (rem > 2 && hv == hsh(i2 - dif)) {
-              var maxn = Math.min(n2, rem) - 1;
+              var maxn = Math.min(n3, rem) - 1;
               var maxd = Math.min(32767, i2);
               var ml = Math.min(258, rem);
               while (dif <= maxd && --ch_1 && imod != pimod) {
@@ -67423,15 +67423,15 @@ var require_node2 = __commonJS({
       var a = 1, b = 0;
       return {
         p: function(d) {
-          var n2 = a, m = b;
+          var n3 = a, m = b;
           var l = d.length | 0;
           for (var i2 = 0; i2 != l; ) {
             var e = Math.min(i2 + 2655, l);
             for (; i2 < e; ++i2)
-              m += n2 += d[i2];
-            n2 = (n2 & 65535) + 15 * (n2 >> 16), m = (m & 65535) + 15 * (m >> 16);
+              m += n3 += d[i2];
+            n3 = (n3 & 65535) + 15 * (n3 >> 16), m = (m & 65535) + 15 * (m >> 16);
           }
-          a = n2, b = m;
+          a = n3, b = m;
         },
         d: function() {
           a %= 65521, b %= 65521;
@@ -67765,8 +67765,8 @@ var require_node2 = __commonJS({
         if (!this.p.length)
           this.p = c;
         else if (c.length) {
-          var n2 = new u8(this.p.length + c.length);
-          n2.set(this.p), n2.set(c, this.p.length), this.p = n2;
+          var n3 = new u8(this.p.length + c.length);
+          n3.set(this.p), n3.set(c, this.p.length), this.p = n3;
         }
       };
       Inflate2.prototype.c = function(final) {
@@ -68102,8 +68102,8 @@ var require_node2 = __commonJS({
           err(5);
         if (!this.s) {
           if (this.p && this.p.length) {
-            var n2 = new u8(this.p.length + chunk.length);
-            n2.set(this.p), n2.set(chunk, this.p.length);
+            var n3 = new u8(this.p.length + chunk.length);
+            n3.set(this.p), n3.set(chunk, this.p.length);
           } else
             this.p = chunk;
           if (this.p.length > 2) {
@@ -68158,14 +68158,14 @@ var require_node2 = __commonJS({
     exports.decompressSync = decompressSync;
     var fltn = function(d, p, t, o) {
       for (var k in d) {
-        var val = d[k], n2 = p + k, op = o;
+        var val = d[k], n3 = p + k, op = o;
         if (Array.isArray(val))
           op = mrg(o, val[1]), val = val[0];
         if (val instanceof u8)
-          t[n2] = [val, op];
+          t[n3] = [val, op];
         else {
-          t[n2 += "/"] = [new u8(0), op];
-          fltn(val, n2, t, o);
+          t[n3 += "/"] = [new u8(0), op];
+          fltn(val, n3, t, o);
         }
       }
     };
@@ -68262,9 +68262,9 @@ var require_node2 = __commonJS({
       };
       for (var i2 = 0; i2 < l; ++i2) {
         if (ai + 5 > ar.length) {
-          var n2 = new u8(ai + 8 + (l - i2 << 1));
-          n2.set(ar);
-          ar = n2;
+          var n3 = new u8(ai + 8 + (l - i2 << 1));
+          n3.set(ar);
+          ar = n3;
         }
         var c = str3.charCodeAt(i2);
         if (c < 128 || latin1)
@@ -69175,8 +69175,8 @@ var require_IOBuffer = __commonJS({
        * @param n - Number of bytes to skip.
        * @returns This.
        */
-      skip(n2 = 1) {
-        this.offset += n2;
+      skip(n3 = 1) {
+        this.offset += n3;
         return this;
       }
       /**
@@ -69184,8 +69184,8 @@ var require_IOBuffer = __commonJS({
        * @param n - Number of bytes to move back.
        * @returns This.
        */
-      back(n2 = 1) {
-        this.offset -= n2;
+      back(n3 = 1) {
+        this.offset -= n3;
         return this;
       }
       /**
@@ -69301,8 +69301,8 @@ var require_IOBuffer = __commonJS({
        * @param n - Number of bytes to read.
        * @returns The read bytes.
        */
-      readBytes(n2 = 1) {
-        return this.readArray(n2, "uint8");
+      readBytes(n3 = 1) {
+        return this.readArray(n3, "uint8");
       }
       /**
        * Creates an array of corresponding to the type `type` and size `size`.
@@ -69411,9 +69411,9 @@ var require_IOBuffer = __commonJS({
        * @param n - Number of characters to read.
        * @returns The read characters.
        */
-      readChars(n2 = 1) {
+      readChars(n3 = 1) {
         let result = "";
-        for (let i = 0; i < n2; i++) {
+        for (let i = 0; i < n3; i++) {
           result += this.readChar();
         }
         return result;
@@ -69424,8 +69424,8 @@ var require_IOBuffer = __commonJS({
        * @param n - Number of bytes to read.
        * @returns The decoded string.
        */
-      readUtf8(n2 = 1) {
-        return (0, text_1.decode)(this.readBytes(n2));
+      readUtf8(n3 = 1) {
+        return (0, text_1.decode)(this.readBytes(n3));
       }
       /**
        * Read the next `n` bytes, return a string decoded with `encoding` and move pointer
@@ -69435,8 +69435,8 @@ var require_IOBuffer = __commonJS({
        * @param encoding - The encoding to use. Default is 'utf8'.
        * @returns The decoded string.
        */
-      decodeText(n2 = 1, encoding = "utf8") {
-        return (0, text_1.decode)(this.readBytes(n2), encoding);
+      decodeText(n3 = 1, encoding = "utf8") {
+        return (0, text_1.decode)(this.readBytes(n3), encoding);
       }
       /**
        * Write 0xff if the passed value is truthy, 0x00 otherwise and move pointer
@@ -69786,7 +69786,7 @@ var require_trees2 = __commonJS({
       const base = desc.stat_desc.extra_base;
       const max_length = desc.stat_desc.max_length;
       let h;
-      let n2, m;
+      let n3, m;
       let bits;
       let xbits;
       let f;
@@ -69796,25 +69796,25 @@ var require_trees2 = __commonJS({
       }
       tree[s2.heap[s2.heap_max] * 2 + 1] = 0;
       for (h = s2.heap_max + 1; h < HEAP_SIZE; h++) {
-        n2 = s2.heap[h];
-        bits = tree[tree[n2 * 2 + 1] * 2 + 1] + 1;
+        n3 = s2.heap[h];
+        bits = tree[tree[n3 * 2 + 1] * 2 + 1] + 1;
         if (bits > max_length) {
           bits = max_length;
           overflow++;
         }
-        tree[n2 * 2 + 1] = bits;
-        if (n2 > max_code) {
+        tree[n3 * 2 + 1] = bits;
+        if (n3 > max_code) {
           continue;
         }
         s2.bl_count[bits]++;
         xbits = 0;
-        if (n2 >= base) {
-          xbits = extra[n2 - base];
+        if (n3 >= base) {
+          xbits = extra[n3 - base];
         }
-        f = tree[n2 * 2];
+        f = tree[n3 * 2];
         s2.opt_len += f * (bits + xbits);
         if (has_stree) {
-          s2.static_len += f * (stree[n2 * 2 + 1] + xbits);
+          s2.static_len += f * (stree[n3 * 2 + 1] + xbits);
         }
       }
       if (overflow === 0) {
@@ -69831,8 +69831,8 @@ var require_trees2 = __commonJS({
         overflow -= 2;
       } while (overflow > 0);
       for (bits = max_length; bits !== 0; bits--) {
-        n2 = s2.bl_count[bits];
-        while (n2 !== 0) {
+        n3 = s2.bl_count[bits];
+        while (n3 !== 0) {
           m = s2.heap[--h];
           if (m > max_code) {
             continue;
@@ -69841,7 +69841,7 @@ var require_trees2 = __commonJS({
             s2.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
             tree[m * 2 + 1] = bits;
           }
-          n2--;
+          n3--;
         }
       }
     };
@@ -69849,21 +69849,21 @@ var require_trees2 = __commonJS({
       const next_code = new Array(MAX_BITS + 1);
       let code = 0;
       let bits;
-      let n2;
+      let n3;
       for (bits = 1; bits <= MAX_BITS; bits++) {
         code = code + bl_count[bits - 1] << 1;
         next_code[bits] = code;
       }
-      for (n2 = 0; n2 <= max_code; n2++) {
-        let len = tree[n2 * 2 + 1];
+      for (n3 = 0; n3 <= max_code; n3++) {
+        let len = tree[n3 * 2 + 1];
         if (len === 0) {
           continue;
         }
-        tree[n2 * 2] = bi_reverse(next_code[len]++, len);
+        tree[n3 * 2] = bi_reverse(next_code[len]++, len);
       }
     };
     var tr_static_init = () => {
-      let n2;
+      let n3;
       let bits;
       let length;
       let code;
@@ -69872,7 +69872,7 @@ var require_trees2 = __commonJS({
       length = 0;
       for (code = 0; code < LENGTH_CODES - 1; code++) {
         base_length[code] = length;
-        for (n2 = 0; n2 < 1 << extra_lbits[code]; n2++) {
+        for (n3 = 0; n3 < 1 << extra_lbits[code]; n3++) {
           _length_code[length++] = code;
         }
       }
@@ -69880,60 +69880,60 @@ var require_trees2 = __commonJS({
       dist = 0;
       for (code = 0; code < 16; code++) {
         base_dist[code] = dist;
-        for (n2 = 0; n2 < 1 << extra_dbits[code]; n2++) {
+        for (n3 = 0; n3 < 1 << extra_dbits[code]; n3++) {
           _dist_code[dist++] = code;
         }
       }
       dist >>= 7;
       for (; code < D_CODES; code++) {
         base_dist[code] = dist << 7;
-        for (n2 = 0; n2 < 1 << extra_dbits[code] - 7; n2++) {
+        for (n3 = 0; n3 < 1 << extra_dbits[code] - 7; n3++) {
           _dist_code[256 + dist++] = code;
         }
       }
       for (bits = 0; bits <= MAX_BITS; bits++) {
         bl_count[bits] = 0;
       }
-      n2 = 0;
-      while (n2 <= 143) {
-        static_ltree[n2 * 2 + 1] = 8;
-        n2++;
+      n3 = 0;
+      while (n3 <= 143) {
+        static_ltree[n3 * 2 + 1] = 8;
+        n3++;
         bl_count[8]++;
       }
-      while (n2 <= 255) {
-        static_ltree[n2 * 2 + 1] = 9;
-        n2++;
+      while (n3 <= 255) {
+        static_ltree[n3 * 2 + 1] = 9;
+        n3++;
         bl_count[9]++;
       }
-      while (n2 <= 279) {
-        static_ltree[n2 * 2 + 1] = 7;
-        n2++;
+      while (n3 <= 279) {
+        static_ltree[n3 * 2 + 1] = 7;
+        n3++;
         bl_count[7]++;
       }
-      while (n2 <= 287) {
-        static_ltree[n2 * 2 + 1] = 8;
-        n2++;
+      while (n3 <= 287) {
+        static_ltree[n3 * 2 + 1] = 8;
+        n3++;
         bl_count[8]++;
       }
       gen_codes(static_ltree, L_CODES + 1, bl_count);
-      for (n2 = 0; n2 < D_CODES; n2++) {
-        static_dtree[n2 * 2 + 1] = 5;
-        static_dtree[n2 * 2] = bi_reverse(n2, 5);
+      for (n3 = 0; n3 < D_CODES; n3++) {
+        static_dtree[n3 * 2 + 1] = 5;
+        static_dtree[n3 * 2] = bi_reverse(n3, 5);
       }
       static_l_desc = new StaticTreeDesc(static_ltree, extra_lbits, LITERALS + 1, L_CODES, MAX_BITS);
       static_d_desc = new StaticTreeDesc(static_dtree, extra_dbits, 0, D_CODES, MAX_BITS);
       static_bl_desc = new StaticTreeDesc(new Array(0), extra_blbits, 0, BL_CODES, MAX_BL_BITS);
     };
     var init_block = (s2) => {
-      let n2;
-      for (n2 = 0; n2 < L_CODES; n2++) {
-        s2.dyn_ltree[n2 * 2] = 0;
+      let n3;
+      for (n3 = 0; n3 < L_CODES; n3++) {
+        s2.dyn_ltree[n3 * 2] = 0;
       }
-      for (n2 = 0; n2 < D_CODES; n2++) {
-        s2.dyn_dtree[n2 * 2] = 0;
+      for (n3 = 0; n3 < D_CODES; n3++) {
+        s2.dyn_dtree[n3 * 2] = 0;
       }
-      for (n2 = 0; n2 < BL_CODES; n2++) {
-        s2.bl_tree[n2 * 2] = 0;
+      for (n3 = 0; n3 < BL_CODES; n3++) {
+        s2.bl_tree[n3 * 2] = 0;
       }
       s2.dyn_ltree[END_BLOCK * 2] = 1;
       s2.opt_len = s2.static_len = 0;
@@ -69948,10 +69948,10 @@ var require_trees2 = __commonJS({
       s2.bi_buf = 0;
       s2.bi_valid = 0;
     };
-    var smaller = (tree, n2, m, depth) => {
-      const _n2 = n2 * 2;
+    var smaller = (tree, n3, m, depth) => {
+      const _n2 = n3 * 2;
       const _m2 = m * 2;
-      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n2] <= depth[m];
+      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n3] <= depth[m];
     };
     var pqdownheap = (s2, tree, k) => {
       const v = s2.heap[k];
@@ -70008,17 +70008,17 @@ var require_trees2 = __commonJS({
       const stree = desc.stat_desc.static_tree;
       const has_stree = desc.stat_desc.has_stree;
       const elems = desc.stat_desc.elems;
-      let n2, m;
+      let n3, m;
       let max_code = -1;
       let node;
       s2.heap_len = 0;
       s2.heap_max = HEAP_SIZE;
-      for (n2 = 0; n2 < elems; n2++) {
-        if (tree[n2 * 2] !== 0) {
-          s2.heap[++s2.heap_len] = max_code = n2;
-          s2.depth[n2] = 0;
+      for (n3 = 0; n3 < elems; n3++) {
+        if (tree[n3 * 2] !== 0) {
+          s2.heap[++s2.heap_len] = max_code = n3;
+          s2.depth[n3] = 0;
         } else {
-          tree[n2 * 2 + 1] = 0;
+          tree[n3 * 2 + 1] = 0;
         }
       }
       while (s2.heap_len < 2) {
@@ -70031,12 +70031,12 @@ var require_trees2 = __commonJS({
         }
       }
       desc.max_code = max_code;
-      for (n2 = s2.heap_len >> 1; n2 >= 1; n2--) {
-        pqdownheap(s2, tree, n2);
+      for (n3 = s2.heap_len >> 1; n3 >= 1; n3--) {
+        pqdownheap(s2, tree, n3);
       }
       node = elems;
       do {
-        n2 = s2.heap[
+        n3 = s2.heap[
           1
           /*SMALLEST*/
         ];
@@ -70054,11 +70054,11 @@ var require_trees2 = __commonJS({
           1
           /*SMALLEST*/
         ];
-        s2.heap[--s2.heap_max] = n2;
+        s2.heap[--s2.heap_max] = n3;
         s2.heap[--s2.heap_max] = m;
-        tree[node * 2] = tree[n2 * 2] + tree[m * 2];
-        s2.depth[node] = (s2.depth[n2] >= s2.depth[m] ? s2.depth[n2] : s2.depth[m]) + 1;
-        tree[n2 * 2 + 1] = tree[m * 2 + 1] = node;
+        tree[node * 2] = tree[n3 * 2] + tree[m * 2];
+        s2.depth[node] = (s2.depth[n3] >= s2.depth[m] ? s2.depth[n3] : s2.depth[m]) + 1;
+        tree[n3 * 2 + 1] = tree[m * 2 + 1] = node;
         s2.heap[
           1
           /*SMALLEST*/
@@ -70078,7 +70078,7 @@ var require_trees2 = __commonJS({
       gen_codes(tree, max_code, s2.bl_count);
     };
     var scan_tree = (s2, tree, max_code) => {
-      let n2;
+      let n3;
       let prevlen = -1;
       let curlen;
       let nextlen = tree[0 * 2 + 1];
@@ -70090,9 +70090,9 @@ var require_trees2 = __commonJS({
         min_count = 3;
       }
       tree[(max_code + 1) * 2 + 1] = 65535;
-      for (n2 = 0; n2 <= max_code; n2++) {
+      for (n3 = 0; n3 <= max_code; n3++) {
         curlen = nextlen;
-        nextlen = tree[(n2 + 1) * 2 + 1];
+        nextlen = tree[(n3 + 1) * 2 + 1];
         if (++count < max_count && curlen === nextlen) {
           continue;
         } else if (count < min_count) {
@@ -70122,7 +70122,7 @@ var require_trees2 = __commonJS({
       }
     };
     var send_tree = (s2, tree, max_code) => {
-      let n2;
+      let n3;
       let prevlen = -1;
       let curlen;
       let nextlen = tree[0 * 2 + 1];
@@ -70133,9 +70133,9 @@ var require_trees2 = __commonJS({
         max_count = 138;
         min_count = 3;
       }
-      for (n2 = 0; n2 <= max_code; n2++) {
+      for (n3 = 0; n3 <= max_code; n3++) {
         curlen = nextlen;
-        nextlen = tree[(n2 + 1) * 2 + 1];
+        nextlen = tree[(n3 + 1) * 2 + 1];
         if (++count < max_count && curlen === nextlen) {
           continue;
         } else if (count < min_count) {
@@ -70196,17 +70196,17 @@ var require_trees2 = __commonJS({
     };
     var detect_data_type = (s2) => {
       let block_mask = 4093624447;
-      let n2;
-      for (n2 = 0; n2 <= 31; n2++, block_mask >>>= 1) {
-        if (block_mask & 1 && s2.dyn_ltree[n2 * 2] !== 0) {
+      let n3;
+      for (n3 = 0; n3 <= 31; n3++, block_mask >>>= 1) {
+        if (block_mask & 1 && s2.dyn_ltree[n3 * 2] !== 0) {
           return Z_BINARY;
         }
       }
       if (s2.dyn_ltree[9 * 2] !== 0 || s2.dyn_ltree[10 * 2] !== 0 || s2.dyn_ltree[13 * 2] !== 0) {
         return Z_TEXT;
       }
-      for (n2 = 32; n2 < LITERALS; n2++) {
-        if (s2.dyn_ltree[n2 * 2] !== 0) {
+      for (n3 = 32; n3 < LITERALS; n3++) {
+        if (s2.dyn_ltree[n3 * 2] !== 0) {
           return Z_TEXT;
         }
       }
@@ -70300,14 +70300,14 @@ var require_adler322 = __commonJS({
   "node_modules/pako/lib/zlib/adler32.js"(exports, module) {
     "use strict";
     var adler32 = (adler, buf, len, pos) => {
-      let s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n2 = 0;
+      let s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n3 = 0;
       while (len !== 0) {
-        n2 = len > 2e3 ? 2e3 : len;
-        len -= n2;
+        n3 = len > 2e3 ? 2e3 : len;
+        len -= n3;
         do {
           s1 = s1 + buf[pos++] | 0;
           s2 = s2 + s1 | 0;
-        } while (--n2);
+        } while (--n3);
         s1 %= 65521;
         s2 %= 65521;
       }
@@ -70323,12 +70323,12 @@ var require_crc323 = __commonJS({
     "use strict";
     var makeTable = () => {
       let c, table = [];
-      for (var n2 = 0; n2 < 256; n2++) {
-        c = n2;
+      for (var n3 = 0; n3 < 256; n3++) {
+        c = n3;
         for (var k = 0; k < 8; k++) {
           c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
         }
-        table[n2] = c;
+        table[n3] = c;
       }
       return table;
     };
@@ -70489,21 +70489,21 @@ var require_deflate3 = __commonJS({
       }
     };
     var slide_hash = (s2) => {
-      let n2, m;
+      let n3, m;
       let p;
       let wsize = s2.w_size;
-      n2 = s2.hash_size;
-      p = n2;
+      n3 = s2.hash_size;
+      p = n3;
       do {
         m = s2.head[--p];
         s2.head[p] = m >= wsize ? m - wsize : 0;
-      } while (--n2);
-      n2 = wsize;
-      p = n2;
+      } while (--n3);
+      n3 = wsize;
+      p = n3;
       do {
         m = s2.prev[--p];
         s2.prev[p] = m >= wsize ? m - wsize : 0;
-      } while (--n2);
+      } while (--n3);
     };
     var HASH_ZLIB = (s2, prev, data) => (prev << s2.hash_shift ^ data) & s2.hash_mask;
     var HASH = HASH_ZLIB;
@@ -70605,7 +70605,7 @@ var require_deflate3 = __commonJS({
     };
     var fill_window = (s2) => {
       const _w_size = s2.w_size;
-      let n2, more, str3;
+      let n3, more, str3;
       do {
         more = s2.window_size - s2.lookahead - s2.strstart;
         if (s2.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD)) {
@@ -70622,8 +70622,8 @@ var require_deflate3 = __commonJS({
         if (s2.strm.avail_in === 0) {
           break;
         }
-        n2 = read_buf(s2.strm, s2.window, s2.strstart + s2.lookahead, more);
-        s2.lookahead += n2;
+        n3 = read_buf(s2.strm, s2.window, s2.strstart + s2.lookahead, more);
+        s2.lookahead += n3;
         if (s2.lookahead + s2.insert >= MIN_MATCH) {
           str3 = s2.strstart - s2.insert;
           s2.ins_h = s2.window[str3];
@@ -71525,13 +71525,13 @@ var require_deflate3 = __commonJS({
       fill_window(s2);
       while (s2.lookahead >= MIN_MATCH) {
         let str3 = s2.strstart;
-        let n2 = s2.lookahead - (MIN_MATCH - 1);
+        let n3 = s2.lookahead - (MIN_MATCH - 1);
         do {
           s2.ins_h = HASH(s2, s2.ins_h, s2.window[str3 + MIN_MATCH - 1]);
           s2.prev[str3 & s2.w_mask] = s2.head[s2.ins_h];
           s2.head[s2.ins_h] = str3;
           str3++;
-        } while (--n2);
+        } while (--n3);
         s2.strstart = str3;
         s2.lookahead = MIN_MATCH - 1;
         fill_window(s2);
@@ -72729,7 +72729,7 @@ var require_inflate3 = __commonJS({
       let ret;
       const hbuf = new Uint8Array(4);
       let opts;
-      let n2;
+      let n3;
       const order = (
         /* permutation of code lengths */
         new Uint8Array([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15])
@@ -73230,8 +73230,8 @@ var require_inflate3 = __commonJS({
                   state2.lens[state2.have++] = here_val;
                 } else {
                   if (here_val === 16) {
-                    n2 = here_bits + 2;
-                    while (bits < n2) {
+                    n3 = here_bits + 2;
+                    while (bits < n3) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -73251,8 +73251,8 @@ var require_inflate3 = __commonJS({
                     hold >>>= 2;
                     bits -= 2;
                   } else if (here_val === 17) {
-                    n2 = here_bits + 3;
-                    while (bits < n2) {
+                    n3 = here_bits + 3;
+                    while (bits < n3) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -73267,8 +73267,8 @@ var require_inflate3 = __commonJS({
                     hold >>>= 3;
                     bits -= 3;
                   } else {
-                    n2 = here_bits + 7;
-                    while (bits < n2) {
+                    n3 = here_bits + 7;
+                    while (bits < n3) {
                       if (have === 0) {
                         break inf_leave;
                       }
@@ -73412,8 +73412,8 @@ var require_inflate3 = __commonJS({
             /* falls through */
             case LENEXT:
               if (state2.extra) {
-                n2 = state2.extra;
-                while (bits < n2) {
+                n3 = state2.extra;
+                while (bits < n3) {
                   if (have === 0) {
                     break inf_leave;
                   }
@@ -73482,8 +73482,8 @@ var require_inflate3 = __commonJS({
             /* falls through */
             case DISTEXT:
               if (state2.extra) {
-                n2 = state2.extra;
-                while (bits < n2) {
+                n3 = state2.extra;
+                while (bits < n3) {
                   if (have === 0) {
                     break inf_leave;
                   }
@@ -73926,8 +73926,8 @@ var require_crc = __commonJS({
     exports.checkCrc = checkCrc;
     exports.writeCrc = writeCrc;
     var crcTable = [];
-    for (let n2 = 0; n2 < 256; n2++) {
-      let c = n2;
+    for (let n3 = 0; n3 < 256; n3++) {
+      let c = n3;
       for (let k = 0; k < 8; k++) {
         if (c & 1) {
           c = 3988292384 ^ c >>> 1;
@@ -73935,13 +73935,13 @@ var require_crc = __commonJS({
           c = c >>> 1;
         }
       }
-      crcTable[n2] = c;
+      crcTable[n3] = c;
     }
     var initialCrc = 4294967295;
     function updateCrc(currentCrc, data, length) {
       let c = currentCrc;
-      for (let n2 = 0; n2 < length; n2++) {
-        c = crcTable[(c ^ data[n2]) & 255] ^ c >>> 8;
+      for (let n3 = 0; n3 < length; n3++) {
+        c = crcTable[(c ^ data[n3]) & 255] ^ c >>> 8;
       }
       return c;
     }
@@ -77207,8 +77207,8 @@ var require_math_trunc = __commonJS({
     var ceil = Math.ceil;
     var floor2 = Math.floor;
     module.exports = Math.trunc || function trunc(x) {
-      var n2 = +x;
-      return (n2 > 0 ? floor2 : ceil)(n2);
+      var n3 = +x;
+      return (n3 > 0 ? floor2 : ceil)(n3);
     };
   }
 });
@@ -78822,26 +78822,26 @@ var require_OverloadYield = __commonJS({
 // node_modules/@babel/runtime/helpers/regeneratorDefine.js
 var require_regeneratorDefine = __commonJS({
   "node_modules/@babel/runtime/helpers/regeneratorDefine.js"(exports, module) {
-    function _regeneratorDefine(e, r, n2, t) {
+    function _regeneratorDefine(e, r, n3, t) {
       var i = Object.defineProperty;
       try {
         i({}, "", {});
       } catch (e2) {
         i = 0;
       }
-      module.exports = _regeneratorDefine = function regeneratorDefine(e2, r2, n3, t2) {
-        function o(r3, n4) {
+      module.exports = _regeneratorDefine = function regeneratorDefine(e2, r2, n4, t2) {
+        function o(r3, n5) {
           _regeneratorDefine(e2, r3, function(e3) {
-            return this._invoke(r3, n4, e3);
+            return this._invoke(r3, n5, e3);
           });
         }
         r2 ? i ? i(e2, r2, {
-          value: n3,
+          value: n4,
           enumerable: !t2,
           configurable: !t2,
           writable: !t2
-        }) : e2[r2] = n3 : (o("next", 0), o("throw", 1), o("return", 2));
-      }, module.exports.__esModule = true, module.exports["default"] = module.exports, _regeneratorDefine(e, r, n2, t);
+        }) : e2[r2] = n4 : (o("next", 0), o("throw", 1), o("return", 2));
+      }, module.exports.__esModule = true, module.exports["default"] = module.exports, _regeneratorDefine(e, r, n3, t);
     }
     module.exports = _regeneratorDefine, module.exports.__esModule = true, module.exports["default"] = module.exports;
   }
@@ -78852,10 +78852,10 @@ var require_regenerator = __commonJS({
   "node_modules/@babel/runtime/helpers/regenerator.js"(exports, module) {
     var regeneratorDefine = require_regeneratorDefine();
     function _regenerator() {
-      var e, t, r = "function" == typeof Symbol ? Symbol : {}, n2 = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag";
-      function i(r2, n3, o2, i2) {
-        var c2 = n3 && n3.prototype instanceof Generator ? n3 : Generator, u2 = Object.create(c2.prototype);
-        return regeneratorDefine(u2, "_invoke", (function(r3, n4, o3) {
+      var e, t, r = "function" == typeof Symbol ? Symbol : {}, n3 = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag";
+      function i(r2, n4, o2, i2) {
+        var c2 = n4 && n4.prototype instanceof Generator ? n4 : Generator, u2 = Object.create(c2.prototype);
+        return regeneratorDefine(u2, "_invoke", (function(r3, n5, o3) {
           var i3, c3, u3, f2 = 0, p = o3 || [], y = false, G = {
             p: 0,
             n: 0,
@@ -78866,13 +78866,13 @@ var require_regenerator = __commonJS({
               return i3 = t2, c3 = 0, u3 = e, G.n = r4, a;
             }
           };
-          function d(r4, n5) {
-            for (c3 = r4, u3 = n5, t = 0; !y && f2 && !o4 && t < p.length; t++) {
+          function d(r4, n6) {
+            for (c3 = r4, u3 = n6, t = 0; !y && f2 && !o4 && t < p.length; t++) {
               var o4, i4 = p[t], d2 = G.p, l = i4[2];
-              r4 > 3 ? (o4 = l === n5) && (u3 = i4[(c3 = i4[4]) ? 5 : (c3 = 3, 3)], i4[4] = i4[5] = e) : i4[0] <= d2 && ((o4 = r4 < 2 && d2 < i4[1]) ? (c3 = 0, G.v = n5, G.n = i4[1]) : d2 < l && (o4 = r4 < 3 || i4[0] > n5 || n5 > l) && (i4[4] = r4, i4[5] = n5, G.n = l, c3 = 0));
+              r4 > 3 ? (o4 = l === n6) && (u3 = i4[(c3 = i4[4]) ? 5 : (c3 = 3, 3)], i4[4] = i4[5] = e) : i4[0] <= d2 && ((o4 = r4 < 2 && d2 < i4[1]) ? (c3 = 0, G.v = n6, G.n = i4[1]) : d2 < l && (o4 = r4 < 3 || i4[0] > n6 || n6 > l) && (i4[4] = r4, i4[5] = n6, G.n = l, c3 = 0));
             }
             if (o4 || r4 > 1) return a;
-            throw y = true, n5;
+            throw y = true, n6;
           }
           return function(o4, p2, l) {
             if (f2 > 1) throw TypeError("Generator is already running");
@@ -78886,7 +78886,7 @@ var require_regenerator = __commonJS({
                     u3 = t.value, c3 < 2 && (c3 = 0);
                   } else 1 === c3 && (t = i3["return"]) && t.call(i3), c3 < 2 && (u3 = TypeError("The iterator does not provide a '" + o4 + "' method"), c3 = 1);
                   i3 = e;
-                } else if ((t = (y = G.n < 0) ? u3 : r3.call(n4, G)) !== a) break;
+                } else if ((t = (y = G.n < 0) ? u3 : r3.call(n5, G)) !== a) break;
               } catch (t2) {
                 i3 = e, c3 = 1, u3 = t2;
               } finally {
@@ -78908,13 +78908,13 @@ var require_regenerator = __commonJS({
       function GeneratorFunctionPrototype() {
       }
       t = Object.getPrototypeOf;
-      var c = [][n2] ? t(t([][n2]())) : (regeneratorDefine(t = {}, n2, function() {
+      var c = [][n3] ? t(t([][n3]())) : (regeneratorDefine(t = {}, n3, function() {
         return this;
       }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c);
       function f(e2) {
         return Object.setPrototypeOf ? Object.setPrototypeOf(e2, GeneratorFunctionPrototype) : (e2.__proto__ = GeneratorFunctionPrototype, regeneratorDefine(e2, o, "GeneratorFunction")), e2.prototype = Object.create(u), e2;
       }
-      return GeneratorFunction.prototype = GeneratorFunctionPrototype, regeneratorDefine(u, "constructor", GeneratorFunctionPrototype), regeneratorDefine(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", regeneratorDefine(GeneratorFunctionPrototype, o, "GeneratorFunction"), regeneratorDefine(u), regeneratorDefine(u, o, "Generator"), regeneratorDefine(u, n2, function() {
+      return GeneratorFunction.prototype = GeneratorFunctionPrototype, regeneratorDefine(u, "constructor", GeneratorFunctionPrototype), regeneratorDefine(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", regeneratorDefine(GeneratorFunctionPrototype, o, "GeneratorFunction"), regeneratorDefine(u), regeneratorDefine(u, o, "Generator"), regeneratorDefine(u, n3, function() {
         return this;
       }), regeneratorDefine(u, "toString", function() {
         return "[object Generator]";
@@ -78935,17 +78935,17 @@ var require_regeneratorAsyncIterator = __commonJS({
     var OverloadYield = require_OverloadYield();
     var regeneratorDefine = require_regeneratorDefine();
     function AsyncIterator(t, e) {
-      function n2(r2, o, i, f) {
+      function n3(r2, o, i, f) {
         try {
           var c = t[r2](o), u = c.value;
           return u instanceof OverloadYield ? e.resolve(u.v).then(function(t2) {
-            n2("next", t2, i, f);
+            n3("next", t2, i, f);
           }, function(t2) {
-            n2("throw", t2, i, f);
+            n3("throw", t2, i, f);
           }) : e.resolve(u).then(function(t2) {
             c.value = t2, i(c);
           }, function(t2) {
-            return n2("throw", t2, i, f);
+            return n3("throw", t2, i, f);
           });
         } catch (t2) {
           f(t2);
@@ -78957,7 +78957,7 @@ var require_regeneratorAsyncIterator = __commonJS({
       })), regeneratorDefine(this, "_invoke", function(t2, o, i) {
         function f() {
           return new e(function(e2, r2) {
-            n2(t2, i, e2, r2);
+            n3(t2, i, e2, r2);
           });
         }
         return r = r ? r.then(f, f) : f();
@@ -78972,8 +78972,8 @@ var require_regeneratorAsyncGen = __commonJS({
   "node_modules/@babel/runtime/helpers/regeneratorAsyncGen.js"(exports, module) {
     var regenerator = require_regenerator();
     var regeneratorAsyncIterator = require_regeneratorAsyncIterator();
-    function _regeneratorAsyncGen(r, e, t, o, n2) {
-      return new regeneratorAsyncIterator(regenerator().w(r, e, t, o), n2 || Promise);
+    function _regeneratorAsyncGen(r, e, t, o, n3) {
+      return new regeneratorAsyncIterator(regenerator().w(r, e, t, o), n3 || Promise);
     }
     module.exports = _regeneratorAsyncGen, module.exports.__esModule = true, module.exports["default"] = module.exports;
   }
@@ -78983,10 +78983,10 @@ var require_regeneratorAsyncGen = __commonJS({
 var require_regeneratorAsync = __commonJS({
   "node_modules/@babel/runtime/helpers/regeneratorAsync.js"(exports, module) {
     var regeneratorAsyncGen = require_regeneratorAsyncGen();
-    function _regeneratorAsync(n2, e, r, t, o) {
-      var a = regeneratorAsyncGen(n2, e, r, t, o);
-      return a.next().then(function(n3) {
-        return n3.done ? n3.value : a.next();
+    function _regeneratorAsync(n3, e, r, t, o) {
+      var a = regeneratorAsyncGen(n3, e, r, t, o);
+      return a.next().then(function(n4) {
+        return n4.done ? n4.value : a.next();
       });
     }
     module.exports = _regeneratorAsync, module.exports.__esModule = true, module.exports["default"] = module.exports;
@@ -78997,10 +78997,10 @@ var require_regeneratorAsync = __commonJS({
 var require_regeneratorKeys = __commonJS({
   "node_modules/@babel/runtime/helpers/regeneratorKeys.js"(exports, module) {
     function _regeneratorKeys(e) {
-      var n2 = Object(e), r = [];
-      for (var t in n2) r.unshift(t);
+      var n3 = Object(e), r = [];
+      for (var t in n3) r.unshift(t);
       return function e2() {
-        for (; r.length; ) if ((t = r.pop()) in n2) return e2.value = t, e2.done = false, e2;
+        for (; r.length; ) if ((t = r.pop()) in n3) return e2.value = t, e2.done = false, e2;
         return e2.done = true, e2;
       };
     }
@@ -79060,7 +79060,7 @@ var require_regeneratorRuntime = __commonJS({
     function _regeneratorRuntime() {
       "use strict";
       var r = regenerator(), e = r.m(_regeneratorRuntime), t = (Object.getPrototypeOf ? Object.getPrototypeOf(e) : e.__proto__).constructor;
-      function n2(r2) {
+      function n3(r2) {
         var e2 = "function" == typeof r2 && r2.constructor;
         return !!e2 && (e2 === t || "GeneratorFunction" === (e2.displayName || e2.name));
       }
@@ -79072,51 +79072,51 @@ var require_regeneratorRuntime = __commonJS({
       };
       function a(r2) {
         var e2, t2;
-        return function(n3) {
+        return function(n4) {
           e2 || (e2 = {
             stop: function stop() {
-              return t2(n3.a, 2);
+              return t2(n4.a, 2);
             },
             "catch": function _catch() {
-              return n3.v;
+              return n4.v;
             },
             abrupt: function abrupt(r3, e3) {
-              return t2(n3.a, o[r3], e3);
+              return t2(n4.a, o[r3], e3);
             },
             delegateYield: function delegateYield(r3, o2, a2) {
-              return e2.resultName = o2, t2(n3.d, regeneratorValues(r3), a2);
+              return e2.resultName = o2, t2(n4.d, regeneratorValues(r3), a2);
             },
             finish: function finish(r3) {
-              return t2(n3.f, r3);
+              return t2(n4.f, r3);
             }
           }, t2 = function t3(r3, _t, o2) {
-            n3.p = e2.prev, n3.n = e2.next;
+            n4.p = e2.prev, n4.n = e2.next;
             try {
               return r3(_t, o2);
             } finally {
-              e2.next = n3.n;
+              e2.next = n4.n;
             }
-          }), e2.resultName && (e2[e2.resultName] = n3.v, e2.resultName = void 0), e2.sent = n3.v, e2.next = n3.n;
+          }), e2.resultName && (e2[e2.resultName] = n4.v, e2.resultName = void 0), e2.sent = n4.v, e2.next = n4.n;
           try {
             return r2.call(this, e2);
           } finally {
-            n3.p = e2.prev, n3.n = e2.next;
+            n4.p = e2.prev, n4.n = e2.next;
           }
         };
       }
       return (module.exports = _regeneratorRuntime = function _regeneratorRuntime2() {
         return {
-          wrap: function wrap(e2, t2, n3, o2) {
-            return r.w(a(e2), t2, n3, o2 && o2.reverse());
+          wrap: function wrap(e2, t2, n4, o2) {
+            return r.w(a(e2), t2, n4, o2 && o2.reverse());
           },
-          isGeneratorFunction: n2,
+          isGeneratorFunction: n3,
           mark: r.m,
           awrap: function awrap(r2, e2) {
             return new OverloadYield(r2, e2);
           },
           AsyncIterator: regeneratorAsyncIterator,
           async: function async(r2, e2, t2, o2, u) {
-            return (n2(e2) ? regeneratorAsyncGen : regeneratorAsync)(a(r2), e2, t2, o2, u);
+            return (n3(e2) ? regeneratorAsyncGen : regeneratorAsync)(a(r2), e2, t2, o2, u);
           },
           keys: regeneratorKeys,
           values: regeneratorValues
@@ -79147,24 +79147,24 @@ var require_regenerator2 = __commonJS({
 // node_modules/@babel/runtime/helpers/asyncToGenerator.js
 var require_asyncToGenerator = __commonJS({
   "node_modules/@babel/runtime/helpers/asyncToGenerator.js"(exports, module) {
-    function asyncGeneratorStep(n2, t, e, r, o, a, c) {
+    function asyncGeneratorStep(n3, t, e, r, o, a, c) {
       try {
-        var i = n2[a](c), u = i.value;
-      } catch (n3) {
-        return void e(n3);
+        var i = n3[a](c), u = i.value;
+      } catch (n4) {
+        return void e(n4);
       }
       i.done ? t(u) : Promise.resolve(u).then(r, o);
     }
-    function _asyncToGenerator(n2) {
+    function _asyncToGenerator(n3) {
       return function() {
         var t = this, e = arguments;
         return new Promise(function(r, o) {
-          var a = n2.apply(t, e);
-          function _next(n3) {
-            asyncGeneratorStep(a, r, o, _next, _throw, "next", n3);
+          var a = n3.apply(t, e);
+          function _next(n4) {
+            asyncGeneratorStep(a, r, o, _next, _throw, "next", n4);
           }
-          function _throw(n3) {
-            asyncGeneratorStep(a, r, o, _next, _throw, "throw", n3);
+          function _throw(n4) {
+            asyncGeneratorStep(a, r, o, _next, _throw, "throw", n4);
           }
           _next(void 0);
         });
@@ -79947,15 +79947,15 @@ var require_es_string_match = __commonJS({
           var fullUnicode = stringIndexOf(flags, "u") !== -1;
           rx.lastIndex = 0;
           var A2 = [];
-          var n2 = 0;
+          var n3 = 0;
           var result;
           while ((result = regExpExec(rx, S2)) !== null) {
             var matchStr = toString(result[0]);
-            A2[n2] = matchStr;
+            A2[n3] = matchStr;
             if (matchStr === "") rx.lastIndex = advanceStringIndex(S2, toLength(rx.lastIndex), fullUnicode);
-            n2++;
+            n3++;
           }
-          return n2 === 0 ? null : A2;
+          return n3 === 0 ? null : A2;
         }
       ];
     });
@@ -79997,15 +79997,15 @@ var require_get_substitution = __commonJS({
             capture = namedCaptures[stringSlice(ch, 1, -1)];
             break;
           default:
-            var n2 = +ch;
-            if (n2 === 0) return match;
-            if (n2 > m) {
-              var f = floor2(n2 / 10);
+            var n3 = +ch;
+            if (n3 === 0) return match;
+            if (n3 > m) {
+              var f = floor2(n3 / 10);
               if (f === 0) return match;
               if (f <= m) return captures[f - 1] === void 0 ? charAt(ch, 1) : captures[f - 1] + charAt(ch, 1);
               return match;
             }
-            capture = captures[n2 - 1];
+            capture = captures[n3 - 1];
         }
         return capture === void 0 ? "" : capture;
       });
@@ -80266,19 +80266,19 @@ var require_iterableToArrayLimit = __commonJS({
     function _iterableToArrayLimit(r, l) {
       var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
       if (null != t) {
-        var e, n2, i, u, a = [], f = true, o = false;
+        var e, n3, i, u, a = [], f = true, o = false;
         try {
           if (i = (t = t.call(r)).next, 0 === l) {
             if (Object(t) !== t) return;
             f = false;
           } else for (; !(f = (e = i.call(t)).done) && (a.push(e.value), a.length !== l); f = true) ;
         } catch (r2) {
-          o = true, n2 = r2;
+          o = true, n3 = r2;
         } finally {
           try {
             if (!f && null != t["return"] && (u = t["return"](), Object(u) !== u)) return;
           } finally {
-            if (o) throw n2;
+            if (o) throw n3;
           }
         }
         return a;
@@ -80293,8 +80293,8 @@ var require_arrayLikeToArray = __commonJS({
   "node_modules/@babel/runtime/helpers/arrayLikeToArray.js"(exports, module) {
     function _arrayLikeToArray(r, a) {
       (null == a || a > r.length) && (a = r.length);
-      for (var e = 0, n2 = Array(a); e < a; e++) n2[e] = r[e];
-      return n2;
+      for (var e = 0, n3 = Array(a); e < a; e++) n3[e] = r[e];
+      return n3;
     }
     module.exports = _arrayLikeToArray, module.exports.__esModule = true, module.exports["default"] = module.exports;
   }
@@ -80389,8 +80389,8 @@ var require_defineProperty = __commonJS({
 // node_modules/@babel/runtime/helpers/classCallCheck.js
 var require_classCallCheck = __commonJS({
   "node_modules/@babel/runtime/helpers/classCallCheck.js"(exports, module) {
-    function _classCallCheck(a, n2) {
-      if (!(a instanceof n2)) throw new TypeError("Cannot call a class as a function");
+    function _classCallCheck(a, n3) {
+      if (!(a instanceof n3)) throw new TypeError("Cannot call a class as a function");
     }
     module.exports = _classCallCheck, module.exports.__esModule = true, module.exports["default"] = module.exports;
   }
@@ -80475,20 +80475,20 @@ var require_es_array_concat = __commonJS({
       concat: function concat(arg) {
         var O = toObject(this);
         var A2 = arraySpeciesCreate(O, 0);
-        var n2 = 0;
+        var n3 = 0;
         var i, k, length, len, E;
         for (i = -1, length = arguments.length; i < length; i++) {
           E = i === -1 ? O : arguments[i];
           if (isConcatSpreadable(E)) {
             len = lengthOfArrayLike(E);
-            doesNotExceedSafeInteger(n2 + len);
-            for (k = 0; k < len; k++, n2++) if (k in E) createProperty(A2, n2, E[k]);
+            doesNotExceedSafeInteger(n3 + len);
+            for (k = 0; k < len; k++, n3++) if (k in E) createProperty(A2, n3, E[k]);
           } else {
-            doesNotExceedSafeInteger(n2 + 1);
-            createProperty(A2, n2++, E);
+            doesNotExceedSafeInteger(n3 + 1);
+            createProperty(A2, n3++, E);
           }
         }
-        A2.length = n2;
+        A2.length = n3;
         return A2;
       }
     });
@@ -81914,8 +81914,8 @@ var require_es_number_constructor = __commonJS({
       });
     };
     var NumberWrapper = function Number2(value) {
-      var n2 = arguments.length < 1 ? 0 : NativeNumber(toNumeric(value));
-      return calledWithNew(this) ? inheritIfRequired(Object(n2), this, NumberWrapper) : n2;
+      var n3 = arguments.length < 1 ? 0 : NativeNumber(toNumeric(value));
+      return calledWithNew(this) ? inheritIfRequired(Object(n3), this, NumberWrapper) : n3;
     };
     NumberWrapper.prototype = NumberPrototype;
     if (FORCED && !IS_PURE) NumberPrototype.constructor = NumberWrapper;
@@ -81957,8 +81957,8 @@ var require_get = __commonJS({
       return module.exports = _get = "undefined" != typeof Reflect && Reflect.get ? Reflect.get.bind() : function(e, t, r) {
         var p = superPropBase(e, t);
         if (p) {
-          var n2 = Object.getOwnPropertyDescriptor(p, t);
-          return n2.get ? n2.get.call(arguments.length < 3 ? e : r) : n2.value;
+          var n3 = Object.getOwnPropertyDescriptor(p, t);
+          return n3.get ? n3.get.call(arguments.length < 3 ? e : r) : n3.value;
         }
       }, module.exports.__esModule = true, module.exports["default"] = module.exports, _get.apply(null, arguments);
     }
@@ -82043,7 +82043,7 @@ var require_SVGPathData = __commonJS({
         }
         return r2;
       }
-      function n2(t2, r2) {
+      function n3(t2, r2) {
         var e2 = t2[0], a2 = t2[1];
         return [e2 * Math.cos(r2) - a2 * Math.sin(r2), e2 * Math.sin(r2) + a2 * Math.cos(r2)];
       }
@@ -82057,9 +82057,9 @@ var require_SVGPathData = __commonJS({
         t2.lArcFlag = 0 === t2.lArcFlag ? 0 : 1, t2.sweepFlag = 0 === t2.sweepFlag ? 0 : 1;
         var a2 = t2.rX, i2 = t2.rY, o2 = t2.x, u2 = t2.y;
         a2 = Math.abs(t2.rX), i2 = Math.abs(t2.rY);
-        var h2 = n2([(r2 - o2) / 2, (e2 - u2) / 2], -t2.xRot / 180 * s2), c2 = h2[0], m2 = h2[1], y2 = Math.pow(c2, 2) / Math.pow(a2, 2) + Math.pow(m2, 2) / Math.pow(i2, 2);
+        var h2 = n3([(r2 - o2) / 2, (e2 - u2) / 2], -t2.xRot / 180 * s2), c2 = h2[0], m2 = h2[1], y2 = Math.pow(c2, 2) / Math.pow(a2, 2) + Math.pow(m2, 2) / Math.pow(i2, 2);
         1 < y2 && (a2 *= Math.sqrt(y2), i2 *= Math.sqrt(y2)), t2.rX = a2, t2.rY = i2;
-        var p2 = Math.pow(a2, 2) * Math.pow(m2, 2) + Math.pow(i2, 2) * Math.pow(c2, 2), f2 = (t2.lArcFlag !== t2.sweepFlag ? 1 : -1) * Math.sqrt(Math.max(0, (Math.pow(a2, 2) * Math.pow(i2, 2) - p2) / p2)), T2 = a2 * m2 / i2 * f2, O2 = -i2 * c2 / a2 * f2, l2 = n2([T2, O2], t2.xRot / 180 * s2);
+        var p2 = Math.pow(a2, 2) * Math.pow(m2, 2) + Math.pow(i2, 2) * Math.pow(c2, 2), f2 = (t2.lArcFlag !== t2.sweepFlag ? 1 : -1) * Math.sqrt(Math.max(0, (Math.pow(a2, 2) * Math.pow(i2, 2) - p2) / p2)), T2 = a2 * m2 / i2 * f2, O2 = -i2 * c2 / a2 * f2, l2 = n3([T2, O2], t2.xRot / 180 * s2);
         t2.cX = l2[0] + (r2 + o2) / 2, t2.cY = l2[1] + (e2 + u2) / 2, t2.phi1 = Math.atan2((m2 - O2) / i2, (c2 - T2) / a2), t2.phi2 = Math.atan2((-m2 - O2) / i2, (-c2 - T2) / a2), 0 === t2.sweepFlag && t2.phi2 > t2.phi1 && (t2.phi2 -= 2 * s2), 1 === t2.sweepFlag && t2.phi2 < t2.phi1 && (t2.phi2 += 2 * s2), t2.phi1 *= 180 / s2, t2.phi2 *= 180 / s2;
       }
       function h(t2, r2, e2) {
@@ -82078,7 +82078,7 @@ var require_SVGPathData = __commonJS({
         return t2 + Math.cos(a2 / 180 * s2) * r2 + Math.sin(a2 / 180 * s2) * e2;
       }
       function p(t2, r2, e2, a2) {
-        var i2 = 1e-6, n3 = r2 - t2, o2 = e2 - r2, s3 = 3 * n3 + 3 * (a2 - e2) - 6 * o2, u2 = 6 * (o2 - n3), h2 = 3 * n3;
+        var i2 = 1e-6, n4 = r2 - t2, o2 = e2 - r2, s3 = 3 * n4 + 3 * (a2 - e2) - 6 * o2, u2 = 6 * (o2 - n4), h2 = 3 * n4;
         return Math.abs(s3) < i2 ? [-h2 / u2] : (function(t3, r3, e3) {
           void 0 === e3 && (e3 = 1e-6);
           var a3 = t3 * t3 / 4 - r3;
@@ -82089,8 +82089,8 @@ var require_SVGPathData = __commonJS({
         })(u2 / s3, h2 / s3, i2);
       }
       function f(t2, r2, e2, a2, i2) {
-        var n3 = 1 - i2;
-        return t2 * (n3 * n3 * n3) + r2 * (3 * n3 * n3 * i2) + e2 * (3 * n3 * i2 * i2) + a2 * (i2 * i2 * i2);
+        var n4 = 1 - i2;
+        return t2 * (n4 * n4 * n4) + r2 * (3 * n4 * n4 * i2) + e2 * (3 * n4 * i2 * i2) + a2 * (i2 * i2 * i2);
       }
       t.SVGPathDataTransformer = void 0, (function(t2) {
         function r2() {
@@ -82100,8 +82100,8 @@ var require_SVGPathData = __commonJS({
         }
         function e2() {
           var t3 = NaN, r3 = NaN, e3 = NaN, a3 = NaN;
-          return i2((function(i3, n3, o2) {
-            return i3.type & N.SMOOTH_CURVE_TO && (i3.type = N.CURVE_TO, t3 = isNaN(t3) ? n3 : t3, r3 = isNaN(r3) ? o2 : r3, i3.x1 = i3.relative ? n3 - t3 : 2 * n3 - t3, i3.y1 = i3.relative ? o2 - r3 : 2 * o2 - r3), i3.type & N.CURVE_TO ? (t3 = i3.relative ? n3 + i3.x2 : i3.x2, r3 = i3.relative ? o2 + i3.y2 : i3.y2) : (t3 = NaN, r3 = NaN), i3.type & N.SMOOTH_QUAD_TO && (i3.type = N.QUAD_TO, e3 = isNaN(e3) ? n3 : e3, a3 = isNaN(a3) ? o2 : a3, i3.x1 = i3.relative ? n3 - e3 : 2 * n3 - e3, i3.y1 = i3.relative ? o2 - a3 : 2 * o2 - a3), i3.type & N.QUAD_TO ? (e3 = i3.relative ? n3 + i3.x1 : i3.x1, a3 = i3.relative ? o2 + i3.y1 : i3.y1) : (e3 = NaN, a3 = NaN), i3;
+          return i2((function(i3, n4, o2) {
+            return i3.type & N.SMOOTH_CURVE_TO && (i3.type = N.CURVE_TO, t3 = isNaN(t3) ? n4 : t3, r3 = isNaN(r3) ? o2 : r3, i3.x1 = i3.relative ? n4 - t3 : 2 * n4 - t3, i3.y1 = i3.relative ? o2 - r3 : 2 * o2 - r3), i3.type & N.CURVE_TO ? (t3 = i3.relative ? n4 + i3.x2 : i3.x2, r3 = i3.relative ? o2 + i3.y2 : i3.y2) : (t3 = NaN, r3 = NaN), i3.type & N.SMOOTH_QUAD_TO && (i3.type = N.QUAD_TO, e3 = isNaN(e3) ? n4 : e3, a3 = isNaN(a3) ? o2 : a3, i3.x1 = i3.relative ? n4 - e3 : 2 * n4 - e3, i3.y1 = i3.relative ? o2 - a3 : 2 * o2 - a3), i3.type & N.QUAD_TO ? (e3 = i3.relative ? n4 + i3.x1 : i3.x1, a3 = i3.relative ? o2 + i3.y1 : i3.y1) : (e3 = NaN, a3 = NaN), i3;
           }));
         }
         function a2() {
@@ -82109,27 +82109,27 @@ var require_SVGPathData = __commonJS({
           return i2((function(e3, a3, i3) {
             if (e3.type & N.SMOOTH_QUAD_TO && (e3.type = N.QUAD_TO, t3 = isNaN(t3) ? a3 : t3, r3 = isNaN(r3) ? i3 : r3, e3.x1 = e3.relative ? a3 - t3 : 2 * a3 - t3, e3.y1 = e3.relative ? i3 - r3 : 2 * i3 - r3), e3.type & N.QUAD_TO) {
               t3 = e3.relative ? a3 + e3.x1 : e3.x1, r3 = e3.relative ? i3 + e3.y1 : e3.y1;
-              var n3 = e3.x1, o2 = e3.y1;
-              e3.type = N.CURVE_TO, e3.x1 = ((e3.relative ? 0 : a3) + 2 * n3) / 3, e3.y1 = ((e3.relative ? 0 : i3) + 2 * o2) / 3, e3.x2 = (e3.x + 2 * n3) / 3, e3.y2 = (e3.y + 2 * o2) / 3;
+              var n4 = e3.x1, o2 = e3.y1;
+              e3.type = N.CURVE_TO, e3.x1 = ((e3.relative ? 0 : a3) + 2 * n4) / 3, e3.y1 = ((e3.relative ? 0 : i3) + 2 * o2) / 3, e3.x2 = (e3.x + 2 * n4) / 3, e3.y2 = (e3.y + 2 * o2) / 3;
             } else t3 = NaN, r3 = NaN;
             return e3;
           }));
         }
         function i2(t3) {
           var r3 = 0, e3 = 0, a3 = NaN, i3 = NaN;
-          return function(n3) {
-            if (isNaN(a3) && !(n3.type & N.MOVE_TO)) throw new Error("path must start with moveto");
-            var o2 = t3(n3, r3, e3, a3, i3);
-            return n3.type & N.CLOSE_PATH && (r3 = a3, e3 = i3), void 0 !== n3.x && (r3 = n3.relative ? r3 + n3.x : n3.x), void 0 !== n3.y && (e3 = n3.relative ? e3 + n3.y : n3.y), n3.type & N.MOVE_TO && (a3 = r3, i3 = e3), o2;
+          return function(n4) {
+            if (isNaN(a3) && !(n4.type & N.MOVE_TO)) throw new Error("path must start with moveto");
+            var o2 = t3(n4, r3, e3, a3, i3);
+            return n4.type & N.CLOSE_PATH && (r3 = a3, e3 = i3), void 0 !== n4.x && (r3 = n4.relative ? r3 + n4.x : n4.x), void 0 !== n4.y && (e3 = n4.relative ? e3 + n4.y : n4.y), n4.type & N.MOVE_TO && (a3 = r3, i3 = e3), o2;
           };
         }
-        function s3(t3, r3, e3, a3, n3, s4) {
-          return o(t3, r3, e3, a3, n3, s4), i2((function(i3, o2, u2, h2) {
+        function s3(t3, r3, e3, a3, n4, s4) {
+          return o(t3, r3, e3, a3, n4, s4), i2((function(i3, o2, u2, h2) {
             var c2 = i3.x1, m2 = i3.x2, y2 = i3.relative && !isNaN(h2), p2 = void 0 !== i3.x ? i3.x : y2 ? 0 : o2, f2 = void 0 !== i3.y ? i3.y : y2 ? 0 : u2;
             function T3(t4) {
               return t4 * t4;
             }
-            i3.type & N.HORIZ_LINE_TO && 0 !== r3 && (i3.type = N.LINE_TO, i3.y = i3.relative ? 0 : u2), i3.type & N.VERT_LINE_TO && 0 !== e3 && (i3.type = N.LINE_TO, i3.x = i3.relative ? 0 : o2), void 0 !== i3.x && (i3.x = i3.x * t3 + f2 * e3 + (y2 ? 0 : n3)), void 0 !== i3.y && (i3.y = p2 * r3 + i3.y * a3 + (y2 ? 0 : s4)), void 0 !== i3.x1 && (i3.x1 = i3.x1 * t3 + i3.y1 * e3 + (y2 ? 0 : n3)), void 0 !== i3.y1 && (i3.y1 = c2 * r3 + i3.y1 * a3 + (y2 ? 0 : s4)), void 0 !== i3.x2 && (i3.x2 = i3.x2 * t3 + i3.y2 * e3 + (y2 ? 0 : n3)), void 0 !== i3.y2 && (i3.y2 = m2 * r3 + i3.y2 * a3 + (y2 ? 0 : s4));
+            i3.type & N.HORIZ_LINE_TO && 0 !== r3 && (i3.type = N.LINE_TO, i3.y = i3.relative ? 0 : u2), i3.type & N.VERT_LINE_TO && 0 !== e3 && (i3.type = N.LINE_TO, i3.x = i3.relative ? 0 : o2), void 0 !== i3.x && (i3.x = i3.x * t3 + f2 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y && (i3.y = p2 * r3 + i3.y * a3 + (y2 ? 0 : s4)), void 0 !== i3.x1 && (i3.x1 = i3.x1 * t3 + i3.y1 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y1 && (i3.y1 = c2 * r3 + i3.y1 * a3 + (y2 ? 0 : s4)), void 0 !== i3.x2 && (i3.x2 = i3.x2 * t3 + i3.y2 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y2 && (i3.y2 = m2 * r3 + i3.y2 * a3 + (y2 ? 0 : s4));
             var O2 = t3 * a3 - r3 * e3;
             if (void 0 !== i3.xRot && (1 !== t3 || 0 !== r3 || 0 !== e3 || 1 !== a3)) if (0 === O2) delete i3.rX, delete i3.rY, delete i3.xRot, delete i3.lArcFlag, delete i3.sweepFlag, i3.type = N.LINE_TO;
             else {
@@ -82158,18 +82158,18 @@ var require_SVGPathData = __commonJS({
             return t3.relative || (void 0 !== t3.x1 && (t3.x1 -= r3), void 0 !== t3.y1 && (t3.y1 -= e3), void 0 !== t3.x2 && (t3.x2 -= r3), void 0 !== t3.y2 && (t3.y2 -= e3), void 0 !== t3.x && (t3.x -= r3), void 0 !== t3.y && (t3.y -= e3), t3.relative = true), t3;
           }));
         }, t2.NORMALIZE_HVZ = function(t3, r3, e3) {
-          return void 0 === t3 && (t3 = true), void 0 === r3 && (r3 = true), void 0 === e3 && (e3 = true), i2((function(a3, i3, n3, o2, s4) {
+          return void 0 === t3 && (t3 = true), void 0 === r3 && (r3 = true), void 0 === e3 && (e3 = true), i2((function(a3, i3, n4, o2, s4) {
             if (isNaN(o2) && !(a3.type & N.MOVE_TO)) throw new Error("path must start with moveto");
-            return r3 && a3.type & N.HORIZ_LINE_TO && (a3.type = N.LINE_TO, a3.y = a3.relative ? 0 : n3), e3 && a3.type & N.VERT_LINE_TO && (a3.type = N.LINE_TO, a3.x = a3.relative ? 0 : i3), t3 && a3.type & N.CLOSE_PATH && (a3.type = N.LINE_TO, a3.x = a3.relative ? o2 - i3 : o2, a3.y = a3.relative ? s4 - n3 : s4), a3.type & N.ARC && (0 === a3.rX || 0 === a3.rY) && (a3.type = N.LINE_TO, delete a3.rX, delete a3.rY, delete a3.xRot, delete a3.lArcFlag, delete a3.sweepFlag), a3;
+            return r3 && a3.type & N.HORIZ_LINE_TO && (a3.type = N.LINE_TO, a3.y = a3.relative ? 0 : n4), e3 && a3.type & N.VERT_LINE_TO && (a3.type = N.LINE_TO, a3.x = a3.relative ? 0 : i3), t3 && a3.type & N.CLOSE_PATH && (a3.type = N.LINE_TO, a3.x = a3.relative ? o2 - i3 : o2, a3.y = a3.relative ? s4 - n4 : s4), a3.type & N.ARC && (0 === a3.rX || 0 === a3.rY) && (a3.type = N.LINE_TO, delete a3.rX, delete a3.rY, delete a3.xRot, delete a3.lArcFlag, delete a3.sweepFlag), a3;
           }));
         }, t2.NORMALIZE_ST = e2, t2.QT_TO_C = a2, t2.INFO = i2, t2.SANITIZE = function(t3) {
           void 0 === t3 && (t3 = 0), o(t3);
-          var r3 = NaN, e3 = NaN, a3 = NaN, n3 = NaN;
+          var r3 = NaN, e3 = NaN, a3 = NaN, n4 = NaN;
           return i2((function(i3, o2, s4, u2, h2) {
             var c2 = Math.abs, m2 = false, y2 = 0, p2 = 0;
-            if (i3.type & N.SMOOTH_CURVE_TO && (y2 = isNaN(r3) ? 0 : o2 - r3, p2 = isNaN(e3) ? 0 : s4 - e3), i3.type & (N.CURVE_TO | N.SMOOTH_CURVE_TO) ? (r3 = i3.relative ? o2 + i3.x2 : i3.x2, e3 = i3.relative ? s4 + i3.y2 : i3.y2) : (r3 = NaN, e3 = NaN), i3.type & N.SMOOTH_QUAD_TO ? (a3 = isNaN(a3) ? o2 : 2 * o2 - a3, n3 = isNaN(n3) ? s4 : 2 * s4 - n3) : i3.type & N.QUAD_TO ? (a3 = i3.relative ? o2 + i3.x1 : i3.x1, n3 = i3.relative ? s4 + i3.y1 : i3.y2) : (a3 = NaN, n3 = NaN), i3.type & N.LINE_COMMANDS || i3.type & N.ARC && (0 === i3.rX || 0 === i3.rY || !i3.lArcFlag) || i3.type & N.CURVE_TO || i3.type & N.SMOOTH_CURVE_TO || i3.type & N.QUAD_TO || i3.type & N.SMOOTH_QUAD_TO) {
+            if (i3.type & N.SMOOTH_CURVE_TO && (y2 = isNaN(r3) ? 0 : o2 - r3, p2 = isNaN(e3) ? 0 : s4 - e3), i3.type & (N.CURVE_TO | N.SMOOTH_CURVE_TO) ? (r3 = i3.relative ? o2 + i3.x2 : i3.x2, e3 = i3.relative ? s4 + i3.y2 : i3.y2) : (r3 = NaN, e3 = NaN), i3.type & N.SMOOTH_QUAD_TO ? (a3 = isNaN(a3) ? o2 : 2 * o2 - a3, n4 = isNaN(n4) ? s4 : 2 * s4 - n4) : i3.type & N.QUAD_TO ? (a3 = i3.relative ? o2 + i3.x1 : i3.x1, n4 = i3.relative ? s4 + i3.y1 : i3.y2) : (a3 = NaN, n4 = NaN), i3.type & N.LINE_COMMANDS || i3.type & N.ARC && (0 === i3.rX || 0 === i3.rY || !i3.lArcFlag) || i3.type & N.CURVE_TO || i3.type & N.SMOOTH_CURVE_TO || i3.type & N.QUAD_TO || i3.type & N.SMOOTH_QUAD_TO) {
               var f2 = void 0 === i3.x ? 0 : i3.relative ? i3.x : i3.x - o2, T3 = void 0 === i3.y ? 0 : i3.relative ? i3.y : i3.y - s4;
-              y2 = isNaN(a3) ? void 0 === i3.x1 ? y2 : i3.relative ? i3.x : i3.x1 - o2 : a3 - o2, p2 = isNaN(n3) ? void 0 === i3.y1 ? p2 : i3.relative ? i3.y : i3.y1 - s4 : n3 - s4;
+              y2 = isNaN(a3) ? void 0 === i3.x1 ? y2 : i3.relative ? i3.x : i3.x1 - o2 : a3 - o2, p2 = isNaN(n4) ? void 0 === i3.y1 ? p2 : i3.relative ? i3.y : i3.y1 - s4 : n4 - s4;
               var O2 = void 0 === i3.x2 ? 0 : i3.relative ? i3.x : i3.x2 - o2, l2 = void 0 === i3.y2 ? 0 : i3.relative ? i3.y : i3.y2 - s4;
               c2(f2) <= t3 && c2(T3) <= t3 && c2(y2) <= t3 && c2(p2) <= t3 && c2(O2) <= t3 && c2(l2) <= t3 && (m2 = true);
             }
@@ -82200,7 +82200,7 @@ var require_SVGPathData = __commonJS({
                 var v2 = m(t4.phi1, t4.phi2, l2 / p2), _2 = m(t4.phi1, t4.phi2, (l2 + 1) / p2), d2 = _2 - v2, x = 4 / 3 * Math.tan(d2 * c / 4), A2 = [Math.cos(v2 * c) - x * Math.sin(v2 * c), Math.sin(v2 * c) + x * Math.cos(v2 * c)], E = A2[0], C5 = A2[1], M = [Math.cos(_2 * c), Math.sin(_2 * c)], R3 = M[0], S2 = M[1], g = [R3 + x * Math.sin(_2 * c), S2 - x * Math.cos(_2 * c)], I = g[0], V = g[1];
                 f2[l2] = { relative: t4.relative, type: N.CURVE_TO };
                 var D = function(r5, e5) {
-                  var a4 = n2([r5 * t4.rX, e5 * t4.rY], t4.xRot), i4 = a4[0], o3 = a4[1];
+                  var a4 = n3([r5 * t4.rX, e5 * t4.rY], t4.xRot), i4 = a4[0], o3 = a4[1];
                   return [t4.cX + i4, t4.cY + o3];
                 };
                 a3 = D(E, C5), f2[l2].x1 = a3[0], f2[l2].y1 = a3[1], i3 = D(I, V), f2[l2].x2 = i3[0], f2[l2].y2 = i3[1], o2 = D(R3, S2), f2[l2].x = o2[0], f2[l2].y = o2[1], t4.relative && (f2[l2].x1 -= T3, f2[l2].y1 -= O2, f2[l2].x2 -= T3, f2[l2].y2 -= O2, f2[l2].x -= T3, f2[l2].y -= O2), T3 = (s4 = [f2[l2].x, f2[l2].y])[0], O2 = s4[1];
@@ -82217,8 +82217,8 @@ var require_SVGPathData = __commonJS({
             var r3 = {};
             for (var e3 in t4) r3[e3] = t4[e3];
             return r3;
-          }, n3 = r2(), o2 = a2(), s4 = e2(), c2 = i2((function(r3, e3, a3) {
-            var i3 = s4(o2(n3(t3(r3))));
+          }, n4 = r2(), o2 = a2(), s4 = e2(), c2 = i2((function(r3, e3, a3) {
+            var i3 = s4(o2(n4(t3(r3))));
             function m2(t4) {
               t4 > c2.maxX && (c2.maxX = t4), t4 < c2.minX && (c2.minX = t4);
             }
@@ -82277,8 +82277,8 @@ var require_SVGPathData = __commonJS({
           return this.transform(t.SVGPathDataTransformer.SCALE(r3, e2));
         }, r2.prototype.rotate = function(r3, e2, a2) {
           return this.transform(t.SVGPathDataTransformer.ROTATE(r3, e2, a2));
-        }, r2.prototype.matrix = function(r3, e2, a2, i2, n3, o2) {
-          return this.transform(t.SVGPathDataTransformer.MATRIX(r3, e2, a2, i2, n3, o2));
+        }, r2.prototype.matrix = function(r3, e2, a2, i2, n4, o2) {
+          return this.transform(t.SVGPathDataTransformer.MATRIX(r3, e2, a2, i2, n4, o2));
         }, r2.prototype.skewX = function(r3) {
           return this.transform(t.SVGPathDataTransformer.SKEW_X(r3));
         }, r2.prototype.skewY = function(r3) {
@@ -82308,8 +82308,8 @@ var require_SVGPathData = __commonJS({
           for (var a2 = function(t4) {
             r3.push(t4), e2.curArgs.length = 0, e2.canParseCommandOrComma = true;
           }, i2 = 0; i2 < t3.length; i2++) {
-            var n3 = t3[i2], o2 = !(this.curCommandType !== N.ARC || 3 !== this.curArgs.length && 4 !== this.curArgs.length || 1 !== this.curNumber.length || "0" !== this.curNumber && "1" !== this.curNumber), s3 = v(n3) && ("0" === this.curNumber && "0" === n3 || o2);
-            if (!v(n3) || s3) if ("e" !== n3 && "E" !== n3) if ("-" !== n3 && "+" !== n3 || !this.curNumberHasExp || this.curNumberHasExpDigits) if ("." !== n3 || this.curNumberHasExp || this.curNumberHasDecimal || o2) {
+            var n4 = t3[i2], o2 = !(this.curCommandType !== N.ARC || 3 !== this.curArgs.length && 4 !== this.curArgs.length || 1 !== this.curNumber.length || "0" !== this.curNumber && "1" !== this.curNumber), s3 = v(n4) && ("0" === this.curNumber && "0" === n4 || o2);
+            if (!v(n4) || s3) if ("e" !== n4 && "E" !== n4) if ("-" !== n4 && "+" !== n4 || !this.curNumberHasExp || this.curNumberHasExpDigits) if ("." !== n4 || this.curNumberHasExp || this.curNumberHasDecimal || o2) {
               if (this.curNumber && -1 !== this.curCommandType) {
                 var u2 = Number(this.curNumber);
                 if (isNaN(u2)) throw new SyntaxError("Invalid number ending at " + i2);
@@ -82320,37 +82320,37 @@ var require_SVGPathData = __commonJS({
                 }
                 this.curArgs.push(u2), this.curArgs.length === d[this.curCommandType] && (N.HORIZ_LINE_TO === this.curCommandType ? a2({ type: N.HORIZ_LINE_TO, relative: this.curCommandRelative, x: u2 }) : N.VERT_LINE_TO === this.curCommandType ? a2({ type: N.VERT_LINE_TO, relative: this.curCommandRelative, y: u2 }) : this.curCommandType === N.MOVE_TO || this.curCommandType === N.LINE_TO || this.curCommandType === N.SMOOTH_QUAD_TO ? (a2({ type: this.curCommandType, relative: this.curCommandRelative, x: this.curArgs[0], y: this.curArgs[1] }), N.MOVE_TO === this.curCommandType && (this.curCommandType = N.LINE_TO)) : this.curCommandType === N.CURVE_TO ? a2({ type: N.CURVE_TO, relative: this.curCommandRelative, x1: this.curArgs[0], y1: this.curArgs[1], x2: this.curArgs[2], y2: this.curArgs[3], x: this.curArgs[4], y: this.curArgs[5] }) : this.curCommandType === N.SMOOTH_CURVE_TO ? a2({ type: N.SMOOTH_CURVE_TO, relative: this.curCommandRelative, x2: this.curArgs[0], y2: this.curArgs[1], x: this.curArgs[2], y: this.curArgs[3] }) : this.curCommandType === N.QUAD_TO ? a2({ type: N.QUAD_TO, relative: this.curCommandRelative, x1: this.curArgs[0], y1: this.curArgs[1], x: this.curArgs[2], y: this.curArgs[3] }) : this.curCommandType === N.ARC && a2({ type: N.ARC, relative: this.curCommandRelative, rX: this.curArgs[0], rY: this.curArgs[1], xRot: this.curArgs[2], lArcFlag: this.curArgs[3], sweepFlag: this.curArgs[4], x: this.curArgs[5], y: this.curArgs[6] })), this.curNumber = "", this.curNumberHasExpDigits = false, this.curNumberHasExp = false, this.curNumberHasDecimal = false, this.canParseCommandOrComma = true;
               }
-              if (!l(n3)) if ("," === n3 && this.canParseCommandOrComma) this.canParseCommandOrComma = false;
-              else if ("+" !== n3 && "-" !== n3 && "." !== n3) if (s3) this.curNumber = n3, this.curNumberHasDecimal = false;
+              if (!l(n4)) if ("," === n4 && this.canParseCommandOrComma) this.canParseCommandOrComma = false;
+              else if ("+" !== n4 && "-" !== n4 && "." !== n4) if (s3) this.curNumber = n4, this.curNumberHasDecimal = false;
               else {
                 if (0 !== this.curArgs.length) throw new SyntaxError("Unterminated command at index " + i2 + ".");
-                if (!this.canParseCommandOrComma) throw new SyntaxError('Unexpected character "' + n3 + '" at index ' + i2 + ". Command cannot follow comma");
-                if (this.canParseCommandOrComma = false, "z" !== n3 && "Z" !== n3) if ("h" === n3 || "H" === n3) this.curCommandType = N.HORIZ_LINE_TO, this.curCommandRelative = "h" === n3;
-                else if ("v" === n3 || "V" === n3) this.curCommandType = N.VERT_LINE_TO, this.curCommandRelative = "v" === n3;
-                else if ("m" === n3 || "M" === n3) this.curCommandType = N.MOVE_TO, this.curCommandRelative = "m" === n3;
-                else if ("l" === n3 || "L" === n3) this.curCommandType = N.LINE_TO, this.curCommandRelative = "l" === n3;
-                else if ("c" === n3 || "C" === n3) this.curCommandType = N.CURVE_TO, this.curCommandRelative = "c" === n3;
-                else if ("s" === n3 || "S" === n3) this.curCommandType = N.SMOOTH_CURVE_TO, this.curCommandRelative = "s" === n3;
-                else if ("q" === n3 || "Q" === n3) this.curCommandType = N.QUAD_TO, this.curCommandRelative = "q" === n3;
-                else if ("t" === n3 || "T" === n3) this.curCommandType = N.SMOOTH_QUAD_TO, this.curCommandRelative = "t" === n3;
+                if (!this.canParseCommandOrComma) throw new SyntaxError('Unexpected character "' + n4 + '" at index ' + i2 + ". Command cannot follow comma");
+                if (this.canParseCommandOrComma = false, "z" !== n4 && "Z" !== n4) if ("h" === n4 || "H" === n4) this.curCommandType = N.HORIZ_LINE_TO, this.curCommandRelative = "h" === n4;
+                else if ("v" === n4 || "V" === n4) this.curCommandType = N.VERT_LINE_TO, this.curCommandRelative = "v" === n4;
+                else if ("m" === n4 || "M" === n4) this.curCommandType = N.MOVE_TO, this.curCommandRelative = "m" === n4;
+                else if ("l" === n4 || "L" === n4) this.curCommandType = N.LINE_TO, this.curCommandRelative = "l" === n4;
+                else if ("c" === n4 || "C" === n4) this.curCommandType = N.CURVE_TO, this.curCommandRelative = "c" === n4;
+                else if ("s" === n4 || "S" === n4) this.curCommandType = N.SMOOTH_CURVE_TO, this.curCommandRelative = "s" === n4;
+                else if ("q" === n4 || "Q" === n4) this.curCommandType = N.QUAD_TO, this.curCommandRelative = "q" === n4;
+                else if ("t" === n4 || "T" === n4) this.curCommandType = N.SMOOTH_QUAD_TO, this.curCommandRelative = "t" === n4;
                 else {
-                  if ("a" !== n3 && "A" !== n3) throw new SyntaxError('Unexpected character "' + n3 + '" at index ' + i2 + ".");
-                  this.curCommandType = N.ARC, this.curCommandRelative = "a" === n3;
+                  if ("a" !== n4 && "A" !== n4) throw new SyntaxError('Unexpected character "' + n4 + '" at index ' + i2 + ".");
+                  this.curCommandType = N.ARC, this.curCommandRelative = "a" === n4;
                 }
                 else r3.push({ type: N.CLOSE_PATH }), this.canParseCommandOrComma = true, this.curCommandType = -1;
               }
-              else this.curNumber = n3, this.curNumberHasDecimal = "." === n3;
-            } else this.curNumber += n3, this.curNumberHasDecimal = true;
-            else this.curNumber += n3;
-            else this.curNumber += n3, this.curNumberHasExp = true;
-            else this.curNumber += n3, this.curNumberHasExpDigits = this.curNumberHasExp;
+              else this.curNumber = n4, this.curNumberHasDecimal = "." === n4;
+            } else this.curNumber += n4, this.curNumberHasDecimal = true;
+            else this.curNumber += n4;
+            else this.curNumber += n4, this.curNumberHasExp = true;
+            else this.curNumber += n4, this.curNumberHasExpDigits = this.curNumberHasExp;
           }
           return r3;
         }, r2.prototype.transform = function(t3) {
           return Object.create(this, { parse: { value: function(r3, e2) {
             void 0 === e2 && (e2 = []);
             for (var a2 = 0, i2 = Object.getPrototypeOf(this).parse.call(this, r3); a2 < i2.length; a2++) {
-              var n3 = i2[a2], o2 = t3(n3);
+              var n4 = i2[a2], o2 = t3(n4);
               Array.isArray(o2) ? e2.push.apply(e2, o2) : e2.push(o2);
             }
             return e2;
@@ -83577,8 +83577,8 @@ var require_lib5 = __commonJS({
         return color;
       }
       var rgbParts = 3;
-      var normalizedColor = color.replace(/\d+(\.\d+)?/g, function(num5, isFloat) {
-        return rgbParts-- && isFloat ? String(Math.round(parseFloat(num5))) : num5;
+      var normalizedColor = color.replace(/\d+(\.\d+)?/g, function(num6, isFloat) {
+        return rgbParts-- && isFloat ? String(Math.round(parseFloat(num6))) : num6;
       });
       return normalizedColor;
     }
@@ -83746,11 +83746,11 @@ var require_lib5 = __commonJS({
             return parseFloat(def);
           }
           var value = this.value;
-          var n2 = parseFloat(value);
+          var n3 = parseFloat(value);
           if (this.isString(/%$/)) {
-            n2 /= 100;
+            n3 /= 100;
           }
-          return n2;
+          return n3;
         }
       }, {
         key: "getString",
@@ -83833,11 +83833,11 @@ var require_lib5 = __commonJS({
             case this.isString(/%$/):
               return this.getNumber() * viewPort.computeSize(axis);
             default: {
-              var n2 = this.getNumber();
-              if (processPercent && n2 < 1) {
-                return n2 * viewPort.computeSize(axis);
+              var n3 = this.getNumber();
+              if (processPercent && n3 < 1) {
+                return n3 * viewPort.computeSize(axis);
               }
-              return n2;
+              return n3;
             }
           }
         }
@@ -88124,7 +88124,7 @@ var require_lib5 = __commonJS({
           var i = 0;
           var F = function F2() {
           };
-          return { s: F, n: function n2() {
+          return { s: F, n: function n3() {
             if (i >= o.length) return { done: true };
             return { done: false, value: o[i++] };
           }, e: function e(_e) {
@@ -88136,7 +88136,7 @@ var require_lib5 = __commonJS({
       var normalCompletion = true, didErr = false, err;
       return { s: function s2() {
         it = it.call(o);
-      }, n: function n2() {
+      }, n: function n3() {
         var step = it.next();
         normalCompletion = step.done;
         return step;
@@ -88154,10 +88154,10 @@ var require_lib5 = __commonJS({
     function _unsupportedIterableToArray$1(o, minLen) {
       if (!o) return;
       if (typeof o === "string") return _arrayLikeToArray$1(o, minLen);
-      var n2 = Object.prototype.toString.call(o).slice(8, -1);
-      if (n2 === "Object" && o.constructor) n2 = o.constructor.name;
-      if (n2 === "Map" || n2 === "Set") return Array.from(o);
-      if (n2 === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n2)) return _arrayLikeToArray$1(o, minLen);
+      var n3 = Object.prototype.toString.call(o).slice(8, -1);
+      if (n3 === "Object" && o.constructor) n3 = o.constructor.name;
+      if (n3 === "Map" || n3 === "Set") return Array.from(o);
+      if (n3 === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n3)) return _arrayLikeToArray$1(o, minLen);
     }
     function _arrayLikeToArray$1(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
@@ -88468,7 +88468,7 @@ var require_lib5 = __commonJS({
           var i = 0;
           var F = function F2() {
           };
-          return { s: F, n: function n2() {
+          return { s: F, n: function n3() {
             if (i >= o.length) return { done: true };
             return { done: false, value: o[i++] };
           }, e: function e(_e) {
@@ -88480,7 +88480,7 @@ var require_lib5 = __commonJS({
       var normalCompletion = true, didErr = false, err;
       return { s: function s2() {
         it = it.call(o);
-      }, n: function n2() {
+      }, n: function n3() {
         var step = it.next();
         normalCompletion = step.done;
         return step;
@@ -88498,10 +88498,10 @@ var require_lib5 = __commonJS({
     function _unsupportedIterableToArray(o, minLen) {
       if (!o) return;
       if (typeof o === "string") return _arrayLikeToArray(o, minLen);
-      var n2 = Object.prototype.toString.call(o).slice(8, -1);
-      if (n2 === "Object" && o.constructor) n2 = o.constructor.name;
-      if (n2 === "Map" || n2 === "Set") return Array.from(o);
-      if (n2 === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n2)) return _arrayLikeToArray(o, minLen);
+      var n3 = Object.prototype.toString.call(o).slice(8, -1);
+      if (n3 === "Object" && o.constructor) n3 = o.constructor.name;
+      if (n3 === "Map" || n3 === "Set") return Array.from(o);
+      if (n3 === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n3)) return _arrayLikeToArray(o, minLen);
     }
     function _arrayLikeToArray(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
@@ -89125,9 +89125,9 @@ var require_lib5 = __commonJS({
         }
       }, {
         key: "getPointOnCubicBezier",
-        value: function getPointOnCubicBezier(pct4, p1x, p1y, p2x, p2y, p3x, p3y, p4x, p4y) {
-          var x = p4x * CB1(pct4) + p3x * CB2(pct4) + p2x * CB3(pct4) + p1x * CB4(pct4);
-          var y = p4y * CB1(pct4) + p3y * CB2(pct4) + p2y * CB3(pct4) + p1y * CB4(pct4);
+        value: function getPointOnCubicBezier(pct5, p1x, p1y, p2x, p2y, p3x, p3y, p4x, p4y) {
+          var x = p4x * CB1(pct5) + p3x * CB2(pct5) + p2x * CB3(pct5) + p1x * CB4(pct5);
+          var y = p4y * CB1(pct5) + p3y * CB2(pct5) + p2y * CB3(pct5) + p1y * CB4(pct5);
           return {
             x,
             y
@@ -89135,9 +89135,9 @@ var require_lib5 = __commonJS({
         }
       }, {
         key: "getPointOnQuadraticBezier",
-        value: function getPointOnQuadraticBezier(pct4, p1x, p1y, p2x, p2y, p3x, p3y) {
-          var x = p3x * QB1(pct4) + p2x * QB2(pct4) + p1x * QB3(pct4);
-          var y = p3y * QB1(pct4) + p2y * QB2(pct4) + p1y * QB3(pct4);
+        value: function getPointOnQuadraticBezier(pct5, p1x, p1y, p2x, p2y, p3x, p3y) {
+          var x = p3x * QB1(pct5) + p2x * QB2(pct5) + p1x * QB3(pct5);
+          var y = p3y * QB1(pct5) + p2y * QB2(pct5) + p1y * QB3(pct5);
           return {
             x,
             y
@@ -90817,7 +90817,7 @@ var require_jspdf_node_min = __commonJS({
     var r = /* @__PURE__ */ (function() {
       return "undefined" != typeof window ? window : "undefined" != typeof global ? global : "undefined" != typeof self ? self : this;
     })();
-    function n2(t2) {
+    function n3(t2) {
       var e2;
       t2 = t2 || "", this.ok = false, "#" == t2.charAt(0) && (t2 = t2.substr(1, 6)), t2 = { aliceblue: "f0f8ff", antiquewhite: "faebd7", aqua: "00ffff", aquamarine: "7fffd4", azure: "f0ffff", beige: "f5f5dc", bisque: "ffe4c4", black: "000000", blanchedalmond: "ffebcd", blue: "0000ff", blueviolet: "8a2be2", brown: "a52a2a", burlywood: "deb887", cadetblue: "5f9ea0", chartreuse: "7fff00", chocolate: "d2691e", coral: "ff7f50", cornflowerblue: "6495ed", cornsilk: "fff8dc", crimson: "dc143c", cyan: "00ffff", darkblue: "00008b", darkcyan: "008b8b", darkgoldenrod: "b8860b", darkgray: "a9a9a9", darkgreen: "006400", darkkhaki: "bdb76b", darkmagenta: "8b008b", darkolivegreen: "556b2f", darkorange: "ff8c00", darkorchid: "9932cc", darkred: "8b0000", darksalmon: "e9967a", darkseagreen: "8fbc8f", darkslateblue: "483d8b", darkslategray: "2f4f4f", darkturquoise: "00ced1", darkviolet: "9400d3", deeppink: "ff1493", deepskyblue: "00bfff", dimgray: "696969", dodgerblue: "1e90ff", feldspar: "d19275", firebrick: "b22222", floralwhite: "fffaf0", forestgreen: "228b22", fuchsia: "ff00ff", gainsboro: "dcdcdc", ghostwhite: "f8f8ff", gold: "ffd700", goldenrod: "daa520", gray: "808080", green: "008000", greenyellow: "adff2f", honeydew: "f0fff0", hotpink: "ff69b4", indianred: "cd5c5c", indigo: "4b0082", ivory: "fffff0", khaki: "f0e68c", lavender: "e6e6fa", lavenderblush: "fff0f5", lawngreen: "7cfc00", lemonchiffon: "fffacd", lightblue: "add8e6", lightcoral: "f08080", lightcyan: "e0ffff", lightgoldenrodyellow: "fafad2", lightgrey: "d3d3d3", lightgreen: "90ee90", lightpink: "ffb6c1", lightsalmon: "ffa07a", lightseagreen: "20b2aa", lightskyblue: "87cefa", lightslateblue: "8470ff", lightslategray: "778899", lightsteelblue: "b0c4de", lightyellow: "ffffe0", lime: "00ff00", limegreen: "32cd32", linen: "faf0e6", magenta: "ff00ff", maroon: "800000", mediumaquamarine: "66cdaa", mediumblue: "0000cd", mediumorchid: "ba55d3", mediumpurple: "9370d8", mediumseagreen: "3cb371", mediumslateblue: "7b68ee", mediumspringgreen: "00fa9a", mediumturquoise: "48d1cc", mediumvioletred: "c71585", midnightblue: "191970", mintcream: "f5fffa", mistyrose: "ffe4e1", moccasin: "ffe4b5", navajowhite: "ffdead", navy: "000080", oldlace: "fdf5e6", olive: "808000", olivedrab: "6b8e23", orange: "ffa500", orangered: "ff4500", orchid: "da70d6", palegoldenrod: "eee8aa", palegreen: "98fb98", paleturquoise: "afeeee", palevioletred: "d87093", papayawhip: "ffefd5", peachpuff: "ffdab9", peru: "cd853f", pink: "ffc0cb", plum: "dda0dd", powderblue: "b0e0e6", purple: "800080", red: "ff0000", rosybrown: "bc8f8f", royalblue: "4169e1", saddlebrown: "8b4513", salmon: "fa8072", sandybrown: "f4a460", seagreen: "2e8b57", seashell: "fff5ee", sienna: "a0522d", silver: "c0c0c0", skyblue: "87ceeb", slateblue: "6a5acd", slategray: "708090", snow: "fffafa", springgreen: "00ff7f", steelblue: "4682b4", tan: "d2b48c", teal: "008080", thistle: "d8bfd8", tomato: "ff6347", turquoise: "40e0d0", violet: "ee82ee", violetred: "d02090", wheat: "f5deb3", white: "ffffff", whitesmoke: "f5f5f5", yellow: "ffff00", yellowgreen: "9acd32" }[t2 = (t2 = t2.replace(/ /g, "")).toLowerCase()] || t2;
       for (var r2 = [{ re: /^rgb\((\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\)$/, example: ["rgb(123, 234, 45)", "rgb(255,234,245)"], process: function(t3) {
@@ -90826,8 +90826,8 @@ var require_jspdf_node_min = __commonJS({
         return [parseInt(t3[1], 16), parseInt(t3[2], 16), parseInt(t3[3], 16)];
       } }, { re: /^(\w{1})(\w{1})(\w{1})$/, example: ["#fb0", "f0f"], process: function(t3) {
         return [parseInt(t3[1] + t3[1], 16), parseInt(t3[2] + t3[2], 16), parseInt(t3[3] + t3[3], 16)];
-      } }], n3 = 0; n3 < r2.length; n3++) {
-        var i2 = r2[n3].re, a2 = r2[n3].process, o2 = i2.exec(t2);
+      } }], n4 = 0; n4 < r2.length; n4++) {
+        var i2 = r2[n4].re, a2 = r2[n4].process, o2 = i2.exec(t2);
         o2 && (e2 = a2(o2), this.r = e2[0], this.g = e2[1], this.b = e2[2], this.ok = true);
       }
       this.r = this.r < 0 || isNaN(this.r) ? 0 : this.r > 255 ? 255 : this.r, this.g = this.g < 0 || isNaN(this.g) ? 0 : this.g > 255 ? 255 : this.g, this.b = this.b < 0 || isNaN(this.b) ? 0 : this.b > 255 ? 255 : this.b, this.toRGB = function() {
@@ -90848,32 +90848,32 @@ var require_jspdf_node_min = __commonJS({
       r.console && ("function" == typeof r.console.error ? r.console.error.apply(r.console, arguments) : o(t2));
     } };
     function c(t2, e2) {
-      var r2 = t2[0], n3 = t2[1], i2 = t2[2], a2 = t2[3];
-      r2 = l(r2, n3, i2, a2, e2[0], 7, -680876936), a2 = l(a2, r2, n3, i2, e2[1], 12, -389564586), i2 = l(i2, a2, r2, n3, e2[2], 17, 606105819), n3 = l(n3, i2, a2, r2, e2[3], 22, -1044525330), r2 = l(r2, n3, i2, a2, e2[4], 7, -176418897), a2 = l(a2, r2, n3, i2, e2[5], 12, 1200080426), i2 = l(i2, a2, r2, n3, e2[6], 17, -1473231341), n3 = l(n3, i2, a2, r2, e2[7], 22, -45705983), r2 = l(r2, n3, i2, a2, e2[8], 7, 1770035416), a2 = l(a2, r2, n3, i2, e2[9], 12, -1958414417), i2 = l(i2, a2, r2, n3, e2[10], 17, -42063), n3 = l(n3, i2, a2, r2, e2[11], 22, -1990404162), r2 = l(r2, n3, i2, a2, e2[12], 7, 1804603682), a2 = l(a2, r2, n3, i2, e2[13], 12, -40341101), i2 = l(i2, a2, r2, n3, e2[14], 17, -1502002290), r2 = h(r2, n3 = l(n3, i2, a2, r2, e2[15], 22, 1236535329), i2, a2, e2[1], 5, -165796510), a2 = h(a2, r2, n3, i2, e2[6], 9, -1069501632), i2 = h(i2, a2, r2, n3, e2[11], 14, 643717713), n3 = h(n3, i2, a2, r2, e2[0], 20, -373897302), r2 = h(r2, n3, i2, a2, e2[5], 5, -701558691), a2 = h(a2, r2, n3, i2, e2[10], 9, 38016083), i2 = h(i2, a2, r2, n3, e2[15], 14, -660478335), n3 = h(n3, i2, a2, r2, e2[4], 20, -405537848), r2 = h(r2, n3, i2, a2, e2[9], 5, 568446438), a2 = h(a2, r2, n3, i2, e2[14], 9, -1019803690), i2 = h(i2, a2, r2, n3, e2[3], 14, -187363961), n3 = h(n3, i2, a2, r2, e2[8], 20, 1163531501), r2 = h(r2, n3, i2, a2, e2[13], 5, -1444681467), a2 = h(a2, r2, n3, i2, e2[2], 9, -51403784), i2 = h(i2, a2, r2, n3, e2[7], 14, 1735328473), r2 = f(r2, n3 = h(n3, i2, a2, r2, e2[12], 20, -1926607734), i2, a2, e2[5], 4, -378558), a2 = f(a2, r2, n3, i2, e2[8], 11, -2022574463), i2 = f(i2, a2, r2, n3, e2[11], 16, 1839030562), n3 = f(n3, i2, a2, r2, e2[14], 23, -35309556), r2 = f(r2, n3, i2, a2, e2[1], 4, -1530992060), a2 = f(a2, r2, n3, i2, e2[4], 11, 1272893353), i2 = f(i2, a2, r2, n3, e2[7], 16, -155497632), n3 = f(n3, i2, a2, r2, e2[10], 23, -1094730640), r2 = f(r2, n3, i2, a2, e2[13], 4, 681279174), a2 = f(a2, r2, n3, i2, e2[0], 11, -358537222), i2 = f(i2, a2, r2, n3, e2[3], 16, -722521979), n3 = f(n3, i2, a2, r2, e2[6], 23, 76029189), r2 = f(r2, n3, i2, a2, e2[9], 4, -640364487), a2 = f(a2, r2, n3, i2, e2[12], 11, -421815835), i2 = f(i2, a2, r2, n3, e2[15], 16, 530742520), r2 = d(r2, n3 = f(n3, i2, a2, r2, e2[2], 23, -995338651), i2, a2, e2[0], 6, -198630844), a2 = d(a2, r2, n3, i2, e2[7], 10, 1126891415), i2 = d(i2, a2, r2, n3, e2[14], 15, -1416354905), n3 = d(n3, i2, a2, r2, e2[5], 21, -57434055), r2 = d(r2, n3, i2, a2, e2[12], 6, 1700485571), a2 = d(a2, r2, n3, i2, e2[3], 10, -1894986606), i2 = d(i2, a2, r2, n3, e2[10], 15, -1051523), n3 = d(n3, i2, a2, r2, e2[1], 21, -2054922799), r2 = d(r2, n3, i2, a2, e2[8], 6, 1873313359), a2 = d(a2, r2, n3, i2, e2[15], 10, -30611744), i2 = d(i2, a2, r2, n3, e2[6], 15, -1560198380), n3 = d(n3, i2, a2, r2, e2[13], 21, 1309151649), r2 = d(r2, n3, i2, a2, e2[4], 6, -145523070), a2 = d(a2, r2, n3, i2, e2[11], 10, -1120210379), i2 = d(i2, a2, r2, n3, e2[2], 15, 718787259), n3 = d(n3, i2, a2, r2, e2[9], 21, -343485551), t2[0] = N(r2, t2[0]), t2[1] = N(n3, t2[1]), t2[2] = N(i2, t2[2]), t2[3] = N(a2, t2[3]);
+      var r2 = t2[0], n4 = t2[1], i2 = t2[2], a2 = t2[3];
+      r2 = l(r2, n4, i2, a2, e2[0], 7, -680876936), a2 = l(a2, r2, n4, i2, e2[1], 12, -389564586), i2 = l(i2, a2, r2, n4, e2[2], 17, 606105819), n4 = l(n4, i2, a2, r2, e2[3], 22, -1044525330), r2 = l(r2, n4, i2, a2, e2[4], 7, -176418897), a2 = l(a2, r2, n4, i2, e2[5], 12, 1200080426), i2 = l(i2, a2, r2, n4, e2[6], 17, -1473231341), n4 = l(n4, i2, a2, r2, e2[7], 22, -45705983), r2 = l(r2, n4, i2, a2, e2[8], 7, 1770035416), a2 = l(a2, r2, n4, i2, e2[9], 12, -1958414417), i2 = l(i2, a2, r2, n4, e2[10], 17, -42063), n4 = l(n4, i2, a2, r2, e2[11], 22, -1990404162), r2 = l(r2, n4, i2, a2, e2[12], 7, 1804603682), a2 = l(a2, r2, n4, i2, e2[13], 12, -40341101), i2 = l(i2, a2, r2, n4, e2[14], 17, -1502002290), r2 = h(r2, n4 = l(n4, i2, a2, r2, e2[15], 22, 1236535329), i2, a2, e2[1], 5, -165796510), a2 = h(a2, r2, n4, i2, e2[6], 9, -1069501632), i2 = h(i2, a2, r2, n4, e2[11], 14, 643717713), n4 = h(n4, i2, a2, r2, e2[0], 20, -373897302), r2 = h(r2, n4, i2, a2, e2[5], 5, -701558691), a2 = h(a2, r2, n4, i2, e2[10], 9, 38016083), i2 = h(i2, a2, r2, n4, e2[15], 14, -660478335), n4 = h(n4, i2, a2, r2, e2[4], 20, -405537848), r2 = h(r2, n4, i2, a2, e2[9], 5, 568446438), a2 = h(a2, r2, n4, i2, e2[14], 9, -1019803690), i2 = h(i2, a2, r2, n4, e2[3], 14, -187363961), n4 = h(n4, i2, a2, r2, e2[8], 20, 1163531501), r2 = h(r2, n4, i2, a2, e2[13], 5, -1444681467), a2 = h(a2, r2, n4, i2, e2[2], 9, -51403784), i2 = h(i2, a2, r2, n4, e2[7], 14, 1735328473), r2 = f(r2, n4 = h(n4, i2, a2, r2, e2[12], 20, -1926607734), i2, a2, e2[5], 4, -378558), a2 = f(a2, r2, n4, i2, e2[8], 11, -2022574463), i2 = f(i2, a2, r2, n4, e2[11], 16, 1839030562), n4 = f(n4, i2, a2, r2, e2[14], 23, -35309556), r2 = f(r2, n4, i2, a2, e2[1], 4, -1530992060), a2 = f(a2, r2, n4, i2, e2[4], 11, 1272893353), i2 = f(i2, a2, r2, n4, e2[7], 16, -155497632), n4 = f(n4, i2, a2, r2, e2[10], 23, -1094730640), r2 = f(r2, n4, i2, a2, e2[13], 4, 681279174), a2 = f(a2, r2, n4, i2, e2[0], 11, -358537222), i2 = f(i2, a2, r2, n4, e2[3], 16, -722521979), n4 = f(n4, i2, a2, r2, e2[6], 23, 76029189), r2 = f(r2, n4, i2, a2, e2[9], 4, -640364487), a2 = f(a2, r2, n4, i2, e2[12], 11, -421815835), i2 = f(i2, a2, r2, n4, e2[15], 16, 530742520), r2 = d(r2, n4 = f(n4, i2, a2, r2, e2[2], 23, -995338651), i2, a2, e2[0], 6, -198630844), a2 = d(a2, r2, n4, i2, e2[7], 10, 1126891415), i2 = d(i2, a2, r2, n4, e2[14], 15, -1416354905), n4 = d(n4, i2, a2, r2, e2[5], 21, -57434055), r2 = d(r2, n4, i2, a2, e2[12], 6, 1700485571), a2 = d(a2, r2, n4, i2, e2[3], 10, -1894986606), i2 = d(i2, a2, r2, n4, e2[10], 15, -1051523), n4 = d(n4, i2, a2, r2, e2[1], 21, -2054922799), r2 = d(r2, n4, i2, a2, e2[8], 6, 1873313359), a2 = d(a2, r2, n4, i2, e2[15], 10, -30611744), i2 = d(i2, a2, r2, n4, e2[6], 15, -1560198380), n4 = d(n4, i2, a2, r2, e2[13], 21, 1309151649), r2 = d(r2, n4, i2, a2, e2[4], 6, -145523070), a2 = d(a2, r2, n4, i2, e2[11], 10, -1120210379), i2 = d(i2, a2, r2, n4, e2[2], 15, 718787259), n4 = d(n4, i2, a2, r2, e2[9], 21, -343485551), t2[0] = N(r2, t2[0]), t2[1] = N(n4, t2[1]), t2[2] = N(i2, t2[2]), t2[3] = N(a2, t2[3]);
     }
-    function u(t2, e2, r2, n3, i2, a2) {
-      return e2 = N(N(e2, t2), N(n3, a2)), N(e2 << i2 | e2 >>> 32 - i2, r2);
+    function u(t2, e2, r2, n4, i2, a2) {
+      return e2 = N(N(e2, t2), N(n4, a2)), N(e2 << i2 | e2 >>> 32 - i2, r2);
     }
-    function l(t2, e2, r2, n3, i2, a2, o2) {
-      return u(e2 & r2 | ~e2 & n3, t2, e2, i2, a2, o2);
+    function l(t2, e2, r2, n4, i2, a2, o2) {
+      return u(e2 & r2 | ~e2 & n4, t2, e2, i2, a2, o2);
     }
-    function h(t2, e2, r2, n3, i2, a2, o2) {
-      return u(e2 & n3 | r2 & ~n3, t2, e2, i2, a2, o2);
+    function h(t2, e2, r2, n4, i2, a2, o2) {
+      return u(e2 & n4 | r2 & ~n4, t2, e2, i2, a2, o2);
     }
-    function f(t2, e2, r2, n3, i2, a2, o2) {
-      return u(e2 ^ r2 ^ n3, t2, e2, i2, a2, o2);
+    function f(t2, e2, r2, n4, i2, a2, o2) {
+      return u(e2 ^ r2 ^ n4, t2, e2, i2, a2, o2);
     }
-    function d(t2, e2, r2, n3, i2, a2, o2) {
-      return u(r2 ^ (e2 | ~n3), t2, e2, i2, a2, o2);
+    function d(t2, e2, r2, n4, i2, a2, o2) {
+      return u(r2 ^ (e2 | ~n4), t2, e2, i2, a2, o2);
     }
     function p(t2) {
-      var e2, r2 = t2.length, n3 = [1732584193, -271733879, -1732584194, 271733878];
-      for (e2 = 64; e2 <= t2.length; e2 += 64) c(n3, g(t2.substring(e2 - 64, e2)));
+      var e2, r2 = t2.length, n4 = [1732584193, -271733879, -1732584194, 271733878];
+      for (e2 = 64; e2 <= t2.length; e2 += 64) c(n4, g(t2.substring(e2 - 64, e2)));
       t2 = t2.substring(e2 - 64);
       var i2 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
       for (e2 = 0; e2 < t2.length; e2++) i2[e2 >> 2] |= t2.charCodeAt(e2) << (e2 % 4 << 3);
-      if (i2[e2 >> 2] |= 128 << (e2 % 4 << 3), e2 > 55) for (c(n3, i2), e2 = 0; e2 < 16; e2++) i2[e2] = 0;
-      return i2[14] = 8 * r2, c(n3, i2), n3;
+      if (i2[e2 >> 2] |= 128 << (e2 % 4 << 3), e2 > 55) for (c(n4, i2), e2 = 0; e2 < 16; e2++) i2[e2] = 0;
+      return i2[14] = 8 * r2, c(n4, i2), n4;
     }
     function g(t2) {
       var e2, r2 = [];
@@ -90903,7 +90903,7 @@ var require_jspdf_node_min = __commonJS({
       return t2 + e2 & 4294967295;
     }
     function L(t2, e2) {
-      var r2, n3, i2, a2;
+      var r2, n4, i2, a2;
       if (t2 !== r2) {
         for (var o2 = (i2 = t2, a2 = 1 + (256 / t2.length | 0), new Array(a2 + 1).join(i2)), s3 = [], c2 = 0; c2 < 256; c2++) s3[c2] = c2;
         var u2 = 0;
@@ -90911,14 +90911,14 @@ var require_jspdf_node_min = __commonJS({
           var l2 = s3[c2];
           u2 = (u2 + l2 + o2.charCodeAt(c2)) % 256, s3[c2] = s3[u2], s3[u2] = l2;
         }
-        r2 = t2, n3 = s3;
-      } else s3 = n3;
+        r2 = t2, n4 = s3;
+      } else s3 = n4;
       var h2 = e2.length, f2 = 0, d2 = 0, p2 = "";
       for (c2 = 0; c2 < h2; c2++) d2 = (d2 + (l2 = s3[f2 = (f2 + 1) % 256])) % 256, s3[f2] = s3[d2], s3[d2] = l2, o2 = s3[(s3[f2] + s3[d2]) % 256], p2 += String.fromCharCode(e2.charCodeAt(c2) ^ o2);
       return p2;
     }
     var x = { print: 4, modify: 8, copy: 16, "annot-forms": 32 };
-    function A2(t2, e2, r2, n3) {
+    function A2(t2, e2, r2, n4) {
       this.v = 1, this.r = 2;
       let i2 = 192;
       t2.forEach(function(t3) {
@@ -90926,32 +90926,32 @@ var require_jspdf_node_min = __commonJS({
         i2 += x[t3];
       }), this.padding = "(\xBFN^Nu\x8AAd\0NV\xFF\xFA\b..\0\xB6\xD0h>\x80/\f\xA9\xFEdSiz";
       let a2 = (e2 + this.padding).substr(0, 32), o2 = (r2 + this.padding).substr(0, 32);
-      this.O = this.processOwnerPassword(a2, o2), this.P = -(1 + (255 ^ i2)), this.encryptionKey = y(a2 + this.O + this.lsbFirstWord(this.P) + this.hexToBytes(n3)).substr(0, 5), this.U = L(this.encryptionKey, this.padding);
+      this.O = this.processOwnerPassword(a2, o2), this.P = -(1 + (255 ^ i2)), this.encryptionKey = y(a2 + this.O + this.lsbFirstWord(this.P) + this.hexToBytes(n4)).substr(0, 5), this.U = L(this.encryptionKey, this.padding);
     }
     function S2(t2) {
       if (/[^\u0000-\u00ff]/.test(t2)) throw new Error("Invalid PDF Name Object: " + t2 + ", Only accept ASCII characters.");
-      for (var e2 = "", r2 = t2.length, n3 = 0; n3 < r2; n3++) {
-        var i2 = t2.charCodeAt(n3);
-        e2 += i2 < 33 || 35 === i2 || 37 === i2 || 40 === i2 || 41 === i2 || 47 === i2 || 60 === i2 || 62 === i2 || 91 === i2 || 93 === i2 || 123 === i2 || 125 === i2 || i2 > 126 ? "#" + ("0" + i2.toString(16)).slice(-2) : t2[n3];
+      for (var e2 = "", r2 = t2.length, n4 = 0; n4 < r2; n4++) {
+        var i2 = t2.charCodeAt(n4);
+        e2 += i2 < 33 || 35 === i2 || 37 === i2 || 40 === i2 || 41 === i2 || 47 === i2 || 60 === i2 || 62 === i2 || 91 === i2 || 93 === i2 || 123 === i2 || 125 === i2 || i2 > 126 ? "#" + ("0" + i2.toString(16)).slice(-2) : t2[n4];
       }
       return e2;
     }
     function _(t2) {
       if ("object" != typeof t2) throw new Error("Invalid Context passed to initialize PubSub (jsPDF-module)");
       var e2 = {};
-      this.subscribe = function(t3, r2, n3) {
-        if (n3 = n3 || false, "string" != typeof t3 || "function" != typeof r2 || "boolean" != typeof n3) throw new Error("Invalid arguments passed to PubSub.subscribe (jsPDF-module)");
+      this.subscribe = function(t3, r2, n4) {
+        if (n4 = n4 || false, "string" != typeof t3 || "function" != typeof r2 || "boolean" != typeof n4) throw new Error("Invalid arguments passed to PubSub.subscribe (jsPDF-module)");
         e2.hasOwnProperty(t3) || (e2[t3] = {});
         var i2 = Math.random().toString(35);
-        return e2[t3][i2] = [r2, !!n3], i2;
+        return e2[t3][i2] = [r2, !!n4], i2;
       }, this.unsubscribe = function(t3) {
         for (var r2 in e2) if (e2[r2][t3]) return delete e2[r2][t3], 0 === Object.keys(e2[r2]).length && delete e2[r2], true;
         return false;
-      }, this.publish = function(n3) {
-        if (e2.hasOwnProperty(n3)) {
+      }, this.publish = function(n4) {
+        if (e2.hasOwnProperty(n4)) {
           var i2 = Array.prototype.slice.call(arguments, 1), a2 = [];
-          for (var o2 in e2[n3]) {
-            var c2 = e2[n3][o2];
+          for (var o2 in e2[n4]) {
+            var c2 = e2[n4][o2];
             try {
               c2[0].apply(t2, i2);
             } catch (u2) {
@@ -90974,13 +90974,13 @@ var require_jspdf_node_min = __commonJS({
     function k(t2, e2) {
       this.gState = t2, this.matrix = e2, this.id = "", this.objectNumber = -1;
     }
-    function F(t2, e2, r2, n3, i2) {
-      if (!(this instanceof F)) return new F(t2, e2, r2, n3, i2);
-      this.type = "axial" === t2 ? 2 : 3, this.coords = e2, this.colors = r2, k.call(this, n3, i2);
+    function F(t2, e2, r2, n4, i2) {
+      if (!(this instanceof F)) return new F(t2, e2, r2, n4, i2);
+      this.type = "axial" === t2 ? 2 : 3, this.coords = e2, this.colors = r2, k.call(this, n4, i2);
     }
-    function I(t2, e2, r2, n3, i2) {
-      if (!(this instanceof I)) return new I(t2, e2, r2, n3, i2);
-      this.boundingBox = t2, this.xStep = e2, this.yStep = r2, this.stream = "", this.cloneIndex = 0, k.call(this, n3, i2);
+    function I(t2, e2, r2, n4, i2) {
+      if (!(this instanceof I)) return new I(t2, e2, r2, n4, i2);
+      this.boundingBox = t2, this.xStep = e2, this.yStep = r2, this.stream = "", this.cloneIndex = 0, k.call(this, n4, i2);
     }
     function j(t2) {
       var e2, i2 = "string" == typeof arguments[0] ? arguments[0] : "p", o2 = arguments[1], c2 = arguments[2], u2 = arguments[3], l2 = [], h2 = 1, f2 = 16, d2 = "S", p2 = null;
@@ -91024,9 +91024,9 @@ var require_jspdf_node_min = __commonJS({
       var q2, M2 = function(t3) {
         if (k2 !== x2) throw new Error(t3 + " is only available in 'advanced' API mode. You need to call advancedAPI() first.");
       }, E2 = v2.roundToPrecision = v2.__private__.roundToPrecision = function(t3, r2) {
-        var n3 = e2 || r2;
-        if (isNaN(t3) || isNaN(n3)) throw new Error("Invalid argument passed to jsPDF.roundToPrecision");
-        return t3.toFixed(n3).replace(/0+$/, "");
+        var n4 = e2 || r2;
+        if (isNaN(t3) || isNaN(n4)) throw new Error("Invalid argument passed to jsPDF.roundToPrecision");
+        return t3.toFixed(n4).replace(/0+$/, "");
       };
       q2 = v2.hpf = v2.__private__.hpf = "number" == typeof f2 ? function(t3) {
         if (isNaN(t3)) throw new Error("Invalid argument passed to jsPDF.hpf");
@@ -91068,11 +91068,11 @@ var require_jspdf_node_min = __commonJS({
         return W2();
       };
       var G2 = v2.__private__.convertDateToPDFDate = function(t3) {
-        var e3 = t3.getTimezoneOffset(), r2 = e3 < 0 ? "+" : "-", n3 = Math.floor(Math.abs(e3 / 60)), i3 = Math.abs(e3 % 60), a2 = [r2, $2(n3), "'", $2(i3), "'"].join("");
+        var e3 = t3.getTimezoneOffset(), r2 = e3 < 0 ? "+" : "-", n4 = Math.floor(Math.abs(e3 / 60)), i3 = Math.abs(e3 % 60), a2 = [r2, $2(n4), "'", $2(i3), "'"].join("");
         return ["D:", t3.getFullYear(), $2(t3.getMonth() + 1), $2(t3.getDate()), $2(t3.getHours()), $2(t3.getMinutes()), $2(t3.getSeconds()), a2].join("");
       }, Y2 = v2.__private__.convertPDFDateToDate = function(t3) {
-        var e3 = parseInt(t3.substr(2, 4), 10), r2 = parseInt(t3.substr(6, 2), 10) - 1, n3 = parseInt(t3.substr(8, 2), 10), i3 = parseInt(t3.substr(10, 2), 10), a2 = parseInt(t3.substr(12, 2), 10), o3 = parseInt(t3.substr(14, 2), 10);
-        return new Date(e3, r2, n3, i3, a2, o3, 0);
+        var e3 = parseInt(t3.substr(2, 4), 10), r2 = parseInt(t3.substr(6, 2), 10) - 1, n4 = parseInt(t3.substr(8, 2), 10), i3 = parseInt(t3.substr(10, 2), 10), a2 = parseInt(t3.substr(12, 2), 10), o3 = parseInt(t3.substr(14, 2), 10);
+        return new Date(e3, r2, n4, i3, a2, o3, 0);
       }, J2 = v2.__private__.setCreationDate = function(t3) {
         var e3;
         if (void 0 === t3 && (t3 = /* @__PURE__ */ new Date()), t3 instanceof Date) e3 = G2(t3);
@@ -91109,7 +91109,7 @@ var require_jspdf_node_min = __commonJS({
       }, ut2 = v2.__private__.write = function(t3) {
         return ct2(1 === arguments.length ? t3.toString() : Array.prototype.join.call(arguments, " "));
       }, lt2 = v2.__private__.getArrayBuffer = function(t3) {
-        for (var e3 = t3.length, r2 = new ArrayBuffer(e3), n3 = new Uint8Array(r2); e3--; ) n3[e3] = t3.charCodeAt(e3);
+        for (var e3 = t3.length, r2 = new ArrayBuffer(e3), n4 = new Uint8Array(r2); e3--; ) n4[e3] = t3.charCodeAt(e3);
         return r2;
       }, ht2 = [["Helvetica", "helvetica", "normal", "WinAnsiEncoding"], ["Helvetica-Bold", "helvetica", "bold", "WinAnsiEncoding"], ["Helvetica-Oblique", "helvetica", "italic", "WinAnsiEncoding"], ["Helvetica-BoldOblique", "helvetica", "bolditalic", "WinAnsiEncoding"], ["Courier", "courier", "normal", "WinAnsiEncoding"], ["Courier-Bold", "courier", "bold", "WinAnsiEncoding"], ["Courier-Oblique", "courier", "italic", "WinAnsiEncoding"], ["Courier-BoldOblique", "courier", "bolditalic", "WinAnsiEncoding"], ["Times-Roman", "times", "normal", "WinAnsiEncoding"], ["Times-Bold", "times", "bold", "WinAnsiEncoding"], ["Times-Italic", "times", "italic", "WinAnsiEncoding"], ["Times-BoldItalic", "times", "bolditalic", "WinAnsiEncoding"], ["ZapfDingbats", "zapfdingbats", "normal", null], ["Symbol", "symbol", "normal", null]];
       v2.__private__.getStandardFonts = function() {
@@ -91166,9 +91166,9 @@ var require_jspdf_node_min = __commonJS({
         if (-1 === Object.keys(Nt2).indexOf(t3)) throw new Error("Invalid arguments passed to jsPDF.setDocumentProperty");
         return Nt2[t3] = e3;
       };
-      var Lt2, xt2, At2, St2, _t2, Pt2 = {}, kt2 = {}, Ft2 = [], It2 = {}, jt2 = {}, Ct2 = {}, Ot2 = {}, Bt2 = null, qt2 = 0, Mt2 = [], Et2 = new _(v2), Rt2 = t2.hotfixes || [], Dt2 = {}, Tt2 = {}, zt2 = [], Ut2 = function(t3, e3, r2, n3, i3, a2) {
-        if (!(this instanceof Ut2)) return new Ut2(t3, e3, r2, n3, i3, a2);
-        isNaN(t3) && (t3 = 1), isNaN(e3) && (e3 = 0), isNaN(r2) && (r2 = 0), isNaN(n3) && (n3 = 1), isNaN(i3) && (i3 = 0), isNaN(a2) && (a2 = 0), this._matrix = [t3, e3, r2, n3, i3, a2];
+      var Lt2, xt2, At2, St2, _t2, Pt2 = {}, kt2 = {}, Ft2 = [], It2 = {}, jt2 = {}, Ct2 = {}, Ot2 = {}, Bt2 = null, qt2 = 0, Mt2 = [], Et2 = new _(v2), Rt2 = t2.hotfixes || [], Dt2 = {}, Tt2 = {}, zt2 = [], Ut2 = function(t3, e3, r2, n4, i3, a2) {
+        if (!(this instanceof Ut2)) return new Ut2(t3, e3, r2, n4, i3, a2);
+        isNaN(t3) && (t3 = 1), isNaN(e3) && (e3 = 0), isNaN(r2) && (r2 = 0), isNaN(n4) && (n4 = 1), isNaN(i3) && (i3 = 0), isNaN(a2) && (a2 = 0), this._matrix = [t3, e3, r2, n4, i3, a2];
       };
       Object.defineProperty(Ut2.prototype, "sx", { get: function() {
         return this._matrix[0];
@@ -91229,17 +91229,17 @@ var require_jspdf_node_min = __commonJS({
       } }), Ut2.prototype.join = function(t3) {
         return [this.sx, this.shy, this.shx, this.sy, this.tx, this.ty].map(q2).join(t3);
       }, Ut2.prototype.multiply = function(t3) {
-        var e3 = t3.sx * this.sx + t3.shy * this.shx, r2 = t3.sx * this.shy + t3.shy * this.sy, n3 = t3.shx * this.sx + t3.sy * this.shx, i3 = t3.shx * this.shy + t3.sy * this.sy, a2 = t3.tx * this.sx + t3.ty * this.shx + this.tx, o3 = t3.tx * this.shy + t3.ty * this.sy + this.ty;
-        return new Ut2(e3, r2, n3, i3, a2, o3);
+        var e3 = t3.sx * this.sx + t3.shy * this.shx, r2 = t3.sx * this.shy + t3.shy * this.sy, n4 = t3.shx * this.sx + t3.sy * this.shx, i3 = t3.shx * this.shy + t3.sy * this.sy, a2 = t3.tx * this.sx + t3.ty * this.shx + this.tx, o3 = t3.tx * this.shy + t3.ty * this.sy + this.ty;
+        return new Ut2(e3, r2, n4, i3, a2, o3);
       }, Ut2.prototype.decompose = function() {
-        var t3 = this.sx, e3 = this.shy, r2 = this.shx, n3 = this.sy, i3 = this.tx, a2 = this.ty, o3 = Math.sqrt(t3 * t3 + e3 * e3), s3 = (t3 /= o3) * r2 + (e3 /= o3) * n3;
-        r2 -= t3 * s3, n3 -= e3 * s3;
-        var c3 = Math.sqrt(r2 * r2 + n3 * n3);
-        return s3 /= c3, t3 * (n3 /= c3) < e3 * (r2 /= c3) && (t3 = -t3, e3 = -e3, s3 = -s3, o3 = -o3), { scale: new Ut2(o3, 0, 0, c3, 0, 0), translate: new Ut2(1, 0, 0, 1, i3, a2), rotate: new Ut2(t3, e3, -e3, t3, 0, 0), skew: new Ut2(1, 0, s3, 1, 0, 0) };
+        var t3 = this.sx, e3 = this.shy, r2 = this.shx, n4 = this.sy, i3 = this.tx, a2 = this.ty, o3 = Math.sqrt(t3 * t3 + e3 * e3), s3 = (t3 /= o3) * r2 + (e3 /= o3) * n4;
+        r2 -= t3 * s3, n4 -= e3 * s3;
+        var c3 = Math.sqrt(r2 * r2 + n4 * n4);
+        return s3 /= c3, t3 * (n4 /= c3) < e3 * (r2 /= c3) && (t3 = -t3, e3 = -e3, s3 = -s3, o3 = -o3), { scale: new Ut2(o3, 0, 0, c3, 0, 0), translate: new Ut2(1, 0, 0, 1, i3, a2), rotate: new Ut2(t3, e3, -e3, t3, 0, 0), skew: new Ut2(1, 0, s3, 1, 0, 0) };
       }, Ut2.prototype.toString = function(t3) {
         return this.join(" ");
       }, Ut2.prototype.inversed = function() {
-        var t3 = this.sx, e3 = this.shy, r2 = this.shx, n3 = this.sy, i3 = this.tx, a2 = this.ty, o3 = 1 / (t3 * n3 - e3 * r2), s3 = n3 * o3, c3 = -e3 * o3, u3 = -r2 * o3, l3 = t3 * o3;
+        var t3 = this.sx, e3 = this.shy, r2 = this.shx, n4 = this.sy, i3 = this.tx, a2 = this.ty, o3 = 1 / (t3 * n4 - e3 * r2), s3 = n4 * o3, c3 = -e3 * o3, u3 = -r2 * o3, l3 = t3 * o3;
         return new Ut2(s3, c3, u3, l3, -s3 * i3 - u3 * a2, -c3 * i3 - l3 * a2);
       }, Ut2.prototype.applyToPoint = function(t3) {
         var e3 = t3.x * this.sx + t3.y * this.shx + this.tx, r2 = t3.x * this.shy + t3.y * this.sy + this.ty;
@@ -91248,8 +91248,8 @@ var require_jspdf_node_min = __commonJS({
         var e3 = this.applyToPoint(t3), r2 = this.applyToPoint(new fr(t3.x + t3.w, t3.y + t3.h));
         return new dr(e3.x, e3.y, r2.x - e3.x, r2.y - e3.y);
       }, Ut2.prototype.clone = function() {
-        var t3 = this.sx, e3 = this.shy, r2 = this.shx, n3 = this.sy, i3 = this.tx, a2 = this.ty;
-        return new Ut2(t3, e3, r2, n3, i3, a2);
+        var t3 = this.sx, e3 = this.shy, r2 = this.shx, n4 = this.sy, i3 = this.tx, a2 = this.ty;
+        return new Ut2(t3, e3, r2, n4, i3, a2);
       }, v2.Matrix = Ut2;
       var Ht2 = v2.matrixMult = function(t3, e3) {
         return e3.multiply(t3);
@@ -91287,14 +91287,14 @@ var require_jspdf_node_min = __commonJS({
           var r2 = parseFloat(e3[0]);
           e3 = [r2, r2, r2, "r"];
         }
-        for (var n3 = "#", i3 = 0; i3 < 3; i3++) n3 += ("0" + Math.floor(255 * parseFloat(e3[i3])).toString(16)).slice(-2);
-        return n3;
+        for (var n4 = "#", i3 = 0; i3 < 3; i3++) n4 += ("0" + Math.floor(255 * parseFloat(e3[i3])).toString(16)).slice(-2);
+        return n4;
       }, te2 = v2.__private__.encodeColorString = function(t3) {
         var e3;
         "string" == typeof t3 && (t3 = { ch1: t3 });
         var r2 = t3.ch1, i3 = t3.ch2, a2 = t3.ch3, o3 = t3.ch4, s3 = "draw" === t3.pdfColorType ? ["G", "RG", "K"] : ["g", "rg", "k"];
         if ("string" == typeof r2 && "#" !== r2.charAt(0)) {
-          var c3 = new n2(r2);
+          var c3 = new n3(r2);
           if (c3.ok) r2 = c3.toHex();
           else if (!/^\d*\.?\d*$/.test(r2)) throw new Error('Invalid color "' + r2 + '" passed to jsPDF.encodeColorString.');
         }
@@ -91311,14 +91311,14 @@ var require_jspdf_node_min = __commonJS({
       }, ee2 = v2.__private__.getFilters = function() {
         return l2;
       }, re2 = v2.__private__.putStream = function(t3) {
-        var e3 = (t3 = t3 || {}).data || "", r2 = t3.filters || ee2(), n3 = t3.alreadyAppliedFilters || [], i3 = t3.addLength1 || false, a2 = e3.length, o3 = t3.objectId, s3 = function(t4) {
+        var e3 = (t3 = t3 || {}).data || "", r2 = t3.filters || ee2(), n4 = t3.alreadyAppliedFilters || [], i3 = t3.addLength1 || false, a2 = e3.length, o3 = t3.objectId, s3 = function(t4) {
           return t4;
         };
         if (null !== p2 && void 0 === o3) throw new Error("ObjectId must be passed to putStream for file encryption");
         null !== p2 && (s3 = Fe.encryptor(o3, 0));
         var c3 = {};
         true === r2 && (r2 = ["FlateEncode"]);
-        var u3 = t3.additionalKeyValues || [], l3 = (c3 = void 0 !== j.API.processDataByFilters ? j.API.processDataByFilters(e3, r2) : { data: e3, reverseChain: [] }).reverseChain + (Array.isArray(n3) ? n3.join(" ") : n3.toString());
+        var u3 = t3.additionalKeyValues || [], l3 = (c3 = void 0 !== j.API.processDataByFilters ? j.API.processDataByFilters(e3, r2) : { data: e3, reverseChain: [] }).reverseChain + (Array.isArray(n4) ? n4.join(" ") : n4.toString());
         if (0 !== c3.data.length && (u3.push({ key: "Length", value: c3.data.length }), true === i3 && u3.push({ key: "Length1", value: a2 })), 0 != l3.length) if (l3.split("/").length - 1 == 1) u3.push({ key: "Filter", value: l3 });
         else {
           u3.push({ key: "Filter", value: "[" + l3 + "]" });
@@ -91331,18 +91331,18 @@ var require_jspdf_node_min = __commonJS({
         for (var g3 = 0; g3 < u3.length; g3++) ct2("/" + u3[g3].key + " " + u3[g3].value);
         ct2(">>"), 0 !== c3.data.length && (ct2("stream"), ct2(s3(c3.data)), ct2("endstream"));
       }, ne2 = v2.__private__.putPage = function(t3) {
-        var e3 = t3.number, r2 = t3.data, n3 = t3.objId, i3 = t3.contentsObjId;
-        Xt2(n3, true), ct2("<</Type /Page"), ct2("/Parent " + t3.rootDictionaryObjId + " 0 R"), ct2("/Resources " + t3.resourceDictionaryObjId + " 0 R"), ct2("/MediaBox [" + parseFloat(q2(t3.mediaBox.bottomLeftX)) + " " + parseFloat(q2(t3.mediaBox.bottomLeftY)) + " " + q2(t3.mediaBox.topRightX) + " " + q2(t3.mediaBox.topRightY) + "]"), null !== t3.cropBox && ct2("/CropBox [" + q2(t3.cropBox.bottomLeftX) + " " + q2(t3.cropBox.bottomLeftY) + " " + q2(t3.cropBox.topRightX) + " " + q2(t3.cropBox.topRightY) + "]"), null !== t3.bleedBox && ct2("/BleedBox [" + q2(t3.bleedBox.bottomLeftX) + " " + q2(t3.bleedBox.bottomLeftY) + " " + q2(t3.bleedBox.topRightX) + " " + q2(t3.bleedBox.topRightY) + "]"), null !== t3.trimBox && ct2("/TrimBox [" + q2(t3.trimBox.bottomLeftX) + " " + q2(t3.trimBox.bottomLeftY) + " " + q2(t3.trimBox.topRightX) + " " + q2(t3.trimBox.topRightY) + "]"), null !== t3.artBox && ct2("/ArtBox [" + q2(t3.artBox.bottomLeftX) + " " + q2(t3.artBox.bottomLeftY) + " " + q2(t3.artBox.topRightX) + " " + q2(t3.artBox.topRightY) + "]"), "number" == typeof t3.userUnit && 1 !== t3.userUnit && ct2("/UserUnit " + t3.userUnit), Et2.publish("putPage", { objId: n3, pageContext: Mt2[e3], pageNumber: e3, page: r2 }), ct2("/Contents " + i3 + " 0 R"), ct2(">>"), ct2("endobj");
+        var e3 = t3.number, r2 = t3.data, n4 = t3.objId, i3 = t3.contentsObjId;
+        Xt2(n4, true), ct2("<</Type /Page"), ct2("/Parent " + t3.rootDictionaryObjId + " 0 R"), ct2("/Resources " + t3.resourceDictionaryObjId + " 0 R"), ct2("/MediaBox [" + parseFloat(q2(t3.mediaBox.bottomLeftX)) + " " + parseFloat(q2(t3.mediaBox.bottomLeftY)) + " " + q2(t3.mediaBox.topRightX) + " " + q2(t3.mediaBox.topRightY) + "]"), null !== t3.cropBox && ct2("/CropBox [" + q2(t3.cropBox.bottomLeftX) + " " + q2(t3.cropBox.bottomLeftY) + " " + q2(t3.cropBox.topRightX) + " " + q2(t3.cropBox.topRightY) + "]"), null !== t3.bleedBox && ct2("/BleedBox [" + q2(t3.bleedBox.bottomLeftX) + " " + q2(t3.bleedBox.bottomLeftY) + " " + q2(t3.bleedBox.topRightX) + " " + q2(t3.bleedBox.topRightY) + "]"), null !== t3.trimBox && ct2("/TrimBox [" + q2(t3.trimBox.bottomLeftX) + " " + q2(t3.trimBox.bottomLeftY) + " " + q2(t3.trimBox.topRightX) + " " + q2(t3.trimBox.topRightY) + "]"), null !== t3.artBox && ct2("/ArtBox [" + q2(t3.artBox.bottomLeftX) + " " + q2(t3.artBox.bottomLeftY) + " " + q2(t3.artBox.topRightX) + " " + q2(t3.artBox.topRightY) + "]"), "number" == typeof t3.userUnit && 1 !== t3.userUnit && ct2("/UserUnit " + t3.userUnit), Et2.publish("putPage", { objId: n4, pageContext: Mt2[e3], pageNumber: e3, page: r2 }), ct2("/Contents " + i3 + " 0 R"), ct2(">>"), ct2("endobj");
         var a2 = r2.join("\n");
-        return k2 === x2 && (a2 += "\nQ"), Xt2(i3, true), re2({ data: a2, filters: ee2(), objectId: i3 }), ct2("endobj"), n3;
+        return k2 === x2 && (a2 += "\nQ"), Xt2(i3, true), re2({ data: a2, filters: ee2(), objectId: i3 }), ct2("endobj"), n4;
       }, ie2 = v2.__private__.putPages = function() {
         var t3, e3, r2 = [];
         for (t3 = 1; t3 <= qt2; t3++) Mt2[t3].objId = Jt2(), Mt2[t3].contentsObjId = Jt2();
         for (t3 = 1; t3 <= qt2; t3++) r2.push(ne2({ number: t3, data: it2[t3], objId: Mt2[t3].objId, contentsObjId: Mt2[t3].contentsObjId, mediaBox: Mt2[t3].mediaBox, cropBox: Mt2[t3].cropBox, bleedBox: Mt2[t3].bleedBox, trimBox: Mt2[t3].trimBox, artBox: Mt2[t3].artBox, userUnit: Mt2[t3].userUnit, rootDictionaryObjId: $t2, resourceDictionaryObjId: Zt2 }));
         Xt2($t2, true), ct2("<</Type /Pages");
-        var n3 = "/Kids [";
-        for (e3 = 0; e3 < qt2; e3++) n3 += r2[e3] + " 0 R ";
-        ct2(n3 + "]"), ct2("/Count " + qt2), ct2(">>"), ct2("endobj"), Et2.publish("postPutPages");
+        var n4 = "/Kids [";
+        for (e3 = 0; e3 < qt2; e3++) n4 += r2[e3] + " 0 R ";
+        ct2(n4 + "]"), ct2("/Count " + qt2), ct2(">>"), ct2("endobj"), Et2.publish("postPutPages");
       }, ae2 = function(t3) {
         Et2.publish("putFont", { font: t3, out: ct2, newObject: Yt2, putStream: re2 }), true !== t3.isAlreadyPutted && (t3.objectNumber = Yt2(), ct2("<<"), ct2("/Type /Font"), ct2("/BaseFont /" + S2(t3.postScriptName)), ct2("/Subtype /Type1"), "string" == typeof t3.encoding && ct2("/Encoding /" + t3.encoding), ct2("/FirstChar 32"), ct2("/LastChar 255"), ct2(">>"), ct2("endobj"));
       }, oe2 = function(t3) {
@@ -91353,10 +91353,10 @@ var require_jspdf_node_min = __commonJS({
         re2({ data: r2, additionalKeyValues: e3, objectId: t3.objectNumber }), ct2("endobj");
       }, se2 = function(t3, e3) {
         e3 || (e3 = 21);
-        var r2 = Yt2(), n3 = (function(t4, e4) {
-          var r3, n4 = [], i4 = 1 / (e4 - 1);
-          for (r3 = 0; r3 < 1; r3 += i4) n4.push(r3);
-          if (n4.push(1), 0 != t4[0].offset) {
+        var r2 = Yt2(), n4 = (function(t4, e4) {
+          var r3, n5 = [], i4 = 1 / (e4 - 1);
+          for (r3 = 0; r3 < 1; r3 += i4) n5.push(r3);
+          if (n5.push(1), 0 != t4[0].offset) {
             var a3 = { offset: 0, color: t4[0].color };
             t4.unshift(a3);
           }
@@ -91364,19 +91364,19 @@ var require_jspdf_node_min = __commonJS({
             var o3 = { offset: 1, color: t4[t4.length - 1].color };
             t4.push(o3);
           }
-          for (var s3 = "", c3 = 0, u3 = 0; u3 < n4.length; u3++) {
-            for (r3 = n4[u3]; r3 > t4[c3 + 1].offset; ) c3++;
+          for (var s3 = "", c3 = 0, u3 = 0; u3 < n5.length; u3++) {
+            for (r3 = n5[u3]; r3 > t4[c3 + 1].offset; ) c3++;
             var l3 = t4[c3].offset, h3 = (r3 - l3) / (t4[c3 + 1].offset - l3), f3 = t4[c3].color, d3 = t4[c3 + 1].color;
             s3 += Z2(Math.round((1 - h3) * f3[0] + h3 * d3[0]).toString(16)) + Z2(Math.round((1 - h3) * f3[1] + h3 * d3[1]).toString(16)) + Z2(Math.round((1 - h3) * f3[2] + h3 * d3[2]).toString(16));
           }
           return s3.trim();
         })(t3.colors, e3), i3 = [];
-        i3.push({ key: "FunctionType", value: "0" }), i3.push({ key: "Domain", value: "[0.0 1.0]" }), i3.push({ key: "Size", value: "[" + e3 + "]" }), i3.push({ key: "BitsPerSample", value: "8" }), i3.push({ key: "Range", value: "[0.0 1.0 0.0 1.0 0.0 1.0]" }), i3.push({ key: "Decode", value: "[0.0 1.0 0.0 1.0 0.0 1.0]" }), re2({ data: n3, additionalKeyValues: i3, alreadyAppliedFilters: ["/ASCIIHexDecode"], objectId: r2 }), ct2("endobj"), t3.objectNumber = Yt2(), ct2("<< /ShadingType " + t3.type), ct2("/ColorSpace /DeviceRGB");
+        i3.push({ key: "FunctionType", value: "0" }), i3.push({ key: "Domain", value: "[0.0 1.0]" }), i3.push({ key: "Size", value: "[" + e3 + "]" }), i3.push({ key: "BitsPerSample", value: "8" }), i3.push({ key: "Range", value: "[0.0 1.0 0.0 1.0 0.0 1.0]" }), i3.push({ key: "Decode", value: "[0.0 1.0 0.0 1.0 0.0 1.0]" }), re2({ data: n4, additionalKeyValues: i3, alreadyAppliedFilters: ["/ASCIIHexDecode"], objectId: r2 }), ct2("endobj"), t3.objectNumber = Yt2(), ct2("<< /ShadingType " + t3.type), ct2("/ColorSpace /DeviceRGB");
         var a2 = "/Coords [" + q2(parseFloat(t3.coords[0])) + " " + q2(parseFloat(t3.coords[1])) + " ";
         2 === t3.type ? a2 += q2(parseFloat(t3.coords[2])) + " " + q2(parseFloat(t3.coords[3])) : a2 += q2(parseFloat(t3.coords[2])) + " " + q2(parseFloat(t3.coords[3])) + " " + q2(parseFloat(t3.coords[4])) + " " + q2(parseFloat(t3.coords[5])), ct2(a2 += "]"), t3.matrix && ct2("/Matrix [" + t3.matrix.toString() + "]"), ct2("/Function " + r2 + " 0 R"), ct2("/Extend [true true]"), ct2(">>"), ct2("endobj");
       }, ce2 = function(t3, e3) {
-        var r2 = Jt2(), n3 = Yt2();
-        e3.push({ resourcesOid: r2, objectOid: n3 }), t3.objectNumber = n3;
+        var r2 = Jt2(), n4 = Yt2();
+        e3.push({ resourcesOid: r2, objectOid: n4 }), t3.objectNumber = n4;
         var i3 = [];
         i3.push({ key: "Type", value: "/Pattern" }), i3.push({ key: "PatternType", value: "1" }), i3.push({ key: "PaintType", value: "1" }), i3.push({ key: "TilingType", value: "1" }), i3.push({ key: "BBox", value: "[" + t3.boundingBox.map(q2).join(" ") + "]" }), i3.push({ key: "XStep", value: q2(t3.xStep) }), i3.push({ key: "YStep", value: q2(t3.yStep) }), i3.push({ key: "Resources", value: r2 + " 0 R" }), t3.matrix && i3.push({ key: "Matrix", value: "[" + t3.matrix.toString() + "]" }), re2({ data: t3.stream, additionalKeyValues: i3, objectId: t3.objectNumber }), ct2("endobj");
       }, ue2 = function(t3) {
@@ -91414,19 +91414,19 @@ var require_jspdf_node_min = __commonJS({
         })(), ct2(">>"), ct2("endobj");
       }, he2 = function(t3) {
         kt2[t3.fontName] = kt2[t3.fontName] || {}, kt2[t3.fontName][t3.fontStyle] = t3.id;
-      }, fe2 = function(t3, e3, r2, n3, i3) {
-        var a2 = { id: "F" + (Object.keys(Pt2).length + 1).toString(10), postScriptName: t3, fontName: e3, fontStyle: r2, encoding: n3, isStandardFont: i3 || false, metadata: {} };
+      }, fe2 = function(t3, e3, r2, n4, i3) {
+        var a2 = { id: "F" + (Object.keys(Pt2).length + 1).toString(10), postScriptName: t3, fontName: e3, fontStyle: r2, encoding: n4, isStandardFont: i3 || false, metadata: {} };
         return Et2.publish("addFont", { font: a2, instance: this }), Pt2[a2.id] = a2, he2(a2), a2.id;
       }, de2 = v2.__private__.pdfEscape = v2.pdfEscape = function(t3, e3) {
         return (function(t4, e4) {
-          var r2, n3, i3, a2, o3, s3, c3, u3, l3;
+          var r2, n4, i3, a2, o3, s3, c3, u3, l3;
           if (i3 = (e4 = e4 || {}).sourceEncoding || "Unicode", o3 = e4.outputEncoding, (e4.autoencode || o3) && Pt2[Lt2].metadata && Pt2[Lt2].metadata[i3] && Pt2[Lt2].metadata[i3].encoding && (a2 = Pt2[Lt2].metadata[i3].encoding, !o3 && Pt2[Lt2].encoding && (o3 = Pt2[Lt2].encoding), !o3 && a2.codePages && (o3 = a2.codePages[0]), "string" == typeof o3 && (o3 = a2[o3]), o3)) {
-            for (c3 = false, s3 = [], r2 = 0, n3 = t4.length; r2 < n3; r2++) (u3 = o3[t4.charCodeAt(r2)]) ? s3.push(String.fromCharCode(u3)) : s3.push(t4[r2]), s3[r2].charCodeAt(0) >> 8 && (c3 = true);
+            for (c3 = false, s3 = [], r2 = 0, n4 = t4.length; r2 < n4; r2++) (u3 = o3[t4.charCodeAt(r2)]) ? s3.push(String.fromCharCode(u3)) : s3.push(t4[r2]), s3[r2].charCodeAt(0) >> 8 && (c3 = true);
             t4 = s3.join("");
           }
           for (r2 = t4.length; void 0 === c3 && 0 !== r2; ) t4.charCodeAt(r2 - 1) >> 8 && (c3 = true), r2--;
           if (!c3) return t4;
-          for (s3 = e4.noBOM ? [] : [254, 255], r2 = 0, n3 = t4.length; r2 < n3; r2++) {
+          for (s3 = e4.noBOM ? [] : [254, 255], r2 = 0, n4 = t4.length; r2 < n4; r2++) {
             if ((l3 = (u3 = t4.charCodeAt(r2)) >> 8) >> 8) throw new Error("Character at position " + r2 + " of string '" + t4 + "' exceeds 16bits. Cannot be encoded into UCS-2 BE");
             s3.push(l3), s3.push(u3 - (l3 << 8));
           }
@@ -91435,13 +91435,13 @@ var require_jspdf_node_min = __commonJS({
       }, pe2 = v2.__private__.beginPage = function(t3) {
         it2[++qt2] = [], Mt2[qt2] = { objId: 0, contentsObjId: 0, userUnit: Number(h2), artBox: null, bleedBox: null, cropBox: null, trimBox: null, mediaBox: { bottomLeftX: 0, bottomLeftY: 0, topRightX: Number(t3[0]), topRightY: Number(t3[1]) } }, ve2(qt2), st2(it2[K2]);
       }, ge2 = function(t3, e3) {
-        var r2, n3, a2;
-        switch (i2 = e3 || i2, "string" == typeof t3 && (r2 = N2(t3.toLowerCase()), Array.isArray(r2) && (n3 = r2[0], a2 = r2[1])), Array.isArray(t3) && (n3 = t3[0] * xt2, a2 = t3[1] * xt2), isNaN(n3) && (n3 = c2[0], a2 = c2[1]), (n3 > 14400 || a2 > 14400) && (s2.warn("A page in a PDF can not be wider or taller than 14400 userUnit. jsPDF limits the width/height to 14400"), n3 = Math.min(14400, n3), a2 = Math.min(14400, a2)), c2 = [n3, a2], i2.substr(0, 1)) {
+        var r2, n4, a2;
+        switch (i2 = e3 || i2, "string" == typeof t3 && (r2 = N2(t3.toLowerCase()), Array.isArray(r2) && (n4 = r2[0], a2 = r2[1])), Array.isArray(t3) && (n4 = t3[0] * xt2, a2 = t3[1] * xt2), isNaN(n4) && (n4 = c2[0], a2 = c2[1]), (n4 > 14400 || a2 > 14400) && (s2.warn("A page in a PDF can not be wider or taller than 14400 userUnit. jsPDF limits the width/height to 14400"), n4 = Math.min(14400, n4), a2 = Math.min(14400, a2)), c2 = [n4, a2], i2.substr(0, 1)) {
           case "l":
-            a2 > n3 && (c2 = [a2, n3]);
+            a2 > n4 && (c2 = [a2, n4]);
             break;
           case "p":
-            n3 > a2 && (c2 = [a2, n3]);
+            n4 > a2 && (c2 = [a2, n4]);
         }
         pe2(c2), Xe(Ye), ct2(nr), 0 !== ur && ct2(ur + " J"), 0 !== lr && ct2(lr + " j"), Et2.publish("addPage", { pageNumber: qt2 });
       }, me2 = function(t3) {
@@ -91451,8 +91451,8 @@ var require_jspdf_node_min = __commonJS({
       }, be2 = v2.__private__.getNumberOfPages = v2.getNumberOfPages = function() {
         return it2.length - 1;
       }, ye2 = function(t3, e3, r2) {
-        var n3, i3 = void 0;
-        return r2 = r2 || {}, t3 = void 0 !== t3 ? t3 : Pt2[Lt2].fontName, e3 = void 0 !== e3 ? e3 : Pt2[Lt2].fontStyle, n3 = t3.toLowerCase(), void 0 !== kt2[n3] && void 0 !== kt2[n3][e3] ? i3 = kt2[n3][e3] : void 0 !== kt2[t3] && void 0 !== kt2[t3][e3] ? i3 = kt2[t3][e3] : false === r2.disableWarning && s2.warn("Unable to look up font label for font '" + t3 + "', '" + e3 + "'. Refer to getFontList() for available fonts."), i3 || r2.noFallback || null == (i3 = kt2.times[e3]) && (i3 = kt2.times.normal), i3;
+        var n4, i3 = void 0;
+        return r2 = r2 || {}, t3 = void 0 !== t3 ? t3 : Pt2[Lt2].fontName, e3 = void 0 !== e3 ? e3 : Pt2[Lt2].fontStyle, n4 = t3.toLowerCase(), void 0 !== kt2[n4] && void 0 !== kt2[n4][e3] ? i3 = kt2[n4][e3] : void 0 !== kt2[t3] && void 0 !== kt2[t3][e3] ? i3 = kt2[t3][e3] : false === r2.disableWarning && s2.warn("Unable to look up font label for font '" + t3 + "', '" + e3 + "'. Refer to getFontList() for available fonts."), i3 || r2.noFallback || null == (i3 = kt2.times[e3]) && (i3 = kt2.times.normal), i3;
       }, we2 = v2.__private__.putInfo = function() {
         var t3 = Yt2(), e3 = function(t4) {
           return t4;
@@ -91543,13 +91543,13 @@ var require_jspdf_node_min = __commonJS({
             break;
           case "datauristring":
           case "dataurlstring":
-            var n3 = "", i3 = Se();
+            var n4 = "", i3 = Se();
             try {
-              n3 = a(i3);
+              n4 = a(i3);
             } catch (m3) {
-              n3 = a(unescape(encodeURIComponent(i3)));
+              n4 = a(unescape(encodeURIComponent(i3)));
             }
-            return "data:application/pdf;filename=" + e3.filename + ";base64," + n3;
+            return "data:application/pdf;filename=" + e3.filename + ";base64," + n4;
           case "pdfobjectnewwindow":
             if ("[object Window]" === Object.prototype.toString.call(r)) {
               var o3 = "https://cdnjs.cloudflare.com/ajax/libs/pdfobject/2.1.1/pdfobject.min.js", c3 = ' integrity="sha512-4ze/a9/4jqu+tX9dfOqJYSvyYd5M6qum/3HpCLr+/Jqf0whc37VUbkpNGHR7/8pSnCFw47T1fmIpwBV7UySh3g==" crossorigin="anonymous"';
@@ -91585,12 +91585,12 @@ var require_jspdf_node_min = __commonJS({
       }, Gt2.foo = function() {
         try {
           return Gt2.apply(this, arguments);
-        } catch (n3) {
-          var t3 = n3.stack || "";
+        } catch (n4) {
+          var t3 = n4.stack || "";
           ~t3.indexOf(" at ") && (t3 = t3.split(" at ")[1]);
-          var e3 = "Error in function " + t3.split("\n")[0].split("<")[0] + ": " + n3.message;
+          var e3 = "Error in function " + t3.split("\n")[0].split("<")[0] + ": " + n4.message;
           if (!r.console) throw new Error(e3);
-          r.console.error(e3, n3), r.alert && alert(e3);
+          r.console.error(e3, n4), r.alert && alert(e3);
         }
       }, Gt2.foo.bar = Gt2, Gt2.foo), ke = function(t3) {
         return true === Array.isArray(Rt2) && Rt2.indexOf(t3) > -1;
@@ -91641,40 +91641,40 @@ var require_jspdf_node_min = __commonJS({
       }, v2.insertPage = function(t3) {
         return this.addPage(), this.movePage(K2, t3), this;
       }, v2.movePage = function(t3, e3) {
-        var r2, n3;
+        var r2, n4;
         if (t3 > e3) {
-          r2 = it2[t3], n3 = Mt2[t3];
+          r2 = it2[t3], n4 = Mt2[t3];
           for (var i3 = t3; i3 > e3; i3--) it2[i3] = it2[i3 - 1], Mt2[i3] = Mt2[i3 - 1];
-          it2[e3] = r2, Mt2[e3] = n3, this.setPage(e3);
+          it2[e3] = r2, Mt2[e3] = n4, this.setPage(e3);
         } else if (t3 < e3) {
-          r2 = it2[t3], n3 = Mt2[t3];
+          r2 = it2[t3], n4 = Mt2[t3];
           for (var a2 = t3; a2 < e3; a2++) it2[a2] = it2[a2 + 1], Mt2[a2] = Mt2[a2 + 1];
-          it2[e3] = r2, Mt2[e3] = n3, this.setPage(e3);
+          it2[e3] = r2, Mt2[e3] = n4, this.setPage(e3);
         }
         return this;
       }, v2.deletePage = function() {
         return me2.apply(this, arguments), this;
-      }, v2.__private__.text = v2.text = function(t3, e3, r2, n3, i3) {
-        var a2, o3, s3, c3, u3, l3, h3, f3, d3, p3 = (n3 = n3 || {}).scope || this;
+      }, v2.__private__.text = v2.text = function(t3, e3, r2, n4, i3) {
+        var a2, o3, s3, c3, u3, l3, h3, f3, d3, p3 = (n4 = n4 || {}).scope || this;
         if ("number" == typeof t3 && "number" == typeof e3 && ("string" == typeof r2 || Array.isArray(r2))) {
           var g3 = r2;
           r2 = e3, e3 = t3, t3 = g3;
         }
-        if (arguments[3] instanceof Ut2 == 0 ? (s3 = arguments[4], c3 = arguments[5], "object" == typeof (h3 = arguments[3]) && null !== h3 || ("string" == typeof s3 && (c3 = s3, s3 = null), "string" == typeof h3 && (c3 = h3, h3 = null), "number" == typeof h3 && (s3 = h3, h3 = null), n3 = { flags: h3, angle: s3, align: c3 })) : (M2("The transform parameter of text() with a Matrix value"), d3 = i3), isNaN(e3) || isNaN(r2) || null == t3) throw new Error("Invalid arguments passed to jsPDF.text");
+        if (arguments[3] instanceof Ut2 == 0 ? (s3 = arguments[4], c3 = arguments[5], "object" == typeof (h3 = arguments[3]) && null !== h3 || ("string" == typeof s3 && (c3 = s3, s3 = null), "string" == typeof h3 && (c3 = h3, h3 = null), "number" == typeof h3 && (s3 = h3, h3 = null), n4 = { flags: h3, angle: s3, align: c3 })) : (M2("The transform parameter of text() with a Matrix value"), d3 = i3), isNaN(e3) || isNaN(r2) || null == t3) throw new Error("Invalid arguments passed to jsPDF.text");
         if (0 === t3.length) return p3;
-        var v3, b3 = "", y3 = "number" == typeof n3.lineHeightFactor ? n3.lineHeightFactor : Ge, w3 = p3.internal.scaleFactor;
+        var v3, b3 = "", y3 = "number" == typeof n4.lineHeightFactor ? n4.lineHeightFactor : Ge, w3 = p3.internal.scaleFactor;
         function N3(t4) {
-          return t4 = t4.split("	").join(Array(n3.TabLen || 9).join(" ")), de2(t4, h3);
+          return t4 = t4.split("	").join(Array(n4.TabLen || 9).join(" ")), de2(t4, h3);
         }
         function L3(t4) {
-          for (var e4, r3 = t4.concat(), n4 = [], i4 = r3.length; i4--; ) "string" == typeof (e4 = r3.shift()) ? n4.push(e4) : Array.isArray(t4) && (1 === e4.length || void 0 === e4[1] && void 0 === e4[2]) ? n4.push(e4[0]) : n4.push([e4[0], e4[1], e4[2]]);
-          return n4;
+          for (var e4, r3 = t4.concat(), n5 = [], i4 = r3.length; i4--; ) "string" == typeof (e4 = r3.shift()) ? n5.push(e4) : Array.isArray(t4) && (1 === e4.length || void 0 === e4[1] && void 0 === e4[2]) ? n5.push(e4[0]) : n5.push([e4[0], e4[1], e4[2]]);
+          return n5;
         }
         function A3(t4, e4) {
           var r3;
           if ("string" == typeof t4) r3 = e4(t4)[0];
           else if (Array.isArray(t4)) {
-            for (var n4, i4, a3 = t4.concat(), o4 = [], s4 = a3.length; s4--; ) "string" == typeof (n4 = a3.shift()) ? o4.push(e4(n4)[0]) : Array.isArray(n4) && "string" == typeof n4[0] && (i4 = e4(n4[0], n4[1], n4[2]), o4.push([i4[0], i4[1], i4[2]]));
+            for (var n5, i4, a3 = t4.concat(), o4 = [], s4 = a3.length; s4--; ) "string" == typeof (n5 = a3.shift()) ? o4.push(e4(n5)[0]) : Array.isArray(n5) && "string" == typeof n5[0] && (i4 = e4(n5[0], n5[1], n5[2]), o4.push([i4[0], i4[1], i4[2]]));
             r3 = o4;
           }
           return r3;
@@ -91690,7 +91690,7 @@ var require_jspdf_node_min = __commonJS({
         if (false === S3) throw new Error('Type of text must be string or Array. "' + t3 + '" is not recognized.');
         "string" == typeof t3 && (t3 = t3.match(/[\r?\n]/) ? t3.split(/\r\n|\r|\n/g) : [t3]);
         var j2 = ft2 / p3.internal.scaleFactor, C7 = j2 * (y3 - 1);
-        switch (n3.baseline) {
+        switch (n4.baseline) {
           case "bottom":
             r2 -= C7;
             break;
@@ -91703,15 +91703,15 @@ var require_jspdf_node_min = __commonJS({
           case "middle":
             r2 += j2 / 2 - C7;
         }
-        if ((l3 = n3.maxWidth || 0) > 0 && ("string" == typeof t3 ? t3 = p3.splitTextToSize(t3, l3) : "[object Array]" === Object.prototype.toString.call(t3) && (t3 = t3.reduce(function(t4, e4) {
+        if ((l3 = n4.maxWidth || 0) > 0 && ("string" == typeof t3 ? t3 = p3.splitTextToSize(t3, l3) : "[object Array]" === Object.prototype.toString.call(t3) && (t3 = t3.reduce(function(t4, e4) {
           return t4.concat(p3.splitTextToSize(e4, l3));
-        }, []))), a2 = { text: t3, x: e3, y: r2, options: n3, mutex: { pdfEscape: de2, activeFontKey: Lt2, fonts: Pt2, activeFontSize: ft2 } }, Et2.publish("preProcessText", a2), t3 = a2.text, s3 = (n3 = a2.options).angle, d3 instanceof Ut2 == 0 && s3 && "number" == typeof s3) {
-          s3 *= Math.PI / 180, 0 === n3.rotationDirection && (s3 = -s3), k2 === x2 && (s3 = -s3);
+        }, []))), a2 = { text: t3, x: e3, y: r2, options: n4, mutex: { pdfEscape: de2, activeFontKey: Lt2, fonts: Pt2, activeFontSize: ft2 } }, Et2.publish("preProcessText", a2), t3 = a2.text, s3 = (n4 = a2.options).angle, d3 instanceof Ut2 == 0 && s3 && "number" == typeof s3) {
+          s3 *= Math.PI / 180, 0 === n4.rotationDirection && (s3 = -s3), k2 === x2 && (s3 = -s3);
           var O3 = Math.cos(s3), B3 = Math.sin(s3);
           d3 = new Ut2(O3, B3, -B3, O3, 0, 0);
         } else s3 && s3 instanceof Ut2 && (d3 = s3);
-        k2 !== x2 || d3 || (d3 = Wt2), void 0 !== (u3 = n3.charSpace || sr) && (b3 += q2(T2(u3)) + " Tc\n", this.setCharSpace(this.getCharSpace() || 0)), void 0 !== (f3 = n3.horizontalScale) && (b3 += q2(100 * f3) + " Tz\n"), n3.lang;
-        var E3 = -1, R5 = void 0 !== n3.renderingMode ? n3.renderingMode : n3.stroke, D3 = p3.internal.getCurrentPageInfo().pageContext;
+        k2 !== x2 || d3 || (d3 = Wt2), void 0 !== (u3 = n4.charSpace || sr) && (b3 += q2(T2(u3)) + " Tc\n", this.setCharSpace(this.getCharSpace() || 0)), void 0 !== (f3 = n4.horizontalScale) && (b3 += q2(100 * f3) + " Tz\n"), n4.lang;
+        var E3 = -1, R5 = void 0 !== n4.renderingMode ? n4.renderingMode : n4.stroke, D3 = p3.internal.getCurrentPageInfo().pageContext;
         switch (R5) {
           case 0:
           case false:
@@ -91748,9 +91748,9 @@ var require_jspdf_node_min = __commonJS({
             E3 = 7;
         }
         var z3 = void 0 !== D3.usedRenderingMode ? D3.usedRenderingMode : -1;
-        -1 !== E3 ? b3 += E3 + " Tr\n" : -1 !== z3 && (b3 += "0 Tr\n"), -1 !== E3 && (D3.usedRenderingMode = E3), c3 = n3.align || "left";
+        -1 !== E3 ? b3 += E3 + " Tr\n" : -1 !== z3 && (b3 += "0 Tr\n"), -1 !== E3 && (D3.usedRenderingMode = E3), c3 = n4.align || "left";
         var U3, H3 = ft2 * y3, W3 = p3.internal.pageSize.getWidth(), V3 = Pt2[Lt2];
-        u3 = n3.charSpace || sr, l3 = n3.maxWidth || 0, h3 = Object.assign({ autoencode: true, noBOM: true }, n3.flags);
+        u3 = n4.charSpace || sr, l3 = n4.maxWidth || 0, h3 = Object.assign({ autoencode: true, noBOM: true }, n4.flags);
         var G3 = [], Y3 = function(t4) {
           return p3.getStringUnitWidth(t4, { font: V3, charSpace: u3, fontSize: ft2, doKerning: false }) * ft2 / w3;
         };
@@ -91769,35 +91769,35 @@ var require_jspdf_node_min = __commonJS({
             for (var Q3 = 0; Q3 < I2; Q3++) t3.push(o3[Q3]);
           } else if ("justify" === c3 && "Identity-H" === V3.encoding) {
             t3 = [], I2 = o3.length, l3 = 0 !== l3 ? l3 : W3;
-            let n4 = 0;
-            for (var tt3 = 0; tt3 < I2; tt3++) if (J3 = 0 === tt3 ? tr(r2) : -H3, X4 = 0 === tt3 ? Qe(e3) : n4, tt3 < I2 - 1) {
+            let n5 = 0;
+            for (var tt3 = 0; tt3 < I2; tt3++) if (J3 = 0 === tt3 ? tr(r2) : -H3, X4 = 0 === tt3 ? Qe(e3) : n5, tt3 < I2 - 1) {
               let e4 = T2((l3 - U3[tt3]) / (o3[tt3].split(" ").length - 1)), r3 = o3[tt3].split(" ");
-              t3.push([r3[0] + " ", X4, J3]), n4 = 0;
+              t3.push([r3[0] + " ", X4, J3]), n5 = 0;
               for (let i4 = 1; i4 < r3.length; i4++) {
                 let a3 = (Y3(r3[i4 - 1] + " " + r3[i4]) - Y3(r3[i4])) * w3 + e4;
-                i4 == r3.length - 1 ? t3.push([r3[i4], a3, 0]) : t3.push([r3[i4] + " ", a3, 0]), n4 -= a3;
+                i4 == r3.length - 1 ? t3.push([r3[i4], a3, 0]) : t3.push([r3[i4] + " ", a3, 0]), n5 -= a3;
               }
             } else t3.push([o3[tt3], X4, J3]);
-            t3.push(["", n4, 0]);
+            t3.push(["", n5, 0]);
           } else {
             if ("justify" !== c3) throw new Error('Unrecognized alignment option, use "left", "center", "right" or "justify".');
             for (t3 = [], I2 = o3.length, l3 = 0 !== l3 ? l3 : W3, tt3 = 0; tt3 < I2; tt3++) {
               J3 = 0 === tt3 ? tr(r2) : -H3, X4 = 0 === tt3 ? Qe(e3) : 0;
-              const n4 = o3[tt3].split(" ").length - 1, i4 = n4 > 0 ? (l3 - U3[tt3]) / n4 : 0;
+              const n5 = o3[tt3].split(" ").length - 1, i4 = n5 > 0 ? (l3 - U3[tt3]) / n5 : 0;
               tt3 < I2 - 1 ? G3.push(q2(T2(i4))) : G3.push(0), t3.push([o3[tt3], X4, J3]);
             }
           }
         }
-        true === ("boolean" == typeof n3.R2L ? n3.R2L : gt2) && (t3 = A3(t3, function(t4, e4, r3) {
+        true === ("boolean" == typeof n4.R2L ? n4.R2L : gt2) && (t3 = A3(t3, function(t4, e4, r3) {
           return [t4.split("").reverse().join(""), e4, r3];
-        })), a2 = { text: t3, x: e3, y: r2, options: n3, mutex: { pdfEscape: de2, activeFontKey: Lt2, fonts: Pt2, activeFontSize: ft2 } }, Et2.publish("postProcessText", a2), t3 = a2.text, v3 = a2.mutex.isHex || false;
+        })), a2 = { text: t3, x: e3, y: r2, options: n4, mutex: { pdfEscape: de2, activeFontKey: Lt2, fonts: Pt2, activeFontSize: ft2 } }, Et2.publish("postProcessText", a2), t3 = a2.text, v3 = a2.mutex.isHex || false;
         var et3 = Pt2[Lt2].encoding;
         "WinAnsiEncoding" !== et3 && "StandardEncoding" !== et3 || (t3 = A3(t3, function(t4, e4, r3) {
           return [N3(t4), e4, r3];
         })), o3 = L3(t3), t3 = [];
         for (var rt3, nt3, it3, at3 = Array.isArray(o3[0]) ? 1 : 0, ot3 = "", st3 = function(t4, e4, r3) {
           var i4 = "";
-          return r3 instanceof Ut2 ? (r3 = "number" == typeof n3.angle ? Ht2(r3, new Ut2(1, 0, 0, 1, t4, e4)) : Ht2(new Ut2(1, 0, 0, 1, t4, e4), r3), k2 === x2 && (r3 = Ht2(new Ut2(1, 0, 0, -1, 0, 0), r3)), i4 = r3.join(" ") + " Tm\n") : i4 = q2(t4) + " " + q2(e4) + " Td\n", i4;
+          return r3 instanceof Ut2 ? (r3 = "number" == typeof n4.angle ? Ht2(r3, new Ut2(1, 0, 0, 1, t4, e4)) : Ht2(new Ut2(1, 0, 0, 1, t4, e4), r3), k2 === x2 && (r3 = Ht2(new Ut2(1, 0, 0, -1, 0, 0), r3)), i4 = r3.join(" ") + " Tm\n") : i4 = q2(t4) + " " + q2(e4) + " Td\n", i4;
         }, ut3 = 0; ut3 < o3.length; ut3++) {
           switch (ot3 = "", at3) {
             case 1:
@@ -91867,18 +91867,18 @@ var require_jspdf_node_min = __commonJS({
       }, Re = function(t3) {
         null === t3 || k2 === x2 && void 0 === t3 || (t3 = qe(t3), ct2(t3));
       };
-      function De(t3, e3, r2, n3, i3) {
-        var a2 = new I(e3 || this.boundingBox, r2 || this.xStep, n3 || this.yStep, this.gState, i3 || this.matrix);
+      function De(t3, e3, r2, n4, i3) {
+        var a2 = new I(e3 || this.boundingBox, r2 || this.xStep, n4 || this.yStep, this.gState, i3 || this.matrix);
         a2.stream = this.stream;
         var o3 = t3 + "$$" + this.cloneIndex++ + "$$";
         return Vt2(o3, a2), a2;
       }
       var Te = function(t3, e3) {
-        var r2 = jt2[t3.key], n3 = It2[r2];
-        if (n3 instanceof F) ct2("q"), ct2(ze(e3)), n3.gState && v2.setGState(n3.gState), ct2(t3.matrix.toString() + " cm"), ct2("/" + r2 + " sh"), ct2("Q");
-        else if (n3 instanceof I) {
+        var r2 = jt2[t3.key], n4 = It2[r2];
+        if (n4 instanceof F) ct2("q"), ct2(ze(e3)), n4.gState && v2.setGState(n4.gState), ct2(t3.matrix.toString() + " cm"), ct2("/" + r2 + " sh"), ct2("Q");
+        else if (n4 instanceof I) {
           var i3 = new Ut2(1, 0, 0, -1, 0, xr());
-          t3.matrix && (i3 = i3.multiply(t3.matrix || Wt2), r2 = De.call(n3, t3.key, t3.boundingBox, t3.xStep, t3.yStep, i3).id), ct2("q"), ct2("/Pattern cs"), ct2("/" + r2 + " scn"), n3.gState && v2.setGState(n3.gState), ct2(e3), ct2("Q");
+          t3.matrix && (i3 = i3.multiply(t3.matrix || Wt2), r2 = De.call(n4, t3.key, t3.boundingBox, t3.xStep, t3.yStep, i3).id), ct2("q"), ct2("/Pattern cs"), ct2("/" + r2 + " scn"), n4.gState && v2.setGState(n4.gState), ct2(e3), ct2("Q");
         }
       }, ze = function(t3) {
         switch (t3) {
@@ -91898,52 +91898,52 @@ var require_jspdf_node_min = __commonJS({
         return ct2(q2(T2(t3)) + " " + q2(z2(e3)) + " m"), this;
       }, He = v2.lineTo = function(t3, e3) {
         return ct2(q2(T2(t3)) + " " + q2(z2(e3)) + " l"), this;
-      }, We = v2.curveTo = function(t3, e3, r2, n3, i3, a2) {
-        return ct2([q2(T2(t3)), q2(z2(e3)), q2(T2(r2)), q2(z2(n3)), q2(T2(i3)), q2(z2(a2)), "c"].join(" ")), this;
+      }, We = v2.curveTo = function(t3, e3, r2, n4, i3, a2) {
+        return ct2([q2(T2(t3)), q2(z2(e3)), q2(T2(r2)), q2(z2(n4)), q2(T2(i3)), q2(z2(a2)), "c"].join(" ")), this;
       };
-      v2.__private__.line = v2.line = function(t3, e3, r2, n3, i3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n3) || !Be(i3)) throw new Error("Invalid arguments passed to jsPDF.line");
-        return k2 === L2 ? this.lines([[r2 - t3, n3 - e3]], t3, e3, [1, 1], i3 || "S") : this.lines([[r2 - t3, n3 - e3]], t3, e3, [1, 1]).stroke();
-      }, v2.__private__.lines = v2.lines = function(t3, e3, r2, n3, i3, a2) {
+      v2.__private__.line = v2.line = function(t3, e3, r2, n4, i3) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n4) || !Be(i3)) throw new Error("Invalid arguments passed to jsPDF.line");
+        return k2 === L2 ? this.lines([[r2 - t3, n4 - e3]], t3, e3, [1, 1], i3 || "S") : this.lines([[r2 - t3, n4 - e3]], t3, e3, [1, 1]).stroke();
+      }, v2.__private__.lines = v2.lines = function(t3, e3, r2, n4, i3, a2) {
         var o3, s3, c3, u3, l3, h3, f3, d3, p3, g3, m3, v3;
-        if ("number" == typeof t3 && (v3 = r2, r2 = e3, e3 = t3, t3 = v3), n3 = n3 || [1, 1], a2 = a2 || false, isNaN(e3) || isNaN(r2) || !Array.isArray(t3) || !Array.isArray(n3) || !Be(i3) || "boolean" != typeof a2) throw new Error("Invalid arguments passed to jsPDF.lines");
-        for (Ue(e3, r2), o3 = n3[0], s3 = n3[1], u3 = t3.length, g3 = e3, m3 = r2, c3 = 0; c3 < u3; c3++) 2 === (l3 = t3[c3]).length ? (g3 = l3[0] * o3 + g3, m3 = l3[1] * s3 + m3, He(g3, m3)) : (h3 = l3[0] * o3 + g3, f3 = l3[1] * s3 + m3, d3 = l3[2] * o3 + g3, p3 = l3[3] * s3 + m3, g3 = l3[4] * o3 + g3, m3 = l3[5] * s3 + m3, We(h3, f3, d3, p3, g3, m3));
+        if ("number" == typeof t3 && (v3 = r2, r2 = e3, e3 = t3, t3 = v3), n4 = n4 || [1, 1], a2 = a2 || false, isNaN(e3) || isNaN(r2) || !Array.isArray(t3) || !Array.isArray(n4) || !Be(i3) || "boolean" != typeof a2) throw new Error("Invalid arguments passed to jsPDF.lines");
+        for (Ue(e3, r2), o3 = n4[0], s3 = n4[1], u3 = t3.length, g3 = e3, m3 = r2, c3 = 0; c3 < u3; c3++) 2 === (l3 = t3[c3]).length ? (g3 = l3[0] * o3 + g3, m3 = l3[1] * s3 + m3, He(g3, m3)) : (h3 = l3[0] * o3 + g3, f3 = l3[1] * s3 + m3, d3 = l3[2] * o3 + g3, p3 = l3[3] * s3 + m3, g3 = l3[4] * o3 + g3, m3 = l3[5] * s3 + m3, We(h3, f3, d3, p3, g3, m3));
         return a2 && Me(), Re(i3), this;
       }, v2.path = function(t3) {
         for (var e3 = 0; e3 < t3.length; e3++) {
-          var r2 = t3[e3], n3 = r2.c;
+          var r2 = t3[e3], n4 = r2.c;
           switch (r2.op) {
             case "m":
-              Ue(n3[0], n3[1]);
+              Ue(n4[0], n4[1]);
               break;
             case "l":
-              He(n3[0], n3[1]);
+              He(n4[0], n4[1]);
               break;
             case "c":
-              We.apply(this, n3);
+              We.apply(this, n4);
               break;
             case "h":
               Me();
           }
         }
         return this;
-      }, v2.__private__.rect = v2.rect = function(t3, e3, r2, n3, i3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n3) || !Be(i3)) throw new Error("Invalid arguments passed to jsPDF.rect");
-        return k2 === L2 && (n3 = -n3), ct2([q2(T2(t3)), q2(z2(e3)), q2(T2(r2)), q2(T2(n3)), "re"].join(" ")), Re(i3), this;
-      }, v2.__private__.triangle = v2.triangle = function(t3, e3, r2, n3, i3, a2, o3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n3) || isNaN(i3) || isNaN(a2) || !Be(o3)) throw new Error("Invalid arguments passed to jsPDF.triangle");
-        return this.lines([[r2 - t3, n3 - e3], [i3 - r2, a2 - n3], [t3 - i3, e3 - a2]], t3, e3, [1, 1], o3, true), this;
-      }, v2.__private__.roundedRect = v2.roundedRect = function(t3, e3, r2, n3, i3, a2, o3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n3) || isNaN(i3) || isNaN(a2) || !Be(o3)) throw new Error("Invalid arguments passed to jsPDF.roundedRect");
+      }, v2.__private__.rect = v2.rect = function(t3, e3, r2, n4, i3) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n4) || !Be(i3)) throw new Error("Invalid arguments passed to jsPDF.rect");
+        return k2 === L2 && (n4 = -n4), ct2([q2(T2(t3)), q2(z2(e3)), q2(T2(r2)), q2(T2(n4)), "re"].join(" ")), Re(i3), this;
+      }, v2.__private__.triangle = v2.triangle = function(t3, e3, r2, n4, i3, a2, o3) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n4) || isNaN(i3) || isNaN(a2) || !Be(o3)) throw new Error("Invalid arguments passed to jsPDF.triangle");
+        return this.lines([[r2 - t3, n4 - e3], [i3 - r2, a2 - n4], [t3 - i3, e3 - a2]], t3, e3, [1, 1], o3, true), this;
+      }, v2.__private__.roundedRect = v2.roundedRect = function(t3, e3, r2, n4, i3, a2, o3) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n4) || isNaN(i3) || isNaN(a2) || !Be(o3)) throw new Error("Invalid arguments passed to jsPDF.roundedRect");
         var s3 = 4 / 3 * (Math.SQRT2 - 1);
-        return i3 = Math.min(i3, 0.5 * r2), a2 = Math.min(a2, 0.5 * n3), this.lines([[r2 - 2 * i3, 0], [i3 * s3, 0, i3, a2 - a2 * s3, i3, a2], [0, n3 - 2 * a2], [0, a2 * s3, -i3 * s3, a2, -i3, a2], [2 * i3 - r2, 0], [-i3 * s3, 0, -i3, -a2 * s3, -i3, -a2], [0, 2 * a2 - n3], [0, -a2 * s3, i3 * s3, -a2, i3, -a2]], t3 + i3, e3, [1, 1], o3, true), this;
-      }, v2.__private__.ellipse = v2.ellipse = function(t3, e3, r2, n3, i3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n3) || !Be(i3)) throw new Error("Invalid arguments passed to jsPDF.ellipse");
-        var a2 = 4 / 3 * (Math.SQRT2 - 1) * r2, o3 = 4 / 3 * (Math.SQRT2 - 1) * n3;
-        return Ue(t3 + r2, e3), We(t3 + r2, e3 - o3, t3 + a2, e3 - n3, t3, e3 - n3), We(t3 - a2, e3 - n3, t3 - r2, e3 - o3, t3 - r2, e3), We(t3 - r2, e3 + o3, t3 - a2, e3 + n3, t3, e3 + n3), We(t3 + a2, e3 + n3, t3 + r2, e3 + o3, t3 + r2, e3), Re(i3), this;
-      }, v2.__private__.circle = v2.circle = function(t3, e3, r2, n3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || !Be(n3)) throw new Error("Invalid arguments passed to jsPDF.circle");
-        return this.ellipse(t3, e3, r2, r2, n3);
+        return i3 = Math.min(i3, 0.5 * r2), a2 = Math.min(a2, 0.5 * n4), this.lines([[r2 - 2 * i3, 0], [i3 * s3, 0, i3, a2 - a2 * s3, i3, a2], [0, n4 - 2 * a2], [0, a2 * s3, -i3 * s3, a2, -i3, a2], [2 * i3 - r2, 0], [-i3 * s3, 0, -i3, -a2 * s3, -i3, -a2], [0, 2 * a2 - n4], [0, -a2 * s3, i3 * s3, -a2, i3, -a2]], t3 + i3, e3, [1, 1], o3, true), this;
+      }, v2.__private__.ellipse = v2.ellipse = function(t3, e3, r2, n4, i3) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n4) || !Be(i3)) throw new Error("Invalid arguments passed to jsPDF.ellipse");
+        var a2 = 4 / 3 * (Math.SQRT2 - 1) * r2, o3 = 4 / 3 * (Math.SQRT2 - 1) * n4;
+        return Ue(t3 + r2, e3), We(t3 + r2, e3 - o3, t3 + a2, e3 - n4, t3, e3 - n4), We(t3 - a2, e3 - n4, t3 - r2, e3 - o3, t3 - r2, e3), We(t3 - r2, e3 + o3, t3 - a2, e3 + n4, t3, e3 + n4), We(t3 + a2, e3 + n4, t3 + r2, e3 + o3, t3 + r2, e3), Re(i3), this;
+      }, v2.__private__.circle = v2.circle = function(t3, e3, r2, n4) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r2) || !Be(n4)) throw new Error("Invalid arguments passed to jsPDF.circle");
+        return this.ellipse(t3, e3, r2, r2, n4);
       }, v2.setFont = function(t3, e3, r2) {
         return r2 && (e3 = B2(e3, r2)), Lt2 = ye2(t3, e3, { disableWarning: false }), this;
       };
@@ -91954,9 +91954,9 @@ var require_jspdf_node_min = __commonJS({
         var t3, e3, r2 = {};
         for (t3 in kt2) if (kt2.hasOwnProperty(t3)) for (e3 in r2[t3] = [], kt2[t3]) kt2[t3].hasOwnProperty(e3) && r2[t3].push(e3);
         return r2;
-      }, v2.addFont = function(t3, e3, r2, n3, i3) {
+      }, v2.addFont = function(t3, e3, r2, n4, i3) {
         var a2 = ["StandardEncoding", "MacRomanEncoding", "Identity-H", "WinAnsiEncoding"];
-        return arguments[3] && -1 !== a2.indexOf(arguments[3]) ? i3 = arguments[3] : arguments[3] && -1 == a2.indexOf(arguments[3]) && (r2 = B2(r2, n3)), fe2.call(this, t3, e3, r2, i3 = i3 || "Identity-H");
+        return arguments[3] && -1 !== a2.indexOf(arguments[3]) ? i3 = arguments[3] : arguments[3] && -1 == a2.indexOf(arguments[3]) && (r2 = B2(r2, n4)), fe2.call(this, t3, e3, r2, i3 = i3 || "Identity-H");
       };
       var Ge, Ye = t2.lineWidth || 0.200025, Je = v2.__private__.getLineWidth = v2.getLineWidth = function() {
         return Ye;
@@ -91992,20 +91992,20 @@ var require_jspdf_node_min = __commonJS({
       }, nr = t2.strokeColor || "0 G";
       v2.__private__.getStrokeColor = v2.getDrawColor = function() {
         return Qt2(nr);
-      }, v2.__private__.setStrokeColor = v2.setDrawColor = function(t3, e3, r2, n3) {
-        return nr = te2({ ch1: t3, ch2: e3, ch3: r2, ch4: n3, pdfColorType: "draw", precision: 2 }), ct2(nr), this;
+      }, v2.__private__.setStrokeColor = v2.setDrawColor = function(t3, e3, r2, n4) {
+        return nr = te2({ ch1: t3, ch2: e3, ch3: r2, ch4: n4, pdfColorType: "draw", precision: 2 }), ct2(nr), this;
       };
       var ir = t2.fillColor || "0 g";
       v2.__private__.getFillColor = v2.getFillColor = function() {
         return Qt2(ir);
-      }, v2.__private__.setFillColor = v2.setFillColor = function(t3, e3, r2, n3) {
-        return ir = te2({ ch1: t3, ch2: e3, ch3: r2, ch4: n3, pdfColorType: "fill", precision: 2 }), ct2(ir), this;
+      }, v2.__private__.setFillColor = v2.setFillColor = function(t3, e3, r2, n4) {
+        return ir = te2({ ch1: t3, ch2: e3, ch3: r2, ch4: n4, pdfColorType: "fill", precision: 2 }), ct2(ir), this;
       };
       var ar = t2.textColor || "0 g", or = v2.__private__.getTextColor = v2.getTextColor = function() {
         return Qt2(ar);
       };
-      v2.__private__.setTextColor = v2.setTextColor = function(t3, e3, r2, n3) {
-        return ar = te2({ ch1: t3, ch2: e3, ch3: r2, ch4: n3, pdfColorType: "text", precision: 3 }), this;
+      v2.__private__.setTextColor = v2.setTextColor = function(t3, e3, r2, n4) {
+        return ar = te2({ ch1: t3, ch2: e3, ch3: r2, ch4: n4, pdfColorType: "text", precision: 3 }), this;
       };
       var sr = t2.charSpace, cr = v2.__private__.getCharSpace = v2.getCharSpace = function() {
         return parseFloat(sr || 0);
@@ -92034,11 +92034,11 @@ var require_jspdf_node_min = __commonJS({
       var hr = function(t3, e3) {
         if (!t3 || !Ot2[t3]) {
           var r2 = false;
-          for (var n3 in Ct2) if (Ct2.hasOwnProperty(n3) && Ct2[n3].equals(e3)) {
+          for (var n4 in Ct2) if (Ct2.hasOwnProperty(n4) && Ct2[n4].equals(e3)) {
             r2 = true;
             break;
           }
-          if (r2) e3 = Ct2[n3];
+          if (r2) e3 = Ct2[n4];
           else {
             var i3 = "GS" + (Object.keys(Ct2).length + 1).toString(10);
             Ct2[i3] = e3, e3.id = i3;
@@ -92066,11 +92066,11 @@ var require_jspdf_node_min = __commonJS({
         }, set: function(t4) {
           isNaN(t4) || (r2 = parseFloat(t4));
         } });
-        var n3 = e3 || 0;
+        var n4 = e3 || 0;
         Object.defineProperty(this, "y", { enumerable: true, get: function() {
-          return n3;
+          return n4;
         }, set: function(t4) {
-          isNaN(t4) || (n3 = parseFloat(t4));
+          isNaN(t4) || (n4 = parseFloat(t4));
         } });
         var i3 = "pt";
         return Object.defineProperty(this, "type", { enumerable: true, get: function() {
@@ -92078,7 +92078,7 @@ var require_jspdf_node_min = __commonJS({
         }, set: function(t4) {
           i3 = t4.toString();
         } }), this;
-      }, dr = function(t3, e3, r2, n3) {
+      }, dr = function(t3, e3, r2, n4) {
         fr.call(this, t3, e3), this.type = "rect";
         var i3 = r2 || 0;
         Object.defineProperty(this, "w", { enumerable: true, get: function() {
@@ -92086,7 +92086,7 @@ var require_jspdf_node_min = __commonJS({
         }, set: function(t4) {
           isNaN(t4) || (i3 = parseFloat(t4));
         } });
-        var a2 = n3 || 0;
+        var a2 = n4 || 0;
         return Object.defineProperty(this, "h", { enumerable: true, get: function() {
           return a2;
         }, set: function(t4) {
@@ -92098,11 +92098,11 @@ var require_jspdf_node_min = __commonJS({
       pr.prototype.restore = function() {
         qt2 = this.page, K2 = this.currentPage, Mt2 = this.pagesContext, it2 = this.pages, At2 = this.x, St2 = this.y, _t2 = this.matrix, br(K2, this.width), wr(K2, this.height), ot2 = this.outputDestination;
       };
-      var gr = function(t3, e3, r2, n3, i3) {
-        zt2.push(new pr()), qt2 = K2 = 0, it2 = [], At2 = t3, St2 = e3, _t2 = i3, pe2([r2, n3]);
+      var gr = function(t3, e3, r2, n4, i3) {
+        zt2.push(new pr()), qt2 = K2 = 0, it2 = [], At2 = t3, St2 = e3, _t2 = i3, pe2([r2, n4]);
       };
-      for (var mr in v2.beginFormObject = function(t3, e3, r2, n3, i3) {
-        return gr(t3, e3, r2, n3, i3), this;
+      for (var mr in v2.beginFormObject = function(t3, e3, r2, n4, i3) {
+        return gr(t3, e3, r2, n4, i3), this;
       }, v2.endFormObject = function(t3) {
         return (function(t4) {
           if (Tt2[t4]) zt2.pop().restore();
@@ -92119,16 +92119,16 @@ var require_jspdf_node_min = __commonJS({
         return { x: e3.x, y: e3.y, width: e3.width, height: e3.height, matrix: e3.matrix };
       }, v2.save = function(t3, e3) {
         t3 = t3 || "generated.pdf", (e3 = e3 || {}).returnPromise = e3.returnPromise || false;
-        var r2 = __require("fs"), n3 = Buffer.from(lt2(Se()));
+        var r2 = __require("fs"), n4 = Buffer.from(lt2(Se()));
         if (false !== e3.returnPromise) return new Promise(function(e4, i3) {
-          r2.writeFile(t3, n3, function(t4) {
+          r2.writeFile(t3, n4, function(t4) {
             t4 ? i3(t4) : e4();
           });
         });
-        r2.writeFileSync(t3, n3);
+        r2.writeFileSync(t3, n4);
       }, j.API) j.API.hasOwnProperty(mr) && ("events" === mr && j.API.events.length ? (function(t3, e3) {
-        var r2, n3, i3;
-        for (i3 = e3.length - 1; -1 !== i3; i3--) r2 = e3[i3][0], n3 = e3[i3][1], t3.subscribe.apply(t3, [r2].concat("function" == typeof n3 ? [n3] : n3));
+        var r2, n4, i3;
+        for (i3 = e3.length - 1; -1 !== i3; i3--) r2 = e3[i3][0], n4 = e3[i3][1], t3.subscribe.apply(t3, [r2].concat("function" == typeof n4 ? [n4] : n4));
       })(Et2, j.API.events) : v2[mr] = j.API[mr]);
       function vr(t3) {
         return Mt2[t3].mediaBox.topRightX - Mt2[t3].mediaBox.bottomLeftX;
@@ -92175,10 +92175,10 @@ var require_jspdf_node_min = __commonJS({
         Ar(K2, t3);
       }, enumerable: true, configurable: true }), function(t3) {
         for (var e3 = 0, r2 = ht2.length; e3 < r2; e3++) {
-          var n3 = fe2.call(this, t3[e3][0], t3[e3][1], t3[e3][2], ht2[e3][3], true);
-          false === g2 && (m2[n3] = true);
+          var n4 = fe2.call(this, t3[e3][0], t3[e3][1], t3[e3][2], ht2[e3][3], true);
+          false === g2 && (m2[n4] = true);
           var i3 = t3[e3][0].split("-");
-          he2({ id: n3, fontName: i3[0], fontStyle: i3[1] || "" });
+          he2({ id: n4, fontName: i3[0], fontStyle: i3[1] || "" });
         }
         Et2.publish("addFonts", { fonts: Pt2, dictionary: kt2 });
       }.call(v2, ht2), Lt2 = "F1", ge2(c2, i2), Et2.publish("initialized"), v2;
@@ -92202,14 +92202,14 @@ var require_jspdf_node_min = __commonJS({
     }, P.prototype.equals = function(t2) {
       var e2, r2 = "id,objectNumber,equals";
       if (!t2 || typeof t2 != typeof this) return false;
-      var n3 = 0;
+      var n4 = 0;
       for (e2 in this) if (!(r2.indexOf(e2) >= 0)) {
         if (this.hasOwnProperty(e2) && !t2.hasOwnProperty(e2)) return false;
         if (this[e2] !== t2[e2]) return false;
-        n3++;
+        n4++;
       }
-      for (e2 in t2) t2.hasOwnProperty(e2) && r2.indexOf(e2) < 0 && n3--;
-      return 0 === n3;
+      for (e2 in t2) t2.hasOwnProperty(e2) && r2.indexOf(e2) < 0 && n4--;
+      return 0 === n4;
     }, j.API = { events: [] }, j.version = "4.0.0";
     var C5 = j.API;
     var O = 1;
@@ -92233,8 +92233,8 @@ var require_jspdf_node_min = __commonJS({
       return t2 * O;
     };
     var T = function(t2) {
-      var e2 = new rt(), r2 = mt.internal.getHeight(t2) || 0, n3 = mt.internal.getWidth(t2) || 0;
-      return e2.BBox = [0, 0, Number(M(n3)), Number(M(r2))], e2;
+      var e2 = new rt(), r2 = mt.internal.getHeight(t2) || 0, n4 = mt.internal.getWidth(t2) || 0;
+      return e2.BBox = [0, 0, Number(M(n4)), Number(M(r2))], e2;
     };
     var z = C5.__acroform__.setBit = function(t2, e2) {
       if (t2 = t2 || 0, e2 = e2 || 0, isNaN(t2) || isNaN(e2)) throw new Error("Invalid arguments passed to jsPDF.API.__acroform__.setBit");
@@ -92261,29 +92261,29 @@ var require_jspdf_node_min = __commonJS({
       return U(t2, e2 - 1);
     };
     var Y = C5.__acroform__.calculateCoordinates = function(t2, e2) {
-      var r2 = e2.internal.getHorizontalCoordinate, n3 = e2.internal.getVerticalCoordinate, i2 = t2[0], a2 = t2[1], o2 = t2[2], s3 = t2[3], c2 = {};
-      return c2.lowerLeft_X = r2(i2) || 0, c2.lowerLeft_Y = n3(a2 + s3) || 0, c2.upperRight_X = r2(i2 + o2) || 0, c2.upperRight_Y = n3(a2) || 0, [Number(M(c2.lowerLeft_X)), Number(M(c2.lowerLeft_Y)), Number(M(c2.upperRight_X)), Number(M(c2.upperRight_Y))];
+      var r2 = e2.internal.getHorizontalCoordinate, n4 = e2.internal.getVerticalCoordinate, i2 = t2[0], a2 = t2[1], o2 = t2[2], s3 = t2[3], c2 = {};
+      return c2.lowerLeft_X = r2(i2) || 0, c2.lowerLeft_Y = n4(a2 + s3) || 0, c2.upperRight_X = r2(i2 + o2) || 0, c2.upperRight_Y = n4(a2) || 0, [Number(M(c2.lowerLeft_X)), Number(M(c2.lowerLeft_Y)), Number(M(c2.upperRight_X)), Number(M(c2.upperRight_Y))];
     };
     var J = function(t2) {
       if (t2.appearanceStreamContent) return t2.appearanceStreamContent;
       if (t2.V || t2.DV) {
-        var e2 = [], r2 = t2._V || t2.DV, n3 = X2(t2, r2), i2 = t2.scope.internal.getFont(t2.fontName, t2.fontStyle).id;
-        e2.push("/Tx BMC"), e2.push("q"), e2.push("BT"), e2.push(t2.scope.__private__.encodeColorString(t2.color)), e2.push("/" + i2 + " " + M(n3.fontSize) + " Tf"), e2.push("1 0 0 1 0 0 Tm"), e2.push(n3.text), e2.push("ET"), e2.push("Q"), e2.push("EMC");
+        var e2 = [], r2 = t2._V || t2.DV, n4 = X2(t2, r2), i2 = t2.scope.internal.getFont(t2.fontName, t2.fontStyle).id;
+        e2.push("/Tx BMC"), e2.push("q"), e2.push("BT"), e2.push(t2.scope.__private__.encodeColorString(t2.color)), e2.push("/" + i2 + " " + M(n4.fontSize) + " Tf"), e2.push("1 0 0 1 0 0 Tm"), e2.push(n4.text), e2.push("ET"), e2.push("Q"), e2.push("EMC");
         var a2 = T(t2);
         return a2.scope = t2.scope, a2.stream = e2.join("\n"), a2;
       }
     };
     var X2 = function(t2, e2) {
-      var r2 = 0 === t2.fontSize ? t2.maxFontSize : t2.fontSize, n3 = { text: "", fontSize: "" }, i2 = (e2 = ")" == (e2 = "(" == e2.substr(0, 1) ? e2.substr(1) : e2).substr(e2.length - 1) ? e2.substr(0, e2.length - 1) : e2).split(" ");
+      var r2 = 0 === t2.fontSize ? t2.maxFontSize : t2.fontSize, n4 = { text: "", fontSize: "" }, i2 = (e2 = ")" == (e2 = "(" == e2.substr(0, 1) ? e2.substr(1) : e2).substr(e2.length - 1) ? e2.substr(0, e2.length - 1) : e2).split(" ");
       i2 = t2.multiline ? i2.map((t3) => t3.split("\n")) : i2.map((t3) => [t3]);
       var a2 = r2, o2 = mt.internal.getHeight(t2) || 0;
       o2 = o2 < 0 ? -o2 : o2;
       var s3 = mt.internal.getWidth(t2) || 0;
       s3 = s3 < 0 ? -s3 : s3;
-      var c2 = function(e3, r3, n4) {
+      var c2 = function(e3, r3, n5) {
         if (e3 + 1 < i2.length) {
           var a3 = r3 + " " + i2[e3 + 1][0];
-          return K(a3, t2, n4).width <= s3 - 4;
+          return K(a3, t2, n5).width <= s3 - 4;
         }
         return false;
       };
@@ -92346,11 +92346,11 @@ var require_jspdf_node_min = __commonJS({
         }
         break;
       }
-      return n3.text = e2, n3.fontSize = a2, n3;
+      return n4.text = e2, n4.fontSize = a2, n4;
     };
     var K = function(t2, e2, r2) {
-      var n3 = e2.scope.internal.getFont(e2.fontName, e2.fontStyle), i2 = e2.scope.getStringUnitWidth(t2, { font: n3, fontSize: parseFloat(r2), charSpace: 0 }) * parseFloat(r2);
-      return { height: e2.scope.getStringUnitWidth("3", { font: n3, fontSize: parseFloat(r2), charSpace: 0 }) * parseFloat(r2) * 1.5, width: i2 };
+      var n4 = e2.scope.internal.getFont(e2.fontName, e2.fontStyle), i2 = e2.scope.getStringUnitWidth(t2, { font: n4, fontSize: parseFloat(r2), charSpace: 0 }) * parseFloat(r2);
+      return { height: e2.scope.getStringUnitWidth("3", { font: n4, fontSize: parseFloat(r2), charSpace: 0 }) * parseFloat(r2) * 1.5, width: i2 };
     };
     var $ = { fields: [], xForms: [], acroFormDictionaryRoot: null, printedOut: false, internal: null, isInitialized: false };
     var Z = function(t2, e2) {
@@ -92360,7 +92360,7 @@ var require_jspdf_node_min = __commonJS({
       }) && e2.internal.getPageInfo(t2.page).pageContext.annotations.push(r2);
     };
     var Q = C5.__acroform__.arrayToPdfArray = function(t2, e2, r2) {
-      var n3 = function(t3) {
+      var n4 = function(t3) {
         return t3;
       };
       if (Array.isArray(t2)) {
@@ -92371,17 +92371,17 @@ var require_jspdf_node_min = __commonJS({
             i2 += t2[a2].toString();
             break;
           case "string":
-            "/" !== t2[a2].substr(0, 1) ? (void 0 !== e2 && r2 && (n3 = r2.internal.getEncryptor(e2)), i2 += "(" + B(n3(t2[a2].toString())) + ")") : i2 += t2[a2].toString();
+            "/" !== t2[a2].substr(0, 1) ? (void 0 !== e2 && r2 && (n4 = r2.internal.getEncryptor(e2)), i2 += "(" + B(n4(t2[a2].toString())) + ")") : i2 += t2[a2].toString();
         }
         return i2 + "]";
       }
       throw new Error("Invalid argument passed to jsPDF.__acroform__.arrayToPdfArray");
     };
     var tt = function(t2, e2, r2) {
-      var n3 = function(t3) {
+      var n4 = function(t3) {
         return t3;
       };
-      return void 0 !== e2 && r2 && (n3 = r2.internal.getEncryptor(e2)), (t2 = t2 || "").toString(), "(" + B(n3(t2)) + ")";
+      return void 0 !== e2 && r2 && (n4 = r2.internal.getEncryptor(e2)), (t2 = t2 || "").toString(), "(" + B(n4(t2)) + ")";
     };
     var et = function() {
       this._objId = void 0, this._scope = void 0, Object.defineProperty(this, "objId", { get: function() {
@@ -92404,8 +92404,8 @@ var require_jspdf_node_min = __commonJS({
         return "content" != t3 && "appearanceStreamContent" != t3 && "scope" != t3 && "objId" != t3 && "_" != t3.substring(0, 1);
       });
       for (var r2 in e2) if (false === Object.getOwnPropertyDescriptor(this, e2[r2]).configurable) {
-        var n3 = e2[r2], i2 = this[n3];
-        i2 && (Array.isArray(i2) ? t2.push({ key: n3, value: Q(i2, this.objId, this.scope) }) : i2 instanceof et ? (i2.scope = this.scope, t2.push({ key: n3, value: i2.objId + " 0 R" })) : "function" != typeof i2 && t2.push({ key: n3, value: i2 }));
+        var n4 = e2[r2], i2 = this[n4];
+        i2 && (Array.isArray(i2) ? t2.push({ key: n4, value: Q(i2, this.objId, this.scope) }) : i2 instanceof et ? (i2.scope = this.scope, t2.push({ key: n4, value: i2.objId + " 0 R" })) : "function" != typeof i2 && t2.push({ key: n4, value: i2 }));
       }
       return t2;
     };
@@ -92484,16 +92484,16 @@ var require_jspdf_node_min = __commonJS({
       }, set: function(t3) {
         r2[3] = t3;
       } });
-      var n3 = "";
+      var n4 = "";
       Object.defineProperty(this, "FT", { enumerable: true, configurable: false, get: function() {
-        return n3;
+        return n4;
       }, set: function(t3) {
         switch (t3) {
           case "/Btn":
           case "/Tx":
           case "/Ch":
           case "/Sig":
-            n3 = t3;
+            n4 = t3;
             break;
           default:
             throw new Error('Invalid value "' + t3 + '" for attribute FT supplied.');
@@ -92656,12 +92656,12 @@ var require_jspdf_node_min = __commonJS({
       Object.defineProperty(this, "Opt", { enumerable: true, configurable: false, get: function() {
         return Q(e2, this.objId, this.scope);
       }, set: function(t3) {
-        var r2, n3;
-        n3 = [], "string" == typeof (r2 = t3) && (n3 = (function(t4, e3, r3) {
+        var r2, n4;
+        n4 = [], "string" == typeof (r2 = t3) && (n4 = (function(t4, e3, r3) {
           r3 || (r3 = 1);
-          for (var n4, i2 = []; n4 = e3.exec(t4); ) i2.push(n4[r3]);
+          for (var n5, i2 = []; n5 = e3.exec(t4); ) i2.push(n5[r3]);
           return i2;
-        })(r2, /\((.*?)\)/g)), e2 = n3;
+        })(r2, /\((.*?)\)/g)), e2 = n4;
       } }), this.getOptions = function() {
         return e2;
       }, this.setOptions = function(t3) {
@@ -92733,9 +92733,9 @@ var require_jspdf_node_min = __commonJS({
           return t4;
         };
         if (this.scope && (t3 = this.scope.internal.getEncryptor(this.objId)), 0 !== Object.keys(e2).length) {
-          var r2, n3 = [];
-          for (r2 in n3.push("<<"), e2) n3.push("/" + r2 + " (" + B(t3(e2[r2])) + ")");
-          return n3.push(">>"), n3.join("\n");
+          var r2, n4 = [];
+          for (r2 in n4.push("<<"), e2) n4.push("/" + r2 + " (" + B(t3(e2[r2])) + ")");
+          return n4.push(">>"), n4.join("\n");
         }
       }, set: function(t3) {
         "object" == typeof t3 && (e2 = t3);
@@ -92779,21 +92779,21 @@ var require_jspdf_node_min = __commonJS({
       }, set: function(t3) {
         e2 = t3;
       } });
-      var r2, n3 = {};
+      var r2, n4 = {};
       Object.defineProperty(this, "MK", { enumerable: false, configurable: false, get: function() {
         var t3 = function(t4) {
           return t4;
         };
         this.scope && (t3 = this.scope.internal.getEncryptor(this.objId));
         var e3, r3 = [];
-        for (e3 in r3.push("<<"), n3) r3.push("/" + e3 + " (" + B(t3(n3[e3])) + ")");
+        for (e3 in r3.push("<<"), n4) r3.push("/" + e3 + " (" + B(t3(n4[e3])) + ")");
         return r3.push(">>"), r3.join("\n");
       }, set: function(t3) {
-        "object" == typeof t3 && (n3 = t3);
+        "object" == typeof t3 && (n4 = t3);
       } }), Object.defineProperty(this, "caption", { enumerable: true, configurable: true, get: function() {
-        return n3.CA || "";
+        return n4.CA || "";
       }, set: function(t3) {
-        "string" == typeof t3 && (n3.CA = t3);
+        "string" == typeof t3 && (n4.CA = t3);
       } }), Object.defineProperty(this, "AS", { enumerable: false, configurable: false, get: function() {
         return r2;
       }, set: function(t3) {
@@ -92871,13 +92871,13 @@ var require_jspdf_node_min = __commonJS({
     }, YesPushDown: function(t2) {
       var e2 = T(t2);
       e2.scope = t2.scope;
-      var r2 = [], n3 = t2.scope.internal.getFont(t2.fontName, t2.fontStyle).id, i2 = t2.scope.__private__.encodeColorString(t2.color), a2 = X2(t2, t2.caption);
-      return r2.push("0.749023 g"), r2.push("0 0 " + M(mt.internal.getWidth(t2)) + " " + M(mt.internal.getHeight(t2)) + " re"), r2.push("f"), r2.push("BMC"), r2.push("q"), r2.push("0 0 1 rg"), r2.push("/" + n3 + " " + M(a2.fontSize) + " Tf " + i2), r2.push("BT"), r2.push(a2.text), r2.push("ET"), r2.push("Q"), r2.push("EMC"), e2.stream = r2.join("\n"), e2;
+      var r2 = [], n4 = t2.scope.internal.getFont(t2.fontName, t2.fontStyle).id, i2 = t2.scope.__private__.encodeColorString(t2.color), a2 = X2(t2, t2.caption);
+      return r2.push("0.749023 g"), r2.push("0 0 " + M(mt.internal.getWidth(t2)) + " " + M(mt.internal.getHeight(t2)) + " re"), r2.push("f"), r2.push("BMC"), r2.push("q"), r2.push("0 0 1 rg"), r2.push("/" + n4 + " " + M(a2.fontSize) + " Tf " + i2), r2.push("BT"), r2.push(a2.text), r2.push("ET"), r2.push("Q"), r2.push("EMC"), e2.stream = r2.join("\n"), e2;
     }, YesNormal: function(t2) {
       var e2 = T(t2);
       e2.scope = t2.scope;
-      var r2 = t2.scope.internal.getFont(t2.fontName, t2.fontStyle).id, n3 = t2.scope.__private__.encodeColorString(t2.color), i2 = [], a2 = mt.internal.getHeight(t2), o2 = mt.internal.getWidth(t2), s3 = X2(t2, t2.caption);
-      return i2.push("1 g"), i2.push("0 0 " + M(o2) + " " + M(a2) + " re"), i2.push("f"), i2.push("q"), i2.push("0 0 1 rg"), i2.push("0 0 " + M(o2 - 1) + " " + M(a2 - 1) + " re"), i2.push("W"), i2.push("n"), i2.push("0 g"), i2.push("BT"), i2.push("/" + r2 + " " + M(s3.fontSize) + " Tf " + n3), i2.push(s3.text), i2.push("ET"), i2.push("Q"), e2.stream = i2.join("\n"), e2;
+      var r2 = t2.scope.internal.getFont(t2.fontName, t2.fontStyle).id, n4 = t2.scope.__private__.encodeColorString(t2.color), i2 = [], a2 = mt.internal.getHeight(t2), o2 = mt.internal.getWidth(t2), s3 = X2(t2, t2.caption);
+      return i2.push("1 g"), i2.push("0 0 " + M(o2) + " " + M(a2) + " re"), i2.push("f"), i2.push("q"), i2.push("0 0 1 rg"), i2.push("0 0 " + M(o2 - 1) + " " + M(a2 - 1) + " re"), i2.push("W"), i2.push("n"), i2.push("0 g"), i2.push("BT"), i2.push("/" + r2 + " " + M(s3.fontSize) + " Tf " + n4), i2.push(s3.text), i2.push("ET"), i2.push("Q"), e2.stream = i2.join("\n"), e2;
     }, OffPushDown: function(t2) {
       var e2 = T(t2);
       e2.scope = t2.scope;
@@ -92891,23 +92891,23 @@ var require_jspdf_node_min = __commonJS({
     }, YesNormal: function(t2) {
       var e2 = T(t2);
       e2.scope = t2.scope;
-      var r2 = [], n3 = mt.internal.getWidth(t2) <= mt.internal.getHeight(t2) ? mt.internal.getWidth(t2) / 4 : mt.internal.getHeight(t2) / 4;
-      n3 = Number((0.9 * n3).toFixed(5));
-      var i2 = mt.internal.Bezier_C, a2 = Number((n3 * i2).toFixed(5));
-      return r2.push("q"), r2.push("1 0 0 1 " + E(mt.internal.getWidth(t2) / 2) + " " + E(mt.internal.getHeight(t2) / 2) + " cm"), r2.push(n3 + " 0 m"), r2.push(n3 + " " + a2 + " " + a2 + " " + n3 + " 0 " + n3 + " c"), r2.push("-" + a2 + " " + n3 + " -" + n3 + " " + a2 + " -" + n3 + " 0 c"), r2.push("-" + n3 + " -" + a2 + " -" + a2 + " -" + n3 + " 0 -" + n3 + " c"), r2.push(a2 + " -" + n3 + " " + n3 + " -" + a2 + " " + n3 + " 0 c"), r2.push("f"), r2.push("Q"), e2.stream = r2.join("\n"), e2;
+      var r2 = [], n4 = mt.internal.getWidth(t2) <= mt.internal.getHeight(t2) ? mt.internal.getWidth(t2) / 4 : mt.internal.getHeight(t2) / 4;
+      n4 = Number((0.9 * n4).toFixed(5));
+      var i2 = mt.internal.Bezier_C, a2 = Number((n4 * i2).toFixed(5));
+      return r2.push("q"), r2.push("1 0 0 1 " + E(mt.internal.getWidth(t2) / 2) + " " + E(mt.internal.getHeight(t2) / 2) + " cm"), r2.push(n4 + " 0 m"), r2.push(n4 + " " + a2 + " " + a2 + " " + n4 + " 0 " + n4 + " c"), r2.push("-" + a2 + " " + n4 + " -" + n4 + " " + a2 + " -" + n4 + " 0 c"), r2.push("-" + n4 + " -" + a2 + " -" + a2 + " -" + n4 + " 0 -" + n4 + " c"), r2.push(a2 + " -" + n4 + " " + n4 + " -" + a2 + " " + n4 + " 0 c"), r2.push("f"), r2.push("Q"), e2.stream = r2.join("\n"), e2;
     }, YesPushDown: function(t2) {
       var e2 = T(t2);
       e2.scope = t2.scope;
-      var r2 = [], n3 = mt.internal.getWidth(t2) <= mt.internal.getHeight(t2) ? mt.internal.getWidth(t2) / 4 : mt.internal.getHeight(t2) / 4;
-      n3 = Number((0.9 * n3).toFixed(5));
-      var i2 = Number((2 * n3).toFixed(5)), a2 = Number((i2 * mt.internal.Bezier_C).toFixed(5)), o2 = Number((n3 * mt.internal.Bezier_C).toFixed(5));
-      return r2.push("0.749023 g"), r2.push("q"), r2.push("1 0 0 1 " + E(mt.internal.getWidth(t2) / 2) + " " + E(mt.internal.getHeight(t2) / 2) + " cm"), r2.push(i2 + " 0 m"), r2.push(i2 + " " + a2 + " " + a2 + " " + i2 + " 0 " + i2 + " c"), r2.push("-" + a2 + " " + i2 + " -" + i2 + " " + a2 + " -" + i2 + " 0 c"), r2.push("-" + i2 + " -" + a2 + " -" + a2 + " -" + i2 + " 0 -" + i2 + " c"), r2.push(a2 + " -" + i2 + " " + i2 + " -" + a2 + " " + i2 + " 0 c"), r2.push("f"), r2.push("Q"), r2.push("0 g"), r2.push("q"), r2.push("1 0 0 1 " + E(mt.internal.getWidth(t2) / 2) + " " + E(mt.internal.getHeight(t2) / 2) + " cm"), r2.push(n3 + " 0 m"), r2.push(n3 + " " + o2 + " " + o2 + " " + n3 + " 0 " + n3 + " c"), r2.push("-" + o2 + " " + n3 + " -" + n3 + " " + o2 + " -" + n3 + " 0 c"), r2.push("-" + n3 + " -" + o2 + " -" + o2 + " -" + n3 + " 0 -" + n3 + " c"), r2.push(o2 + " -" + n3 + " " + n3 + " -" + o2 + " " + n3 + " 0 c"), r2.push("f"), r2.push("Q"), e2.stream = r2.join("\n"), e2;
+      var r2 = [], n4 = mt.internal.getWidth(t2) <= mt.internal.getHeight(t2) ? mt.internal.getWidth(t2) / 4 : mt.internal.getHeight(t2) / 4;
+      n4 = Number((0.9 * n4).toFixed(5));
+      var i2 = Number((2 * n4).toFixed(5)), a2 = Number((i2 * mt.internal.Bezier_C).toFixed(5)), o2 = Number((n4 * mt.internal.Bezier_C).toFixed(5));
+      return r2.push("0.749023 g"), r2.push("q"), r2.push("1 0 0 1 " + E(mt.internal.getWidth(t2) / 2) + " " + E(mt.internal.getHeight(t2) / 2) + " cm"), r2.push(i2 + " 0 m"), r2.push(i2 + " " + a2 + " " + a2 + " " + i2 + " 0 " + i2 + " c"), r2.push("-" + a2 + " " + i2 + " -" + i2 + " " + a2 + " -" + i2 + " 0 c"), r2.push("-" + i2 + " -" + a2 + " -" + a2 + " -" + i2 + " 0 -" + i2 + " c"), r2.push(a2 + " -" + i2 + " " + i2 + " -" + a2 + " " + i2 + " 0 c"), r2.push("f"), r2.push("Q"), r2.push("0 g"), r2.push("q"), r2.push("1 0 0 1 " + E(mt.internal.getWidth(t2) / 2) + " " + E(mt.internal.getHeight(t2) / 2) + " cm"), r2.push(n4 + " 0 m"), r2.push(n4 + " " + o2 + " " + o2 + " " + n4 + " 0 " + n4 + " c"), r2.push("-" + o2 + " " + n4 + " -" + n4 + " " + o2 + " -" + n4 + " 0 c"), r2.push("-" + n4 + " -" + o2 + " -" + o2 + " -" + n4 + " 0 -" + n4 + " c"), r2.push(o2 + " -" + n4 + " " + n4 + " -" + o2 + " " + n4 + " 0 c"), r2.push("f"), r2.push("Q"), e2.stream = r2.join("\n"), e2;
     }, OffPushDown: function(t2) {
       var e2 = T(t2);
       e2.scope = t2.scope;
-      var r2 = [], n3 = mt.internal.getWidth(t2) <= mt.internal.getHeight(t2) ? mt.internal.getWidth(t2) / 4 : mt.internal.getHeight(t2) / 4;
-      n3 = Number((0.9 * n3).toFixed(5));
-      var i2 = Number((2 * n3).toFixed(5)), a2 = Number((i2 * mt.internal.Bezier_C).toFixed(5));
+      var r2 = [], n4 = mt.internal.getWidth(t2) <= mt.internal.getHeight(t2) ? mt.internal.getWidth(t2) / 4 : mt.internal.getHeight(t2) / 4;
+      n4 = Number((0.9 * n4).toFixed(5));
+      var i2 = Number((2 * n4).toFixed(5)), a2 = Number((i2 * mt.internal.Bezier_C).toFixed(5));
       return r2.push("0.749023 g"), r2.push("q"), r2.push("1 0 0 1 " + E(mt.internal.getWidth(t2) / 2) + " " + E(mt.internal.getHeight(t2) / 2) + " cm"), r2.push(i2 + " 0 m"), r2.push(i2 + " " + a2 + " " + a2 + " " + i2 + " 0 " + i2 + " c"), r2.push("-" + a2 + " " + i2 + " -" + i2 + " " + a2 + " -" + i2 + " 0 c"), r2.push("-" + i2 + " -" + a2 + " -" + a2 + " -" + i2 + " 0 -" + i2 + " c"), r2.push(a2 + " -" + i2 + " " + i2 + " -" + a2 + " " + i2 + " 0 c"), r2.push("f"), r2.push("Q"), e2.stream = r2.join("\n"), e2;
     } }, Cross: { createAppearanceStream: function(t2) {
       var e2 = { D: { Off: mt.RadioButton.Cross.OffPushDown }, N: {} };
@@ -92917,13 +92917,13 @@ var require_jspdf_node_min = __commonJS({
     }, YesNormal: function(t2) {
       var e2 = T(t2);
       e2.scope = t2.scope;
-      var r2 = [], n3 = mt.internal.calculateCross(t2);
-      return r2.push("q"), r2.push("1 1 " + M(mt.internal.getWidth(t2) - 2) + " " + M(mt.internal.getHeight(t2) - 2) + " re"), r2.push("W"), r2.push("n"), r2.push(M(n3.x1.x) + " " + M(n3.x1.y) + " m"), r2.push(M(n3.x2.x) + " " + M(n3.x2.y) + " l"), r2.push(M(n3.x4.x) + " " + M(n3.x4.y) + " m"), r2.push(M(n3.x3.x) + " " + M(n3.x3.y) + " l"), r2.push("s"), r2.push("Q"), e2.stream = r2.join("\n"), e2;
+      var r2 = [], n4 = mt.internal.calculateCross(t2);
+      return r2.push("q"), r2.push("1 1 " + M(mt.internal.getWidth(t2) - 2) + " " + M(mt.internal.getHeight(t2) - 2) + " re"), r2.push("W"), r2.push("n"), r2.push(M(n4.x1.x) + " " + M(n4.x1.y) + " m"), r2.push(M(n4.x2.x) + " " + M(n4.x2.y) + " l"), r2.push(M(n4.x4.x) + " " + M(n4.x4.y) + " m"), r2.push(M(n4.x3.x) + " " + M(n4.x3.y) + " l"), r2.push("s"), r2.push("Q"), e2.stream = r2.join("\n"), e2;
     }, YesPushDown: function(t2) {
       var e2 = T(t2);
       e2.scope = t2.scope;
-      var r2 = mt.internal.calculateCross(t2), n3 = [];
-      return n3.push("0.749023 g"), n3.push("0 0 " + M(mt.internal.getWidth(t2)) + " " + M(mt.internal.getHeight(t2)) + " re"), n3.push("f"), n3.push("q"), n3.push("1 1 " + M(mt.internal.getWidth(t2) - 2) + " " + M(mt.internal.getHeight(t2) - 2) + " re"), n3.push("W"), n3.push("n"), n3.push(M(r2.x1.x) + " " + M(r2.x1.y) + " m"), n3.push(M(r2.x2.x) + " " + M(r2.x2.y) + " l"), n3.push(M(r2.x4.x) + " " + M(r2.x4.y) + " m"), n3.push(M(r2.x3.x) + " " + M(r2.x3.y) + " l"), n3.push("s"), n3.push("Q"), e2.stream = n3.join("\n"), e2;
+      var r2 = mt.internal.calculateCross(t2), n4 = [];
+      return n4.push("0.749023 g"), n4.push("0 0 " + M(mt.internal.getWidth(t2)) + " " + M(mt.internal.getHeight(t2)) + " re"), n4.push("f"), n4.push("q"), n4.push("1 1 " + M(mt.internal.getWidth(t2) - 2) + " " + M(mt.internal.getHeight(t2) - 2) + " re"), n4.push("W"), n4.push("n"), n4.push(M(r2.x1.x) + " " + M(r2.x1.y) + " m"), n4.push(M(r2.x2.x) + " " + M(r2.x2.y) + " l"), n4.push(M(r2.x4.x) + " " + M(r2.x4.y) + " m"), n4.push(M(r2.x3.x) + " " + M(r2.x3.y) + " l"), n4.push("s"), n4.push("Q"), e2.stream = n4.join("\n"), e2;
     }, OffPushDown: function(t2) {
       var e2 = T(t2);
       e2.scope = t2.scope;
@@ -92934,8 +92934,8 @@ var require_jspdf_node_min = __commonJS({
       return "/" + e2 + " " + t2.fontSize + " Tf " + r2;
     } };
     mt.internal = { Bezier_C: 0.551915024494, calculateCross: function(t2) {
-      var e2 = mt.internal.getWidth(t2), r2 = mt.internal.getHeight(t2), n3 = Math.min(e2, r2);
-      return { x1: { x: (e2 - n3) / 2, y: (r2 - n3) / 2 + n3 }, x2: { x: (e2 - n3) / 2 + n3, y: (r2 - n3) / 2 }, x3: { x: (e2 - n3) / 2, y: (r2 - n3) / 2 }, x4: { x: (e2 - n3) / 2 + n3, y: (r2 - n3) / 2 + n3 } };
+      var e2 = mt.internal.getWidth(t2), r2 = mt.internal.getHeight(t2), n4 = Math.min(e2, r2);
+      return { x1: { x: (e2 - n4) / 2, y: (r2 - n4) / 2 + n4 }, x2: { x: (e2 - n4) / 2 + n4, y: (r2 - n4) / 2 }, x3: { x: (e2 - n4) / 2, y: (r2 - n4) / 2 }, x4: { x: (e2 - n4) / 2 + n4, y: (r2 - n4) / 2 + n4 } };
     } }, mt.internal.getWidth = function(t2) {
       var e2 = 0;
       return "object" == typeof t2 && (e2 = D(t2.Rect[2])), e2;
@@ -92956,8 +92956,8 @@ var require_jspdf_node_min = __commonJS({
               t4.internal.acroformPlugin.acroFormDictionaryRoot.objId = void 0;
               var e4 = t4.internal.acroformPlugin.acroFormDictionaryRoot.Fields;
               for (var r2 in e4) if (e4.hasOwnProperty(r2)) {
-                var n3 = e4[r2];
-                n3.objId = void 0, n3.hasAnnotation && Z(n3, t4);
+                var n4 = e4[r2];
+                n4.objId = void 0, n4.hasAnnotation && Z(n4, t4);
               }
             })(t3);
           }), t3.internal.events.subscribe("putCatalog", function() {
@@ -92968,8 +92968,8 @@ var require_jspdf_node_min = __commonJS({
           }), t3.internal.events.subscribe("postPutPages", function(e4) {
             !(function(t4, e5) {
               var r2 = !t4;
-              for (var n3 in t4 || (e5.internal.newObjectDeferredBegin(e5.internal.acroformPlugin.acroFormDictionaryRoot.objId, true), e5.internal.acroformPlugin.acroFormDictionaryRoot.putStream()), t4 = t4 || e5.internal.acroformPlugin.acroFormDictionaryRoot.Kids) if (t4.hasOwnProperty(n3)) {
-                var i2 = t4[n3], a2 = [], o2 = i2.Rect;
+              for (var n4 in t4 || (e5.internal.newObjectDeferredBegin(e5.internal.acroformPlugin.acroFormDictionaryRoot.objId, true), e5.internal.acroformPlugin.acroFormDictionaryRoot.putStream()), t4 = t4 || e5.internal.acroformPlugin.acroFormDictionaryRoot.Kids) if (t4.hasOwnProperty(n4)) {
+                var i2 = t4[n4], a2 = [], o2 = i2.Rect;
                 if (i2.Rect && (i2.Rect = Y(i2.Rect, e5)), e5.internal.newObjectDeferredBegin(i2.objId, true), i2.DA = mt.createDefaultAppearanceStream(i2), "object" == typeof i2 && "function" == typeof i2.getKeyValueListForStream && (a2 = i2.getKeyValueListForStream()), i2.Rect = o2, i2.hasAppearanceStream && !i2.appearanceStreamContent) {
                   var s3 = J(i2);
                   a2.push({ key: "AP", value: "<</N " + s3 + ">>" }), e5.internal.acroformPlugin.xForms.push(s3);
@@ -92979,11 +92979,11 @@ var require_jspdf_node_min = __commonJS({
                   for (var u2 in i2.appearanceStreamContent) if (i2.appearanceStreamContent.hasOwnProperty(u2)) {
                     var l2 = i2.appearanceStreamContent[u2];
                     if (c2 += "/" + u2 + " ", c2 += "<<", Object.keys(l2).length >= 1 || Array.isArray(l2)) {
-                      for (var n3 in l2) if (l2.hasOwnProperty(n3)) {
-                        var h2 = l2[n3];
-                        "function" == typeof h2 && (h2 = h2.call(e5, i2)), c2 += "/" + n3 + " " + h2 + " ", e5.internal.acroformPlugin.xForms.indexOf(h2) >= 0 || e5.internal.acroformPlugin.xForms.push(h2);
+                      for (var n4 in l2) if (l2.hasOwnProperty(n4)) {
+                        var h2 = l2[n4];
+                        "function" == typeof h2 && (h2 = h2.call(e5, i2)), c2 += "/" + n4 + " " + h2 + " ", e5.internal.acroformPlugin.xForms.indexOf(h2) >= 0 || e5.internal.acroformPlugin.xForms.push(h2);
                       }
-                    } else "function" == typeof (h2 = l2) && (h2 = h2.call(e5, i2)), c2 += "/" + n3 + " " + h2, e5.internal.acroformPlugin.xForms.indexOf(h2) >= 0 || e5.internal.acroformPlugin.xForms.push(h2);
+                    } else "function" == typeof (h2 = l2) && (h2 = h2.call(e5, i2)), c2 += "/" + n4 + " " + h2, e5.internal.acroformPlugin.xForms.indexOf(h2) >= 0 || e5.internal.acroformPlugin.xForms.push(h2);
                     c2 += ">>";
                   }
                   a2.push({ key: "AP", value: "<<\n" + c2 + ">>" });
@@ -92992,8 +92992,8 @@ var require_jspdf_node_min = __commonJS({
               }
               r2 && (function(t5, e6) {
                 for (var r3 in t5) if (t5.hasOwnProperty(r3)) {
-                  var n4 = r3, i3 = t5[r3];
-                  e6.internal.newObjectDeferredBegin(i3.objId, true), "object" == typeof i3 && "function" == typeof i3.putStream && i3.putStream(), delete t5[n4];
+                  var n5 = r3, i3 = t5[r3];
+                  e6.internal.newObjectDeferredBegin(i3.objId, true), "object" == typeof i3 && "function" == typeof i3.putStream && i3.putStream(), delete t5[n5];
                 }
               })(e5.internal.acroformPlugin.xForms, e5);
             })(e4, t3);
@@ -93013,10 +93013,10 @@ var require_jspdf_node_min = __commonJS({
     !(function(t2) {
       var e2 = "addImage_";
       t2.__addimage__ = {};
-      var r2 = "UNKNOWN", n3 = { PNG: [[137, 80, 78, 71]], TIFF: [[77, 77, 0, 42], [73, 73, 42, 0]], JPEG: [[255, 216, 255, 224, void 0, void 0, 74, 70, 73, 70, 0], [255, 216, 255, 225, void 0, void 0, 69, 120, 105, 102, 0, 0], [255, 216, 255, 219], [255, 216, 255, 238]], JPEG2000: [[0, 0, 0, 12, 106, 80, 32, 32]], GIF87a: [[71, 73, 70, 56, 55, 97]], GIF89a: [[71, 73, 70, 56, 57, 97]], WEBP: [[82, 73, 70, 70, void 0, void 0, void 0, void 0, 87, 69, 66, 80]], BMP: [[66, 77], [66, 65], [67, 73], [67, 80], [73, 67], [80, 84]] }, a2 = t2.__addimage__.getImageFileTypeByImageData = function(t3, e3) {
+      var r2 = "UNKNOWN", n4 = { PNG: [[137, 80, 78, 71]], TIFF: [[77, 77, 0, 42], [73, 73, 42, 0]], JPEG: [[255, 216, 255, 224, void 0, void 0, 74, 70, 73, 70, 0], [255, 216, 255, 225, void 0, void 0, 69, 120, 105, 102, 0, 0], [255, 216, 255, 219], [255, 216, 255, 238]], JPEG2000: [[0, 0, 0, 12, 106, 80, 32, 32]], GIF87a: [[71, 73, 70, 56, 55, 97]], GIF89a: [[71, 73, 70, 56, 57, 97]], WEBP: [[82, 73, 70, 70, void 0, void 0, void 0, void 0, 87, 69, 66, 80]], BMP: [[66, 77], [66, 65], [67, 73], [67, 80], [73, 67], [80, 84]] }, a2 = t2.__addimage__.getImageFileTypeByImageData = function(t3, e3) {
         var i2, a3, o3, s4, c3, u3 = r2;
         if ("RGBA" === (e3 = e3 || r2) || void 0 !== t3.data && t3.data instanceof Uint8ClampedArray && "height" in t3 && "width" in t3) return "RGBA";
-        if (x2(t3)) for (c3 in n3) for (o3 = n3[c3], i2 = 0; i2 < o3.length; i2 += 1) {
+        if (x2(t3)) for (c3 in n4) for (o3 = n4[c3], i2 = 0; i2 < o3.length; i2 += 1) {
           for (s4 = true, a3 = 0; a3 < o3[i2].length; a3 += 1) if (void 0 !== o3[i2][a3] && o3[i2][a3] !== t3[a3]) {
             s4 = false;
             break;
@@ -93026,7 +93026,7 @@ var require_jspdf_node_min = __commonJS({
             break;
           }
         }
-        else for (c3 in n3) for (o3 = n3[c3], i2 = 0; i2 < o3.length; i2 += 1) {
+        else for (c3 in n4) for (o3 = n4[c3], i2 = 0; i2 < o3.length; i2 += 1) {
           for (s4 = true, a3 = 0; a3 < o3[i2].length; a3 += 1) if (void 0 !== o3[i2][a3] && o3[i2][a3] !== t3.charCodeAt(a3)) {
             s4 = false;
             break;
@@ -93038,7 +93038,7 @@ var require_jspdf_node_min = __commonJS({
         }
         return u3 === r2 && e3 !== r2 && (u3 = e3), u3;
       }, o2 = function(t3) {
-        for (var e3 = this.internal.write, r3 = this.internal.putStream, n4 = (0, this.internal.getFilters)(); -1 !== n4.indexOf("FlateEncode"); ) n4.splice(n4.indexOf("FlateEncode"), 1);
+        for (var e3 = this.internal.write, r3 = this.internal.putStream, n5 = (0, this.internal.getFilters)(); -1 !== n5.indexOf("FlateEncode"); ) n5.splice(n5.indexOf("FlateEncode"), 1);
         t3.objectId = this.internal.newObject();
         var i2 = [];
         if (i2.push({ key: "Type", value: "/XObject" }), i2.push({ key: "Subtype", value: "/Image" }), i2.push({ key: "Width", value: t3.width }), i2.push({ key: "Height", value: t3.height }), t3.colorSpace === b2.INDEXED ? i2.push({ key: "ColorSpace", value: "[/Indexed /DeviceRGB " + (t3.palette.length / 3 - 1) + " " + ("sMask" in t3 && void 0 !== t3.sMask ? t3.objectId + 2 : t3.objectId + 1) + " 0 R]" }) : (i2.push({ key: "ColorSpace", value: "/" + t3.colorSpace }), t3.colorSpace === b2.DEVICE_CMYK && i2.push({ key: "Decode", value: "[1 0 1 0 1 0 1 0]" })), i2.push({ key: "BitsPerComponent", value: t3.bitsPerComponent }), "decodeParameters" in t3 && void 0 !== t3.decodeParameters && i2.push({ key: "DecodeParms", value: "<<" + t3.decodeParameters + ">>" }), "transparency" in t3 && Array.isArray(t3.transparency) && t3.transparency.length > 0) {
@@ -93059,8 +93059,8 @@ var require_jspdf_node_min = __commonJS({
         var t3 = this.internal.collections[e2 + "images"];
         for (var r3 in t3) o2.call(this, t3[r3]);
       }, c2 = function() {
-        var t3, r3 = this.internal.collections[e2 + "images"], n4 = this.internal.write;
-        for (var i2 in r3) n4("/I" + (t3 = r3[i2]).index, t3.objectId, "0", "R");
+        var t3, r3 = this.internal.collections[e2 + "images"], n5 = this.internal.write;
+        for (var i2 in r3) n5("/I" + (t3 = r3[i2]).index, t3.objectId, "0", "R");
       }, u2 = function() {
         this.internal.collections[e2 + "images"] || (this.internal.collections[e2 + "images"] = {}, this.internal.events.subscribe("putResources", s3), this.internal.events.subscribe("putXobjectDict", c2));
       }, l2 = function() {
@@ -93074,9 +93074,9 @@ var require_jspdf_node_min = __commonJS({
         return "object" == typeof t3 && 1 === t3.nodeType;
       }, p2 = function(e3, r3) {
         if ("IMG" === e3.nodeName && e3.hasAttribute("src")) {
-          var n4 = "" + e3.getAttribute("src");
-          if (0 === n4.indexOf("data:image/")) return i(unescape(n4).split("base64,").pop());
-          var a3 = t2.loadFile(n4, true);
+          var n5 = "" + e3.getAttribute("src");
+          if (0 === n5.indexOf("data:image/")) return i(unescape(n5).split("base64,").pop());
+          var a3 = t2.loadFile(n5, true);
           if (void 0 !== a3) return a3;
         }
         if ("CANVAS" === e3.nodeName) {
@@ -93097,26 +93097,26 @@ var require_jspdf_node_min = __commonJS({
       }, g2 = function(t3) {
         var r3 = this.internal.collections[e2 + "images"];
         if (r3) {
-          for (var n4 in r3) if (t3 === r3[n4].alias) return r3[n4];
+          for (var n5 in r3) if (t3 === r3[n5].alias) return r3[n5];
         }
       }, m2 = function(t3, e3, r3) {
         return t3 || e3 || (t3 = -96, e3 = -96), t3 < 0 && (t3 = -1 * r3.width * 72 / t3 / this.internal.scaleFactor), e3 < 0 && (e3 = -1 * r3.height * 72 / e3 / this.internal.scaleFactor), 0 === t3 && (t3 = e3 * r3.width / r3.height), 0 === e3 && (e3 = t3 * r3.height / r3.width), [t3, e3];
-      }, v2 = function(t3, e3, r3, n4, i2, a3) {
-        var o3 = m2.call(this, r3, n4, i2), s4 = this.internal.getCoordinateString, c3 = this.internal.getVerticalCoordinateString, u3 = l2.call(this);
-        if (r3 = o3[0], n4 = o3[1], u3[i2.index] = i2, a3) {
+      }, v2 = function(t3, e3, r3, n5, i2, a3) {
+        var o3 = m2.call(this, r3, n5, i2), s4 = this.internal.getCoordinateString, c3 = this.internal.getVerticalCoordinateString, u3 = l2.call(this);
+        if (r3 = o3[0], n5 = o3[1], u3[i2.index] = i2, a3) {
           a3 *= Math.PI / 180;
           var h3 = Math.cos(a3), f3 = Math.sin(a3), d3 = function(t4) {
             return t4.toFixed(4);
           }, p3 = [d3(h3), d3(f3), d3(-1 * f3), d3(h3), 0, 0, "cm"];
         }
-        this.internal.write("q"), a3 ? (this.internal.write([1, "0", "0", 1, s4(t3), c3(e3 + n4), "cm"].join(" ")), this.internal.write(p3.join(" ")), this.internal.write([s4(r3), "0", "0", s4(n4), "0", "0", "cm"].join(" "))) : this.internal.write([s4(r3), "0", "0", s4(n4), s4(t3), c3(e3 + n4), "cm"].join(" ")), this.isAdvancedAPI() && this.internal.write([1, 0, 0, -1, 0, 0, "cm"].join(" ")), this.internal.write("/I" + i2.index + " Do"), this.internal.write("Q");
+        this.internal.write("q"), a3 ? (this.internal.write([1, "0", "0", 1, s4(t3), c3(e3 + n5), "cm"].join(" ")), this.internal.write(p3.join(" ")), this.internal.write([s4(r3), "0", "0", s4(n5), "0", "0", "cm"].join(" "))) : this.internal.write([s4(r3), "0", "0", s4(n5), s4(t3), c3(e3 + n5), "cm"].join(" ")), this.isAdvancedAPI() && this.internal.write([1, 0, 0, -1, 0, 0, "cm"].join(" ")), this.internal.write("/I" + i2.index + " Do"), this.internal.write("Q");
       }, b2 = t2.color_spaces = { DEVICE_RGB: "DeviceRGB", DEVICE_GRAY: "DeviceGray", DEVICE_CMYK: "DeviceCMYK", CAL_GREY: "CalGray", CAL_RGB: "CalRGB", LAB: "Lab", ICC_BASED: "ICCBased", INDEXED: "Indexed", PATTERN: "Pattern", SEPARATION: "Separation", DEVICE_N: "DeviceN" };
       t2.decode = { DCT_DECODE: "DCTDecode", FLATE_DECODE: "FlateDecode", LZW_DECODE: "LZWDecode", JPX_DECODE: "JPXDecode", JBIG2_DECODE: "JBIG2Decode", ASCII85_DECODE: "ASCII85Decode", ASCII_HEX_DECODE: "ASCIIHexDecode", RUN_LENGTH_DECODE: "RunLengthDecode", CCITT_FAX_DECODE: "CCITTFaxDecode" };
       var y2 = t2.image_compression = { NONE: "NONE", FAST: "FAST", MEDIUM: "MEDIUM", SLOW: "SLOW" }, w2 = t2.__addimage__.sHashCode = function(t3) {
-        var e3, r3, n4 = 0;
-        if ("string" == typeof t3) for (r3 = t3.length, e3 = 0; e3 < r3; e3++) n4 = (n4 << 5) - n4 + t3.charCodeAt(e3), n4 |= 0;
-        else if (x2(t3)) for (r3 = t3.byteLength / 2, e3 = 0; e3 < r3; e3++) n4 = (n4 << 5) - n4 + t3[e3], n4 |= 0;
-        return n4;
+        var e3, r3, n5 = 0;
+        if ("string" == typeof t3) for (r3 = t3.length, e3 = 0; e3 < r3; e3++) n5 = (n5 << 5) - n5 + t3.charCodeAt(e3), n5 |= 0;
+        else if (x2(t3)) for (r3 = t3.byteLength / 2, e3 = 0; e3 < r3; e3++) n5 = (n5 << 5) - n5 + t3[e3], n5 |= 0;
+        return n5;
       }, N2 = t2.__addimage__.validateStringAsBase64 = function(t3) {
         (t3 = t3 || "").toString().trim();
         var e3 = true;
@@ -93133,56 +93133,56 @@ var require_jspdf_node_min = __commonJS({
       var x2 = t2.__addimage__.isArrayBufferView = function(t3) {
         return t3 instanceof Int8Array || t3 instanceof Uint8Array || t3 instanceof Uint8ClampedArray || t3 instanceof Int16Array || t3 instanceof Uint16Array || t3 instanceof Int32Array || t3 instanceof Uint32Array || t3 instanceof Float32Array || t3 instanceof Float64Array;
       }, A3 = t2.__addimage__.binaryStringToUint8Array = function(t3) {
-        for (var e3 = t3.length, r3 = new Uint8Array(e3), n4 = 0; n4 < e3; n4++) r3[n4] = t3.charCodeAt(n4);
+        for (var e3 = t3.length, r3 = new Uint8Array(e3), n5 = 0; n5 < e3; n5++) r3[n5] = t3.charCodeAt(n5);
         return r3;
       }, S3 = t2.__addimage__.arrayBufferToBinaryString = function(t3) {
-        for (var e3 = "", r3 = x2(t3) ? t3 : new Uint8Array(t3), n4 = 0; n4 < r3.length; n4 += 8192) e3 += String.fromCharCode.apply(null, r3.subarray(n4, n4 + 8192));
+        for (var e3 = "", r3 = x2(t3) ? t3 : new Uint8Array(t3), n5 = 0; n5 < r3.length; n5 += 8192) e3 += String.fromCharCode.apply(null, r3.subarray(n5, n5 + 8192));
         return e3;
       };
       t2.addImage = function() {
-        var t3, e3, n4, i2, a3, o3, s4, c3, l3;
-        if ("number" == typeof arguments[1] ? (e3 = r2, n4 = arguments[1], i2 = arguments[2], a3 = arguments[3], o3 = arguments[4], s4 = arguments[5], c3 = arguments[6], l3 = arguments[7]) : (e3 = arguments[1], n4 = arguments[2], i2 = arguments[3], a3 = arguments[4], o3 = arguments[5], s4 = arguments[6], c3 = arguments[7], l3 = arguments[8]), "object" == typeof (t3 = arguments[0]) && !d2(t3) && "imageData" in t3) {
+        var t3, e3, n5, i2, a3, o3, s4, c3, l3;
+        if ("number" == typeof arguments[1] ? (e3 = r2, n5 = arguments[1], i2 = arguments[2], a3 = arguments[3], o3 = arguments[4], s4 = arguments[5], c3 = arguments[6], l3 = arguments[7]) : (e3 = arguments[1], n5 = arguments[2], i2 = arguments[3], a3 = arguments[4], o3 = arguments[5], s4 = arguments[6], c3 = arguments[7], l3 = arguments[8]), "object" == typeof (t3 = arguments[0]) && !d2(t3) && "imageData" in t3) {
           var h3 = t3;
-          t3 = h3.imageData, e3 = h3.format || e3 || r2, n4 = h3.x || n4 || 0, i2 = h3.y || i2 || 0, a3 = h3.w || h3.width || a3, o3 = h3.h || h3.height || o3, s4 = h3.alias || s4, c3 = h3.compression || c3, l3 = h3.rotation || h3.angle || l3;
+          t3 = h3.imageData, e3 = h3.format || e3 || r2, n5 = h3.x || n5 || 0, i2 = h3.y || i2 || 0, a3 = h3.w || h3.width || a3, o3 = h3.h || h3.height || o3, s4 = h3.alias || s4, c3 = h3.compression || c3, l3 = h3.rotation || h3.angle || l3;
         }
         var f3 = this.internal.getFilters();
-        if (void 0 === c3 && -1 !== f3.indexOf("FlateEncode") && (c3 = "SLOW"), isNaN(n4) || isNaN(i2)) throw new Error("Invalid coordinates passed to jsPDF.addImage");
+        if (void 0 === c3 && -1 !== f3.indexOf("FlateEncode") && (c3 = "SLOW"), isNaN(n5) || isNaN(i2)) throw new Error("Invalid coordinates passed to jsPDF.addImage");
         u2.call(this);
         var p3 = _2.call(this, t3, e3, s4, c3);
-        return v2.call(this, n4, i2, a3, o3, p3, l3), this;
+        return v2.call(this, n5, i2, a3, o3, p3, l3), this;
       };
-      var _2 = function(e3, n4, i2, o3) {
+      var _2 = function(e3, n5, i2, o3) {
         var s4, c3, u3;
         if ("string" == typeof e3 && a2(e3) === r2) {
           e3 = unescape(e3);
           var l3 = P2(e3, false);
           ("" !== l3 || void 0 !== (l3 = t2.loadFile(e3, true))) && (e3 = l3);
         }
-        if (d2(e3) && (e3 = p2(e3, n4)), n4 = a2(e3, n4), !f2(n4)) throw new Error("addImage does not support files of type '" + n4 + "', please ensure that a plugin for '" + n4 + "' support is added.");
+        if (d2(e3) && (e3 = p2(e3, n5)), n5 = a2(e3, n5), !f2(n5)) throw new Error("addImage does not support files of type '" + n5 + "', please ensure that a plugin for '" + n5 + "' support is added.");
         if ((null == (u3 = i2) || 0 === u3.length) && (i2 = (function(t3) {
           return "string" == typeof t3 || x2(t3) ? w2(t3) : x2(t3.data) ? w2(t3.data) : null;
-        })(e3)), (s4 = g2.call(this, i2)) || (e3 instanceof Uint8Array || "RGBA" === n4 || (c3 = e3, e3 = A3(e3)), s4 = this["process" + n4.toUpperCase()](e3, h2.call(this), i2, (function(e4) {
+        })(e3)), (s4 = g2.call(this, i2)) || (e3 instanceof Uint8Array || "RGBA" === n5 || (c3 = e3, e3 = A3(e3)), s4 = this["process" + n5.toUpperCase()](e3, h2.call(this), i2, (function(e4) {
           return e4 && "string" == typeof e4 && (e4 = e4.toUpperCase()), e4 in t2.image_compression ? e4 : y2.NONE;
         })(o3), c3)), !s4) throw new Error("An unknown error occurred whilst processing the image.");
         return s4;
       }, P2 = t2.__addimage__.convertBase64ToBinaryString = function(t3, e3) {
         e3 = "boolean" != typeof e3 || e3;
-        var r3, n4 = "";
+        var r3, n5 = "";
         if ("string" == typeof t3) {
           r3 = L2(t3) ?? t3;
           try {
-            n4 = i(r3);
+            n5 = i(r3);
           } catch (a3) {
             if (e3) throw N2(r3) ? new Error("atob-Error in jsPDF.convertBase64ToBinaryString " + a3.message) : new Error("Supplied Data is not a valid base64-String jsPDF.convertBase64ToBinaryString ");
           }
         }
-        return n4;
+        return n5;
       };
       t2.getImageProperties = function(e3) {
-        var n4, i2, o3 = "";
+        var n5, i2, o3 = "";
         if (d2(e3) && (e3 = p2(e3)), "string" == typeof e3 && a2(e3) === r2 && ("" === (o3 = P2(e3, false)) && (o3 = t2.loadFile(e3) || ""), e3 = o3), i2 = a2(e3), !f2(i2)) throw new Error("addImage does not support files of type '" + i2 + "', please ensure that a plugin for '" + i2 + "' support is added.");
-        if (e3 instanceof Uint8Array || (e3 = A3(e3)), !(n4 = this["process" + i2.toUpperCase()](e3))) throw new Error("An unknown error occurred whilst processing the image");
-        return n4.fileType = i2, n4;
+        if (e3 instanceof Uint8Array || (e3 = A3(e3)), !(n5 = this["process" + i2.toUpperCase()](e3))) throw new Error("An unknown error occurred whilst processing the image");
+        return n5.fileType = i2, n5;
       };
     })(j.API), /**
      * @license
@@ -93198,7 +93198,7 @@ var require_jspdf_node_min = __commonJS({
       j.API.events.push(["addPage", function(t3) {
         this.internal.getPageInfo(t3.pageNumber).pageContext.annotations = [];
       }]), t2.events.push(["putPage", function(t3) {
-        for (var r2, n3, i2, a2 = this.internal.getCoordinateString, o2 = this.internal.getVerticalCoordinateString, s3 = this.internal.getPageInfoByObjId(t3.objId), c2 = t3.pageContext.annotations, u2 = false, l2 = 0; l2 < c2.length && !u2; l2++) switch ((r2 = c2[l2]).type) {
+        for (var r2, n4, i2, a2 = this.internal.getCoordinateString, o2 = this.internal.getVerticalCoordinateString, s3 = this.internal.getPageInfoByObjId(t3.objId), c2 = t3.pageContext.annotations, u2 = false, l2 = 0; l2 < c2.length && !u2; l2++) switch ((r2 = c2[l2]).type) {
           case "link":
             (e2(r2.options.url) || e2(r2.options.pageNumber)) && (u2 = true);
             break;
@@ -93218,22 +93218,22 @@ var require_jspdf_node_min = __commonJS({
                 break;
               case "text":
                 var p2 = this.internal.newAdditionalObject(), g2 = this.internal.newAdditionalObject(), m2 = this.internal.getEncryptor(p2.objId), v2 = r2.title || "Note";
-                i2 = "<</Type /Annot /Subtype /Text " + (n3 = "/Rect [" + a2(r2.bounds.x) + " " + o2(r2.bounds.y + r2.bounds.h) + " " + a2(r2.bounds.x + r2.bounds.w) + " " + o2(r2.bounds.y) + "] ") + "/Contents (" + f2(m2(r2.contents)) + ")", i2 += " /Popup " + g2.objId + " 0 R", i2 += " /P " + s3.objId + " 0 R", i2 += " /T (" + f2(m2(v2)) + ") >>", p2.content = i2;
+                i2 = "<</Type /Annot /Subtype /Text " + (n4 = "/Rect [" + a2(r2.bounds.x) + " " + o2(r2.bounds.y + r2.bounds.h) + " " + a2(r2.bounds.x + r2.bounds.w) + " " + o2(r2.bounds.y) + "] ") + "/Contents (" + f2(m2(r2.contents)) + ")", i2 += " /Popup " + g2.objId + " 0 R", i2 += " /P " + s3.objId + " 0 R", i2 += " /T (" + f2(m2(v2)) + ") >>", p2.content = i2;
                 var b2 = p2.objId + " 0 R";
-                i2 = "<</Type /Annot /Subtype /Popup " + (n3 = "/Rect [" + a2(r2.bounds.x + 30) + " " + o2(r2.bounds.y + r2.bounds.h) + " " + a2(r2.bounds.x + r2.bounds.w + 30) + " " + o2(r2.bounds.y) + "] ") + " /Parent " + b2, r2.open && (i2 += " /Open true"), i2 += " >>", g2.content = i2, this.internal.write(p2.objId, "0 R", g2.objId, "0 R");
+                i2 = "<</Type /Annot /Subtype /Popup " + (n4 = "/Rect [" + a2(r2.bounds.x + 30) + " " + o2(r2.bounds.y + r2.bounds.h) + " " + a2(r2.bounds.x + r2.bounds.w + 30) + " " + o2(r2.bounds.y) + "] ") + " /Parent " + b2, r2.open && (i2 += " /Open true"), i2 += " >>", g2.content = i2, this.internal.write(p2.objId, "0 R", g2.objId, "0 R");
                 break;
               case "freetext":
-                n3 = "/Rect [" + a2(r2.bounds.x) + " " + o2(r2.bounds.y) + " " + a2(r2.bounds.x + r2.bounds.w) + " " + o2(r2.bounds.y + r2.bounds.h) + "] ";
+                n4 = "/Rect [" + a2(r2.bounds.x) + " " + o2(r2.bounds.y) + " " + a2(r2.bounds.x + r2.bounds.w) + " " + o2(r2.bounds.y + r2.bounds.h) + "] ";
                 var y2 = r2.color || "#000000";
-                i2 = "<</Type /Annot /Subtype /FreeText " + n3 + "/Contents (" + f2(d2(r2.contents)) + ")", i2 += " /DS(font: Helvetica,sans-serif 12.0pt; text-align:left; color:#" + y2 + ")", i2 += " /Border [0 0 0]", i2 += " >>", this.internal.write(i2);
+                i2 = "<</Type /Annot /Subtype /FreeText " + n4 + "/Contents (" + f2(d2(r2.contents)) + ")", i2 += " /DS(font: Helvetica,sans-serif 12.0pt; text-align:left; color:#" + y2 + ")", i2 += " /Border [0 0 0]", i2 += " >>", this.internal.write(i2);
                 break;
               case "link":
                 if (r2.options.name) {
                   var w2 = this.annotations._nameMap[r2.options.name];
                   r2.options.pageNumber = w2.page, r2.options.top = w2.y;
                 } else r2.options.top || (r2.options.top = 0);
-                if (n3 = "/Rect [" + r2.finalBounds.x + " " + r2.finalBounds.y + " " + r2.finalBounds.w + " " + r2.finalBounds.h + "] ", i2 = "", r2.options.url) i2 = "<</Type /Annot /Subtype /Link " + n3 + "/Border [0 0 0] /A <</S /URI /URI (" + f2(d2(r2.options.url)) + ") >>";
-                else if (r2.options.pageNumber) switch (i2 = "<</Type /Annot /Subtype /Link " + n3 + "/Border [0 0 0] /Dest [" + this.internal.getPageInfo(r2.options.pageNumber).objId + " 0 R", r2.options.magFactor = r2.options.magFactor || "XYZ", r2.options.magFactor) {
+                if (n4 = "/Rect [" + r2.finalBounds.x + " " + r2.finalBounds.y + " " + r2.finalBounds.w + " " + r2.finalBounds.h + "] ", i2 = "", r2.options.url) i2 = "<</Type /Annot /Subtype /Link " + n4 + "/Border [0 0 0] /A <</S /URI /URI (" + f2(d2(r2.options.url)) + ") >>";
+                else if (r2.options.pageNumber) switch (i2 = "<</Type /Annot /Subtype /Link " + n4 + "/Border [0 0 0] /Dest [" + this.internal.getPageInfo(r2.options.pageNumber).objId + " 0 R", r2.options.magFactor = r2.options.magFactor || "XYZ", r2.options.magFactor) {
                   case "Fit":
                     i2 += " /Fit]";
                     break;
@@ -93262,18 +93262,18 @@ var require_jspdf_node_min = __commonJS({
           case "freetext":
             e3.pageContext.annotations.push(t3);
         }
-      }, t2.link = function(t3, e3, r2, n3, i2) {
+      }, t2.link = function(t3, e3, r2, n4, i2) {
         var a2 = this.internal.getCurrentPageInfo(), o2 = this.internal.getCoordinateString, s3 = this.internal.getVerticalCoordinateString;
-        a2.pageContext.annotations.push({ finalBounds: { x: o2(t3), y: s3(e3), w: o2(t3 + r2), h: s3(e3 + n3) }, options: i2, type: "link" });
-      }, t2.textWithLink = function(t3, e3, r2, n3) {
+        a2.pageContext.annotations.push({ finalBounds: { x: o2(t3), y: s3(e3), w: o2(t3 + r2), h: s3(e3 + n4) }, options: i2, type: "link" });
+      }, t2.textWithLink = function(t3, e3, r2, n4) {
         var i2, a2, o2 = this.getTextWidth(t3), s3 = this.internal.getLineHeight() / this.internal.scaleFactor;
-        if (void 0 !== n3.maxWidth) {
-          var { maxWidth: c2 } = n3;
+        if (void 0 !== n4.maxWidth) {
+          var { maxWidth: c2 } = n4;
           a2 = c2;
           var u2 = this.splitTextToSize(t3, a2).length;
           i2 = Math.ceil(s3 * u2);
         } else a2 = o2, i2 = s3;
-        return this.text(t3, e3, r2, n3), r2 += 0.2 * s3, "center" === n3.align && (e3 -= o2 / 2), "right" === n3.align && (e3 -= o2), this.link(e3, r2 - s3, a2, i2, n3), o2;
+        return this.text(t3, e3, r2, n4), r2 += 0.2 * s3, "center" === n4.align && (e3 -= o2 / 2), "right" === n4.align && (e3 -= o2), this.link(e3, r2 - s3, a2, i2, n4), o2;
       }, t2.getTextWidth = function(t3) {
         var e3 = this.internal.getFontSize();
         return this.getStringUnitWidth(t3) * e3 / this.internal.scaleFactor;
@@ -93286,7 +93286,7 @@ var require_jspdf_node_min = __commonJS({
      * http://opensource.org/licenses/mit-license
      */
     (function(t2) {
-      var e2 = { 1569: [65152], 1570: [65153, 65154], 1571: [65155, 65156], 1572: [65157, 65158], 1573: [65159, 65160], 1574: [65161, 65162, 65163, 65164], 1575: [65165, 65166], 1576: [65167, 65168, 65169, 65170], 1577: [65171, 65172], 1578: [65173, 65174, 65175, 65176], 1579: [65177, 65178, 65179, 65180], 1580: [65181, 65182, 65183, 65184], 1581: [65185, 65186, 65187, 65188], 1582: [65189, 65190, 65191, 65192], 1583: [65193, 65194], 1584: [65195, 65196], 1585: [65197, 65198], 1586: [65199, 65200], 1587: [65201, 65202, 65203, 65204], 1588: [65205, 65206, 65207, 65208], 1589: [65209, 65210, 65211, 65212], 1590: [65213, 65214, 65215, 65216], 1591: [65217, 65218, 65219, 65220], 1592: [65221, 65222, 65223, 65224], 1593: [65225, 65226, 65227, 65228], 1594: [65229, 65230, 65231, 65232], 1601: [65233, 65234, 65235, 65236], 1602: [65237, 65238, 65239, 65240], 1603: [65241, 65242, 65243, 65244], 1604: [65245, 65246, 65247, 65248], 1605: [65249, 65250, 65251, 65252], 1606: [65253, 65254, 65255, 65256], 1607: [65257, 65258, 65259, 65260], 1608: [65261, 65262], 1609: [65263, 65264, 64488, 64489], 1610: [65265, 65266, 65267, 65268], 1649: [64336, 64337], 1655: [64477], 1657: [64358, 64359, 64360, 64361], 1658: [64350, 64351, 64352, 64353], 1659: [64338, 64339, 64340, 64341], 1662: [64342, 64343, 64344, 64345], 1663: [64354, 64355, 64356, 64357], 1664: [64346, 64347, 64348, 64349], 1667: [64374, 64375, 64376, 64377], 1668: [64370, 64371, 64372, 64373], 1670: [64378, 64379, 64380, 64381], 1671: [64382, 64383, 64384, 64385], 1672: [64392, 64393], 1676: [64388, 64389], 1677: [64386, 64387], 1678: [64390, 64391], 1681: [64396, 64397], 1688: [64394, 64395], 1700: [64362, 64363, 64364, 64365], 1702: [64366, 64367, 64368, 64369], 1705: [64398, 64399, 64400, 64401], 1709: [64467, 64468, 64469, 64470], 1711: [64402, 64403, 64404, 64405], 1713: [64410, 64411, 64412, 64413], 1715: [64406, 64407, 64408, 64409], 1722: [64414, 64415], 1723: [64416, 64417, 64418, 64419], 1726: [64426, 64427, 64428, 64429], 1728: [64420, 64421], 1729: [64422, 64423, 64424, 64425], 1733: [64480, 64481], 1734: [64473, 64474], 1735: [64471, 64472], 1736: [64475, 64476], 1737: [64482, 64483], 1739: [64478, 64479], 1740: [64508, 64509, 64510, 64511], 1744: [64484, 64485, 64486, 64487], 1746: [64430, 64431], 1747: [64432, 64433] }, r2 = { 65247: { 65154: 65269, 65156: 65271, 65160: 65273, 65166: 65275 }, 65248: { 65154: 65270, 65156: 65272, 65160: 65274, 65166: 65276 }, 65165: { 65247: { 65248: { 65258: 65010 } } }, 1617: { 1612: 64606, 1613: 64607, 1614: 64608, 1615: 64609, 1616: 64610 } }, n3 = { 1612: 64606, 1613: 64607, 1614: 64608, 1615: 64609, 1616: 64610 }, i2 = [1570, 1571, 1573, 1575];
+      var e2 = { 1569: [65152], 1570: [65153, 65154], 1571: [65155, 65156], 1572: [65157, 65158], 1573: [65159, 65160], 1574: [65161, 65162, 65163, 65164], 1575: [65165, 65166], 1576: [65167, 65168, 65169, 65170], 1577: [65171, 65172], 1578: [65173, 65174, 65175, 65176], 1579: [65177, 65178, 65179, 65180], 1580: [65181, 65182, 65183, 65184], 1581: [65185, 65186, 65187, 65188], 1582: [65189, 65190, 65191, 65192], 1583: [65193, 65194], 1584: [65195, 65196], 1585: [65197, 65198], 1586: [65199, 65200], 1587: [65201, 65202, 65203, 65204], 1588: [65205, 65206, 65207, 65208], 1589: [65209, 65210, 65211, 65212], 1590: [65213, 65214, 65215, 65216], 1591: [65217, 65218, 65219, 65220], 1592: [65221, 65222, 65223, 65224], 1593: [65225, 65226, 65227, 65228], 1594: [65229, 65230, 65231, 65232], 1601: [65233, 65234, 65235, 65236], 1602: [65237, 65238, 65239, 65240], 1603: [65241, 65242, 65243, 65244], 1604: [65245, 65246, 65247, 65248], 1605: [65249, 65250, 65251, 65252], 1606: [65253, 65254, 65255, 65256], 1607: [65257, 65258, 65259, 65260], 1608: [65261, 65262], 1609: [65263, 65264, 64488, 64489], 1610: [65265, 65266, 65267, 65268], 1649: [64336, 64337], 1655: [64477], 1657: [64358, 64359, 64360, 64361], 1658: [64350, 64351, 64352, 64353], 1659: [64338, 64339, 64340, 64341], 1662: [64342, 64343, 64344, 64345], 1663: [64354, 64355, 64356, 64357], 1664: [64346, 64347, 64348, 64349], 1667: [64374, 64375, 64376, 64377], 1668: [64370, 64371, 64372, 64373], 1670: [64378, 64379, 64380, 64381], 1671: [64382, 64383, 64384, 64385], 1672: [64392, 64393], 1676: [64388, 64389], 1677: [64386, 64387], 1678: [64390, 64391], 1681: [64396, 64397], 1688: [64394, 64395], 1700: [64362, 64363, 64364, 64365], 1702: [64366, 64367, 64368, 64369], 1705: [64398, 64399, 64400, 64401], 1709: [64467, 64468, 64469, 64470], 1711: [64402, 64403, 64404, 64405], 1713: [64410, 64411, 64412, 64413], 1715: [64406, 64407, 64408, 64409], 1722: [64414, 64415], 1723: [64416, 64417, 64418, 64419], 1726: [64426, 64427, 64428, 64429], 1728: [64420, 64421], 1729: [64422, 64423, 64424, 64425], 1733: [64480, 64481], 1734: [64473, 64474], 1735: [64471, 64472], 1736: [64475, 64476], 1737: [64482, 64483], 1739: [64478, 64479], 1740: [64508, 64509, 64510, 64511], 1744: [64484, 64485, 64486, 64487], 1746: [64430, 64431], 1747: [64432, 64433] }, r2 = { 65247: { 65154: 65269, 65156: 65271, 65160: 65273, 65166: 65275 }, 65248: { 65154: 65270, 65156: 65272, 65160: 65274, 65166: 65276 }, 65165: { 65247: { 65248: { 65258: 65010 } } }, 1617: { 1612: 64606, 1613: 64607, 1614: 64608, 1615: 64609, 1616: 64610 } }, n4 = { 1612: 64606, 1613: 64607, 1614: 64608, 1615: 64609, 1616: 64610 }, i2 = [1570, 1571, 1573, 1575];
       t2.__arabicParser__ = {};
       var a2 = t2.__arabicParser__.isInArabicSubstitutionA = function(t3) {
         return void 0 !== e2[t3.charCodeAt(0)];
@@ -93309,27 +93309,27 @@ var require_jspdf_node_min = __commonJS({
       var l2 = t2.__arabicParser__.arabicLetterHasMedialForm = function(t3) {
         return o2(t3) && a2(t3) && 4 == e2[t3.charCodeAt(0)].length;
       }, h2 = t2.__arabicParser__.resolveLigatures = function(t3) {
-        var e3 = 0, n4 = r2, i3 = "", a3 = 0;
-        for (e3 = 0; e3 < t3.length; e3 += 1) void 0 !== n4[t3.charCodeAt(e3)] ? (a3++, "number" == typeof (n4 = n4[t3.charCodeAt(e3)]) && (i3 += String.fromCharCode(n4), n4 = r2, a3 = 0), e3 === t3.length - 1 && (n4 = r2, i3 += t3.charAt(e3 - (a3 - 1)), e3 -= a3 - 1, a3 = 0)) : (n4 = r2, i3 += t3.charAt(e3 - a3), e3 -= a3, a3 = 0);
+        var e3 = 0, n5 = r2, i3 = "", a3 = 0;
+        for (e3 = 0; e3 < t3.length; e3 += 1) void 0 !== n5[t3.charCodeAt(e3)] ? (a3++, "number" == typeof (n5 = n5[t3.charCodeAt(e3)]) && (i3 += String.fromCharCode(n5), n5 = r2, a3 = 0), e3 === t3.length - 1 && (n5 = r2, i3 += t3.charAt(e3 - (a3 - 1)), e3 -= a3 - 1, a3 = 0)) : (n5 = r2, i3 += t3.charAt(e3 - a3), e3 -= a3, a3 = 0);
         return i3;
       };
       t2.__arabicParser__.isArabicDiacritic = function(t3) {
-        return void 0 !== t3 && void 0 !== n3[t3.charCodeAt(0)];
+        return void 0 !== t3 && void 0 !== n4[t3.charCodeAt(0)];
       };
       var f2 = t2.__arabicParser__.getCorrectForm = function(t3, e3, r3) {
         return o2(t3) ? false === a2(t3) ? -1 : !u2(t3) || !o2(e3) && !o2(r3) || !o2(r3) && s3(e3) || s3(t3) && !o2(e3) || s3(t3) && c2(e3) || s3(t3) && s3(e3) ? 0 : l2(t3) && o2(e3) && !s3(e3) && o2(r3) && u2(r3) ? 3 : s3(t3) || !o2(r3) ? 1 : 2 : -1;
       }, d2 = function(t3) {
-        var r3 = 0, n4 = 0, i3 = 0, a3 = "", s4 = "", c3 = "", u3 = (t3 = t3 || "").split("\\s+"), l3 = [];
+        var r3 = 0, n5 = 0, i3 = 0, a3 = "", s4 = "", c3 = "", u3 = (t3 = t3 || "").split("\\s+"), l3 = [];
         for (r3 = 0; r3 < u3.length; r3 += 1) {
-          for (l3.push(""), n4 = 0; n4 < u3[r3].length; n4 += 1) a3 = u3[r3][n4], s4 = u3[r3][n4 - 1], c3 = u3[r3][n4 + 1], o2(a3) ? (i3 = f2(a3, s4, c3), l3[r3] += -1 !== i3 ? String.fromCharCode(e2[a3.charCodeAt(0)][i3]) : a3) : l3[r3] += a3;
+          for (l3.push(""), n5 = 0; n5 < u3[r3].length; n5 += 1) a3 = u3[r3][n5], s4 = u3[r3][n5 - 1], c3 = u3[r3][n5 + 1], o2(a3) ? (i3 = f2(a3, s4, c3), l3[r3] += -1 !== i3 ? String.fromCharCode(e2[a3.charCodeAt(0)][i3]) : a3) : l3[r3] += a3;
           l3[r3] = h2(l3[r3]);
         }
         return l3.join(" ");
       }, p2 = t2.__arabicParser__.processArabic = t2.processArabic = function() {
         var t3, e3 = "string" == typeof arguments[0] ? arguments[0] : arguments[0].text, r3 = [];
         if (Array.isArray(e3)) {
-          var n4 = 0;
-          for (r3 = [], n4 = 0; n4 < e3.length; n4 += 1) Array.isArray(e3[n4]) ? r3.push([d2(e3[n4][0]), e3[n4][1], e3[n4][2]]) : r3.push([d2(e3[n4])]);
+          var n5 = 0;
+          for (r3 = [], n5 = 0; n5 < e3.length; n5 += 1) Array.isArray(e3[n5]) ? r3.push([d2(e3[n5][0]), e3[n5][1], e3[n5][2]]) : r3.push([d2(e3[n5])]);
           t3 = r3;
         } else t3 = d2(e3);
         return "string" == typeof arguments[0] ? t3 : (arguments[0].text = t3, arguments[0]);
@@ -93369,11 +93369,11 @@ var require_jspdf_node_min = __commonJS({
         }, set: function(t4) {
           r2 = isNaN(t4) || false === Number.isInteger(t4) || t4 < 0 ? 300 : t4, this.getContext("2d").pageWrapYEnabled && (this.getContext("2d").pageWrapY = r2 + 1);
         } });
-        var n3 = [];
+        var n4 = [];
         Object.defineProperty(this, "childNodes", { get: function() {
-          return n3;
+          return n4;
         }, set: function(t4) {
-          n3 = t4;
+          n4 = t4;
         } });
         var i2 = {};
         Object.defineProperty(this, "style", { get: function() {
@@ -93423,7 +93423,7 @@ var require_jspdf_node_min = __commonJS({
      * ====================================================================
      */
     (function(t2) {
-      var e2 = { left: 0, top: 0, bottom: 0, right: 0 }, r2 = false, n3 = function() {
+      var e2 = { left: 0, top: 0, bottom: 0, right: 0 }, r2 = false, n4 = function() {
         void 0 === this.internal.__cell__ && (this.internal.__cell__ = {}, this.internal.__cell__.padding = 3, this.internal.__cell__.headerFunction = void 0, this.internal.__cell__.margins = Object.assign({}, e2), this.internal.__cell__.margins.width = this.getPageWidth(), i2.call(this));
       }, i2 = function() {
         this.internal.__cell__.lastCell = new a2(), this.internal.__cell__.pages = 1;
@@ -93446,11 +93446,11 @@ var require_jspdf_node_min = __commonJS({
         }, set: function(t4) {
           r3 = t4;
         } });
-        var n4 = arguments[3];
+        var n5 = arguments[3];
         Object.defineProperty(this, "height", { enumerable: true, get: function() {
-          return n4;
+          return n5;
         }, set: function(t4) {
-          n4 = t4;
+          n5 = t4;
         } });
         var i3 = arguments[4];
         Object.defineProperty(this, "text", { enumerable: true, get: function() {
@@ -93476,9 +93476,9 @@ var require_jspdf_node_min = __commonJS({
       }, a2.prototype.toArray = function() {
         return [this.x, this.y, this.width, this.height, this.text, this.lineNumber, this.align];
       }, t2.setHeaderFunction = function(t3) {
-        return n3.call(this), this.internal.__cell__.headerFunction = "function" == typeof t3 ? t3 : void 0, this;
+        return n4.call(this), this.internal.__cell__.headerFunction = "function" == typeof t3 ? t3 : void 0, this;
       }, t2.getTextDimensions = function(t3, e3) {
-        n3.call(this);
+        n4.call(this);
         var r3 = (e3 = e3 || {}).fontSize || this.getFontSize(), i3 = e3.font || this.getFont(), a3 = e3.scaleFactor || this.internal.scaleFactor, o3 = 0, s4 = 0, c2 = 0, u2 = this;
         if (!Array.isArray(t3) && "string" != typeof t3) {
           if ("number" != typeof t3) throw new Error("getTextDimensions expects text-parameter to be of type String or type Number or an Array of Strings.");
@@ -93491,18 +93491,18 @@ var require_jspdf_node_min = __commonJS({
         for (var h2 = 0; h2 < t3.length; h2++) o3 < (c2 = this.getStringUnitWidth(t3[h2], { font: i3 }) * r3) && (o3 = c2);
         return 0 !== o3 && (s4 = t3.length), { w: o3 /= a3, h: Math.max((s4 * r3 * this.getLineHeightFactor() - r3 * (this.getLineHeightFactor() - 1)) / a3, 0) };
       }, t2.cellAddPage = function() {
-        n3.call(this), this.addPage();
+        n4.call(this), this.addPage();
         var t3 = this.internal.__cell__.margins || e2;
         return this.internal.__cell__.lastCell = new a2(t3.left, t3.top, void 0, void 0), this.internal.__cell__.pages += 1, this;
       };
       var o2 = t2.cell = function() {
         var t3;
-        t3 = arguments[0] instanceof a2 ? arguments[0] : new a2(arguments[0], arguments[1], arguments[2], arguments[3], arguments[4], arguments[5], arguments[6]), n3.call(this);
+        t3 = arguments[0] instanceof a2 ? arguments[0] : new a2(arguments[0], arguments[1], arguments[2], arguments[3], arguments[4], arguments[5], arguments[6]), n4.call(this);
         var i3 = this.internal.__cell__.lastCell, o3 = this.internal.__cell__.padding, s4 = this.internal.__cell__.margins || e2, c2 = this.internal.__cell__.tableHeaderRow, u2 = this.internal.__cell__.printHeaders;
         return void 0 !== i3.lineNumber && (i3.lineNumber === t3.lineNumber ? (t3.x = (i3.x || 0) + (i3.width || 0), t3.y = i3.y || 0) : i3.y + i3.height + t3.height + s4.bottom > this.getPageHeight() ? (this.cellAddPage(), t3.y = s4.top, u2 && c2 && (this.printHeaderRow(t3.lineNumber, true), t3.y += c2[0].height)) : t3.y = i3.y + i3.height || t3.y), void 0 !== t3.text[0] && (this.rect(t3.x, t3.y, t3.width, t3.height, true === r2 ? "FD" : void 0), "right" === t3.align ? this.text(t3.text, t3.x + t3.width - o3, t3.y + o3, { align: "right", baseline: "top" }) : "center" === t3.align ? this.text(t3.text, t3.x + t3.width / 2, t3.y + o3, { align: "center", baseline: "top", maxWidth: t3.width - o3 - o3 }) : this.text(t3.text, t3.x + o3, t3.y + o3, { align: "left", baseline: "top", maxWidth: t3.width - o3 - o3 })), this.internal.__cell__.lastCell = t3, this;
       };
       t2.table = function(t3, r3, c2, u2, l2) {
-        if (n3.call(this), !c2) throw new Error("No data for PDF table.");
+        if (n4.call(this), !c2) throw new Error("No data for PDF table.");
         var h2, f2, d2, p2, g2 = [], m2 = [], v2 = [], b2 = {}, y2 = {}, w2 = [], N2 = [], L2 = (l2 = l2 || {}).autoSize || false, x2 = false !== l2.printHeaders, A3 = l2.css && void 0 !== l2.css["font-size"] ? 16 * l2.css["font-size"] : l2.fontSize || 12, S3 = l2.margins || Object.assign({ width: this.getPageWidth() }, e2), _2 = "number" == typeof l2.padding ? l2.padding : 3, P2 = l2.headerBackgroundColor || "#c8c8c8", k2 = l2.headerTextColor || "#000";
         if (i2.call(this), this.internal.__cell__.printHeaders = x2, this.internal.__cell__.margins = S3, this.internal.__cell__.table_font_size = A3, this.internal.__cell__.padding = _2, this.internal.__cell__.headerBackgroundColor = P2, this.internal.__cell__.headerTextColor = k2, this.setFontSize(A3), null == u2) m2 = g2 = Object.keys(c2[0]), v2 = g2.map(function() {
           return "left";
@@ -93545,20 +93545,20 @@ var require_jspdf_node_min = __commonJS({
         return this.internal.__cell__.table_x = t3, this.internal.__cell__.table_y = r3, this;
       };
       var s3 = function(t3, e3) {
-        var r3 = this.internal.__cell__.padding, n4 = this.internal.__cell__.table_font_size, i3 = this.internal.scaleFactor;
-        return Object.keys(t3).map(function(n5) {
-          var i4 = t3[n5];
-          return this.splitTextToSize(i4.hasOwnProperty("text") ? i4.text : i4, e3[n5] - r3 - r3);
+        var r3 = this.internal.__cell__.padding, n5 = this.internal.__cell__.table_font_size, i3 = this.internal.scaleFactor;
+        return Object.keys(t3).map(function(n6) {
+          var i4 = t3[n6];
+          return this.splitTextToSize(i4.hasOwnProperty("text") ? i4.text : i4, e3[n6] - r3 - r3);
         }, this).map(function(t4) {
-          return this.getLineHeightFactor() * t4.length * n4 / i3 + r3 + r3;
+          return this.getLineHeightFactor() * t4.length * n5 / i3 + r3 + r3;
         }, this).reduce(function(t4, e4) {
           return Math.max(t4, e4);
         }, 0);
       };
       t2.setTableHeaderRow = function(t3) {
-        n3.call(this), this.internal.__cell__.tableHeaderRow = t3;
+        n4.call(this), this.internal.__cell__.tableHeaderRow = t3;
       }, t2.printHeaderRow = function(t3, e3) {
-        if (n3.call(this), !this.internal.__cell__.tableHeaderRow) throw new Error("Property tableHeaderRow does not exist.");
+        if (n4.call(this), !this.internal.__cell__.tableHeaderRow) throw new Error("Property tableHeaderRow does not exist.");
         var i3;
         if (r2 = true, "function" == typeof this.internal.__cell__.headerFunction) {
           var s4 = this.internal.__cell__.headerFunction(this, this.internal.__cell__.pages);
@@ -93581,17 +93581,17 @@ var require_jspdf_node_min = __commonJS({
     function St(t2) {
       var e2 = t2.family.replace(/"|'/g, "").toLowerCase(), r2 = (function(t3) {
         return wt[t3 = t3 || "normal"] ? t3 : "normal";
-      })(t2.style), n3 = (function(t3) {
+      })(t2.style), n4 = (function(t3) {
         return t3 ? "number" == typeof t3 ? t3 >= 100 && t3 <= 900 && t3 % 100 == 0 ? t3 : 400 : /^\d00$/.test(t3) ? parseInt(t3) : "bold" === t3 ? 700 : 400 : 400;
       })(t2.weight), i2 = (function(t3) {
         return "number" == typeof Lt[t3 = t3 || "normal"] ? t3 : "normal";
       })(t2.stretch);
-      return { family: e2, style: r2, weight: n3, stretch: i2, src: t2.src || [], ref: t2.ref || { name: e2, style: [i2, r2, n3].join(" ") } };
+      return { family: e2, style: r2, weight: n4, stretch: i2, src: t2.src || [], ref: t2.ref || { name: e2, style: [i2, r2, n4].join(" ") } };
     }
-    function _t(t2, e2, r2, n3) {
+    function _t(t2, e2, r2, n4) {
       var i2;
-      for (i2 = r2; i2 >= 0 && i2 < e2.length; i2 += n3) if (t2[e2[i2]]) return t2[e2[i2]];
-      for (i2 = r2; i2 >= 0 && i2 < e2.length; i2 -= n3) if (t2[e2[i2]]) return t2[e2[i2]];
+      for (i2 = r2; i2 >= 0 && i2 < e2.length; i2 += n4) if (t2[e2[i2]]) return t2[e2[i2]];
+      for (i2 = r2; i2 >= 0 && i2 < e2.length; i2 -= n4) if (t2[e2[i2]]) return t2[e2[i2]];
     }
     var Pt = { "sans-serif": "helvetica", fixed: "courier", monospace: "courier", terminal: "courier", cursive: "times", fantasy: "times", serif: "times" };
     var kt = { caption: "times", icon: "times", menu: "times", "message-box": "times", "small-caption": "times", "status-bar": "times" };
@@ -93621,7 +93621,7 @@ var require_jspdf_node_min = __commonJS({
     var Dt;
     var Tt;
     var zt = ["times"];
-    function Ut(e2, r2, n3, i2, a2) {
+    function Ut(e2, r2, n4, i2, a2) {
       let o2 = 4, s3 = Vt;
       switch (a2) {
         case j.API.image_compression.FAST:
@@ -93633,22 +93633,22 @@ var require_jspdf_node_min = __commonJS({
         case j.API.image_compression.SLOW:
           o2 = 9, s3 = Yt;
       }
-      e2 = (function(t2, e3, r3, n4) {
+      e2 = (function(t2, e3, r3, n5) {
         const i3 = t2.length / e3, a3 = new Uint8Array(t2.length + i3), o3 = [Ht, Wt, Vt, Gt, Yt];
         let s4;
         for (let c3 = 0; c3 < i3; c3 += 1) {
           const i4 = c3 * e3, u2 = t2.subarray(i4, i4 + e3);
-          if (n4) a3.set(n4(u2, r3, s4), i4 + c3);
+          if (n5) a3.set(n5(u2, r3, s4), i4 + c3);
           else {
             const t3 = o3.length, e4 = [];
             for (let i5 = 0; i5 < t3; i5 += 1) e4[i5] = o3[i5](u2, r3, s4);
-            const n5 = Xt(e4.concat());
-            a3.set(e4[n5], i4 + c3);
+            const n6 = Xt(e4.concat());
+            a3.set(e4[n6], i4 + c3);
           }
           s4 = u2;
         }
         return a3;
-      })(e2, r2, Math.ceil(n3 * i2 / 8), s3);
+      })(e2, r2, Math.ceil(n4 * i2 / 8), s3);
       const c2 = t.zlibSync(e2, { level: o2 });
       return j.API.__addimage__.arrayBufferToBinaryString(c2);
     }
@@ -93657,45 +93657,45 @@ var require_jspdf_node_min = __commonJS({
       return e2.unshift(0), e2;
     }
     function Wt(t2, e2) {
-      const r2 = t2.length, n3 = [];
-      n3[0] = 1;
+      const r2 = t2.length, n4 = [];
+      n4[0] = 1;
       for (let i2 = 0; i2 < r2; i2 += 1) {
         const r3 = t2[i2 - e2] || 0;
-        n3[i2 + 1] = t2[i2] - r3 + 256 & 255;
+        n4[i2 + 1] = t2[i2] - r3 + 256 & 255;
       }
-      return n3;
+      return n4;
     }
     function Vt(t2, e2, r2) {
-      const n3 = t2.length, i2 = [];
+      const n4 = t2.length, i2 = [];
       i2[0] = 2;
-      for (let a2 = 0; a2 < n3; a2 += 1) {
+      for (let a2 = 0; a2 < n4; a2 += 1) {
         const e3 = r2 && r2[a2] || 0;
         i2[a2 + 1] = t2[a2] - e3 + 256 & 255;
       }
       return i2;
     }
     function Gt(t2, e2, r2) {
-      const n3 = t2.length, i2 = [];
+      const n4 = t2.length, i2 = [];
       i2[0] = 3;
-      for (let a2 = 0; a2 < n3; a2 += 1) {
-        const n4 = t2[a2 - e2] || 0, o2 = r2 && r2[a2] || 0;
-        i2[a2 + 1] = t2[a2] + 256 - (n4 + o2 >>> 1) & 255;
+      for (let a2 = 0; a2 < n4; a2 += 1) {
+        const n5 = t2[a2 - e2] || 0, o2 = r2 && r2[a2] || 0;
+        i2[a2 + 1] = t2[a2] + 256 - (n5 + o2 >>> 1) & 255;
       }
       return i2;
     }
     function Yt(t2, e2, r2) {
-      const n3 = t2.length, i2 = [];
+      const n4 = t2.length, i2 = [];
       i2[0] = 4;
-      for (let a2 = 0; a2 < n3; a2 += 1) {
-        const n4 = Jt(t2[a2 - e2] || 0, r2 && r2[a2] || 0, r2 && r2[a2 - e2] || 0);
-        i2[a2 + 1] = t2[a2] - n4 + 256 & 255;
+      for (let a2 = 0; a2 < n4; a2 += 1) {
+        const n5 = Jt(t2[a2 - e2] || 0, r2 && r2[a2] || 0, r2 && r2[a2 - e2] || 0);
+        i2[a2 + 1] = t2[a2] - n5 + 256 & 255;
       }
       return i2;
     }
     function Jt(t2, e2, r2) {
       if (t2 === e2 && e2 === r2) return t2;
-      const n3 = Math.abs(e2 - r2), i2 = Math.abs(t2 - r2), a2 = Math.abs(t2 + e2 - r2 - r2);
-      return n3 <= i2 && n3 <= a2 ? t2 : i2 <= a2 ? e2 : r2;
+      const n4 = Math.abs(e2 - r2), i2 = Math.abs(t2 - r2), a2 = Math.abs(t2 + e2 - r2 - r2);
+      return n4 <= i2 && n4 <= a2 ? t2 : i2 <= a2 ? e2 : r2;
     }
     function Xt(t2) {
       const e2 = t2.map(function(t3) {
@@ -93706,15 +93706,15 @@ var require_jspdf_node_min = __commonJS({
       return e2.indexOf(Math.min.apply(null, e2));
     }
     function Kt(t2, e2, r2) {
-      const n3 = e2 * r2, i2 = Math.floor(n3 / 8), a2 = 16 - (n3 - 8 * i2 + r2), o2 = (1 << r2) - 1;
+      const n4 = e2 * r2, i2 = Math.floor(n4 / 8), a2 = 16 - (n4 - 8 * i2 + r2), o2 = (1 << r2) - 1;
       return Zt(t2, i2) >> a2 & o2;
     }
-    function $t(t2, e2, r2, n3) {
-      const i2 = r2 * n3, a2 = Math.floor(i2 / 8), o2 = 16 - (i2 - 8 * a2 + n3), s3 = (1 << n3) - 1, c2 = (e2 & s3) << o2;
+    function $t(t2, e2, r2, n4) {
+      const i2 = r2 * n4, a2 = Math.floor(i2 / 8), o2 = 16 - (i2 - 8 * a2 + n4), s3 = (1 << n4) - 1, c2 = (e2 & s3) << o2;
       !(function(t3, e3, r3) {
         if (e3 + 1 < t3.byteLength) return void t3.setUint16(e3, r3, false);
-        const n4 = r3 >> 8 & 255;
-        t3.setUint8(e3, n4);
+        const n5 = r3 >> 8 & 255;
+        t3.setUint8(e3, n5);
       })(t2, a2, Zt(t2, a2) & ~(s3 << o2) & 65535 | c2);
     }
     function Zt(t2, e2) {
@@ -93723,12 +93723,12 @@ var require_jspdf_node_min = __commonJS({
     function Qt(t2) {
       var e2 = 0;
       if (71 !== t2[e2++] || 73 !== t2[e2++] || 70 !== t2[e2++] || 56 !== t2[e2++] || 56 != (t2[e2++] + 1 & 253) || 97 !== t2[e2++]) throw new Error("Invalid GIF 87a/89a header.");
-      var r2 = t2[e2++] | t2[e2++] << 8, n3 = t2[e2++] | t2[e2++] << 8, i2 = t2[e2++], a2 = i2 >> 7, o2 = 1 << 1 + (7 & i2);
+      var r2 = t2[e2++] | t2[e2++] << 8, n4 = t2[e2++] | t2[e2++] << 8, i2 = t2[e2++], a2 = i2 >> 7, o2 = 1 << 1 + (7 & i2);
       t2[e2++], t2[e2++];
       var s3 = null, c2 = null;
       a2 && (s3 = e2, c2 = o2, e2 += 3 * o2);
       var u2 = true, l2 = [], h2 = 0, f2 = null, d2 = 0, p2 = null;
-      for (this.width = r2, this.height = n3; u2 && e2 < t2.length; ) switch (t2[e2++]) {
+      for (this.width = r2, this.height = n4; u2 && e2 < t2.length; ) switch (t2[e2++]) {
         case 33:
           switch (t2[e2++]) {
             case 255:
@@ -93780,7 +93780,7 @@ var require_jspdf_node_min = __commonJS({
       }, this.frameInfo = function(t3) {
         if (t3 < 0 || t3 >= l2.length) throw new Error("Frame index out of range.");
         return l2[t3];
-      }, this.decodeAndBlitFrameBGRA = function(e3, n4) {
+      }, this.decodeAndBlitFrameBGRA = function(e3, n5) {
         var i3 = this.frameInfo(e3), a3 = i3.width * i3.height, o3 = new Uint8Array(a3);
         te(t2, i3.data_offset, o3, a3);
         var s4 = i3.palette_offset, c3 = i3.transparent_index;
@@ -93792,11 +93792,11 @@ var require_jspdf_node_min = __commonJS({
           if (0 === h3 && (h3 = u3, (p3 += g3) >= d3 && (g3 = 4 * l3 + 4 * r2 * (m3 - 1), p3 = f3 + (u3 + l3) * (m3 << 1), m3 >>= 1)), y3 === c3) p3 += 4;
           else {
             var w3 = t2[s4 + 3 * y3], N3 = t2[s4 + 3 * y3 + 1], L3 = t2[s4 + 3 * y3 + 2];
-            n4[p3++] = L3, n4[p3++] = N3, n4[p3++] = w3, n4[p3++] = 255;
+            n5[p3++] = L3, n5[p3++] = N3, n5[p3++] = w3, n5[p3++] = 255;
           }
           --h3;
         }
-      }, this.decodeAndBlitFrameRGBA = function(e3, n4) {
+      }, this.decodeAndBlitFrameRGBA = function(e3, n5) {
         var i3 = this.frameInfo(e3), a3 = i3.width * i3.height, o3 = new Uint8Array(a3);
         te(t2, i3.data_offset, o3, a3);
         var s4 = i3.palette_offset, c3 = i3.transparent_index;
@@ -93808,13 +93808,13 @@ var require_jspdf_node_min = __commonJS({
           if (0 === h3 && (h3 = u3, (p3 += g3) >= d3 && (g3 = 4 * l3 + 4 * r2 * (m3 - 1), p3 = f3 + (u3 + l3) * (m3 << 1), m3 >>= 1)), y3 === c3) p3 += 4;
           else {
             var w3 = t2[s4 + 3 * y3], N3 = t2[s4 + 3 * y3 + 1], L3 = t2[s4 + 3 * y3 + 2];
-            n4[p3++] = w3, n4[p3++] = N3, n4[p3++] = L3, n4[p3++] = 255;
+            n5[p3++] = w3, n5[p3++] = N3, n5[p3++] = L3, n5[p3++] = 255;
           }
           --h3;
         }
       };
     }
-    function te(t2, e2, r2, n3) {
+    function te(t2, e2, r2, n4) {
       for (var i2 = t2[e2++], a2 = 1 << i2, o2 = a2 + 1, c2 = o2 + 1, u2 = i2 + 1, l2 = (1 << u2) - 1, h2 = 0, f2 = 0, d2 = 0, p2 = t2[e2++], g2 = new Int32Array(4096), m2 = null; ; ) {
         for (; h2 < 16 && 0 !== p2; ) f2 |= t2[e2++] << h2, h2 += 8, 1 === p2 ? p2 = t2[e2++] : --p2;
         if (h2 < u2) break;
@@ -93823,20 +93823,20 @@ var require_jspdf_node_min = __commonJS({
           if (v2 === o2) break;
           for (var b2 = v2 < c2 ? v2 : m2, y2 = 0, w2 = b2; w2 > a2; ) w2 = g2[w2] >> 8, ++y2;
           var N2 = w2;
-          if (d2 + y2 + (b2 !== v2 ? 1 : 0) > n3) return void s2.log("Warning, gif stream longer than expected.");
+          if (d2 + y2 + (b2 !== v2 ? 1 : 0) > n4) return void s2.log("Warning, gif stream longer than expected.");
           r2[d2++] = N2;
           var L2 = d2 += y2;
           for (b2 !== v2 && (r2[d2++] = N2), w2 = b2; y2--; ) w2 = g2[w2], r2[--L2] = 255 & w2, w2 >>= 8;
           null !== m2 && c2 < 4096 && (g2[c2++] = m2 << 8 | N2, c2 >= l2 + 1 && u2 < 12 && (++u2, l2 = l2 << 1 | 1)), m2 = v2;
         } else c2 = o2 + 1, l2 = (1 << (u2 = i2 + 1)) - 1, m2 = null;
       }
-      return d2 !== n3 && s2.log("Warning, gif stream shorter than expected."), r2;
+      return d2 !== n4 && s2.log("Warning, gif stream shorter than expected."), r2;
     }
     function ee(t2) {
-      var e2, r2, n3, i2, a2, o2 = Math.floor, s3 = new Array(64), c2 = new Array(64), u2 = new Array(64), l2 = new Array(64), h2 = new Array(65535), f2 = new Array(65535), d2 = new Array(64), p2 = new Array(64), g2 = [], m2 = 0, v2 = 7, b2 = new Array(64), y2 = new Array(64), w2 = new Array(64), N2 = new Array(256), L2 = new Array(2048), x2 = [0, 1, 5, 6, 14, 15, 27, 28, 2, 4, 7, 13, 16, 26, 29, 42, 3, 8, 12, 17, 25, 30, 41, 43, 9, 11, 18, 24, 31, 40, 44, 53, 10, 19, 23, 32, 39, 45, 52, 54, 20, 22, 33, 38, 46, 51, 55, 60, 21, 34, 37, 47, 50, 56, 59, 61, 35, 36, 48, 49, 57, 58, 62, 63], A3 = [0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], S3 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], _2 = [0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125], P2 = [1, 2, 3, 0, 4, 17, 5, 18, 33, 49, 65, 6, 19, 81, 97, 7, 34, 113, 20, 50, 129, 145, 161, 8, 35, 66, 177, 193, 21, 82, 209, 240, 36, 51, 98, 114, 130, 9, 10, 22, 23, 24, 25, 26, 37, 38, 39, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250], k2 = [0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], F2 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], I2 = [0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 119], j2 = [0, 1, 2, 3, 17, 4, 5, 33, 49, 6, 18, 65, 81, 7, 97, 113, 19, 34, 50, 129, 8, 20, 66, 145, 161, 177, 193, 9, 35, 51, 82, 240, 21, 98, 114, 209, 10, 22, 36, 52, 225, 37, 241, 23, 24, 25, 26, 38, 39, 40, 41, 42, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 226, 227, 228, 229, 230, 231, 232, 233, 234, 242, 243, 244, 245, 246, 247, 248, 249, 250];
+      var e2, r2, n4, i2, a2, o2 = Math.floor, s3 = new Array(64), c2 = new Array(64), u2 = new Array(64), l2 = new Array(64), h2 = new Array(65535), f2 = new Array(65535), d2 = new Array(64), p2 = new Array(64), g2 = [], m2 = 0, v2 = 7, b2 = new Array(64), y2 = new Array(64), w2 = new Array(64), N2 = new Array(256), L2 = new Array(2048), x2 = [0, 1, 5, 6, 14, 15, 27, 28, 2, 4, 7, 13, 16, 26, 29, 42, 3, 8, 12, 17, 25, 30, 41, 43, 9, 11, 18, 24, 31, 40, 44, 53, 10, 19, 23, 32, 39, 45, 52, 54, 20, 22, 33, 38, 46, 51, 55, 60, 21, 34, 37, 47, 50, 56, 59, 61, 35, 36, 48, 49, 57, 58, 62, 63], A3 = [0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], S3 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], _2 = [0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125], P2 = [1, 2, 3, 0, 4, 17, 5, 18, 33, 49, 65, 6, 19, 81, 97, 7, 34, 113, 20, 50, 129, 145, 161, 8, 35, 66, 177, 193, 21, 82, 209, 240, 36, 51, 98, 114, 130, 9, 10, 22, 23, 24, 25, 26, 37, 38, 39, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250], k2 = [0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], F2 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], I2 = [0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 119], j2 = [0, 1, 2, 3, 17, 4, 5, 33, 49, 6, 18, 65, 81, 7, 97, 113, 19, 34, 50, 129, 8, 20, 66, 145, 161, 177, 193, 9, 35, 51, 82, 240, 21, 98, 114, 209, 10, 22, 36, 52, 225, 37, 241, 23, 24, 25, 26, 38, 39, 40, 41, 42, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 226, 227, 228, 229, 230, 231, 232, 233, 234, 242, 243, 244, 245, 246, 247, 248, 249, 250];
       function C6(t3, e3) {
-        for (var r3 = 0, n4 = 0, i3 = new Array(), a3 = 1; a3 <= 16; a3++) {
-          for (var o3 = 1; o3 <= t3[a3]; o3++) i3[e3[n4]] = [], i3[e3[n4]][0] = r3, i3[e3[n4]][1] = a3, n4++, r3++;
+        for (var r3 = 0, n5 = 0, i3 = new Array(), a3 = 1; a3 <= 16; a3++) {
+          for (var o3 = 1; o3 <= t3[a3]; o3++) i3[e3[n5]] = [], i3[e3[n5]][0] = r3, i3[e3[n5]][1] = a3, n5++, r3++;
           r3 *= 2;
         }
         return i3;
@@ -93850,12 +93850,12 @@ var require_jspdf_node_min = __commonJS({
       function q2(t3) {
         B2(t3 >> 8 & 255), B2(255 & t3);
       }
-      function M2(t3, e3, r3, n4, i3) {
+      function M2(t3, e3, r3, n5, i3) {
         for (var a3, o3 = i3[0], s4 = i3[240], c3 = (function(t4, e4) {
-          var r4, n5, i4, a4, o4, s5, c4, u4, l4, h3, f3 = 0;
+          var r4, n6, i4, a4, o4, s5, c4, u4, l4, h3, f3 = 0;
           for (l4 = 0; l4 < 8; ++l4) {
-            r4 = t4[f3], n5 = t4[f3 + 1], i4 = t4[f3 + 2], a4 = t4[f3 + 3], o4 = t4[f3 + 4], s5 = t4[f3 + 5], c4 = t4[f3 + 6];
-            var p3 = r4 + (u4 = t4[f3 + 7]), g4 = r4 - u4, m4 = n5 + c4, v4 = n5 - c4, b4 = i4 + s5, y4 = i4 - s5, w4 = a4 + o4, N3 = a4 - o4, L3 = p3 + w4, x3 = p3 - w4, A4 = m4 + b4, S4 = m4 - b4;
+            r4 = t4[f3], n6 = t4[f3 + 1], i4 = t4[f3 + 2], a4 = t4[f3 + 3], o4 = t4[f3 + 4], s5 = t4[f3 + 5], c4 = t4[f3 + 6];
+            var p3 = r4 + (u4 = t4[f3 + 7]), g4 = r4 - u4, m4 = n6 + c4, v4 = n6 - c4, b4 = i4 + s5, y4 = i4 - s5, w4 = a4 + o4, N3 = a4 - o4, L3 = p3 + w4, x3 = p3 - w4, A4 = m4 + b4, S4 = m4 - b4;
             t4[f3] = L3 + A4, t4[f3 + 4] = L3 - A4;
             var _3 = 0.707106781 * (S4 + x3);
             t4[f3 + 2] = x3 + _3, t4[f3 + 6] = x3 - _3;
@@ -93863,8 +93863,8 @@ var require_jspdf_node_min = __commonJS({
             t4[f3 + 5] = C7 + k3, t4[f3 + 3] = C7 - k3, t4[f3 + 1] = j3 + F3, t4[f3 + 7] = j3 - F3, f3 += 8;
           }
           for (f3 = 0, l4 = 0; l4 < 8; ++l4) {
-            r4 = t4[f3], n5 = t4[f3 + 8], i4 = t4[f3 + 16], a4 = t4[f3 + 24], o4 = t4[f3 + 32], s5 = t4[f3 + 40], c4 = t4[f3 + 48];
-            var O3 = r4 + (u4 = t4[f3 + 56]), B3 = r4 - u4, q3 = n5 + c4, M3 = n5 - c4, E3 = i4 + s5, R4 = i4 - s5, D2 = a4 + o4, T2 = a4 - o4, z2 = O3 + D2, U2 = O3 - D2, H2 = q3 + E3, W2 = q3 - E3;
+            r4 = t4[f3], n6 = t4[f3 + 8], i4 = t4[f3 + 16], a4 = t4[f3 + 24], o4 = t4[f3 + 32], s5 = t4[f3 + 40], c4 = t4[f3 + 48];
+            var O3 = r4 + (u4 = t4[f3 + 56]), B3 = r4 - u4, q3 = n6 + c4, M3 = n6 - c4, E3 = i4 + s5, R4 = i4 - s5, D2 = a4 + o4, T2 = a4 - o4, z2 = O3 + D2, U2 = O3 - D2, H2 = q3 + E3, W2 = q3 - E3;
             t4[f3] = z2 + H2, t4[f3 + 32] = z2 - H2;
             var V2 = 0.707106781 * (W2 + U2);
             t4[f3 + 16] = U2 + V2, t4[f3 + 48] = U2 - V2;
@@ -93875,7 +93875,7 @@ var require_jspdf_node_min = __commonJS({
           return d2;
         })(t3, e3), u3 = 0; u3 < 64; ++u3) p2[x2[u3]] = c3[u3];
         var l3 = p2[0] - r3;
-        r3 = p2[0], 0 == l3 ? O2(n4[0]) : (O2(n4[f2[a3 = 32767 + l3]]), O2(h2[a3]));
+        r3 = p2[0], 0 == l3 ? O2(n5[0]) : (O2(n5[f2[a3 = 32767 + l3]]), O2(h2[a3]));
         for (var g3 = 63; g3 > 0 && 0 == p2[g3]; ) g3--;
         if (0 == g3) return O2(o3), r3;
         for (var m3, v3 = 1; v3 <= g3; ) {
@@ -93893,8 +93893,8 @@ var require_jspdf_node_min = __commonJS({
       function E2(t3) {
         t3 = Math.min(Math.max(t3, 1), 100), a2 != t3 && ((function(t4) {
           for (var e3 = [16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99], r3 = 0; r3 < 64; r3++) {
-            var n4 = o2((e3[r3] * t4 + 50) / 100);
-            n4 = Math.min(Math.max(n4, 1), 255), s3[x2[r3]] = n4;
+            var n5 = o2((e3[r3] * t4 + 50) / 100);
+            n5 = Math.min(Math.max(n5, 1), 255), s3[x2[r3]] = n5;
           }
           for (var i3 = [17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99, 47, 66, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99], a3 = 0; a3 < 64; a3++) {
             var h3 = o2((i3[a3] * t4 + 50) / 100);
@@ -93917,7 +93917,7 @@ var require_jspdf_node_min = __commonJS({
           for (var e3 = 0; e3 <= 11; e3++) B2(S3[e3]);
           B2(16);
           for (var r3 = 0; r3 < 16; r3++) B2(_2[r3 + 1]);
-          for (var n4 = 0; n4 <= 161; n4++) B2(P2[n4]);
+          for (var n5 = 0; n5 <= 161; n5++) B2(P2[n5]);
           B2(1);
           for (var i3 = 0; i3 < 16; i3++) B2(k2[i3 + 1]);
           for (var a4 = 0; a4 <= 11; a4++) B2(F2[a4]);
@@ -93930,7 +93930,7 @@ var require_jspdf_node_min = __commonJS({
         for (var d3, p3, N3, x3, C7, R4, D2, T2, z2, U2 = t3.data, H2 = t3.width, W2 = t3.height, V2 = 4 * H2, G2 = 0; G2 < W2; ) {
           for (d3 = 0; d3 < V2; ) {
             for (C7 = V2 * G2 + d3, D2 = -1, T2 = 0, z2 = 0; z2 < 64; z2++) R4 = C7 + (T2 = z2 >> 3) * V2 + (D2 = 4 * (7 & z2)), G2 + T2 >= W2 && (R4 -= V2 * (G2 + 1 + T2 - W2)), d3 + D2 >= V2 && (R4 -= d3 + D2 - V2 + 4), p3 = U2[R4++], N3 = U2[R4++], x3 = U2[R4++], b2[z2] = (L2[p3] + L2[N3 + 256 | 0] + L2[x3 + 512 | 0] >> 16) - 128, y2[z2] = (L2[p3 + 768 | 0] + L2[N3 + 1024 | 0] + L2[x3 + 1280 | 0] >> 16) - 128, w2[z2] = (L2[p3 + 1280 | 0] + L2[N3 + 1536 | 0] + L2[x3 + 1792 | 0] >> 16) - 128;
-            o3 = M2(b2, u2, o3, e2, n3), h3 = M2(y2, l2, h3, r2, i2), f3 = M2(w2, l2, f3, r2, i2), d3 += 32;
+            o3 = M2(b2, u2, o3, e2, n4), h3 = M2(y2, l2, h3, r2, i2), f3 = M2(w2, l2, f3, r2, i2), d3 += 32;
           }
           G2 += 8;
         }
@@ -93941,9 +93941,9 @@ var require_jspdf_node_min = __commonJS({
         return q2(65497), new Uint8Array(g2);
       }, t2 = t2 || 50, (function() {
         for (var t3 = String.fromCharCode, e3 = 0; e3 < 256; e3++) N2[e3] = t3(e3);
-      })(), e2 = C6(A3, S3), r2 = C6(k2, F2), n3 = C6(_2, P2), i2 = C6(I2, j2), (function() {
+      })(), e2 = C6(A3, S3), r2 = C6(k2, F2), n4 = C6(_2, P2), i2 = C6(I2, j2), (function() {
         for (var t3 = 1, e3 = 2, r3 = 1; r3 <= 15; r3++) {
-          for (var n4 = t3; n4 < e3; n4++) f2[32767 + n4] = r3, h2[32767 + n4] = [], h2[32767 + n4][1] = r3, h2[32767 + n4][0] = n4;
+          for (var n5 = t3; n5 < e3; n5++) f2[32767 + n5] = r3, h2[32767 + n5] = [], h2[32767 + n5][1] = r3, h2[32767 + n5][0] = n5;
           for (var i3 = -(e3 - 1); i3 <= -t3; i3++) f2[32767 + i3] = r3, h2[32767 + i3] = [], h2[32767 + i3][1] = r3, h2[32767 + i3][0] = e3 - 1 + i3;
           t3 <<= 1, e3 <<= 1;
         }
@@ -93960,26 +93960,26 @@ var require_jspdf_node_min = __commonJS({
         if (!t3) throw Error("assert :P");
       }
       function r2(t3, e3, r3) {
-        for (var n4 = 0; 4 > n4; n4++) if (t3[e3 + n4] != r3.charCodeAt(n4)) return true;
+        for (var n5 = 0; 4 > n5; n5++) if (t3[e3 + n5] != r3.charCodeAt(n5)) return true;
         return false;
       }
-      function n3(t3, e3, r3, n4, i3) {
-        for (var a3 = 0; a3 < i3; a3++) t3[e3 + a3] = r3[n4 + a3];
+      function n4(t3, e3, r3, n5, i3) {
+        for (var a3 = 0; a3 < i3; a3++) t3[e3 + a3] = r3[n5 + a3];
       }
-      function i2(t3, e3, r3, n4) {
-        for (var i3 = 0; i3 < n4; i3++) t3[e3 + i3] = r3;
+      function i2(t3, e3, r3, n5) {
+        for (var i3 = 0; i3 < n5; i3++) t3[e3 + i3] = r3;
       }
       function a2(t3) {
         return new Int32Array(t3);
       }
       function o2(t3, e3) {
-        for (var r3 = [], n4 = 0; n4 < t3; n4++) r3.push(new e3());
+        for (var r3 = [], n5 = 0; n5 < t3; n5++) r3.push(new e3());
         return r3;
       }
       function s3(t3, e3) {
         var r3 = [];
-        return (function t4(r4, n4, i3) {
-          for (var a3 = i3[n4], o3 = 0; o3 < a3 && (r4.push(i3.length > n4 + 1 ? [] : new e3()), !(i3.length < n4 + 1)); o3++) t4(r4[o3], n4 + 1, i3);
+        return (function t4(r4, n5, i3) {
+          for (var a3 = i3[n5], o3 = 0; o3 < a3 && (r4.push(i3.length > n5 + 1 ? [] : new e3()), !(i3.length < n5 + 1)); o3++) t4(r4[o3], n5 + 1, i3);
         })(r3, 0, t3), r3;
       }
       var c2 = function() {
@@ -93988,18 +93988,18 @@ var require_jspdf_node_min = __commonJS({
           for (var r3 = 1 << e3 - 1 >>> 0; t4 & r3; ) r3 >>>= 1;
           return r3 ? (t4 & r3 - 1) + r3 : t4;
         }
-        function u3(t4, r3, n4, i3, a3) {
-          e2(!(i3 % n4));
+        function u3(t4, r3, n5, i3, a3) {
+          e2(!(i3 % n5));
           do {
-            t4[r3 + (i3 -= n4)] = a3;
+            t4[r3 + (i3 -= n5)] = a3;
           } while (0 < i3);
         }
-        function l3(t4, r3, n4, i3, o3) {
+        function l3(t4, r3, n5, i3, o3) {
           if (e2(2328 >= o3), 512 >= o3) var s4 = a2(512);
           else if (null == (s4 = a2(o3))) return 0;
-          return (function(t5, r4, n5, i4, o4, s5) {
-            var l4, f4, d4 = r4, p4 = 1 << n5, g4 = a2(16), m4 = a2(16);
-            for (e2(0 != o4), e2(null != i4), e2(null != t5), e2(0 < n5), f4 = 0; f4 < o4; ++f4) {
+          return (function(t5, r4, n6, i4, o4, s5) {
+            var l4, f4, d4 = r4, p4 = 1 << n6, g4 = a2(16), m4 = a2(16);
+            for (e2(0 != o4), e2(null != i4), e2(null != t5), e2(0 < n6), f4 = 0; f4 < o4; ++f4) {
               if (15 < i4[f4]) return 0;
               ++g4[i4[f4]];
             }
@@ -94010,23 +94010,23 @@ var require_jspdf_node_min = __commonJS({
             }
             for (f4 = 0; f4 < o4; ++f4) l4 = i4[f4], 0 < i4[f4] && (s5[m4[l4]++] = f4);
             if (1 == m4[15]) return (i4 = new h3()).g = 0, i4.value = s5[0], u3(t5, d4, 1, p4, i4), p4;
-            var v4, b4 = -1, y4 = p4 - 1, w4 = 0, N4 = 1, L4 = 1, x4 = 1 << n5;
-            for (f4 = 0, l4 = 1, o4 = 2; l4 <= n5; ++l4, o4 <<= 1) {
+            var v4, b4 = -1, y4 = p4 - 1, w4 = 0, N4 = 1, L4 = 1, x4 = 1 << n6;
+            for (f4 = 0, l4 = 1, o4 = 2; l4 <= n6; ++l4, o4 <<= 1) {
               if (N4 += L4 <<= 1, 0 > (L4 -= g4[l4])) return 0;
               for (; 0 < g4[l4]; --g4[l4]) (i4 = new h3()).g = l4, i4.value = s5[f4++], u3(t5, d4 + w4, o4, x4, i4), w4 = c3(w4, l4);
             }
-            for (l4 = n5 + 1, o4 = 2; 15 >= l4; ++l4, o4 <<= 1) {
+            for (l4 = n6 + 1, o4 = 2; 15 >= l4; ++l4, o4 <<= 1) {
               if (N4 += L4 <<= 1, 0 > (L4 -= g4[l4])) return 0;
               for (; 0 < g4[l4]; --g4[l4]) {
                 if (i4 = new h3(), (w4 & y4) != b4) {
-                  for (d4 += x4, v4 = 1 << (b4 = l4) - n5; 15 > b4 && !(0 >= (v4 -= g4[b4])); ) ++b4, v4 <<= 1;
-                  p4 += x4 = 1 << (v4 = b4 - n5), t5[r4 + (b4 = w4 & y4)].g = v4 + n5, t5[r4 + b4].value = d4 - r4 - b4;
+                  for (d4 += x4, v4 = 1 << (b4 = l4) - n6; 15 > b4 && !(0 >= (v4 -= g4[b4])); ) ++b4, v4 <<= 1;
+                  p4 += x4 = 1 << (v4 = b4 - n6), t5[r4 + (b4 = w4 & y4)].g = v4 + n6, t5[r4 + b4].value = d4 - r4 - b4;
                 }
-                i4.g = l4 - n5, i4.value = s5[f4++], u3(t5, d4 + (w4 >> n5), o4, x4, i4), w4 = c3(w4, l4);
+                i4.g = l4 - n6, i4.value = s5[f4++], u3(t5, d4 + (w4 >> n6), o4, x4, i4), w4 = c3(w4, l4);
               }
             }
             return N4 != 2 * m4[15] - 1 ? 0 : p4;
-          })(t4, r3, n4, i3, o3, s4);
+          })(t4, r3, n5, i3, o3, s4);
         }
         function h3() {
           this.value = this.g = 0;
@@ -94037,8 +94037,8 @@ var require_jspdf_node_min = __commonJS({
         function d3() {
           this.G = o2(5, h3), this.H = a2(5), this.jc = this.Qb = this.qb = this.nd = 0, this.pd = o2(Er, f3);
         }
-        function p3(t4, r3, n4, i3) {
-          e2(null != t4), e2(null != r3), e2(2147483648 > i3), t4.Ca = 254, t4.I = 0, t4.b = -8, t4.Ka = 0, t4.oa = r3, t4.pa = n4, t4.Jd = r3, t4.Yc = n4 + i3, t4.Zc = 4 <= i3 ? n4 + i3 - 4 + 1 : n4, _2(t4);
+        function p3(t4, r3, n5, i3) {
+          e2(null != t4), e2(null != r3), e2(2147483648 > i3), t4.Ca = 254, t4.I = 0, t4.b = -8, t4.Ka = 0, t4.oa = r3, t4.pa = n5, t4.Jd = r3, t4.Yc = n5 + i3, t4.Zc = 4 <= i3 ? n5 + i3 - 4 + 1 : n5, _2(t4);
         }
         function g3(t4, e3) {
           for (var r3 = 0; 0 < e3--; ) r3 |= k2(t4, 128) << e3;
@@ -94048,10 +94048,10 @@ var require_jspdf_node_min = __commonJS({
           var r3 = g3(t4, e3);
           return P2(t4) ? -r3 : r3;
         }
-        function v3(t4, r3, n4, i3) {
+        function v3(t4, r3, n5, i3) {
           var a3, o3 = 0;
-          for (e2(null != t4), e2(null != r3), e2(4294967288 > i3), t4.Sb = i3, t4.Ra = 0, t4.u = 0, t4.h = 0, 4 < i3 && (i3 = 4), a3 = 0; a3 < i3; ++a3) o3 += r3[n4 + a3] << 8 * a3;
-          t4.Ra = o3, t4.bb = i3, t4.oa = r3, t4.pa = n4;
+          for (e2(null != t4), e2(null != r3), e2(4294967288 > i3), t4.Sb = i3, t4.Ra = 0, t4.u = 0, t4.h = 0, 4 < i3 && (i3 = 4), a3 = 0; a3 < i3; ++a3) o3 += r3[n5 + a3] << 8 * a3;
+          t4.Ra = o3, t4.bb = i3, t4.oa = r3, t4.pa = n5;
         }
         function b3(t4) {
           for (; 8 <= t4.u && t4.bb < t4.Sb; ) t4.Ra >>>= 8, t4.Ra += t4.oa[t4.pa + t4.bb] << Tr - 8 >>> 0, ++t4.bb, t4.u -= 8;
@@ -94059,8 +94059,8 @@ var require_jspdf_node_min = __commonJS({
         }
         function y3(t4, r3) {
           if (e2(0 <= r3), !t4.h && r3 <= Dr) {
-            var n4 = L3(t4) & Rr[r3];
-            return t4.u += r3, b3(t4), n4;
+            var n5 = L3(t4) & Rr[r3];
+            return t4.u += r3, b3(t4), n5;
           }
           return t4.h = 1, t4.u = 0;
         }
@@ -94091,9 +94091,9 @@ var require_jspdf_node_min = __commonJS({
         function k2(t4, e3) {
           var r3 = t4.Ca;
           0 > t4.b && _2(t4);
-          var n4 = t4.b, i3 = r3 * e3 >>> 8, a3 = (t4.I >>> n4 > i3) + 0;
-          for (a3 ? (r3 -= i3, t4.I -= i3 + 1 << n4 >>> 0) : r3 = i3 + 1, n4 = r3, i3 = 0; 256 <= n4; ) i3 += 8, n4 >>= 8;
-          return n4 = 7 ^ i3 + Ur[n4], t4.b -= n4, t4.Ca = (r3 << n4) - 1, a3;
+          var n5 = t4.b, i3 = r3 * e3 >>> 8, a3 = (t4.I >>> n5 > i3) + 0;
+          for (a3 ? (r3 -= i3, t4.I -= i3 + 1 << n5 >>> 0) : r3 = i3 + 1, n5 = r3, i3 = 0; 256 <= n5; ) i3 += 8, n5 >>= 8;
+          return n5 = 7 ^ i3 + Ur[n5], t4.b -= n5, t4.Ca = (r3 << n5) - 1, a3;
         }
         function F2(t4, e3, r3) {
           t4[e3 + 0] = r3 >> 24 & 255, t4[e3 + 1] = r3 >> 16 & 255, t4[e3 + 2] = r3 >> 8 & 255, t4[e3 + 3] = 255 & r3;
@@ -94108,19 +94108,19 @@ var require_jspdf_node_min = __commonJS({
           return I2(t4, e3) | I2(t4, e3 + 2) << 16;
         }
         function O2(t4, r3) {
-          var n4 = 1 << r3;
-          return e2(null != t4), e2(0 < r3), t4.X = a2(n4), null == t4.X ? 0 : (t4.Mb = 32 - r3, t4.Xa = r3, 1);
+          var n5 = 1 << r3;
+          return e2(null != t4), e2(0 < r3), t4.X = a2(n5), null == t4.X ? 0 : (t4.Mb = 32 - r3, t4.Xa = r3, 1);
         }
         function B2(t4, r3) {
-          e2(null != t4), e2(null != r3), e2(t4.Xa == r3.Xa), n3(r3.X, 0, t4.X, 0, 1 << r3.Xa);
+          e2(null != t4), e2(null != r3), e2(t4.Xa == r3.Xa), n4(r3.X, 0, t4.X, 0, 1 << r3.Xa);
         }
         function q2() {
           this.X = [], this.Xa = this.Mb = 0;
         }
-        function M2(t4, r3, n4, i3) {
-          e2(null != n4), e2(null != i3);
-          var a3 = n4[0], o3 = i3[0];
-          return 0 == a3 && (a3 = (t4 * o3 + r3 / 2) / r3), 0 == o3 && (o3 = (r3 * a3 + t4 / 2) / t4), 0 >= a3 || 0 >= o3 ? 0 : (n4[0] = a3, i3[0] = o3, 1);
+        function M2(t4, r3, n5, i3) {
+          e2(null != n5), e2(null != i3);
+          var a3 = n5[0], o3 = i3[0];
+          return 0 == a3 && (a3 = (t4 * o3 + r3 / 2) / r3), 0 == o3 && (o3 = (r3 * a3 + t4 / 2) / t4), 0 >= a3 || 0 >= o3 ? 0 : (n5[0] = a3, i3[0] = o3, 1);
         }
         function E2(t4, e3) {
           return t4 + (1 << e3) - 1 >>> e3;
@@ -94129,11 +94129,11 @@ var require_jspdf_node_min = __commonJS({
           return ((4278255360 & t4) + (4278255360 & e3) >>> 0 & 4278255360) + ((16711935 & t4) + (16711935 & e3) >>> 0 & 16711935) >>> 0;
         }
         function D2(e3, r3) {
-          t3[r3] = function(r4, n4, i3, a3, o3, s4, c4) {
+          t3[r3] = function(r4, n5, i3, a3, o3, s4, c4) {
             var u4;
             for (u4 = 0; u4 < o3; ++u4) {
               var l4 = t3[e3](s4[c4 + u4 - 1], i3, a3 + u4);
-              s4[c4 + u4] = R4(r4[n4 + u4], l4);
+              s4[c4 + u4] = R4(r4[n5 + u4], l4);
             }
           };
         }
@@ -94152,71 +94152,71 @@ var require_jspdf_node_min = __commonJS({
         function W2(t4, e3, r3) {
           return Math.abs(e3 - r3) - Math.abs(t4 - r3);
         }
-        function V2(t4, e3, r3, n4, i3, a3, o3) {
-          for (n4 = a3[o3 - 1], r3 = 0; r3 < i3; ++r3) a3[o3 + r3] = n4 = R4(t4[e3 + r3], n4);
+        function V2(t4, e3, r3, n5, i3, a3, o3) {
+          for (n5 = a3[o3 - 1], r3 = 0; r3 < i3; ++r3) a3[o3 + r3] = n5 = R4(t4[e3 + r3], n5);
         }
-        function G2(t4, e3, r3, n4, i3) {
+        function G2(t4, e3, r3, n5, i3) {
           var a3;
           for (a3 = 0; a3 < r3; ++a3) {
             var o3 = t4[e3 + a3], s4 = o3 >> 8 & 255, c4 = 16711935 & (c4 = (c4 = 16711935 & o3) + ((s4 << 16) + s4));
-            n4[i3 + a3] = (4278255360 & o3) + c4 >>> 0;
+            n5[i3 + a3] = (4278255360 & o3) + c4 >>> 0;
           }
         }
         function Y2(t4, e3) {
           e3.jd = 255 & t4, e3.hd = t4 >> 8 & 255, e3.ud = t4 >> 16 & 255;
         }
-        function J2(t4, e3, r3, n4, i3, a3) {
+        function J2(t4, e3, r3, n5, i3, a3) {
           var o3;
-          for (o3 = 0; o3 < n4; ++o3) {
+          for (o3 = 0; o3 < n5; ++o3) {
             var s4 = e3[r3 + o3], c4 = s4 >>> 8, u4 = s4, l4 = 255 & (l4 = (l4 = s4 >>> 16) + ((t4.jd << 24 >> 24) * (c4 << 24 >> 24) >>> 5));
             u4 = 255 & (u4 = (u4 += (t4.hd << 24 >> 24) * (c4 << 24 >> 24) >>> 5) + ((t4.ud << 24 >> 24) * (l4 << 24 >> 24) >>> 5)), i3[a3 + o3] = (4278255360 & s4) + (l4 << 16) + u4;
           }
         }
-        function X3(e3, r3, n4, i3, a3) {
-          t3[r3] = function(t4, e4, r4, n5, o3, s4, c4, u4, l4) {
-            for (n5 = c4; n5 < u4; ++n5) for (c4 = 0; c4 < l4; ++c4) o3[s4++] = a3(r4[i3(t4[e4++])]);
+        function X3(e3, r3, n5, i3, a3) {
+          t3[r3] = function(t4, e4, r4, n6, o3, s4, c4, u4, l4) {
+            for (n6 = c4; n6 < u4; ++n6) for (c4 = 0; c4 < l4; ++c4) o3[s4++] = a3(r4[i3(t4[e4++])]);
           }, t3[e3] = function(e4, r4, o3, s4, c4, u4, l4) {
             var h4 = 8 >> e4.b, f4 = e4.Ea, d4 = e4.K[0], p4 = e4.w;
             if (8 > h4) for (e4 = (1 << e4.b) - 1, p4 = (1 << h4) - 1; r4 < o3; ++r4) {
               var g4, m4 = 0;
               for (g4 = 0; g4 < f4; ++g4) g4 & e4 || (m4 = i3(s4[c4++])), u4[l4++] = a3(d4[m4 & p4]), m4 >>= h4;
             }
-            else t3["VP8LMapColor" + n4](s4, c4, d4, p4, u4, l4, r4, o3, f4);
+            else t3["VP8LMapColor" + n5](s4, c4, d4, p4, u4, l4, r4, o3, f4);
           };
         }
-        function K2(t4, e3, r3, n4, i3) {
+        function K2(t4, e3, r3, n5, i3) {
           for (r3 = e3 + r3; e3 < r3; ) {
             var a3 = t4[e3++];
-            n4[i3++] = a3 >> 16 & 255, n4[i3++] = a3 >> 8 & 255, n4[i3++] = 255 & a3;
+            n5[i3++] = a3 >> 16 & 255, n5[i3++] = a3 >> 8 & 255, n5[i3++] = 255 & a3;
           }
         }
-        function $2(t4, e3, r3, n4, i3) {
+        function $2(t4, e3, r3, n5, i3) {
           for (r3 = e3 + r3; e3 < r3; ) {
             var a3 = t4[e3++];
-            n4[i3++] = a3 >> 16 & 255, n4[i3++] = a3 >> 8 & 255, n4[i3++] = 255 & a3, n4[i3++] = a3 >> 24 & 255;
+            n5[i3++] = a3 >> 16 & 255, n5[i3++] = a3 >> 8 & 255, n5[i3++] = 255 & a3, n5[i3++] = a3 >> 24 & 255;
           }
         }
-        function Z2(t4, e3, r3, n4, i3) {
+        function Z2(t4, e3, r3, n5, i3) {
           for (r3 = e3 + r3; e3 < r3; ) {
             var a3 = (o3 = t4[e3++]) >> 16 & 240 | o3 >> 12 & 15, o3 = 240 & o3 | o3 >> 28 & 15;
-            n4[i3++] = a3, n4[i3++] = o3;
+            n5[i3++] = a3, n5[i3++] = o3;
           }
         }
-        function Q2(t4, e3, r3, n4, i3) {
+        function Q2(t4, e3, r3, n5, i3) {
           for (r3 = e3 + r3; e3 < r3; ) {
             var a3 = (o3 = t4[e3++]) >> 16 & 248 | o3 >> 13 & 7, o3 = o3 >> 5 & 224 | o3 >> 3 & 31;
-            n4[i3++] = a3, n4[i3++] = o3;
+            n5[i3++] = a3, n5[i3++] = o3;
           }
         }
-        function tt2(t4, e3, r3, n4, i3) {
+        function tt2(t4, e3, r3, n5, i3) {
           for (r3 = e3 + r3; e3 < r3; ) {
             var a3 = t4[e3++];
-            n4[i3++] = 255 & a3, n4[i3++] = a3 >> 8 & 255, n4[i3++] = a3 >> 16 & 255;
+            n5[i3++] = 255 & a3, n5[i3++] = a3 >> 8 & 255, n5[i3++] = a3 >> 16 & 255;
           }
         }
         function et2(t4, e3, r3, i3, a3, o3) {
           if (0 == o3) for (r3 = e3 + r3; e3 < r3; ) F2(i3, ((o3 = t4[e3++])[0] >> 24 | o3[1] >> 8 & 65280 | o3[2] << 8 & 16711680 | o3[3] << 24) >>> 0), a3 += 32;
-          else n3(i3, a3, t4, e3, r3);
+          else n4(i3, a3, t4, e3, r3);
         }
         function rt2(e3, r3) {
           t3[r3][0] = t3[e3 + "0"], t3[r3][1] = t3[e3 + "1"], t3[r3][2] = t3[e3 + "2"], t3[r3][3] = t3[e3 + "3"], t3[r3][4] = t3[e3 + "4"], t3[r3][5] = t3[e3 + "5"], t3[r3][6] = t3[e3 + "6"], t3[r3][7] = t3[e3 + "7"], t3[r3][8] = t3[e3 + "8"], t3[r3][9] = t3[e3 + "9"], t3[r3][10] = t3[e3 + "10"], t3[r3][11] = t3[e3 + "11"], t3[r3][12] = t3[e3 + "12"], t3[r3][13] = t3[e3 + "13"], t3[r3][14] = t3[e3 + "0"], t3[r3][15] = t3[e3 + "0"];
@@ -94245,9 +94245,9 @@ var require_jspdf_node_min = __commonJS({
         function lt2(t4, e3) {
           var r3 = t4.T, i3 = e3.ba.f.RGBA, a3 = i3.eb, o3 = i3.fb + t4.ka * i3.A, s4 = mi[e3.ba.S], c4 = t4.y, u4 = t4.O, l4 = t4.f, h4 = t4.N, f4 = t4.ea, d4 = t4.W, p4 = e3.cc, g4 = e3.dc, m4 = e3.Mc, v4 = e3.Nc, b4 = t4.ka, y4 = t4.ka + t4.T, w4 = t4.U, N4 = w4 + 1 >> 1;
           for (0 == b4 ? s4(c4, u4, null, null, l4, h4, f4, d4, l4, h4, f4, d4, a3, o3, null, null, w4) : (s4(e3.ec, e3.fc, c4, u4, p4, g4, m4, v4, l4, h4, f4, d4, a3, o3 - i3.A, a3, o3, w4), ++r3); b4 + 2 < y4; b4 += 2) p4 = l4, g4 = h4, m4 = f4, v4 = d4, h4 += t4.Rc, d4 += t4.Rc, o3 += 2 * i3.A, s4(c4, (u4 += 2 * t4.fa) - t4.fa, c4, u4, p4, g4, m4, v4, l4, h4, f4, d4, a3, o3 - i3.A, a3, o3, w4);
-          return u4 += t4.fa, t4.j + y4 < t4.o ? (n3(e3.ec, e3.fc, c4, u4, w4), n3(e3.cc, e3.dc, l4, h4, N4), n3(e3.Mc, e3.Nc, f4, d4, N4), r3--) : 1 & y4 || s4(c4, u4, null, null, l4, h4, f4, d4, l4, h4, f4, d4, a3, o3 + i3.A, null, null, w4), r3;
+          return u4 += t4.fa, t4.j + y4 < t4.o ? (n4(e3.ec, e3.fc, c4, u4, w4), n4(e3.cc, e3.dc, l4, h4, N4), n4(e3.Mc, e3.Nc, f4, d4, N4), r3--) : 1 & y4 || s4(c4, u4, null, null, l4, h4, f4, d4, l4, h4, f4, d4, a3, o3 + i3.A, null, null, w4), r3;
         }
-        function ht2(t4, r3, n4) {
+        function ht2(t4, r3, n5) {
           var i3 = t4.F, a3 = [t4.J];
           if (null != i3) {
             var o3 = t4.U, s4 = r3.ba.S, c4 = s4 == Dn || s4 == Wn;
@@ -94255,24 +94255,24 @@ var require_jspdf_node_min = __commonJS({
             var u4 = [0], l4 = t4.ka;
             u4[0] = t4.T, t4.Kb && (0 == l4 ? --u4[0] : (--l4, a3[0] -= t4.width), t4.j + t4.ka + t4.T == t4.o && (u4[0] = t4.o - t4.j - l4));
             var h4 = r3.eb;
-            l4 = r3.fb + l4 * r3.A, t4 = An(i3, a3[0], t4.width, o3, u4, h4, l4 + (c4 ? 0 : 3), r3.A), e2(n4 == u4), t4 && nt2(s4) && Ln(h4, l4, c4, o3, u4, r3.A);
+            l4 = r3.fb + l4 * r3.A, t4 = An(i3, a3[0], t4.width, o3, u4, h4, l4 + (c4 ? 0 : 3), r3.A), e2(n5 == u4), t4 && nt2(s4) && Ln(h4, l4, c4, o3, u4, r3.A);
           }
           return 0;
         }
         function ft2(t4) {
-          var e3 = t4.ma, r3 = e3.ba.S, n4 = 11 > r3, i3 = r3 == Mn || r3 == Rn || r3 == Dn || r3 == Tn || 12 == r3 || nt2(r3);
+          var e3 = t4.ma, r3 = e3.ba.S, n5 = 11 > r3, i3 = r3 == Mn || r3 == Rn || r3 == Dn || r3 == Tn || 12 == r3 || nt2(r3);
           if (e3.memory = null, e3.Ib = null, e3.Jb = null, e3.Nd = null, !Br(e3.Oa, t4, i3 ? 11 : 12)) return 0;
           if (i3 && nt2(r3) && vr(), t4.da) alert("todo:use_scaling");
           else {
-            if (n4) {
+            if (n5) {
               if (e3.Ib = ut2, t4.Kb) {
                 if (r3 = t4.U + 1 >> 1, e3.memory = a2(t4.U + 2 * r3), null == e3.memory) return 0;
                 e3.ec = e3.memory, e3.fc = 0, e3.cc = e3.ec, e3.dc = e3.fc + t4.U, e3.Mc = e3.cc, e3.Nc = e3.dc + r3, e3.Ib = lt2, vr();
               }
             } else alert("todo:EmitYUV");
-            i3 && (e3.Jb = ht2, n4 && gr());
+            i3 && (e3.Jb = ht2, n5 && gr());
           }
-          if (n4 && !Ii) {
+          if (n5 && !Ii) {
             for (t4 = 0; 256 > t4; ++t4) ji[t4] = 89858 * (t4 - 128) + Si >> Ai, Bi[t4] = -22014 * (t4 - 128) + Si, Oi[t4] = -45773 * (t4 - 128), Ci[t4] = 113618 * (t4 - 128) + Si >> Ai;
             for (t4 = _i; t4 < Pi; ++t4) e3 = 76283 * (t4 - 16) + Si >> Ai, qi[t4 - _i] = Vt2(e3, 255), Mi[t4 - _i] = Vt2(e3 + 8 >> 4, 15);
             Ii = 1;
@@ -94280,14 +94280,14 @@ var require_jspdf_node_min = __commonJS({
           return 1;
         }
         function dt2(t4) {
-          var r3 = t4.ma, n4 = t4.U, i3 = t4.T;
-          return e2(!(1 & t4.ka)), 0 >= n4 || 0 >= i3 ? 0 : (n4 = r3.Ib(t4, r3), null != r3.Jb && r3.Jb(t4, r3, n4), r3.Dc += n4, 1);
+          var r3 = t4.ma, n5 = t4.U, i3 = t4.T;
+          return e2(!(1 & t4.ka)), 0 >= n5 || 0 >= i3 ? 0 : (n5 = r3.Ib(t4, r3), null != r3.Jb && r3.Jb(t4, r3, n5), r3.Dc += n5, 1);
         }
         function pt4(t4) {
           t4.ma.memory = null;
         }
-        function gt2(t4, e3, r3, n4) {
-          return 47 != y3(t4, 8) ? 0 : (e3[0] = y3(t4, 14) + 1, r3[0] = y3(t4, 14) + 1, n4[0] = y3(t4, 1), 0 != y3(t4, 3) ? 0 : !t4.h);
+        function gt2(t4, e3, r3, n5) {
+          return 47 != y3(t4, 8) ? 0 : (e3[0] = y3(t4, 14) + 1, r3[0] = y3(t4, 14) + 1, n5[0] = y3(t4, 1), 0 != y3(t4, 3) ? 0 : !t4.h);
         }
         function mt2(t4, e3) {
           if (4 > t4) return t4 + 1;
@@ -94299,15 +94299,15 @@ var require_jspdf_node_min = __commonJS({
           var r3;
         }
         function bt2(t4, e3, r3) {
-          var n4 = L3(r3), i3 = t4[e3 += 255 & n4].g - 8;
-          return 0 < i3 && (A4(r3, r3.u + 8), n4 = L3(r3), e3 += t4[e3].value, e3 += n4 & (1 << i3) - 1), A4(r3, r3.u + t4[e3].g), t4[e3].value;
+          var n5 = L3(r3), i3 = t4[e3 += 255 & n5].g - 8;
+          return 0 < i3 && (A4(r3, r3.u + 8), n5 = L3(r3), e3 += t4[e3].value, e3 += n5 & (1 << i3) - 1), A4(r3, r3.u + t4[e3].g), t4[e3].value;
         }
-        function yt2(t4, r3, n4) {
-          return n4.g += t4.g, n4.value += t4.value << r3 >>> 0, e2(8 >= n4.g), t4.g;
+        function yt2(t4, r3, n5) {
+          return n5.g += t4.g, n5.value += t4.value << r3 >>> 0, e2(8 >= n5.g), t4.g;
         }
-        function wt2(t4, r3, n4) {
+        function wt2(t4, r3, n5) {
           var i3 = t4.xc;
-          return e2((r3 = 0 == i3 ? 0 : t4.vc[t4.md * (n4 >> i3) + (r3 >> i3)]) < t4.Wb), t4.Ya[r3];
+          return e2((r3 = 0 == i3 ? 0 : t4.vc[t4.md * (n5 >> i3) + (r3 >> i3)]) < t4.Wb), t4.Ya[r3];
         }
         function Nt2(t4, r3, i3, a3) {
           var o3 = t4.ab, s4 = t4.c * r3, c4 = t4.C;
@@ -94330,7 +94330,7 @@ var require_jspdf_node_min = __commonJS({
                   }
                   g4 += N4, w4 += N4, ++v4 & x4 || (_3 += A5);
                 }
-                d4 != h4.nc && n3(l4, u4 - m4, l4, u4 + (d4 - f4 - 1) * m4, m4);
+                d4 != h4.nc && n4(l4, u4 - m4, l4, u4 + (d4 - f4 - 1) * m4, m4);
                 break;
               case 1:
                 for (m4 = p4, b4 = g4, N4 = (p4 = h4.Ea) - (w4 = p4 & ~(y4 = (g4 = 1 << h4.b) - 1)), v4 = E2(p4, h4.b), L4 = h4.K, h4 = h4.w + (f4 >> h4.b) * v4; f4 < d4; ) {
@@ -94347,19 +94347,19 @@ var require_jspdf_node_min = __commonJS({
             }
             u4 = a3, l4 = i3;
           }
-          l4 != i3 && n3(a3, i3, u4, l4, s4);
+          l4 != i3 && n4(a3, i3, u4, l4, s4);
         }
         function Lt2(t4, r3) {
-          var n4 = t4.V, i3 = t4.Ba + t4.c * t4.C, a3 = r3 - t4.C;
+          var n5 = t4.V, i3 = t4.Ba + t4.c * t4.C, a3 = r3 - t4.C;
           if (e2(r3 <= t4.l.o), e2(16 >= a3), 0 < a3) {
             var o3 = t4.l, s4 = t4.Ta, c4 = t4.Ua, u4 = o3.width;
-            if (Nt2(t4, a3, n4, i3), a3 = c4 = [c4], e2((n4 = t4.C) < (i3 = r3)), e2(o3.v < o3.va), i3 > o3.o && (i3 = o3.o), n4 < o3.j) {
-              var l4 = o3.j - n4;
-              n4 = o3.j, a3[0] += l4 * u4;
+            if (Nt2(t4, a3, n5, i3), a3 = c4 = [c4], e2((n5 = t4.C) < (i3 = r3)), e2(o3.v < o3.va), i3 > o3.o && (i3 = o3.o), n5 < o3.j) {
+              var l4 = o3.j - n5;
+              n5 = o3.j, a3[0] += l4 * u4;
             }
-            if (n4 >= i3 ? n4 = 0 : (a3[0] += 4 * o3.v, o3.ka = n4 - o3.j, o3.U = o3.va - o3.v, o3.T = i3 - n4, n4 = 1), n4) {
-              if (c4 = c4[0], 11 > (n4 = t4.ca).S) {
-                var h4 = n4.f.RGBA, f4 = (i3 = n4.S, a3 = o3.U, o3 = o3.T, l4 = h4.eb, h4.A), d4 = o3;
+            if (n5 >= i3 ? n5 = 0 : (a3[0] += 4 * o3.v, o3.ka = n5 - o3.j, o3.U = o3.va - o3.v, o3.T = i3 - n5, n5 = 1), n5) {
+              if (c4 = c4[0], 11 > (n5 = t4.ca).S) {
+                var h4 = n5.f.RGBA, f4 = (i3 = n5.S, a3 = o3.U, o3 = o3.T, l4 = h4.eb, h4.A), d4 = o3;
                 for (h4 = h4.fb + t4.Ma * h4.A; 0 < d4--; ) {
                   var p4 = s4, g4 = c4, m4 = a3, v4 = l4, b4 = h4;
                   switch (i3) {
@@ -94403,7 +94403,7 @@ var require_jspdf_node_min = __commonJS({
                 }
                 t4.Ma += o3;
               } else alert("todo:EmitRescaledRowsYUVA");
-              e2(t4.Ma <= n4.height);
+              e2(t4.Ma <= n5.height);
             }
           }
           t4.C = r3, e2(t4.C <= t4.i);
@@ -94412,37 +94412,37 @@ var require_jspdf_node_min = __commonJS({
           var e3;
           if (0 < t4.ua) return 0;
           for (e3 = 0; e3 < t4.Wb; ++e3) {
-            var r3 = t4.Ya[e3].G, n4 = t4.Ya[e3].H;
-            if (0 < r3[1][n4[1] + 0].g || 0 < r3[2][n4[2] + 0].g || 0 < r3[3][n4[3] + 0].g) return 0;
+            var r3 = t4.Ya[e3].G, n5 = t4.Ya[e3].H;
+            if (0 < r3[1][n5[1] + 0].g || 0 < r3[2][n5[2] + 0].g || 0 < r3[3][n5[3] + 0].g) return 0;
           }
           return 1;
         }
-        function At2(t4, r3, n4, i3, a3, o3) {
+        function At2(t4, r3, n5, i3, a3, o3) {
           if (0 != t4.Z) {
             var s4 = t4.qd, c4 = t4.rd;
-            for (e2(null != gi[t4.Z]); r3 < n4; ++r3) gi[t4.Z](s4, c4, i3, a3, i3, a3, o3), s4 = i3, c4 = a3, a3 += o3;
+            for (e2(null != gi[t4.Z]); r3 < n5; ++r3) gi[t4.Z](s4, c4, i3, a3, i3, a3, o3), s4 = i3, c4 = a3, a3 += o3;
             t4.qd = s4, t4.rd = c4;
           }
         }
         function St2(t4, r3) {
-          var n4 = t4.l.ma, i3 = 0 == n4.Z || 1 == n4.Z ? t4.l.j : t4.C;
+          var n5 = t4.l.ma, i3 = 0 == n5.Z || 1 == n5.Z ? t4.l.j : t4.C;
           if (i3 = t4.C < i3 ? i3 : t4.C, e2(r3 <= t4.l.o), r3 > i3) {
-            var a3 = t4.l.width, o3 = n4.ca, s4 = n4.tb + a3 * i3, c4 = t4.V, u4 = t4.Ba + t4.c * i3, l4 = t4.gc;
-            e2(1 == t4.ab), e2(3 == l4[0].hc), Jr(l4[0], i3, r3, c4, u4, o3, s4), At2(n4, i3, r3, o3, s4, a3);
+            var a3 = t4.l.width, o3 = n5.ca, s4 = n5.tb + a3 * i3, c4 = t4.V, u4 = t4.Ba + t4.c * i3, l4 = t4.gc;
+            e2(1 == t4.ab), e2(3 == l4[0].hc), Jr(l4[0], i3, r3, c4, u4, o3, s4), At2(n5, i3, r3, o3, s4, a3);
           }
           t4.C = t4.Ma = r3;
         }
-        function _t2(t4, r3, n4, i3, a3, o3, s4) {
-          var c4 = t4.$ / i3, u4 = t4.$ % i3, l4 = t4.m, h4 = t4.s, f4 = n4 + t4.$, d4 = f4;
-          a3 = n4 + i3 * a3;
-          var p4 = n4 + i3 * o3, g4 = 280 + h4.ua, m4 = t4.Pb ? c4 : 16777216, v4 = 0 < h4.ua ? h4.Wa : null, b4 = h4.wc, y4 = f4 < p4 ? wt2(h4, u4, c4) : null;
+        function _t2(t4, r3, n5, i3, a3, o3, s4) {
+          var c4 = t4.$ / i3, u4 = t4.$ % i3, l4 = t4.m, h4 = t4.s, f4 = n5 + t4.$, d4 = f4;
+          a3 = n5 + i3 * a3;
+          var p4 = n5 + i3 * o3, g4 = 280 + h4.ua, m4 = t4.Pb ? c4 : 16777216, v4 = 0 < h4.ua ? h4.Wa : null, b4 = h4.wc, y4 = f4 < p4 ? wt2(h4, u4, c4) : null;
           e2(t4.C < o3), e2(p4 <= a3);
           var w4 = false;
           t: for (; ; ) {
             for (; w4 || f4 < p4; ) {
               var N4 = 0;
               if (c4 >= m4) {
-                var _3 = f4 - n4;
+                var _3 = f4 - n5;
                 e2((m4 = t4).Pb), m4.wd = m4.m, m4.xd = _3, 0 < m4.s.ua && B2(m4.s.Wa, m4.s.vb), m4 = c4 + Qn;
               }
               if (u4 & b4 || (y4 = wt2(h4, u4, c4)), e2(null != y4), y4.Qb && (r3[f4] = y4.qb, w4 = true), !w4) if (S3(l4), y4.jc) {
@@ -94460,7 +94460,7 @@ var require_jspdf_node_min = __commonJS({
                 if (w4 = false, ++f4, ++u4 >= i3 && (u4 = 0, ++c4, null != s4 && c4 <= o3 && !(c4 % 16) && s4(t4, c4), null != v4)) for (; d4 < f4; ) N4 = r3[d4++], v4.X[(506832829 * N4 & 4294967295) >>> v4.Mb] = N4;
               } else if (280 > N4) {
                 if (N4 = mt2(N4 - 256, l4), _3 = bt2(y4.G[4], y4.H[4], l4), S3(l4), _3 = vt2(i3, _3 = mt2(_3, l4)), l4.h) break;
-                if (f4 - n4 < _3 || a3 - f4 < N4) break t;
+                if (f4 - n5 < _3 || a3 - f4 < N4) break t;
                 for (P3 = 0; P3 < N4; ++P3) r3[f4 + P3] = r3[f4 + P3 - _3];
                 for (f4 += N4, u4 += N4; u4 >= i3; ) u4 -= i3, ++c4, null != s4 && c4 <= o3 && !(c4 % 16) && s4(t4, c4);
                 if (e2(f4 <= a3), u4 & b4 && (y4 = wt2(h4, u4, c4)), null != v4) for (; d4 < f4; ) N4 = r3[d4++], v4.X[(506832829 * N4 & 4294967295) >>> v4.Mb] = N4;
@@ -94474,7 +94474,7 @@ var require_jspdf_node_min = __commonJS({
             if (t4.Pb && l4.h && f4 < a3) e2(t4.m.h), t4.a = 5, t4.m = t4.wd, t4.$ = t4.xd, 0 < t4.s.ua && B2(t4.s.vb, t4.s.Wa);
             else {
               if (l4.h) break t;
-              null != s4 && s4(t4, c4 > o3 ? o3 : c4), t4.a = 0, t4.$ = f4 - n4;
+              null != s4 && s4(t4, c4 > o3 ? o3 : c4), t4.a = 0, t4.$ = f4 - n5;
             }
             return 1;
           }
@@ -94489,10 +94489,10 @@ var require_jspdf_node_min = __commonJS({
           var e3 = new ar();
           return null == e3 ? null : (e3.a = 0, e3.xb = pi, rt2("Predictor", "VP8LPredictors"), rt2("Predictor", "VP8LPredictors_C"), rt2("PredictorAdd", "VP8LPredictorsAdd"), rt2("PredictorAdd", "VP8LPredictorsAdd_C"), Vr = G2, $r = J2, Zr = K2, Qr = $2, tn = Z2, en = Q2, rn = tt2, t3.VP8LMapColor32b = Yr, t3.VP8LMapColor8b = Xr, e3);
         }
-        function Ft2(t4, r3, n4, s4, c4) {
+        function Ft2(t4, r3, n5, s4, c4) {
           var u4 = 1, f4 = [t4], p4 = [r3], g4 = s4.m, m4 = s4.s, v4 = null, b4 = 0;
           t: for (; ; ) {
-            if (n4) for (; u4 && y3(g4, 1); ) {
+            if (n5) for (; u4 && y3(g4, 1); ) {
               var w4 = f4, N4 = p4, x4 = s4, _3 = 1, P3 = x4.m, k3 = x4.gc[x4.ab], F3 = y3(P3, 2);
               if (x4.Oc & 1 << F3) u4 = 0;
               else {
@@ -94529,7 +94529,7 @@ var require_jspdf_node_min = __commonJS({
             }
             var H3;
             if (H3 = u4) e: {
-              var W3, V3, G3, Y3 = s4, J3 = f4, X4 = p4, K3 = b4, $3 = n4, Z3 = Y3.m, Q3 = Y3.s, tt3 = [null], et3 = 1, rt3 = 0, nt3 = Zn[K3];
+              var W3, V3, G3, Y3 = s4, J3 = f4, X4 = p4, K3 = b4, $3 = n5, Z3 = Y3.m, Q3 = Y3.s, tt3 = [null], et3 = 1, rt3 = 0, nt3 = Zn[K3];
               r: for (; ; ) {
                 if ($3 && y3(Z3, 1)) {
                   var it3 = y3(Z3, 3) + 2, at3 = E2(J3, it3), ot3 = E2(X4, it3), st3 = at3 * ot3;
@@ -94627,7 +94627,7 @@ var require_jspdf_node_min = __commonJS({
               }
             } else m4.ua = 0;
             var de3 = s4, pe3 = f4, ge3 = p4, me3 = de3.s, ve3 = me3.xc;
-            if (de3.c = pe3, de3.i = ge3, me3.md = E2(pe3, ve3), me3.wc = 0 == ve3 ? -1 : (1 << ve3) - 1, n4) {
+            if (de3.c = pe3, de3.i = ge3, me3.md = E2(pe3, ve3), me3.wc = 0 == ve3 ? -1 : (1 << ve3) - 1, n5) {
               s4.xb = di;
               break t;
             }
@@ -94638,19 +94638,19 @@ var require_jspdf_node_min = __commonJS({
             u4 = (u4 = _t2(s4, v4, 0, f4, p4, p4, null)) && !g4.h;
             break t;
           }
-          return u4 ? (null != c4 ? c4[0] = v4 : (e2(null == v4), e2(n4)), s4.$ = 0, n4 || Pt2(m4)) : Pt2(m4), u4;
+          return u4 ? (null != c4 ? c4[0] = v4 : (e2(null == v4), e2(n5)), s4.$ = 0, n5 || Pt2(m4)) : Pt2(m4), u4;
         }
         function It2(t4, r3) {
-          var n4 = t4.c * t4.i, i3 = n4 + r3 + 16 * r3;
-          return e2(t4.c <= r3), t4.V = a2(i3), null == t4.V ? (t4.Ta = null, t4.Ua = 0, t4.a = 1, 0) : (t4.Ta = t4.V, t4.Ua = t4.Ba + n4 + r3, 1);
+          var n5 = t4.c * t4.i, i3 = n5 + r3 + 16 * r3;
+          return e2(t4.c <= r3), t4.V = a2(i3), null == t4.V ? (t4.Ta = null, t4.Ua = 0, t4.a = 1, 0) : (t4.Ta = t4.V, t4.Ua = t4.Ba + n5 + r3, 1);
         }
         function jt2(t4, r3) {
-          var n4 = t4.C, i3 = r3 - n4, a3 = t4.V, o3 = t4.Ba + t4.c * n4;
+          var n5 = t4.C, i3 = r3 - n5, a3 = t4.V, o3 = t4.Ba + t4.c * n5;
           for (e2(r3 <= t4.l.o); 0 < i3; ) {
-            var s4 = 16 < i3 ? 16 : i3, c4 = t4.l.ma, u4 = t4.l.width, l4 = u4 * s4, h4 = c4.ca, f4 = c4.tb + u4 * n4, d4 = t4.Ta, p4 = t4.Ua;
-            Nt2(t4, s4, a3, o3), Sn(d4, p4, h4, f4, l4), At2(c4, n4, n4 + s4, h4, f4, u4), i3 -= s4, a3 += s4 * t4.c, n4 += s4;
+            var s4 = 16 < i3 ? 16 : i3, c4 = t4.l.ma, u4 = t4.l.width, l4 = u4 * s4, h4 = c4.ca, f4 = c4.tb + u4 * n5, d4 = t4.Ta, p4 = t4.Ua;
+            Nt2(t4, s4, a3, o3), Sn(d4, p4, h4, f4, l4), At2(c4, n5, n5 + s4, h4, f4, u4), i3 -= s4, a3 += s4 * t4.c, n5 += s4;
           }
-          e2(n4 == r3), t4.C = t4.Ma = r3;
+          e2(n5 == r3), t4.C = t4.Ma = r3;
         }
         function Ct2() {
           this.ub = this.yd = this.td = this.Rb = 0;
@@ -94664,8 +94664,8 @@ var require_jspdf_node_min = __commonJS({
         function qt2() {
           this.Yb = (function() {
             var t4 = [];
-            return (function t5(e3, r3, n4) {
-              for (var i3 = n4[r3], a3 = 0; a3 < i3 && (e3.push(n4.length > r3 + 1 ? [] : 0), !(n4.length < r3 + 1)); a3++) t5(e3[a3], r3 + 1, n4);
+            return (function t5(e3, r3, n5) {
+              for (var i3 = n5[r3], a3 = 0; a3 < i3 && (e3.push(n5.length > r3 + 1 ? [] : 0), !(n5.length < r3 + 1)); a3++) t5(e3[a3], r3 + 1, n5);
             })(t4, 0, [3, 11]), t4;
           })();
         }
@@ -94715,20 +94715,20 @@ var require_jspdf_node_min = __commonJS({
         function Kt2(t4, r3) {
           if (null == t4) return 0;
           if (t4.a = 0, t4.sc = "OK", null == r3) return Jt2(t4, 2, "null VP8Io passed to VP8GetHeaders()");
-          var n4 = r3.data, a3 = r3.w, o3 = r3.ha;
+          var n5 = r3.data, a3 = r3.w, o3 = r3.ha;
           if (4 > o3) return Jt2(t4, 7, "Truncated header.");
-          var s4 = n4[a3 + 0] | n4[a3 + 1] << 8 | n4[a3 + 2] << 16, c4 = t4.Od;
+          var s4 = n5[a3 + 0] | n5[a3 + 1] << 8 | n5[a3 + 2] << 16, c4 = t4.Od;
           if (c4.Rb = !(1 & s4), c4.td = s4 >> 1 & 7, c4.yd = s4 >> 4 & 1, c4.ub = s4 >> 5, 3 < c4.td) return Jt2(t4, 3, "Incorrect keyframe parameters.");
           if (!c4.yd) return Jt2(t4, 4, "Frame not displayable.");
           a3 += 3, o3 -= 3;
           var u4 = t4.Kc;
           if (c4.Rb) {
             if (7 > o3) return Jt2(t4, 7, "cannot parse picture header");
-            if (!Xt2(n4, a3, o3)) return Jt2(t4, 3, "Bad code word");
-            u4.c = 16383 & (n4[a3 + 4] << 8 | n4[a3 + 3]), u4.Td = n4[a3 + 4] >> 6, u4.i = 16383 & (n4[a3 + 6] << 8 | n4[a3 + 5]), u4.Ud = n4[a3 + 6] >> 6, a3 += 7, o3 -= 7, t4.za = u4.c + 15 >> 4, t4.Ub = u4.i + 15 >> 4, r3.width = u4.c, r3.height = u4.i, r3.Da = 0, r3.j = 0, r3.v = 0, r3.va = r3.width, r3.o = r3.height, r3.da = 0, r3.ib = r3.width, r3.hb = r3.height, r3.U = r3.width, r3.T = r3.height, i2((s4 = t4.Pa).jb, 0, 255, s4.jb.length), e2(null != (s4 = t4.Qa)), s4.Cb = 0, s4.Bb = 0, s4.Fb = 1, i2(s4.Zb, 0, 0, s4.Zb.length), i2(s4.Lb, 0, 0, s4.Lb);
+            if (!Xt2(n5, a3, o3)) return Jt2(t4, 3, "Bad code word");
+            u4.c = 16383 & (n5[a3 + 4] << 8 | n5[a3 + 3]), u4.Td = n5[a3 + 4] >> 6, u4.i = 16383 & (n5[a3 + 6] << 8 | n5[a3 + 5]), u4.Ud = n5[a3 + 6] >> 6, a3 += 7, o3 -= 7, t4.za = u4.c + 15 >> 4, t4.Ub = u4.i + 15 >> 4, r3.width = u4.c, r3.height = u4.i, r3.Da = 0, r3.j = 0, r3.v = 0, r3.va = r3.width, r3.o = r3.height, r3.da = 0, r3.ib = r3.width, r3.hb = r3.height, r3.U = r3.width, r3.T = r3.height, i2((s4 = t4.Pa).jb, 0, 255, s4.jb.length), e2(null != (s4 = t4.Qa)), s4.Cb = 0, s4.Bb = 0, s4.Fb = 1, i2(s4.Zb, 0, 0, s4.Zb.length), i2(s4.Lb, 0, 0, s4.Lb);
           }
           if (c4.ub > o3) return Jt2(t4, 7, "bad partition length");
-          p3(s4 = t4.m, n4, a3, c4.ub), a3 += c4.ub, o3 -= c4.ub, c4.Rb && (u4.Ld = P2(s4), u4.Kd = P2(s4)), u4 = t4.Qa;
+          p3(s4 = t4.m, n5, a3, c4.ub), a3 += c4.ub, o3 -= c4.ub, c4.Rb && (u4.Ld = P2(s4), u4.Kd = P2(s4)), u4 = t4.Qa;
           var l4, h4 = t4.Pa;
           if (e2(null != s4), e2(null != u4), u4.Cb = P2(s4), u4.Cb) {
             if (u4.Bb = P2(s4), P2(s4)) {
@@ -94744,37 +94744,37 @@ var require_jspdf_node_min = __commonJS({
           }
           if (t4.L = 0 == u4.Tb ? 0 : u4.zd ? 1 : 2, s4.Ka) return Jt2(t4, 3, "cannot parse filter header");
           var f4 = o3;
-          if (o3 = l4 = a3, a3 = l4 + f4, u4 = f4, t4.Xb = (1 << g3(t4.m, 2)) - 1, f4 < 3 * (h4 = t4.Xb)) n4 = 7;
+          if (o3 = l4 = a3, a3 = l4 + f4, u4 = f4, t4.Xb = (1 << g3(t4.m, 2)) - 1, f4 < 3 * (h4 = t4.Xb)) n5 = 7;
           else {
             for (l4 += 3 * h4, u4 -= 3 * h4, f4 = 0; f4 < h4; ++f4) {
-              var d4 = n4[o3 + 0] | n4[o3 + 1] << 8 | n4[o3 + 2] << 16;
-              d4 > u4 && (d4 = u4), p3(t4.Jc[+f4], n4, l4, d4), l4 += d4, u4 -= d4, o3 += 3;
+              var d4 = n5[o3 + 0] | n5[o3 + 1] << 8 | n5[o3 + 2] << 16;
+              d4 > u4 && (d4 = u4), p3(t4.Jc[+f4], n5, l4, d4), l4 += d4, u4 -= d4, o3 += 3;
             }
-            p3(t4.Jc[+h4], n4, l4, u4), n4 = l4 < a3 ? 0 : 5;
+            p3(t4.Jc[+h4], n5, l4, u4), n5 = l4 < a3 ? 0 : 5;
           }
-          if (0 != n4) return Jt2(t4, n4, "cannot parse partitions");
-          for (n4 = g3(l4 = t4.m, 7), o3 = P2(l4) ? m3(l4, 4) : 0, a3 = P2(l4) ? m3(l4, 4) : 0, u4 = P2(l4) ? m3(l4, 4) : 0, h4 = P2(l4) ? m3(l4, 4) : 0, l4 = P2(l4) ? m3(l4, 4) : 0, f4 = t4.Qa, d4 = 0; 4 > d4; ++d4) {
+          if (0 != n5) return Jt2(t4, n5, "cannot parse partitions");
+          for (n5 = g3(l4 = t4.m, 7), o3 = P2(l4) ? m3(l4, 4) : 0, a3 = P2(l4) ? m3(l4, 4) : 0, u4 = P2(l4) ? m3(l4, 4) : 0, h4 = P2(l4) ? m3(l4, 4) : 0, l4 = P2(l4) ? m3(l4, 4) : 0, f4 = t4.Qa, d4 = 0; 4 > d4; ++d4) {
             if (f4.Cb) {
               var v4 = f4.Zb[d4];
-              f4.Fb || (v4 += n4);
+              f4.Fb || (v4 += n5);
             } else {
               if (0 < d4) {
                 t4.pb[d4] = t4.pb[0];
                 continue;
               }
-              v4 = n4;
+              v4 = n5;
             }
             var b4 = t4.pb[d4];
             b4.Sc[0] = ti[Vt2(v4 + o3, 127)], b4.Sc[1] = ei[Vt2(v4 + 0, 127)], b4.Eb[0] = 2 * ti[Vt2(v4 + a3, 127)], b4.Eb[1] = 101581 * ei[Vt2(v4 + u4, 127)] >> 16, 8 > b4.Eb[1] && (b4.Eb[1] = 8), b4.Qc[0] = ti[Vt2(v4 + h4, 117)], b4.Qc[1] = ei[Vt2(v4 + l4, 127)], b4.lc = v4 + l4;
           }
           if (!c4.Rb) return Jt2(t4, 4, "Not a key frame.");
-          for (P2(s4), c4 = t4.Pa, n4 = 0; 4 > n4; ++n4) {
-            for (o3 = 0; 8 > o3; ++o3) for (a3 = 0; 3 > a3; ++a3) for (u4 = 0; 11 > u4; ++u4) h4 = k2(s4, ci[n4][o3][a3][u4]) ? g3(s4, 8) : oi[n4][o3][a3][u4], c4.Wc[n4][o3].Yb[a3][u4] = h4;
-            for (o3 = 0; 17 > o3; ++o3) c4.Xc[n4][o3] = c4.Wc[n4][ui[o3]];
+          for (P2(s4), c4 = t4.Pa, n5 = 0; 4 > n5; ++n5) {
+            for (o3 = 0; 8 > o3; ++o3) for (a3 = 0; 3 > a3; ++a3) for (u4 = 0; 11 > u4; ++u4) h4 = k2(s4, ci[n5][o3][a3][u4]) ? g3(s4, 8) : oi[n5][o3][a3][u4], c4.Wc[n5][o3].Yb[a3][u4] = h4;
+            for (o3 = 0; 17 > o3; ++o3) c4.Xc[n5][o3] = c4.Wc[n5][ui[o3]];
           }
           return t4.kc = P2(s4), t4.kc && (t4.Bd = g3(s4, 8)), t4.cb = 1;
         }
-        function $t2(t4, e3, r3, n4, i3, a3, o3) {
+        function $t2(t4, e3, r3, n5, i3, a3, o3) {
           var s4 = e3[i3].Yb[r3];
           for (r3 = 0; 16 > i3; ++i3) {
             if (!k2(t4, s4[r3 + 0])) return i3;
@@ -94791,7 +94791,7 @@ var require_jspdf_node_min = __commonJS({
             } else l4 = 1, s4 = c4[1];
             c4 = o3 + ii[i3], 0 > (u4 = t4).b && _2(u4);
             var h4, f4 = u4.b, d4 = (h4 = u4.Ca >> 1) - (u4.I >> f4) >> 31;
-            --u4.b, u4.Ca += d4, u4.Ca |= 1, u4.I -= (h4 + 1 & d4) << f4, a3[c4] = ((l4 ^ d4) - d4) * n4[(0 < i3) + 0];
+            --u4.b, u4.Ca += d4, u4.Ca |= 1, u4.I -= (h4 + 1 & d4) << f4, a3[c4] = ((l4 ^ d4) - d4) * n5[(0 < i3) + 0];
           }
           return 16;
         }
@@ -94799,51 +94799,51 @@ var require_jspdf_node_min = __commonJS({
           var e3 = t4.rb[t4.sb - 1];
           e3.la = 0, e3.Na = 0, i2(t4.zc, 0, 0, t4.zc.length), t4.ja = 0;
         }
-        function Qt2(t4, e3, r3, n4, i3) {
-          i3 = t4[e3 + r3 + 32 * n4] + (i3 >> 3), t4[e3 + r3 + 32 * n4] = -256 & i3 ? 0 > i3 ? 0 : 255 : i3;
+        function Qt2(t4, e3, r3, n5, i3) {
+          i3 = t4[e3 + r3 + 32 * n5] + (i3 >> 3), t4[e3 + r3 + 32 * n5] = -256 & i3 ? 0 > i3 ? 0 : 255 : i3;
         }
-        function te2(t4, e3, r3, n4, i3, a3) {
-          Qt2(t4, e3, 0, r3, n4 + i3), Qt2(t4, e3, 1, r3, n4 + a3), Qt2(t4, e3, 2, r3, n4 - a3), Qt2(t4, e3, 3, r3, n4 - i3);
+        function te2(t4, e3, r3, n5, i3, a3) {
+          Qt2(t4, e3, 0, r3, n5 + i3), Qt2(t4, e3, 1, r3, n5 + a3), Qt2(t4, e3, 2, r3, n5 - a3), Qt2(t4, e3, 3, r3, n5 - i3);
         }
         function ee2(t4) {
           return (20091 * t4 >> 16) + t4;
         }
-        function re2(t4, e3, r3, n4) {
+        function re2(t4, e3, r3, n5) {
           var i3, o3 = 0, s4 = a2(16);
           for (i3 = 0; 4 > i3; ++i3) {
             var c4 = t4[e3 + 0] + t4[e3 + 8], u4 = t4[e3 + 0] - t4[e3 + 8], l4 = (35468 * t4[e3 + 4] >> 16) - ee2(t4[e3 + 12]), h4 = ee2(t4[e3 + 4]) + (35468 * t4[e3 + 12] >> 16);
             s4[o3 + 0] = c4 + h4, s4[o3 + 1] = u4 + l4, s4[o3 + 2] = u4 - l4, s4[o3 + 3] = c4 - h4, o3 += 4, e3++;
           }
-          for (i3 = o3 = 0; 4 > i3; ++i3) c4 = (t4 = s4[o3 + 0] + 4) + s4[o3 + 8], u4 = t4 - s4[o3 + 8], l4 = (35468 * s4[o3 + 4] >> 16) - ee2(s4[o3 + 12]), Qt2(r3, n4, 0, 0, c4 + (h4 = ee2(s4[o3 + 4]) + (35468 * s4[o3 + 12] >> 16))), Qt2(r3, n4, 1, 0, u4 + l4), Qt2(r3, n4, 2, 0, u4 - l4), Qt2(r3, n4, 3, 0, c4 - h4), o3++, n4 += 32;
+          for (i3 = o3 = 0; 4 > i3; ++i3) c4 = (t4 = s4[o3 + 0] + 4) + s4[o3 + 8], u4 = t4 - s4[o3 + 8], l4 = (35468 * s4[o3 + 4] >> 16) - ee2(s4[o3 + 12]), Qt2(r3, n5, 0, 0, c4 + (h4 = ee2(s4[o3 + 4]) + (35468 * s4[o3 + 12] >> 16))), Qt2(r3, n5, 1, 0, u4 + l4), Qt2(r3, n5, 2, 0, u4 - l4), Qt2(r3, n5, 3, 0, c4 - h4), o3++, n5 += 32;
         }
-        function ne2(t4, e3, r3, n4) {
+        function ne2(t4, e3, r3, n5) {
           var i3 = t4[e3 + 0] + 4, a3 = 35468 * t4[e3 + 4] >> 16, o3 = ee2(t4[e3 + 4]), s4 = 35468 * t4[e3 + 1] >> 16;
-          te2(r3, n4, 0, i3 + o3, t4 = ee2(t4[e3 + 1]), s4), te2(r3, n4, 1, i3 + a3, t4, s4), te2(r3, n4, 2, i3 - a3, t4, s4), te2(r3, n4, 3, i3 - o3, t4, s4);
+          te2(r3, n5, 0, i3 + o3, t4 = ee2(t4[e3 + 1]), s4), te2(r3, n5, 1, i3 + a3, t4, s4), te2(r3, n5, 2, i3 - a3, t4, s4), te2(r3, n5, 3, i3 - o3, t4, s4);
         }
-        function ie2(t4, e3, r3, n4, i3) {
-          re2(t4, e3, r3, n4), i3 && re2(t4, e3 + 16, r3, n4 + 4);
+        function ie2(t4, e3, r3, n5, i3) {
+          re2(t4, e3, r3, n5), i3 && re2(t4, e3 + 16, r3, n5 + 4);
         }
-        function ae2(t4, e3, r3, n4) {
-          an(t4, e3 + 0, r3, n4, 1), an(t4, e3 + 32, r3, n4 + 128, 1);
+        function ae2(t4, e3, r3, n5) {
+          an(t4, e3 + 0, r3, n5, 1), an(t4, e3 + 32, r3, n5 + 128, 1);
         }
-        function oe2(t4, e3, r3, n4) {
+        function oe2(t4, e3, r3, n5) {
           var i3;
-          for (t4 = t4[e3 + 0] + 4, i3 = 0; 4 > i3; ++i3) for (e3 = 0; 4 > e3; ++e3) Qt2(r3, n4, e3, i3, t4);
+          for (t4 = t4[e3 + 0] + 4, i3 = 0; 4 > i3; ++i3) for (e3 = 0; 4 > e3; ++e3) Qt2(r3, n5, e3, i3, t4);
         }
-        function se2(t4, e3, r3, n4) {
-          t4[e3 + 0] && cn(t4, e3 + 0, r3, n4), t4[e3 + 16] && cn(t4, e3 + 16, r3, n4 + 4), t4[e3 + 32] && cn(t4, e3 + 32, r3, n4 + 128), t4[e3 + 48] && cn(t4, e3 + 48, r3, n4 + 128 + 4);
+        function se2(t4, e3, r3, n5) {
+          t4[e3 + 0] && cn(t4, e3 + 0, r3, n5), t4[e3 + 16] && cn(t4, e3 + 16, r3, n5 + 4), t4[e3 + 32] && cn(t4, e3 + 32, r3, n5 + 128), t4[e3 + 48] && cn(t4, e3 + 48, r3, n5 + 128 + 4);
         }
-        function ce2(t4, e3, r3, n4) {
+        function ce2(t4, e3, r3, n5) {
           var i3, o3 = a2(16);
           for (i3 = 0; 4 > i3; ++i3) {
             var s4 = t4[e3 + 0 + i3] + t4[e3 + 12 + i3], c4 = t4[e3 + 4 + i3] + t4[e3 + 8 + i3], u4 = t4[e3 + 4 + i3] - t4[e3 + 8 + i3], l4 = t4[e3 + 0 + i3] - t4[e3 + 12 + i3];
             o3[0 + i3] = s4 + c4, o3[8 + i3] = s4 - c4, o3[4 + i3] = l4 + u4, o3[12 + i3] = l4 - u4;
           }
-          for (i3 = 0; 4 > i3; ++i3) s4 = (t4 = o3[0 + 4 * i3] + 3) + o3[3 + 4 * i3], c4 = o3[1 + 4 * i3] + o3[2 + 4 * i3], u4 = o3[1 + 4 * i3] - o3[2 + 4 * i3], l4 = t4 - o3[3 + 4 * i3], r3[n4 + 0] = s4 + c4 >> 3, r3[n4 + 16] = l4 + u4 >> 3, r3[n4 + 32] = s4 - c4 >> 3, r3[n4 + 48] = l4 - u4 >> 3, n4 += 64;
+          for (i3 = 0; 4 > i3; ++i3) s4 = (t4 = o3[0 + 4 * i3] + 3) + o3[3 + 4 * i3], c4 = o3[1 + 4 * i3] + o3[2 + 4 * i3], u4 = o3[1 + 4 * i3] - o3[2 + 4 * i3], l4 = t4 - o3[3 + 4 * i3], r3[n5 + 0] = s4 + c4 >> 3, r3[n5 + 16] = l4 + u4 >> 3, r3[n5 + 32] = s4 - c4 >> 3, r3[n5 + 48] = l4 - u4 >> 3, n5 += 64;
         }
         function ue2(t4, e3, r3) {
-          var n4, i3 = e3 - 32, a3 = On, o3 = 255 - t4[i3 - 1];
-          for (n4 = 0; n4 < r3; ++n4) {
+          var n5, i3 = e3 - 32, a3 = On, o3 = 255 - t4[i3 - 1];
+          for (n5 = 0; n5 < r3; ++n5) {
             var s4, c4 = a3, u4 = o3 + t4[e3 - 1];
             for (s4 = 0; s4 < r3; ++s4) t4[e3 + s4] = c4[u4 + t4[i3 + s4]];
             e3 += 32;
@@ -94860,30 +94860,30 @@ var require_jspdf_node_min = __commonJS({
         }
         function de2(t4, e3) {
           var r3;
-          for (r3 = 0; 16 > r3; ++r3) n3(t4, e3 + 32 * r3, t4, e3 - 32, 16);
+          for (r3 = 0; 16 > r3; ++r3) n4(t4, e3 + 32 * r3, t4, e3 - 32, 16);
         }
         function pe2(t4, e3) {
           var r3;
           for (r3 = 16; 0 < r3; --r3) i2(t4, e3, t4[e3 - 1], 16), e3 += 32;
         }
         function ge2(t4, e3, r3) {
-          var n4;
-          for (n4 = 0; 16 > n4; ++n4) i2(e3, r3 + 32 * n4, t4, 16);
+          var n5;
+          for (n5 = 0; 16 > n5; ++n5) i2(e3, r3 + 32 * n5, t4, 16);
         }
         function me2(t4, e3) {
-          var r3, n4 = 16;
-          for (r3 = 0; 16 > r3; ++r3) n4 += t4[e3 - 1 + 32 * r3] + t4[e3 + r3 - 32];
-          ge2(n4 >> 5, t4, e3);
+          var r3, n5 = 16;
+          for (r3 = 0; 16 > r3; ++r3) n5 += t4[e3 - 1 + 32 * r3] + t4[e3 + r3 - 32];
+          ge2(n5 >> 5, t4, e3);
         }
         function ve2(t4, e3) {
-          var r3, n4 = 8;
-          for (r3 = 0; 16 > r3; ++r3) n4 += t4[e3 - 1 + 32 * r3];
-          ge2(n4 >> 4, t4, e3);
+          var r3, n5 = 8;
+          for (r3 = 0; 16 > r3; ++r3) n5 += t4[e3 - 1 + 32 * r3];
+          ge2(n5 >> 4, t4, e3);
         }
         function be2(t4, e3) {
-          var r3, n4 = 8;
-          for (r3 = 0; 16 > r3; ++r3) n4 += t4[e3 + r3 - 32];
-          ge2(n4 >> 4, t4, e3);
+          var r3, n5 = 8;
+          for (r3 = 0; 16 > r3; ++r3) n5 += t4[e3 + r3 - 32];
+          ge2(n5 >> 4, t4, e3);
         }
         function ye2(t4, e3) {
           ge2(128, t4, e3);
@@ -94893,147 +94893,147 @@ var require_jspdf_node_min = __commonJS({
         }
         function Ne2(t4, e3) {
           var r3, i3 = e3 - 32;
-          for (i3 = new Uint8Array([we2(t4[i3 - 1], t4[i3 + 0], t4[i3 + 1]), we2(t4[i3 + 0], t4[i3 + 1], t4[i3 + 2]), we2(t4[i3 + 1], t4[i3 + 2], t4[i3 + 3]), we2(t4[i3 + 2], t4[i3 + 3], t4[i3 + 4])]), r3 = 0; 4 > r3; ++r3) n3(t4, e3 + 32 * r3, i3, 0, i3.length);
+          for (i3 = new Uint8Array([we2(t4[i3 - 1], t4[i3 + 0], t4[i3 + 1]), we2(t4[i3 + 0], t4[i3 + 1], t4[i3 + 2]), we2(t4[i3 + 1], t4[i3 + 2], t4[i3 + 3]), we2(t4[i3 + 2], t4[i3 + 3], t4[i3 + 4])]), r3 = 0; 4 > r3; ++r3) n4(t4, e3 + 32 * r3, i3, 0, i3.length);
         }
         function Le2(t4, e3) {
-          var r3 = t4[e3 - 1], n4 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 + 96];
-          F2(t4, e3 + 0, 16843009 * we2(t4[e3 - 1 - 32], r3, n4)), F2(t4, e3 + 32, 16843009 * we2(r3, n4, i3)), F2(t4, e3 + 64, 16843009 * we2(n4, i3, a3)), F2(t4, e3 + 96, 16843009 * we2(i3, a3, a3));
+          var r3 = t4[e3 - 1], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 + 96];
+          F2(t4, e3 + 0, 16843009 * we2(t4[e3 - 1 - 32], r3, n5)), F2(t4, e3 + 32, 16843009 * we2(r3, n5, i3)), F2(t4, e3 + 64, 16843009 * we2(n5, i3, a3)), F2(t4, e3 + 96, 16843009 * we2(i3, a3, a3));
         }
         function xe2(t4, e3) {
-          var r3, n4 = 4;
-          for (r3 = 0; 4 > r3; ++r3) n4 += t4[e3 + r3 - 32] + t4[e3 - 1 + 32 * r3];
-          for (n4 >>= 3, r3 = 0; 4 > r3; ++r3) i2(t4, e3 + 32 * r3, n4, 4);
+          var r3, n5 = 4;
+          for (r3 = 0; 4 > r3; ++r3) n5 += t4[e3 + r3 - 32] + t4[e3 - 1 + 32 * r3];
+          for (n5 >>= 3, r3 = 0; 4 > r3; ++r3) i2(t4, e3 + 32 * r3, n5, 4);
         }
         function Ae2(t4, e3) {
-          var r3 = t4[e3 - 1 + 0], n4 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 - 32], o3 = t4[e3 + 0 - 32], s4 = t4[e3 + 1 - 32], c4 = t4[e3 + 2 - 32], u4 = t4[e3 + 3 - 32];
-          t4[e3 + 0 + 96] = we2(n4, i3, t4[e3 - 1 + 96]), t4[e3 + 1 + 96] = t4[e3 + 0 + 64] = we2(r3, n4, i3), t4[e3 + 2 + 96] = t4[e3 + 1 + 64] = t4[e3 + 0 + 32] = we2(a3, r3, n4), t4[e3 + 3 + 96] = t4[e3 + 2 + 64] = t4[e3 + 1 + 32] = t4[e3 + 0 + 0] = we2(o3, a3, r3), t4[e3 + 3 + 64] = t4[e3 + 2 + 32] = t4[e3 + 1 + 0] = we2(s4, o3, a3), t4[e3 + 3 + 32] = t4[e3 + 2 + 0] = we2(c4, s4, o3), t4[e3 + 3 + 0] = we2(u4, c4, s4);
+          var r3 = t4[e3 - 1 + 0], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 - 32], o3 = t4[e3 + 0 - 32], s4 = t4[e3 + 1 - 32], c4 = t4[e3 + 2 - 32], u4 = t4[e3 + 3 - 32];
+          t4[e3 + 0 + 96] = we2(n5, i3, t4[e3 - 1 + 96]), t4[e3 + 1 + 96] = t4[e3 + 0 + 64] = we2(r3, n5, i3), t4[e3 + 2 + 96] = t4[e3 + 1 + 64] = t4[e3 + 0 + 32] = we2(a3, r3, n5), t4[e3 + 3 + 96] = t4[e3 + 2 + 64] = t4[e3 + 1 + 32] = t4[e3 + 0 + 0] = we2(o3, a3, r3), t4[e3 + 3 + 64] = t4[e3 + 2 + 32] = t4[e3 + 1 + 0] = we2(s4, o3, a3), t4[e3 + 3 + 32] = t4[e3 + 2 + 0] = we2(c4, s4, o3), t4[e3 + 3 + 0] = we2(u4, c4, s4);
         }
         function Se(t4, e3) {
-          var r3 = t4[e3 + 1 - 32], n4 = t4[e3 + 2 - 32], i3 = t4[e3 + 3 - 32], a3 = t4[e3 + 4 - 32], o3 = t4[e3 + 5 - 32], s4 = t4[e3 + 6 - 32], c4 = t4[e3 + 7 - 32];
-          t4[e3 + 0 + 0] = we2(t4[e3 + 0 - 32], r3, n4), t4[e3 + 1 + 0] = t4[e3 + 0 + 32] = we2(r3, n4, i3), t4[e3 + 2 + 0] = t4[e3 + 1 + 32] = t4[e3 + 0 + 64] = we2(n4, i3, a3), t4[e3 + 3 + 0] = t4[e3 + 2 + 32] = t4[e3 + 1 + 64] = t4[e3 + 0 + 96] = we2(i3, a3, o3), t4[e3 + 3 + 32] = t4[e3 + 2 + 64] = t4[e3 + 1 + 96] = we2(a3, o3, s4), t4[e3 + 3 + 64] = t4[e3 + 2 + 96] = we2(o3, s4, c4), t4[e3 + 3 + 96] = we2(s4, c4, c4);
+          var r3 = t4[e3 + 1 - 32], n5 = t4[e3 + 2 - 32], i3 = t4[e3 + 3 - 32], a3 = t4[e3 + 4 - 32], o3 = t4[e3 + 5 - 32], s4 = t4[e3 + 6 - 32], c4 = t4[e3 + 7 - 32];
+          t4[e3 + 0 + 0] = we2(t4[e3 + 0 - 32], r3, n5), t4[e3 + 1 + 0] = t4[e3 + 0 + 32] = we2(r3, n5, i3), t4[e3 + 2 + 0] = t4[e3 + 1 + 32] = t4[e3 + 0 + 64] = we2(n5, i3, a3), t4[e3 + 3 + 0] = t4[e3 + 2 + 32] = t4[e3 + 1 + 64] = t4[e3 + 0 + 96] = we2(i3, a3, o3), t4[e3 + 3 + 32] = t4[e3 + 2 + 64] = t4[e3 + 1 + 96] = we2(a3, o3, s4), t4[e3 + 3 + 64] = t4[e3 + 2 + 96] = we2(o3, s4, c4), t4[e3 + 3 + 96] = we2(s4, c4, c4);
         }
         function _e(t4, e3) {
-          var r3 = t4[e3 - 1 + 0], n4 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 - 32], o3 = t4[e3 + 0 - 32], s4 = t4[e3 + 1 - 32], c4 = t4[e3 + 2 - 32], u4 = t4[e3 + 3 - 32];
-          t4[e3 + 0 + 0] = t4[e3 + 1 + 64] = a3 + o3 + 1 >> 1, t4[e3 + 1 + 0] = t4[e3 + 2 + 64] = o3 + s4 + 1 >> 1, t4[e3 + 2 + 0] = t4[e3 + 3 + 64] = s4 + c4 + 1 >> 1, t4[e3 + 3 + 0] = c4 + u4 + 1 >> 1, t4[e3 + 0 + 96] = we2(i3, n4, r3), t4[e3 + 0 + 64] = we2(n4, r3, a3), t4[e3 + 0 + 32] = t4[e3 + 1 + 96] = we2(r3, a3, o3), t4[e3 + 1 + 32] = t4[e3 + 2 + 96] = we2(a3, o3, s4), t4[e3 + 2 + 32] = t4[e3 + 3 + 96] = we2(o3, s4, c4), t4[e3 + 3 + 32] = we2(s4, c4, u4);
+          var r3 = t4[e3 - 1 + 0], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 - 32], o3 = t4[e3 + 0 - 32], s4 = t4[e3 + 1 - 32], c4 = t4[e3 + 2 - 32], u4 = t4[e3 + 3 - 32];
+          t4[e3 + 0 + 0] = t4[e3 + 1 + 64] = a3 + o3 + 1 >> 1, t4[e3 + 1 + 0] = t4[e3 + 2 + 64] = o3 + s4 + 1 >> 1, t4[e3 + 2 + 0] = t4[e3 + 3 + 64] = s4 + c4 + 1 >> 1, t4[e3 + 3 + 0] = c4 + u4 + 1 >> 1, t4[e3 + 0 + 96] = we2(i3, n5, r3), t4[e3 + 0 + 64] = we2(n5, r3, a3), t4[e3 + 0 + 32] = t4[e3 + 1 + 96] = we2(r3, a3, o3), t4[e3 + 1 + 32] = t4[e3 + 2 + 96] = we2(a3, o3, s4), t4[e3 + 2 + 32] = t4[e3 + 3 + 96] = we2(o3, s4, c4), t4[e3 + 3 + 32] = we2(s4, c4, u4);
         }
         function Pe(t4, e3) {
-          var r3 = t4[e3 + 0 - 32], n4 = t4[e3 + 1 - 32], i3 = t4[e3 + 2 - 32], a3 = t4[e3 + 3 - 32], o3 = t4[e3 + 4 - 32], s4 = t4[e3 + 5 - 32], c4 = t4[e3 + 6 - 32], u4 = t4[e3 + 7 - 32];
-          t4[e3 + 0 + 0] = r3 + n4 + 1 >> 1, t4[e3 + 1 + 0] = t4[e3 + 0 + 64] = n4 + i3 + 1 >> 1, t4[e3 + 2 + 0] = t4[e3 + 1 + 64] = i3 + a3 + 1 >> 1, t4[e3 + 3 + 0] = t4[e3 + 2 + 64] = a3 + o3 + 1 >> 1, t4[e3 + 0 + 32] = we2(r3, n4, i3), t4[e3 + 1 + 32] = t4[e3 + 0 + 96] = we2(n4, i3, a3), t4[e3 + 2 + 32] = t4[e3 + 1 + 96] = we2(i3, a3, o3), t4[e3 + 3 + 32] = t4[e3 + 2 + 96] = we2(a3, o3, s4), t4[e3 + 3 + 64] = we2(o3, s4, c4), t4[e3 + 3 + 96] = we2(s4, c4, u4);
+          var r3 = t4[e3 + 0 - 32], n5 = t4[e3 + 1 - 32], i3 = t4[e3 + 2 - 32], a3 = t4[e3 + 3 - 32], o3 = t4[e3 + 4 - 32], s4 = t4[e3 + 5 - 32], c4 = t4[e3 + 6 - 32], u4 = t4[e3 + 7 - 32];
+          t4[e3 + 0 + 0] = r3 + n5 + 1 >> 1, t4[e3 + 1 + 0] = t4[e3 + 0 + 64] = n5 + i3 + 1 >> 1, t4[e3 + 2 + 0] = t4[e3 + 1 + 64] = i3 + a3 + 1 >> 1, t4[e3 + 3 + 0] = t4[e3 + 2 + 64] = a3 + o3 + 1 >> 1, t4[e3 + 0 + 32] = we2(r3, n5, i3), t4[e3 + 1 + 32] = t4[e3 + 0 + 96] = we2(n5, i3, a3), t4[e3 + 2 + 32] = t4[e3 + 1 + 96] = we2(i3, a3, o3), t4[e3 + 3 + 32] = t4[e3 + 2 + 96] = we2(a3, o3, s4), t4[e3 + 3 + 64] = we2(o3, s4, c4), t4[e3 + 3 + 96] = we2(s4, c4, u4);
         }
         function ke(t4, e3) {
-          var r3 = t4[e3 - 1 + 0], n4 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 + 96];
-          t4[e3 + 0 + 0] = r3 + n4 + 1 >> 1, t4[e3 + 2 + 0] = t4[e3 + 0 + 32] = n4 + i3 + 1 >> 1, t4[e3 + 2 + 32] = t4[e3 + 0 + 64] = i3 + a3 + 1 >> 1, t4[e3 + 1 + 0] = we2(r3, n4, i3), t4[e3 + 3 + 0] = t4[e3 + 1 + 32] = we2(n4, i3, a3), t4[e3 + 3 + 32] = t4[e3 + 1 + 64] = we2(i3, a3, a3), t4[e3 + 3 + 64] = t4[e3 + 2 + 64] = t4[e3 + 0 + 96] = t4[e3 + 1 + 96] = t4[e3 + 2 + 96] = t4[e3 + 3 + 96] = a3;
+          var r3 = t4[e3 - 1 + 0], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 + 96];
+          t4[e3 + 0 + 0] = r3 + n5 + 1 >> 1, t4[e3 + 2 + 0] = t4[e3 + 0 + 32] = n5 + i3 + 1 >> 1, t4[e3 + 2 + 32] = t4[e3 + 0 + 64] = i3 + a3 + 1 >> 1, t4[e3 + 1 + 0] = we2(r3, n5, i3), t4[e3 + 3 + 0] = t4[e3 + 1 + 32] = we2(n5, i3, a3), t4[e3 + 3 + 32] = t4[e3 + 1 + 64] = we2(i3, a3, a3), t4[e3 + 3 + 64] = t4[e3 + 2 + 64] = t4[e3 + 0 + 96] = t4[e3 + 1 + 96] = t4[e3 + 2 + 96] = t4[e3 + 3 + 96] = a3;
         }
         function Fe(t4, e3) {
-          var r3 = t4[e3 - 1 + 0], n4 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 + 96], o3 = t4[e3 - 1 - 32], s4 = t4[e3 + 0 - 32], c4 = t4[e3 + 1 - 32], u4 = t4[e3 + 2 - 32];
-          t4[e3 + 0 + 0] = t4[e3 + 2 + 32] = r3 + o3 + 1 >> 1, t4[e3 + 0 + 32] = t4[e3 + 2 + 64] = n4 + r3 + 1 >> 1, t4[e3 + 0 + 64] = t4[e3 + 2 + 96] = i3 + n4 + 1 >> 1, t4[e3 + 0 + 96] = a3 + i3 + 1 >> 1, t4[e3 + 3 + 0] = we2(s4, c4, u4), t4[e3 + 2 + 0] = we2(o3, s4, c4), t4[e3 + 1 + 0] = t4[e3 + 3 + 32] = we2(r3, o3, s4), t4[e3 + 1 + 32] = t4[e3 + 3 + 64] = we2(n4, r3, o3), t4[e3 + 1 + 64] = t4[e3 + 3 + 96] = we2(i3, n4, r3), t4[e3 + 1 + 96] = we2(a3, i3, n4);
+          var r3 = t4[e3 - 1 + 0], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 + 96], o3 = t4[e3 - 1 - 32], s4 = t4[e3 + 0 - 32], c4 = t4[e3 + 1 - 32], u4 = t4[e3 + 2 - 32];
+          t4[e3 + 0 + 0] = t4[e3 + 2 + 32] = r3 + o3 + 1 >> 1, t4[e3 + 0 + 32] = t4[e3 + 2 + 64] = n5 + r3 + 1 >> 1, t4[e3 + 0 + 64] = t4[e3 + 2 + 96] = i3 + n5 + 1 >> 1, t4[e3 + 0 + 96] = a3 + i3 + 1 >> 1, t4[e3 + 3 + 0] = we2(s4, c4, u4), t4[e3 + 2 + 0] = we2(o3, s4, c4), t4[e3 + 1 + 0] = t4[e3 + 3 + 32] = we2(r3, o3, s4), t4[e3 + 1 + 32] = t4[e3 + 3 + 64] = we2(n5, r3, o3), t4[e3 + 1 + 64] = t4[e3 + 3 + 96] = we2(i3, n5, r3), t4[e3 + 1 + 96] = we2(a3, i3, n5);
         }
         function Ie(t4, e3) {
           var r3;
-          for (r3 = 0; 8 > r3; ++r3) n3(t4, e3 + 32 * r3, t4, e3 - 32, 8);
+          for (r3 = 0; 8 > r3; ++r3) n4(t4, e3 + 32 * r3, t4, e3 - 32, 8);
         }
         function je(t4, e3) {
           var r3;
           for (r3 = 0; 8 > r3; ++r3) i2(t4, e3, t4[e3 - 1], 8), e3 += 32;
         }
         function Ce(t4, e3, r3) {
-          var n4;
-          for (n4 = 0; 8 > n4; ++n4) i2(e3, r3 + 32 * n4, t4, 8);
+          var n5;
+          for (n5 = 0; 8 > n5; ++n5) i2(e3, r3 + 32 * n5, t4, 8);
         }
         function Oe(t4, e3) {
-          var r3, n4 = 8;
-          for (r3 = 0; 8 > r3; ++r3) n4 += t4[e3 + r3 - 32] + t4[e3 - 1 + 32 * r3];
-          Ce(n4 >> 4, t4, e3);
+          var r3, n5 = 8;
+          for (r3 = 0; 8 > r3; ++r3) n5 += t4[e3 + r3 - 32] + t4[e3 - 1 + 32 * r3];
+          Ce(n5 >> 4, t4, e3);
         }
         function Be(t4, e3) {
-          var r3, n4 = 4;
-          for (r3 = 0; 8 > r3; ++r3) n4 += t4[e3 + r3 - 32];
-          Ce(n4 >> 3, t4, e3);
+          var r3, n5 = 4;
+          for (r3 = 0; 8 > r3; ++r3) n5 += t4[e3 + r3 - 32];
+          Ce(n5 >> 3, t4, e3);
         }
         function qe(t4, e3) {
-          var r3, n4 = 4;
-          for (r3 = 0; 8 > r3; ++r3) n4 += t4[e3 - 1 + 32 * r3];
-          Ce(n4 >> 3, t4, e3);
+          var r3, n5 = 4;
+          for (r3 = 0; 8 > r3; ++r3) n5 += t4[e3 - 1 + 32 * r3];
+          Ce(n5 >> 3, t4, e3);
         }
         function Me(t4, e3) {
           Ce(128, t4, e3);
         }
         function Ee(t4, e3, r3) {
-          var n4 = t4[e3 - r3], i3 = t4[e3 + 0], a3 = 3 * (i3 - n4) + jn[1020 + t4[e3 - 2 * r3] - t4[e3 + r3]], o3 = Cn[112 + (a3 + 4 >> 3)];
-          t4[e3 - r3] = On[255 + n4 + Cn[112 + (a3 + 3 >> 3)]], t4[e3 + 0] = On[255 + i3 - o3];
+          var n5 = t4[e3 - r3], i3 = t4[e3 + 0], a3 = 3 * (i3 - n5) + jn[1020 + t4[e3 - 2 * r3] - t4[e3 + r3]], o3 = Cn[112 + (a3 + 4 >> 3)];
+          t4[e3 - r3] = On[255 + n5 + Cn[112 + (a3 + 3 >> 3)]], t4[e3 + 0] = On[255 + i3 - o3];
         }
-        function Re(t4, e3, r3, n4) {
+        function Re(t4, e3, r3, n5) {
           var i3 = t4[e3 + 0], a3 = t4[e3 + r3];
-          return Bn[255 + t4[e3 - 2 * r3] - t4[e3 - r3]] > n4 || Bn[255 + a3 - i3] > n4;
+          return Bn[255 + t4[e3 - 2 * r3] - t4[e3 - r3]] > n5 || Bn[255 + a3 - i3] > n5;
         }
-        function De(t4, e3, r3, n4) {
-          return 4 * Bn[255 + t4[e3 - r3] - t4[e3 + 0]] + Bn[255 + t4[e3 - 2 * r3] - t4[e3 + r3]] <= n4;
+        function De(t4, e3, r3, n5) {
+          return 4 * Bn[255 + t4[e3 - r3] - t4[e3 + 0]] + Bn[255 + t4[e3 - 2 * r3] - t4[e3 + r3]] <= n5;
         }
-        function Te(t4, e3, r3, n4, i3) {
+        function Te(t4, e3, r3, n5, i3) {
           var a3 = t4[e3 - 3 * r3], o3 = t4[e3 - 2 * r3], s4 = t4[e3 - r3], c4 = t4[e3 + 0], u4 = t4[e3 + r3], l4 = t4[e3 + 2 * r3], h4 = t4[e3 + 3 * r3];
-          return 4 * Bn[255 + s4 - c4] + Bn[255 + o3 - u4] > n4 ? 0 : Bn[255 + t4[e3 - 4 * r3] - a3] <= i3 && Bn[255 + a3 - o3] <= i3 && Bn[255 + o3 - s4] <= i3 && Bn[255 + h4 - l4] <= i3 && Bn[255 + l4 - u4] <= i3 && Bn[255 + u4 - c4] <= i3;
+          return 4 * Bn[255 + s4 - c4] + Bn[255 + o3 - u4] > n5 ? 0 : Bn[255 + t4[e3 - 4 * r3] - a3] <= i3 && Bn[255 + a3 - o3] <= i3 && Bn[255 + o3 - s4] <= i3 && Bn[255 + h4 - l4] <= i3 && Bn[255 + l4 - u4] <= i3 && Bn[255 + u4 - c4] <= i3;
         }
-        function ze(t4, e3, r3, n4) {
-          var i3 = 2 * n4 + 1;
-          for (n4 = 0; 16 > n4; ++n4) De(t4, e3 + n4, r3, i3) && Ee(t4, e3 + n4, r3);
+        function ze(t4, e3, r3, n5) {
+          var i3 = 2 * n5 + 1;
+          for (n5 = 0; 16 > n5; ++n5) De(t4, e3 + n5, r3, i3) && Ee(t4, e3 + n5, r3);
         }
-        function Ue(t4, e3, r3, n4) {
-          var i3 = 2 * n4 + 1;
-          for (n4 = 0; 16 > n4; ++n4) De(t4, e3 + n4 * r3, 1, i3) && Ee(t4, e3 + n4 * r3, 1);
+        function Ue(t4, e3, r3, n5) {
+          var i3 = 2 * n5 + 1;
+          for (n5 = 0; 16 > n5; ++n5) De(t4, e3 + n5 * r3, 1, i3) && Ee(t4, e3 + n5 * r3, 1);
         }
-        function He(t4, e3, r3, n4) {
+        function He(t4, e3, r3, n5) {
           var i3;
-          for (i3 = 3; 0 < i3; --i3) ze(t4, e3 += 4 * r3, r3, n4);
+          for (i3 = 3; 0 < i3; --i3) ze(t4, e3 += 4 * r3, r3, n5);
         }
-        function We(t4, e3, r3, n4) {
+        function We(t4, e3, r3, n5) {
           var i3;
-          for (i3 = 3; 0 < i3; --i3) Ue(t4, e3 += 4, r3, n4);
+          for (i3 = 3; 0 < i3; --i3) Ue(t4, e3 += 4, r3, n5);
         }
-        function Ve(t4, e3, r3, n4, i3, a3, o3, s4) {
+        function Ve(t4, e3, r3, n5, i3, a3, o3, s4) {
           for (a3 = 2 * a3 + 1; 0 < i3--; ) {
             if (Te(t4, e3, r3, a3, o3)) if (Re(t4, e3, r3, s4)) Ee(t4, e3, r3);
             else {
               var c4 = t4, u4 = e3, l4 = r3, h4 = c4[u4 - 2 * l4], f4 = c4[u4 - l4], d4 = c4[u4 + 0], p4 = c4[u4 + l4], g4 = c4[u4 + 2 * l4], m4 = 27 * (b4 = jn[1020 + 3 * (d4 - f4) + jn[1020 + h4 - p4]]) + 63 >> 7, v4 = 18 * b4 + 63 >> 7, b4 = 9 * b4 + 63 >> 7;
               c4[u4 - 3 * l4] = On[255 + c4[u4 - 3 * l4] + b4], c4[u4 - 2 * l4] = On[255 + h4 + v4], c4[u4 - l4] = On[255 + f4 + m4], c4[u4 + 0] = On[255 + d4 - m4], c4[u4 + l4] = On[255 + p4 - v4], c4[u4 + 2 * l4] = On[255 + g4 - b4];
             }
-            e3 += n4;
+            e3 += n5;
           }
         }
-        function Ge(t4, e3, r3, n4, i3, a3, o3, s4) {
+        function Ge(t4, e3, r3, n5, i3, a3, o3, s4) {
           for (a3 = 2 * a3 + 1; 0 < i3--; ) {
             if (Te(t4, e3, r3, a3, o3)) if (Re(t4, e3, r3, s4)) Ee(t4, e3, r3);
             else {
               var c4 = t4, u4 = e3, l4 = r3, h4 = c4[u4 - l4], f4 = c4[u4 + 0], d4 = c4[u4 + l4], p4 = Cn[112 + (4 + (g4 = 3 * (f4 - h4)) >> 3)], g4 = Cn[112 + (g4 + 3 >> 3)], m4 = p4 + 1 >> 1;
               c4[u4 - 2 * l4] = On[255 + c4[u4 - 2 * l4] + m4], c4[u4 - l4] = On[255 + h4 + g4], c4[u4 + 0] = On[255 + f4 - p4], c4[u4 + l4] = On[255 + d4 - m4];
             }
-            e3 += n4;
+            e3 += n5;
           }
         }
-        function Ye(t4, e3, r3, n4, i3, a3) {
-          Ve(t4, e3, r3, 1, 16, n4, i3, a3);
+        function Ye(t4, e3, r3, n5, i3, a3) {
+          Ve(t4, e3, r3, 1, 16, n5, i3, a3);
         }
-        function Je(t4, e3, r3, n4, i3, a3) {
-          Ve(t4, e3, 1, r3, 16, n4, i3, a3);
+        function Je(t4, e3, r3, n5, i3, a3) {
+          Ve(t4, e3, 1, r3, 16, n5, i3, a3);
         }
-        function Xe(t4, e3, r3, n4, i3, a3) {
+        function Xe(t4, e3, r3, n5, i3, a3) {
           var o3;
-          for (o3 = 3; 0 < o3; --o3) Ge(t4, e3 += 4 * r3, r3, 1, 16, n4, i3, a3);
+          for (o3 = 3; 0 < o3; --o3) Ge(t4, e3 += 4 * r3, r3, 1, 16, n5, i3, a3);
         }
-        function Ke(t4, e3, r3, n4, i3, a3) {
+        function Ke(t4, e3, r3, n5, i3, a3) {
           var o3;
-          for (o3 = 3; 0 < o3; --o3) Ge(t4, e3 += 4, 1, r3, 16, n4, i3, a3);
+          for (o3 = 3; 0 < o3; --o3) Ge(t4, e3 += 4, 1, r3, 16, n5, i3, a3);
         }
-        function $e(t4, e3, r3, n4, i3, a3, o3, s4) {
-          Ve(t4, e3, i3, 1, 8, a3, o3, s4), Ve(r3, n4, i3, 1, 8, a3, o3, s4);
+        function $e(t4, e3, r3, n5, i3, a3, o3, s4) {
+          Ve(t4, e3, i3, 1, 8, a3, o3, s4), Ve(r3, n5, i3, 1, 8, a3, o3, s4);
         }
-        function Ze(t4, e3, r3, n4, i3, a3, o3, s4) {
-          Ve(t4, e3, 1, i3, 8, a3, o3, s4), Ve(r3, n4, 1, i3, 8, a3, o3, s4);
+        function Ze(t4, e3, r3, n5, i3, a3, o3, s4) {
+          Ve(t4, e3, 1, i3, 8, a3, o3, s4), Ve(r3, n5, 1, i3, 8, a3, o3, s4);
         }
-        function Qe(t4, e3, r3, n4, i3, a3, o3, s4) {
-          Ge(t4, e3 + 4 * i3, i3, 1, 8, a3, o3, s4), Ge(r3, n4 + 4 * i3, i3, 1, 8, a3, o3, s4);
+        function Qe(t4, e3, r3, n5, i3, a3, o3, s4) {
+          Ge(t4, e3 + 4 * i3, i3, 1, 8, a3, o3, s4), Ge(r3, n5 + 4 * i3, i3, 1, 8, a3, o3, s4);
         }
-        function tr(t4, e3, r3, n4, i3, a3, o3, s4) {
-          Ge(t4, e3 + 4, 1, i3, 8, a3, o3, s4), Ge(r3, n4 + 4, 1, i3, 8, a3, o3, s4);
+        function tr(t4, e3, r3, n5, i3, a3, o3, s4) {
+          Ge(t4, e3 + 4, 1, i3, 8, a3, o3, s4), Ge(r3, n5 + 4, 1, i3, 8, a3, o3, s4);
         }
         function er() {
           this.ba = new ot2(), this.ec = [], this.cc = [], this.Mc = [], this.Dc = this.Nc = this.dc = this.fc = 0, this.Oa = new ct2(), this.memory = 0, this.Ib = "OutputFunc", this.Jb = "OutputAlphaFunc", this.Nd = "OutputRowFunc";
@@ -95053,19 +95053,19 @@ var require_jspdf_node_min = __commonJS({
         function or() {
           this.Lc = this.Z = this.$a = this.i = this.c = 0, this.l = new Gt2(), this.ic = 0, this.ca = [], this.tb = 0, this.qd = null, this.rd = 0;
         }
-        function sr(t4, e3, r3, n4, i3, a3, o3) {
-          for (t4 = null == t4 ? 0 : t4[e3 + 0], e3 = 0; e3 < o3; ++e3) i3[a3 + e3] = t4 + r3[n4 + e3] & 255, t4 = i3[a3 + e3];
+        function sr(t4, e3, r3, n5, i3, a3, o3) {
+          for (t4 = null == t4 ? 0 : t4[e3 + 0], e3 = 0; e3 < o3; ++e3) i3[a3 + e3] = t4 + r3[n5 + e3] & 255, t4 = i3[a3 + e3];
         }
-        function cr(t4, e3, r3, n4, i3, a3, o3) {
+        function cr(t4, e3, r3, n5, i3, a3, o3) {
           var s4;
-          if (null == t4) sr(null, null, r3, n4, i3, a3, o3);
-          else for (s4 = 0; s4 < o3; ++s4) i3[a3 + s4] = t4[e3 + s4] + r3[n4 + s4] & 255;
+          if (null == t4) sr(null, null, r3, n5, i3, a3, o3);
+          else for (s4 = 0; s4 < o3; ++s4) i3[a3 + s4] = t4[e3 + s4] + r3[n5 + s4] & 255;
         }
-        function ur(t4, e3, r3, n4, i3, a3, o3) {
-          if (null == t4) sr(null, null, r3, n4, i3, a3, o3);
+        function ur(t4, e3, r3, n5, i3, a3, o3) {
+          if (null == t4) sr(null, null, r3, n5, i3, a3, o3);
           else {
             var s4, c4 = t4[e3 + 0], u4 = c4, l4 = c4;
-            for (s4 = 0; s4 < o3; ++s4) u4 = l4 + (c4 = t4[e3 + s4]) - u4, l4 = r3[n4 + s4] + (-256 & u4 ? 0 > u4 ? 0 : 255 : u4) & 255, u4 = c4, i3[a3 + s4] = l4;
+            for (s4 = 0; s4 < o3; ++s4) u4 = l4 + (c4 = t4[e3 + s4]) - u4, l4 = r3[n5 + s4] + (-256 & u4 ? 0 > u4 ? 0 : 255 : u4) & 255, u4 = c4, i3[a3 + s4] = l4;
           }
         }
         function lr(t4, r3, i3, o3) {
@@ -95103,7 +95103,7 @@ var require_jspdf_node_min = __commonJS({
             t: {
               if (r3 = (l4 = t4.ga).c, c4 = l4.l.o, 0 == l4.$a) {
                 if (g4 = t4.rc, m4 = t4.Vc, b4 = t4.Fa, h4 = t4.P + 1 + i3 * r3, f4 = t4.mb, d4 = t4.nb + i3 * r3, e2(h4 <= t4.P + t4.qc), 0 != l4.Z) for (e2(null != gi[l4.Z]), u4 = 0; u4 < o3; ++u4) gi[l4.Z](g4, m4, b4, h4, f4, d4, r3), g4 = f4, m4 = d4, d4 += r3, h4 += r3;
-                else for (u4 = 0; u4 < o3; ++u4) n3(f4, d4, b4, h4, r3), g4 = f4, m4 = d4, d4 += r3, h4 += r3;
+                else for (u4 = 0; u4 < o3; ++u4) n4(f4, d4, b4, h4, r3), g4 = f4, m4 = d4, d4 += r3, h4 += r3;
                 t4.rc = g4, t4.Vc = m4;
               } else {
                 if (e2(null != l4.mc), r3 = i3 + o3, e2(null != (u4 = l4.mc)), e2(r3 <= u4.i), u4.C >= r3) r3 = 1;
@@ -95148,18 +95148,18 @@ var require_jspdf_node_min = __commonJS({
           }
           return t4.nb + i3 * s4;
         }
-        function hr(t4, e3, r3, n4, i3, a3) {
+        function hr(t4, e3, r3, n5, i3, a3) {
           for (; 0 < i3--; ) {
             var o3, s4 = t4, c4 = e3 + (r3 ? 1 : 0), u4 = t4, l4 = e3 + (r3 ? 0 : 3);
-            for (o3 = 0; o3 < n4; ++o3) {
+            for (o3 = 0; o3 < n5; ++o3) {
               var h4 = u4[l4 + 4 * o3];
               255 != h4 && (h4 *= 32897, s4[c4 + 4 * o3 + 0] = s4[c4 + 4 * o3 + 0] * h4 >> 23, s4[c4 + 4 * o3 + 1] = s4[c4 + 4 * o3 + 1] * h4 >> 23, s4[c4 + 4 * o3 + 2] = s4[c4 + 4 * o3 + 2] * h4 >> 23);
             }
             e3 += a3;
           }
         }
-        function fr(t4, e3, r3, n4, i3) {
-          for (; 0 < n4--; ) {
+        function fr(t4, e3, r3, n5, i3) {
+          for (; 0 < n5--; ) {
             var a3;
             for (a3 = 0; a3 < r3; ++a3) {
               var o3 = t4[e3 + 2 * a3 + 0], s4 = 15 & (u4 = t4[e3 + 2 * a3 + 1]), c4 = 4369 * s4, u4 = (240 & u4 | u4 >> 4) * c4 >> 16;
@@ -95168,10 +95168,10 @@ var require_jspdf_node_min = __commonJS({
             e3 += i3;
           }
         }
-        function dr(t4, e3, r3, n4, i3, a3, o3, s4) {
+        function dr(t4, e3, r3, n5, i3, a3, o3, s4) {
           var c4, u4, l4 = 255;
           for (u4 = 0; u4 < i3; ++u4) {
-            for (c4 = 0; c4 < n4; ++c4) {
+            for (c4 = 0; c4 < n5; ++c4) {
               var h4 = t4[e3 + c4];
               a3[o3 + 4 * c4] = h4, l4 &= h4;
             }
@@ -95179,23 +95179,23 @@ var require_jspdf_node_min = __commonJS({
           }
           return 255 != l4;
         }
-        function pr(t4, e3, r3, n4, i3) {
+        function pr(t4, e3, r3, n5, i3) {
           var a3;
-          for (a3 = 0; a3 < i3; ++a3) r3[n4 + a3] = t4[e3 + a3] >> 8;
+          for (a3 = 0; a3 < i3; ++a3) r3[n5 + a3] = t4[e3 + a3] >> 8;
         }
         function gr() {
           Ln = hr, xn = fr, An = dr, Sn = pr;
         }
-        function mr(r3, n4, i3) {
+        function mr(r3, n5, i3) {
           t3[r3] = function(t4, r4, a3, o3, s4, c4, u4, l4, h4, f4, d4, p4, g4, m4, v4, b4, y4) {
             var w4, N4 = y4 - 1 >> 1, L4 = s4[c4 + 0] | u4[l4 + 0] << 16, x4 = h4[f4 + 0] | d4[p4 + 0] << 16;
             e2(null != t4);
             var A5 = 3 * L4 + x4 + 131074 >> 2;
-            for (n4(t4[r4 + 0], 255 & A5, A5 >> 16, g4, m4), null != a3 && (A5 = 3 * x4 + L4 + 131074 >> 2, n4(a3[o3 + 0], 255 & A5, A5 >> 16, v4, b4)), w4 = 1; w4 <= N4; ++w4) {
+            for (n5(t4[r4 + 0], 255 & A5, A5 >> 16, g4, m4), null != a3 && (A5 = 3 * x4 + L4 + 131074 >> 2, n5(a3[o3 + 0], 255 & A5, A5 >> 16, v4, b4)), w4 = 1; w4 <= N4; ++w4) {
               var S4 = s4[c4 + w4] | u4[l4 + w4] << 16, _3 = h4[f4 + w4] | d4[p4 + w4] << 16, P3 = L4 + S4 + x4 + _3 + 524296, k3 = P3 + 2 * (S4 + x4) >> 3;
-              A5 = k3 + L4 >> 1, L4 = (P3 = P3 + 2 * (L4 + _3) >> 3) + S4 >> 1, n4(t4[r4 + 2 * w4 - 1], 255 & A5, A5 >> 16, g4, m4 + (2 * w4 - 1) * i3), n4(t4[r4 + 2 * w4 - 0], 255 & L4, L4 >> 16, g4, m4 + (2 * w4 - 0) * i3), null != a3 && (A5 = P3 + x4 >> 1, L4 = k3 + _3 >> 1, n4(a3[o3 + 2 * w4 - 1], 255 & A5, A5 >> 16, v4, b4 + (2 * w4 - 1) * i3), n4(a3[o3 + 2 * w4 + 0], 255 & L4, L4 >> 16, v4, b4 + (2 * w4 + 0) * i3)), L4 = S4, x4 = _3;
+              A5 = k3 + L4 >> 1, L4 = (P3 = P3 + 2 * (L4 + _3) >> 3) + S4 >> 1, n5(t4[r4 + 2 * w4 - 1], 255 & A5, A5 >> 16, g4, m4 + (2 * w4 - 1) * i3), n5(t4[r4 + 2 * w4 - 0], 255 & L4, L4 >> 16, g4, m4 + (2 * w4 - 0) * i3), null != a3 && (A5 = P3 + x4 >> 1, L4 = k3 + _3 >> 1, n5(a3[o3 + 2 * w4 - 1], 255 & A5, A5 >> 16, v4, b4 + (2 * w4 - 1) * i3), n5(a3[o3 + 2 * w4 + 0], 255 & L4, L4 >> 16, v4, b4 + (2 * w4 + 0) * i3)), L4 = S4, x4 = _3;
             }
-            1 & y4 || (A5 = 3 * L4 + x4 + 131074 >> 2, n4(t4[r4 + y4 - 1], 255 & A5, A5 >> 16, g4, m4 + (y4 - 1) * i3), null != a3 && (A5 = 3 * x4 + L4 + 131074 >> 2, n4(a3[o3 + y4 - 1], 255 & A5, A5 >> 16, v4, b4 + (y4 - 1) * i3)));
+            1 & y4 || (A5 = 3 * L4 + x4 + 131074 >> 2, n5(t4[r4 + y4 - 1], 255 & A5, A5 >> 16, g4, m4 + (y4 - 1) * i3), null != a3 && (A5 = 3 * x4 + L4 + 131074 >> 2, n5(a3[o3 + y4 - 1], 255 & A5, A5 >> 16, v4, b4 + (y4 - 1) * i3)));
           };
         }
         function vr() {
@@ -95213,48 +95213,48 @@ var require_jspdf_node_min = __commonJS({
         function Nr(t4, e3) {
           return br((19077 * t4 >> 8) + (33050 * e3 >> 8) - 17685);
         }
-        function Lr(t4, e3, r3, n4, i3) {
-          n4[i3 + 0] = yr(t4, r3), n4[i3 + 1] = wr(t4, e3, r3), n4[i3 + 2] = Nr(t4, e3);
+        function Lr(t4, e3, r3, n5, i3) {
+          n5[i3 + 0] = yr(t4, r3), n5[i3 + 1] = wr(t4, e3, r3), n5[i3 + 2] = Nr(t4, e3);
         }
-        function xr(t4, e3, r3, n4, i3) {
-          n4[i3 + 0] = Nr(t4, e3), n4[i3 + 1] = wr(t4, e3, r3), n4[i3 + 2] = yr(t4, r3);
+        function xr(t4, e3, r3, n5, i3) {
+          n5[i3 + 0] = Nr(t4, e3), n5[i3 + 1] = wr(t4, e3, r3), n5[i3 + 2] = yr(t4, r3);
         }
-        function Ar(t4, e3, r3, n4, i3) {
+        function Ar(t4, e3, r3, n5, i3) {
           var a3 = wr(t4, e3, r3);
-          e3 = a3 << 3 & 224 | Nr(t4, e3) >> 3, n4[i3 + 0] = 248 & yr(t4, r3) | a3 >> 5, n4[i3 + 1] = e3;
+          e3 = a3 << 3 & 224 | Nr(t4, e3) >> 3, n5[i3 + 0] = 248 & yr(t4, r3) | a3 >> 5, n5[i3 + 1] = e3;
         }
-        function Sr(t4, e3, r3, n4, i3) {
+        function Sr(t4, e3, r3, n5, i3) {
           var a3 = 240 & Nr(t4, e3) | 15;
-          n4[i3 + 0] = 240 & yr(t4, r3) | wr(t4, e3, r3) >> 4, n4[i3 + 1] = a3;
+          n5[i3 + 0] = 240 & yr(t4, r3) | wr(t4, e3, r3) >> 4, n5[i3 + 1] = a3;
         }
-        function _r(t4, e3, r3, n4, i3) {
-          n4[i3 + 0] = 255, Lr(t4, e3, r3, n4, i3 + 1);
+        function _r(t4, e3, r3, n5, i3) {
+          n5[i3 + 0] = 255, Lr(t4, e3, r3, n5, i3 + 1);
         }
-        function Pr(t4, e3, r3, n4, i3) {
-          xr(t4, e3, r3, n4, i3), n4[i3 + 3] = 255;
+        function Pr(t4, e3, r3, n5, i3) {
+          xr(t4, e3, r3, n5, i3), n5[i3 + 3] = 255;
         }
-        function kr(t4, e3, r3, n4, i3) {
-          Lr(t4, e3, r3, n4, i3), n4[i3 + 3] = 255;
+        function kr(t4, e3, r3, n5, i3) {
+          Lr(t4, e3, r3, n5, i3), n5[i3 + 3] = 255;
         }
-        function Fr(e3, r3, n4) {
+        function Fr(e3, r3, n5) {
           t3[e3] = function(t4, e4, i3, a3, o3, s4, c4, u4, l4) {
-            for (var h4 = u4 + (-2 & l4) * n4; u4 != h4; ) r3(t4[e4 + 0], i3[a3 + 0], o3[s4 + 0], c4, u4), r3(t4[e4 + 1], i3[a3 + 0], o3[s4 + 0], c4, u4 + n4), e4 += 2, ++a3, ++s4, u4 += 2 * n4;
+            for (var h4 = u4 + (-2 & l4) * n5; u4 != h4; ) r3(t4[e4 + 0], i3[a3 + 0], o3[s4 + 0], c4, u4), r3(t4[e4 + 1], i3[a3 + 0], o3[s4 + 0], c4, u4 + n5), e4 += 2, ++a3, ++s4, u4 += 2 * n5;
             1 & l4 && r3(t4[e4 + 0], i3[a3 + 0], o3[s4 + 0], c4, u4);
           };
         }
         function Ir(t4, e3, r3) {
           return 0 == r3 ? 0 == t4 ? 0 == e3 ? 6 : 5 : 0 == e3 ? 4 : 0 : r3;
         }
-        function jr(t4, e3, r3, n4, i3) {
+        function jr(t4, e3, r3, n5, i3) {
           switch (t4 >>> 30) {
             case 3:
-              an(e3, r3, n4, i3, 0);
+              an(e3, r3, n5, i3, 0);
               break;
             case 2:
-              on(e3, r3, n4, i3);
+              on(e3, r3, n5, i3);
               break;
             case 1:
-              cn(e3, r3, n4, i3);
+              cn(e3, r3, n5, i3);
           }
         }
         function Cr(t4, e3) {
@@ -95264,25 +95264,25 @@ var require_jspdf_node_min = __commonJS({
           for (0 < o3 ? c4[u4 - 1 - 32] = l4[h4 - 1 - 32] = f4[d4 - 1 - 32] = 129 : (i2(c4, u4 - 32 - 1, 127, 21), i2(l4, h4 - 32 - 1, 127, 9), i2(f4, d4 - 32 - 1, 127, 9)), a3 = 0; a3 < t4.za; ++a3) {
             var p4 = e3.ya[e3.aa + a3];
             if (0 < a3) {
-              for (r3 = -1; 16 > r3; ++r3) n3(c4, u4 + 32 * r3 - 4, c4, u4 + 32 * r3 + 12, 4);
-              for (r3 = -1; 8 > r3; ++r3) n3(l4, h4 + 32 * r3 - 4, l4, h4 + 32 * r3 + 4, 4), n3(f4, d4 + 32 * r3 - 4, f4, d4 + 32 * r3 + 4, 4);
+              for (r3 = -1; 16 > r3; ++r3) n4(c4, u4 + 32 * r3 - 4, c4, u4 + 32 * r3 + 12, 4);
+              for (r3 = -1; 8 > r3; ++r3) n4(l4, h4 + 32 * r3 - 4, l4, h4 + 32 * r3 + 4, 4), n4(f4, d4 + 32 * r3 - 4, f4, d4 + 32 * r3 + 4, 4);
             }
             var g4 = t4.Gd, m4 = t4.Hd + a3, v4 = p4.ad, b4 = p4.Hc;
-            if (0 < o3 && (n3(c4, u4 - 32, g4[m4].y, 0, 16), n3(l4, h4 - 32, g4[m4].f, 0, 8), n3(f4, d4 - 32, g4[m4].ea, 0, 8)), p4.Za) {
+            if (0 < o3 && (n4(c4, u4 - 32, g4[m4].y, 0, 16), n4(l4, h4 - 32, g4[m4].f, 0, 8), n4(f4, d4 - 32, g4[m4].ea, 0, 8)), p4.Za) {
               var y4 = c4, w4 = u4 - 32 + 16;
-              for (0 < o3 && (a3 >= t4.za - 1 ? i2(y4, w4, g4[m4].y[15], 4) : n3(y4, w4, g4[m4 + 1].y, 0, 4)), r3 = 0; 4 > r3; r3++) y4[w4 + 128 + r3] = y4[w4 + 256 + r3] = y4[w4 + 384 + r3] = y4[w4 + 0 + r3];
+              for (0 < o3 && (a3 >= t4.za - 1 ? i2(y4, w4, g4[m4].y[15], 4) : n4(y4, w4, g4[m4 + 1].y, 0, 4)), r3 = 0; 4 > r3; r3++) y4[w4 + 128 + r3] = y4[w4 + 256 + r3] = y4[w4 + 384 + r3] = y4[w4 + 0 + r3];
               for (r3 = 0; 16 > r3; ++r3, b4 <<= 2) y4 = c4, w4 = u4 + Ei[r3], hi[p4.Ob[r3]](y4, w4), jr(b4, v4, 16 * +r3, y4, w4);
             } else if (y4 = Ir(a3, o3, p4.Ob[0]), li[y4](c4, u4), 0 != b4) for (r3 = 0; 16 > r3; ++r3, b4 <<= 2) jr(b4, v4, 16 * +r3, c4, u4 + Ei[r3]);
-            for (r3 = p4.Gc, y4 = Ir(a3, o3, p4.Dd), fi[y4](l4, h4), fi[y4](f4, d4), b4 = v4, y4 = l4, w4 = h4, 255 & (p4 = 0 | r3) && (170 & p4 ? sn(b4, 256, y4, w4) : un(b4, 256, y4, w4)), p4 = f4, b4 = d4, 255 & (r3 >>= 8) && (170 & r3 ? sn(v4, 320, p4, b4) : un(v4, 320, p4, b4)), o3 < t4.Ub - 1 && (n3(g4[m4].y, 0, c4, u4 + 480, 16), n3(g4[m4].f, 0, l4, h4 + 224, 8), n3(g4[m4].ea, 0, f4, d4 + 224, 8)), r3 = 8 * s4 * t4.B, g4 = t4.sa, m4 = t4.ta + 16 * a3 + 16 * s4 * t4.R, v4 = t4.qa, p4 = t4.ra + 8 * a3 + r3, b4 = t4.Ha, y4 = t4.Ia + 8 * a3 + r3, r3 = 0; 16 > r3; ++r3) n3(g4, m4 + r3 * t4.R, c4, u4 + 32 * r3, 16);
-            for (r3 = 0; 8 > r3; ++r3) n3(v4, p4 + r3 * t4.B, l4, h4 + 32 * r3, 8), n3(b4, y4 + r3 * t4.B, f4, d4 + 32 * r3, 8);
+            for (r3 = p4.Gc, y4 = Ir(a3, o3, p4.Dd), fi[y4](l4, h4), fi[y4](f4, d4), b4 = v4, y4 = l4, w4 = h4, 255 & (p4 = 0 | r3) && (170 & p4 ? sn(b4, 256, y4, w4) : un(b4, 256, y4, w4)), p4 = f4, b4 = d4, 255 & (r3 >>= 8) && (170 & r3 ? sn(v4, 320, p4, b4) : un(v4, 320, p4, b4)), o3 < t4.Ub - 1 && (n4(g4[m4].y, 0, c4, u4 + 480, 16), n4(g4[m4].f, 0, l4, h4 + 224, 8), n4(g4[m4].ea, 0, f4, d4 + 224, 8)), r3 = 8 * s4 * t4.B, g4 = t4.sa, m4 = t4.ta + 16 * a3 + 16 * s4 * t4.R, v4 = t4.qa, p4 = t4.ra + 8 * a3 + r3, b4 = t4.Ha, y4 = t4.Ia + 8 * a3 + r3, r3 = 0; 16 > r3; ++r3) n4(g4, m4 + r3 * t4.R, c4, u4 + 32 * r3, 16);
+            for (r3 = 0; 8 > r3; ++r3) n4(v4, p4 + r3 * t4.B, l4, h4 + 32 * r3, 8), n4(b4, y4 + r3 * t4.B, f4, d4 + 32 * r3, 8);
           }
         }
-        function Or(t4, n4, i3, a3, o3, s4, c4, u4, l4) {
+        function Or(t4, n5, i3, a3, o3, s4, c4, u4, l4) {
           var h4 = [0], f4 = [0], d4 = 0, p4 = null != l4 ? l4.kd : 0, g4 = null != l4 ? l4 : new rr();
           if (null == t4 || 12 > i3) return 7;
-          g4.data = t4, g4.w = n4, g4.ha = i3, n4 = [n4], i3 = [i3], g4.gb = [g4.gb];
+          g4.data = t4, g4.w = n5, g4.ha = i3, n5 = [n5], i3 = [i3], g4.gb = [g4.gb];
           t: {
-            var m4 = n4, b4 = i3, y4 = g4.gb;
+            var m4 = n5, b4 = i3, y4 = g4.gb;
             if (e2(null != t4), e2(null != b4), e2(null != y4), y4[0] = 0, 12 <= b4[0] && !r2(t4, m4[0], "RIFF")) {
               if (r2(t4, m4[0] + 8, "WEBP")) {
                 y4 = 3;
@@ -95305,7 +95305,7 @@ var require_jspdf_node_min = __commonJS({
           for (w4 = 0 < g4.gb[0], i3 = i3[0]; ; ) {
             t: {
               var L4 = t4;
-              b4 = n4, y4 = i3;
+              b4 = n5, y4 = i3;
               var x4 = h4, A5 = f4, S4 = m4 = [0];
               if ((k3 = d4 = [d4])[0] = 0, 8 > y4[0]) y4 = 7;
               else {
@@ -95338,10 +95338,10 @@ var require_jspdf_node_min = __commonJS({
               y4 = 7;
               break;
             }
-            if (w4 && d4 || !w4 && !d4 && !r2(t4, n4[0], "ALPH")) {
+            if (w4 && d4 || !w4 && !d4 && !r2(t4, n5[0], "ALPH")) {
               i3 = [i3], g4.na = [g4.na], g4.P = [g4.P], g4.Sa = [g4.Sa];
               t: {
-                _3 = t4, y4 = n4, w4 = i3;
+                _3 = t4, y4 = n5, w4 = i3;
                 var k3 = g4.gb;
                 x4 = g4.na, A5 = g4.P, S4 = g4.Sa, P3 = 22, e2(null != _3), e2(null != w4), L4 = y4[0];
                 var F3 = w4[0];
@@ -95374,7 +95374,7 @@ var require_jspdf_node_min = __commonJS({
               if (i3 = i3[0], g4.na = g4.na[0], g4.P = g4.P[0], g4.Sa = g4.Sa[0], 0 != y4) break;
             }
             i3 = [i3], g4.Ja = [g4.Ja], g4.xa = [g4.xa];
-            t: if (k3 = t4, y4 = n4, w4 = i3, x4 = g4.gb[0], A5 = g4.Ja, S4 = g4.xa, _3 = y4[0], L4 = !r2(k3, _3, "VP8 "), P3 = !r2(k3, _3, "VP8L"), e2(null != k3), e2(null != w4), e2(null != A5), e2(null != S4), 8 > w4[0]) y4 = 7;
+            t: if (k3 = t4, y4 = n5, w4 = i3, x4 = g4.gb[0], A5 = g4.Ja, S4 = g4.xa, _3 = y4[0], L4 = !r2(k3, _3, "VP8 "), P3 = !r2(k3, _3, "VP8L"), e2(null != k3), e2(null != w4), e2(null != A5), e2(null != S4), 8 > w4[0]) y4 = 7;
             else {
               if (L4 || P3) {
                 if (k3 = C6(k3, _3 + 4), 12 <= x4 && k3 > x4 - 12) {
@@ -95389,36 +95389,36 @@ var require_jspdf_node_min = __commonJS({
               } else S4[0] = 5 <= w4[0] && 47 == k3[_3 + 0] && !(k3[_3 + 4] >> 5), A5[0] = w4[0];
               y4 = 0;
             }
-            if (i3 = i3[0], g4.Ja = g4.Ja[0], g4.xa = g4.xa[0], n4 = n4[0], 0 != y4) break;
+            if (i3 = i3[0], g4.Ja = g4.Ja[0], g4.xa = g4.xa[0], n5 = n5[0], 0 != y4) break;
             if (4294967286 < g4.Ja) return 3;
             if (null == u4 || b4 || (u4[0] = g4.xa ? 2 : 1), c4 = [c4], m4 = [m4], g4.xa) {
               if (5 > i3) {
                 y4 = 7;
                 break;
               }
-              u4 = c4, p4 = m4, b4 = s4, null == t4 || 5 > i3 ? t4 = 0 : 5 <= i3 && 47 == t4[n4 + 0] && !(t4[n4 + 4] >> 5) ? (w4 = [0], k3 = [0], x4 = [0], v3(A5 = new N3(), t4, n4, i3), gt2(A5, w4, k3, x4) ? (null != u4 && (u4[0] = w4[0]), null != p4 && (p4[0] = k3[0]), null != b4 && (b4[0] = x4[0]), t4 = 1) : t4 = 0) : t4 = 0;
+              u4 = c4, p4 = m4, b4 = s4, null == t4 || 5 > i3 ? t4 = 0 : 5 <= i3 && 47 == t4[n5 + 0] && !(t4[n5 + 4] >> 5) ? (w4 = [0], k3 = [0], x4 = [0], v3(A5 = new N3(), t4, n5, i3), gt2(A5, w4, k3, x4) ? (null != u4 && (u4[0] = w4[0]), null != p4 && (p4[0] = k3[0]), null != b4 && (b4[0] = x4[0]), t4 = 1) : t4 = 0) : t4 = 0;
             } else {
               if (10 > i3) {
                 y4 = 7;
                 break;
               }
-              u4 = m4, null == t4 || 10 > i3 || !Xt2(t4, n4 + 3, i3 - 3) ? t4 = 0 : (p4 = t4[n4 + 0] | t4[n4 + 1] << 8 | t4[n4 + 2] << 16, b4 = 16383 & (t4[n4 + 7] << 8 | t4[n4 + 6]), t4 = 16383 & (t4[n4 + 9] << 8 | t4[n4 + 8]), 1 & p4 || 3 < (p4 >> 1 & 7) || !(p4 >> 4 & 1) || p4 >> 5 >= g4.Ja || !b4 || !t4 ? t4 = 0 : (c4 && (c4[0] = b4), u4 && (u4[0] = t4), t4 = 1));
+              u4 = m4, null == t4 || 10 > i3 || !Xt2(t4, n5 + 3, i3 - 3) ? t4 = 0 : (p4 = t4[n5 + 0] | t4[n5 + 1] << 8 | t4[n5 + 2] << 16, b4 = 16383 & (t4[n5 + 7] << 8 | t4[n5 + 6]), t4 = 16383 & (t4[n5 + 9] << 8 | t4[n5 + 8]), 1 & p4 || 3 < (p4 >> 1 & 7) || !(p4 >> 4 & 1) || p4 >> 5 >= g4.Ja || !b4 || !t4 ? t4 = 0 : (c4 && (c4[0] = b4), u4 && (u4[0] = t4), t4 = 1));
             }
             if (!t4) return 3;
             if (c4 = c4[0], m4 = m4[0], d4 && (h4[0] != c4 || f4[0] != m4)) return 3;
-            null != l4 && (l4[0] = g4, l4.offset = n4 - l4.w, e2(4294967286 > n4 - l4.w), e2(l4.offset == l4.ha - i3));
+            null != l4 && (l4[0] = g4, l4.offset = n5 - l4.w, e2(4294967286 > n5 - l4.w), e2(l4.offset == l4.ha - i3));
             break;
           }
           return 0 == y4 || 7 == y4 && d4 && null == l4 ? (null != s4 && (s4[0] |= null != g4.na && 0 < g4.na.length), null != a3 && (a3[0] = c4), null != o3 && (o3[0] = m4), 0) : y4;
         }
         function Br(t4, e3, r3) {
-          var n4 = e3.width, i3 = e3.height, a3 = 0, o3 = 0, s4 = n4, c4 = i3;
-          if (e3.Da = null != t4 && 0 < t4.Da, e3.Da && (s4 = t4.cd, c4 = t4.bd, a3 = t4.v, o3 = t4.j, 11 > r3 || (a3 &= -2, o3 &= -2), 0 > a3 || 0 > o3 || 0 >= s4 || 0 >= c4 || a3 + s4 > n4 || o3 + c4 > i3)) return 0;
+          var n5 = e3.width, i3 = e3.height, a3 = 0, o3 = 0, s4 = n5, c4 = i3;
+          if (e3.Da = null != t4 && 0 < t4.Da, e3.Da && (s4 = t4.cd, c4 = t4.bd, a3 = t4.v, o3 = t4.j, 11 > r3 || (a3 &= -2, o3 &= -2), 0 > a3 || 0 > o3 || 0 >= s4 || 0 >= c4 || a3 + s4 > n5 || o3 + c4 > i3)) return 0;
           if (e3.v = a3, e3.j = o3, e3.va = a3 + s4, e3.o = o3 + c4, e3.U = s4, e3.T = c4, e3.da = null != t4 && 0 < t4.da, e3.da) {
             if (!M2(s4, c4, r3 = [t4.ib], a3 = [t4.hb])) return 0;
             e3.ib = r3[0], e3.hb = a3[0];
           }
-          return e3.ob = null != t4 && t4.ob, e3.Kb = null == t4 || !t4.Sd, e3.da && (e3.ob = e3.ib < 3 * n4 / 4 && e3.hb < 3 * i3 / 4, e3.Kb = 0), 1;
+          return e3.ob = null != t4 && t4.ob, e3.Kb = null == t4 || !t4.Sd, e3.da && (e3.ob = e3.ib < 3 * n5 / 4 && e3.hb < 3 * i3 / 4, e3.Kb = 0), 1;
         }
         function qr(t4) {
           if (null == t4) return 2;
@@ -95428,8 +95428,8 @@ var require_jspdf_node_min = __commonJS({
           } else e3 = t4.f.kb, t4 = t4.height, e3.O += (t4 - 1) * e3.fa, e3.fa = -e3.fa, e3.N += (t4 - 1 >> 1) * e3.Ab, e3.Ab = -e3.Ab, e3.W += (t4 - 1 >> 1) * e3.Db, e3.Db = -e3.Db, null != e3.F && (e3.J += (t4 - 1) * e3.lb, e3.lb = -e3.lb);
           return 0;
         }
-        function Mr(t4, e3, r3, n4) {
-          if (null == n4 || 0 >= t4 || 0 >= e3) return 2;
+        function Mr(t4, e3, r3, n5) {
+          if (null == n5 || 0 >= t4 || 0 >= e3) return 2;
           if (null != r3) {
             if (r3.Da) {
               var i3 = r3.cd, o3 = r3.bd, s4 = -2 & r3.v, c4 = -2 & r3.j;
@@ -95441,23 +95441,23 @@ var require_jspdf_node_min = __commonJS({
               t4 = i3[0], e3 = o3[0];
             }
           }
-          n4.width = t4, n4.height = e3;
+          n5.width = t4, n5.height = e3;
           t: {
-            var u4 = n4.width, l4 = n4.height;
-            if (t4 = n4.S, 0 >= u4 || 0 >= l4 || !(t4 >= qn && 13 > t4)) t4 = 2;
+            var u4 = n5.width, l4 = n5.height;
+            if (t4 = n5.S, 0 >= u4 || 0 >= l4 || !(t4 >= qn && 13 > t4)) t4 = 2;
             else {
-              if (0 >= n4.Rd && null == n4.sd) {
+              if (0 >= n5.Rd && null == n5.sd) {
                 s4 = o3 = i3 = e3 = 0;
                 var h4 = (c4 = u4 * zi[t4]) * l4;
                 if (11 > t4 || (o3 = (l4 + 1) / 2 * (e3 = (u4 + 1) / 2), 12 == t4 && (s4 = (i3 = u4) * l4)), null == (l4 = a2(h4 + 2 * o3 + s4))) {
                   t4 = 1;
                   break t;
                 }
-                n4.sd = l4, 11 > t4 ? ((u4 = n4.f.RGBA).eb = l4, u4.fb = 0, u4.A = c4, u4.size = h4) : ((u4 = n4.f.kb).y = l4, u4.O = 0, u4.fa = c4, u4.Fd = h4, u4.f = l4, u4.N = 0 + h4, u4.Ab = e3, u4.Cd = o3, u4.ea = l4, u4.W = 0 + h4 + o3, u4.Db = e3, u4.Ed = o3, 12 == t4 && (u4.F = l4, u4.J = 0 + h4 + 2 * o3), u4.Tc = s4, u4.lb = i3);
+                n5.sd = l4, 11 > t4 ? ((u4 = n5.f.RGBA).eb = l4, u4.fb = 0, u4.A = c4, u4.size = h4) : ((u4 = n5.f.kb).y = l4, u4.O = 0, u4.fa = c4, u4.Fd = h4, u4.f = l4, u4.N = 0 + h4, u4.Ab = e3, u4.Cd = o3, u4.ea = l4, u4.W = 0 + h4 + o3, u4.Db = e3, u4.Ed = o3, 12 == t4 && (u4.F = l4, u4.J = 0 + h4 + 2 * o3), u4.Tc = s4, u4.lb = i3);
               }
-              if (e3 = 1, i3 = n4.S, o3 = n4.width, s4 = n4.height, i3 >= qn && 13 > i3) if (11 > i3) t4 = n4.f.RGBA, e3 &= (c4 = Math.abs(t4.A)) * (s4 - 1) + o3 <= t4.size, e3 &= c4 >= o3 * zi[i3], e3 &= null != t4.eb;
+              if (e3 = 1, i3 = n5.S, o3 = n5.width, s4 = n5.height, i3 >= qn && 13 > i3) if (11 > i3) t4 = n5.f.RGBA, e3 &= (c4 = Math.abs(t4.A)) * (s4 - 1) + o3 <= t4.size, e3 &= c4 >= o3 * zi[i3], e3 &= null != t4.eb;
               else {
-                t4 = n4.f.kb, c4 = (o3 + 1) / 2, h4 = (s4 + 1) / 2, u4 = Math.abs(t4.fa), l4 = Math.abs(t4.Ab);
+                t4 = n5.f.kb, c4 = (o3 + 1) / 2, h4 = (s4 + 1) / 2, u4 = Math.abs(t4.fa), l4 = Math.abs(t4.Ab);
                 var f4 = Math.abs(t4.Db), d4 = Math.abs(t4.lb), p4 = d4 * (s4 - 1) + o3;
                 e3 &= u4 * (s4 - 1) + o3 <= t4.Fd, e3 &= l4 * (h4 - 1) + c4 <= t4.Cd, e3 = (e3 &= f4 * (h4 - 1) + c4 <= t4.Ed) & u4 >= o3 & l4 >= c4 & f4 >= c4, e3 &= null != t4.y, e3 &= null != t4.f, e3 &= null != t4.ea, 12 == i3 && (e3 &= d4 >= o3, e3 &= p4 <= t4.Tc, e3 &= null != t4.F);
               }
@@ -95465,7 +95465,7 @@ var require_jspdf_node_min = __commonJS({
               t4 = e3 ? 0 : 2;
             }
           }
-          return 0 != t4 || null != r3 && r3.fd && (t4 = qr(n4)), t4;
+          return 0 != t4 || null != r3 && r3.fd && (t4 = qr(n5)), t4;
         }
         var Er = 64, Rr = [0, 1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 2047, 4095, 8191, 16383, 32767, 65535, 131071, 262143, 524287, 1048575, 2097151, 4194303, 8388607, 16777215], Dr = 24, Tr = 32, zr = 8, Ur = [0, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7];
         D2("Predictor0", "PredictorAdd0"), t3.Predictor0 = function() {
@@ -95491,14 +95491,14 @@ var require_jspdf_node_min = __commonJS({
         }, t3.Predictor10 = function(t4, e3, r3) {
           return z2(z2(t4, e3[r3 - 1]), z2(e3[r3 + 0], e3[r3 + 1]));
         }, t3.Predictor11 = function(t4, e3, r3) {
-          var n4 = e3[r3 + 0];
-          return 0 >= W2(n4 >> 24 & 255, t4 >> 24 & 255, (e3 = e3[r3 - 1]) >> 24 & 255) + W2(n4 >> 16 & 255, t4 >> 16 & 255, e3 >> 16 & 255) + W2(n4 >> 8 & 255, t4 >> 8 & 255, e3 >> 8 & 255) + W2(255 & n4, 255 & t4, 255 & e3) ? n4 : t4;
+          var n5 = e3[r3 + 0];
+          return 0 >= W2(n5 >> 24 & 255, t4 >> 24 & 255, (e3 = e3[r3 - 1]) >> 24 & 255) + W2(n5 >> 16 & 255, t4 >> 16 & 255, e3 >> 16 & 255) + W2(n5 >> 8 & 255, t4 >> 8 & 255, e3 >> 8 & 255) + W2(255 & n5, 255 & t4, 255 & e3) ? n5 : t4;
         }, t3.Predictor12 = function(t4, e3, r3) {
-          var n4 = e3[r3 + 0];
-          return (U2((t4 >> 24 & 255) + (n4 >> 24 & 255) - ((e3 = e3[r3 - 1]) >> 24 & 255)) << 24 | U2((t4 >> 16 & 255) + (n4 >> 16 & 255) - (e3 >> 16 & 255)) << 16 | U2((t4 >> 8 & 255) + (n4 >> 8 & 255) - (e3 >> 8 & 255)) << 8 | U2((255 & t4) + (255 & n4) - (255 & e3))) >>> 0;
+          var n5 = e3[r3 + 0];
+          return (U2((t4 >> 24 & 255) + (n5 >> 24 & 255) - ((e3 = e3[r3 - 1]) >> 24 & 255)) << 24 | U2((t4 >> 16 & 255) + (n5 >> 16 & 255) - (e3 >> 16 & 255)) << 16 | U2((t4 >> 8 & 255) + (n5 >> 8 & 255) - (e3 >> 8 & 255)) << 8 | U2((255 & t4) + (255 & n5) - (255 & e3))) >>> 0;
         }, t3.Predictor13 = function(t4, e3, r3) {
-          var n4 = e3[r3 - 1];
-          return (H2((t4 = z2(t4, e3[r3 + 0])) >> 24 & 255, n4 >> 24 & 255) << 24 | H2(t4 >> 16 & 255, n4 >> 16 & 255) << 16 | H2(t4 >> 8 & 255, n4 >> 8 & 255) << 8 | H2(255 & t4, 255 & n4)) >>> 0;
+          var n5 = e3[r3 - 1];
+          return (H2((t4 = z2(t4, e3[r3 + 0])) >> 24 & 255, n5 >> 24 & 255) << 24 | H2(t4 >> 16 & 255, n5 >> 16 & 255) << 16 | H2(t4 >> 8 & 255, n5 >> 8 & 255) << 8 | H2(255 & t4, 255 & n5)) >>> 0;
         };
         var Hr = t3.PredictorAdd0;
         t3.PredictorAdd1 = V2, D2("Predictor2", "PredictorAdd2"), D2("Predictor3", "PredictorAdd3"), D2("Predictor4", "PredictorAdd4"), D2("Predictor5", "PredictorAdd5"), D2("Predictor6", "PredictorAdd6"), D2("Predictor7", "PredictorAdd7"), D2("Predictor8", "PredictorAdd8"), D2("Predictor9", "PredictorAdd9"), D2("Predictor10", "PredictorAdd10"), D2("Predictor11", "PredictorAdd11"), D2("Predictor12", "PredictorAdd12"), D2("Predictor13", "PredictorAdd13");
@@ -95535,15 +95535,15 @@ var require_jspdf_node_min = __commonJS({
                     break t;
                   }
                   if ((function(t5, r4) {
-                    var n4 = [0], i3 = [0], a3 = [0];
+                    var n5 = [0], i3 = [0], a3 = [0];
                     e: for (; ; ) {
                       if (null == t5) return 0;
                       if (null == r4) return t5.a = 2, 0;
-                      if (t5.l = r4, t5.a = 0, v3(t5.m, r4.data, r4.w, r4.ha), !gt2(t5.m, n4, i3, a3)) {
+                      if (t5.l = r4, t5.a = 0, v3(t5.m, r4.data, r4.w, r4.ha), !gt2(t5.m, n5, i3, a3)) {
                         t5.a = 3;
                         break e;
                       }
-                      if (t5.xb = pi, r4.width = n4[0], r4.height = i3[0], !Ft2(n4[0], i3[0], 1, t5, null)) break e;
+                      if (t5.xb = pi, r4.width = n5[0], r4.height = i3[0], !Ft2(n5[0], i3[0], 1, t5, null)) break e;
                       return 1;
                     }
                     return e2(0 != t5.a), 0;
@@ -95663,7 +95663,7 @@ var require_jspdf_node_min = __commonJS({
                                       for (var w4 = ai[k2(l6, y4[0])]; 0 < w4; ) w4 = ai[2 * w4 + k2(l6, y4[w4])];
                                       y4 = -w4, f6[d6 + b4] = y4;
                                     }
-                                    n3(m6, v5, f6, d6, 4), v5 += 4, p6[0 + h6] = y4;
+                                    n4(m6, v5, f6, d6, 4), v5 += 4, p6[0 + h6] = y4;
                                   }
                                 } else y4 = k2(l6, 156) ? k2(l6, 128) ? 1 : 3 : k2(l6, 163) ? 2 : 0, g6.Ob[0] = y4, i2(f6, d6, y4, 4), i2(p6, 0, y4, 4);
                                 g6.Dd = k2(l6, 142) ? k2(l6, 114) ? k2(l6, 183) ? 1 : 3 : 2 : 0;
@@ -95720,7 +95720,7 @@ var require_jspdf_node_min = __commonJS({
                                   }
                                   L4 < c6.j && (y4 = c6.j - L4, L4 = c6.j, e2(!(1 & y4)), c6.O += s6.R * y4, c6.N += s6.B * (y4 >> 1), c6.W += s6.B * (y4 >> 1), null != c6.F && (c6.J += c6.width * y4)), L4 < P3 && (c6.O += c6.v, c6.N += c6.v >> 1, c6.W += c6.v >> 1, null != c6.F && (c6.J += c6.v), c6.ka = L4 - c6.j, c6.U = c6.va - c6.v, c6.T = P3 - L4, u6 = c6.put(c6));
                                 }
-                                o3 + 1 != s6.Ic || b4 || (n3(s6.sa, s6.ta - l6, d6, p6 + 16 * s6.R, l6), n3(s6.qa, s6.ra - f6, g6, h6 + 8 * s6.B, f6), n3(s6.Ha, s6.Ia - f6, m6, v5 + 8 * s6.B, f6));
+                                o3 + 1 != s6.Ic || b4 || (n4(s6.sa, s6.ta - l6, d6, p6 + 16 * s6.R, l6), n4(s6.qa, s6.ra - f6, g6, h6 + 8 * s6.B, f6), n4(s6.Ha, s6.Ia - f6, m6, v5 + 8 * s6.B, f6));
                               }
                               if (!u6) return Jt2(t6, 6, "Output aborted.");
                             }
@@ -95743,7 +95743,7 @@ var require_jspdf_node_min = __commonJS({
         var zi = [3, 4, 3, 4, 4, 2, 2, 4, 4, 4, 2, 1, 1];
       };
       function u2(t3, e3) {
-        for (var r3 = "", n4 = 0; n4 < 4; n4++) r3 += String.fromCharCode(t3[e3++]);
+        for (var r3 = "", n5 = 0; n5 < 4; n5++) r3 += String.fromCharCode(t3[e3++]);
         return r3;
       }
       function l2(t3, e3) {
@@ -95757,7 +95757,7 @@ var require_jspdf_node_min = __commonJS({
       }
       new c2();
       var d2 = [0], p2 = [0], g2 = [], m2 = new c2(), v2 = t2, b2 = (function(t3, e3) {
-        var r3 = {}, n4 = 0, i3 = false, a3 = 0, o3 = 0;
+        var r3 = {}, n5 = 0, i3 = false, a3 = 0, o3 = 0;
         if (r3.frames = [], !/** @license
            * Copyright (c) 2017 Dominik Homberger
         
@@ -95781,7 +95781,7 @@ var require_jspdf_node_min = __commonJS({
             switch (s4) {
               case "VP8 ":
               case "VP8L":
-                void 0 === r3.frames[n4] && (r3.frames[n4] = {}), (m3 = r3.frames[n4]).src_off = i3 ? o3 : e3 - 8, m3.src_size = a3 + c3 + 8, n4++, i3 && (i3 = false, a3 = 0, o3 = 0);
+                void 0 === r3.frames[n5] && (r3.frames[n5] = {}), (m3 = r3.frames[n5]).src_off = i3 ? o3 : e3 - 8, m3.src_size = a3 + c3 + 8, n5++, i3 && (i3 = false, a3 = 0, o3 = 0);
                 break;
               case "VP8X":
                 (m3 = r3.header = {}).feature_flags = t3[e3];
@@ -95796,7 +95796,7 @@ var require_jspdf_node_min = __commonJS({
                 break;
               case "ANMF":
                 var g3, m3;
-                (m3 = r3.frames[n4] = {}).offset_x = 2 * h2(t3, e3), e3 += 3, m3.offset_y = 2 * h2(t3, e3), e3 += 3, m3.width = 1 + h2(t3, e3), e3 += 3, m3.height = 1 + h2(t3, e3), e3 += 3, m3.duration = h2(t3, e3), e3 += 3, g3 = t3[e3++], m3.dispose = 1 & g3, m3.blend = g3 >> 1 & 1;
+                (m3 = r3.frames[n5] = {}).offset_x = 2 * h2(t3, e3), e3 += 3, m3.offset_y = 2 * h2(t3, e3), e3 += 3, m3.width = 1 + h2(t3, e3), e3 += 3, m3.height = 1 + h2(t3, e3), e3 += 3, m3.duration = h2(t3, e3), e3 += 3, g3 = t3[e3++], m3.dispose = 1 & g3, m3.blend = g3 >> 1 & 1;
             }
             "ANMF" != s4 && (e3 += d3);
           }
@@ -95835,11 +95835,11 @@ var require_jspdf_node_min = __commonJS({
         }, set: function(t4) {
           r3 = Boolean(t4);
         } });
-        var n3 = false;
+        var n4 = false;
         Object.defineProperty(this, "pageWrapYEnabled", { get: function() {
-          return n3;
+          return n4;
         }, set: function(t4) {
-          n3 = Boolean(t4);
+          n4 = Boolean(t4);
         } });
         var i3 = 0;
         Object.defineProperty(this, "posX", { get: function() {
@@ -95937,12 +95937,12 @@ var require_jspdf_node_min = __commonJS({
           if (this.ctx.font = t4, null !== (e4 = /^\s*(?=(?:(?:[-a-z]+\s*){0,2}(italic|oblique))?)(?=(?:(?:[-a-z]+\s*){0,2}(small-caps))?)(?=(?:(?:[-a-z]+\s*){0,2}(bold(?:er)?|lighter|[1-9]00))?)(?:(?:normal|\1|\2|\3)\s*){0,3}((?:xx?-)?(?:small|large)|medium|smaller|larger|[.\d]+(?:\%|in|[cem]m|ex|p[ctx]))(?:\s*\/\s*(normal|[.\d]+(?:\%|in|[cem]m|ex|p[ctx])))?\s*([-_,\"\'\sa-z0-9]+?)\s*$/i.exec(t4))) {
             var r4 = e4[1];
             e4[2];
-            var n4 = e4[3], i4 = e4[4];
+            var n5 = e4[3], i4 = e4[4];
             e4[5];
             var a4 = e4[6], o4 = /^([.\d]+)((?:%|in|[cem]m|ex|p[ctx]))$/i.exec(i4)[2];
             i4 = "px" === o4 ? Math.floor(parseFloat(i4) * this.pdf.internal.scaleFactor) : "em" === o4 ? Math.floor(parseFloat(i4) * this.pdf.getFontSize()) : Math.floor(parseFloat(i4) * this.pdf.internal.scaleFactor), this.pdf.setFontSize(i4);
             var s4 = (function(t5) {
-              var e5, r5, n5 = [], i5 = t5.trim();
+              var e5, r5, n6 = [], i5 = t5.trim();
               if ("" === i5) return zt;
               if (i5 in kt) return [kt[i5]];
               for (; "" !== i5; ) {
@@ -95955,78 +95955,78 @@ var require_jspdf_node_min = __commonJS({
                     r5 = Ct(i5);
                 }
                 if (null === r5) return zt;
-                if (n5.push(r5[0]), "" !== (i5 = It(r5[1])) && "," !== i5.charAt(0)) return zt;
+                if (n6.push(r5[0]), "" !== (i5 = It(r5[1])) && "," !== i5.charAt(0)) return zt;
                 i5 = i5.replace(/^,/, "");
               }
-              return n5;
+              return n6;
             })(a4);
             if (this.fontFaces) {
               var c4 = (function(t5, e5) {
-                var r5 = t5.getFontList(), n5 = JSON.stringify(r5);
-                if (null === l3 || d3 !== n5) {
+                var r5 = t5.getFontList(), n6 = JSON.stringify(r5);
+                if (null === l3 || d3 !== n6) {
                   var i5 = (function(t6) {
                     var e6 = [];
                     return Object.keys(t6).forEach(function(r6) {
                       t6[r6].forEach(function(t7) {
-                        var n6 = null;
+                        var n7 = null;
                         switch (t7) {
                           case "bold":
-                            n6 = { family: r6, weight: "bold" };
+                            n7 = { family: r6, weight: "bold" };
                             break;
                           case "italic":
-                            n6 = { family: r6, style: "italic" };
+                            n7 = { family: r6, style: "italic" };
                             break;
                           case "bolditalic":
-                            n6 = { family: r6, weight: "bold", style: "italic" };
+                            n7 = { family: r6, weight: "bold", style: "italic" };
                             break;
                           case "":
                           case "normal":
-                            n6 = { family: r6 };
+                            n7 = { family: r6 };
                         }
-                        null !== n6 && (n6.ref = { name: r6, style: t7 }, e6.push(n6));
+                        null !== n7 && (n7.ref = { name: r6, style: t7 }, e6.push(n7));
                       });
                     }), e6;
                   })(r5);
                   l3 = (function(t6) {
                     for (var e6 = {}, r6 = 0; r6 < t6.length; ++r6) {
-                      var n6 = St(t6[r6]), i6 = n6.family, a5 = n6.stretch, o5 = n6.style, s5 = n6.weight;
-                      e6[i6] = e6[i6] || {}, e6[i6][a5] = e6[i6][a5] || {}, e6[i6][a5][o5] = e6[i6][a5][o5] || {}, e6[i6][a5][o5][s5] = n6;
+                      var n7 = St(t6[r6]), i6 = n7.family, a5 = n7.stretch, o5 = n7.style, s5 = n7.weight;
+                      e6[i6] = e6[i6] || {}, e6[i6][a5] = e6[i6][a5] || {}, e6[i6][a5][o5] = e6[i6][a5][o5] || {}, e6[i6][a5][o5][s5] = n7;
                     }
                     return e6;
-                  })(i5.concat(e5)), d3 = n5;
+                  })(i5.concat(e5)), d3 = n6;
                 }
                 return l3;
               })(this.pdf, this.fontFaces), u4 = s4.map(function(t5) {
-                return { family: t5, stretch: "normal", weight: n4, style: r4 };
+                return { family: t5, stretch: "normal", weight: n5, style: r4 };
               }), h3 = (function(t5, e5, r5) {
-                for (var n5 = (r5 = r5 || {}).defaultFontFamily || "times", i5 = Object.assign({}, Pt, r5.genericFontFamilies || {}), a5 = null, o5 = null, s5 = 0; s5 < e5.length; ++s5) if (i5[(a5 = St(e5[s5])).family] && (a5.family = i5[a5.family]), t5.hasOwnProperty(a5.family)) {
+                for (var n6 = (r5 = r5 || {}).defaultFontFamily || "times", i5 = Object.assign({}, Pt, r5.genericFontFamilies || {}), a5 = null, o5 = null, s5 = 0; s5 < e5.length; ++s5) if (i5[(a5 = St(e5[s5])).family] && (a5.family = i5[a5.family]), t5.hasOwnProperty(a5.family)) {
                   o5 = t5[a5.family];
                   break;
                 }
-                if (!(o5 = o5 || t5[n5])) throw new Error("Could not find a font-family for the rule '" + Ft(a5) + "' and default family '" + n5 + "'.");
+                if (!(o5 = o5 || t5[n6])) throw new Error("Could not find a font-family for the rule '" + Ft(a5) + "' and default family '" + n6 + "'.");
                 if (o5 = (function(t6, e6) {
                   if (e6[t6]) return e6[t6];
-                  var r6 = Lt[t6], n6 = r6 <= Lt.normal ? -1 : 1, i6 = _t(e6, Nt, r6, n6);
+                  var r6 = Lt[t6], n7 = r6 <= Lt.normal ? -1 : 1, i6 = _t(e6, Nt, r6, n7);
                   if (!i6) throw new Error("Could not find a matching font-stretch value for " + t6);
                   return i6;
                 })(a5.stretch, o5), o5 = (function(t6, e6) {
                   if (e6[t6]) return e6[t6];
-                  for (var r6 = wt[t6], n6 = 0; n6 < r6.length; ++n6) if (e6[r6[n6]]) return e6[r6[n6]];
+                  for (var r6 = wt[t6], n7 = 0; n7 < r6.length; ++n7) if (e6[r6[n7]]) return e6[r6[n7]];
                   throw new Error("Could not find a matching font-style for " + t6);
                 })(a5.style, o5), !(o5 = (function(t6, e6) {
                   if (e6[t6]) return e6[t6];
                   if (400 === t6 && e6[500]) return e6[500];
                   if (500 === t6 && e6[400]) return e6[400];
-                  var r6 = At[t6], n6 = _t(e6, xt, r6, t6 < 400 ? -1 : 1);
-                  if (!n6) throw new Error("Could not find a matching font-weight for value " + t6);
-                  return n6;
+                  var r6 = At[t6], n7 = _t(e6, xt, r6, t6 < 400 ? -1 : 1);
+                  if (!n7) throw new Error("Could not find a matching font-weight for value " + t6);
+                  return n7;
                 })(a5.weight, o5))) throw new Error("Failed to resolve a font for the rule '" + Ft(a5) + "'.");
                 return o5;
               })(c4, u4);
               this.pdf.setFont(h3.ref.name, h3.ref.style);
             } else {
               var f3 = "";
-              ("bold" === n4 || parseInt(n4, 10) >= 700 || "bold" === r4) && (f3 = "bold"), "italic" === r4 && (f3 += "italic"), 0 === f3.length && (f3 = "normal");
+              ("bold" === n5 || parseInt(n5, 10) >= 700 || "bold" === r4) && (f3 = "bold"), "italic" === r4 && (f3 += "italic"), 0 === f3.length && (f3 = "normal");
               for (var p3 = "", g4 = { arial: "Helvetica", Arial: "Helvetica", verdana: "Helvetica", Verdana: "Helvetica", helvetica: "Helvetica", Helvetica: "Helvetica", "sans-serif": "Helvetica", fixed: "Courier", monospace: "Courier", terminal: "Courier", cursive: "Times", fantasy: "Times", serif: "Times" }, m3 = 0; m3 < s4.length; m3++) {
                 if (void 0 !== this.pdf.internal.getFont(s4[m3], f3, { noFallback: true, disableWarning: true })) {
                   p3 = s4[m3];
@@ -96096,47 +96096,47 @@ var require_jspdf_node_min = __commonJS({
         this.path.push({ type: "lt", x: r3.x, y: r3.y }), this.ctx.lastPoint = new c2(r3.x, r3.y);
       }, d2.prototype.clip = function() {
         this.ctx.clip_path = JSON.parse(JSON.stringify(this.path)), L2.call(this, null, true);
-      }, d2.prototype.quadraticCurveTo = function(t3, e3, r3, n3) {
-        if (isNaN(r3) || isNaN(n3) || isNaN(t3) || isNaN(e3)) throw s2.error("jsPDF.context2d.quadraticCurveTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.quadraticCurveTo");
-        var i3 = this.ctx.transform.applyToPoint(new c2(r3, n3)), a3 = this.ctx.transform.applyToPoint(new c2(t3, e3));
+      }, d2.prototype.quadraticCurveTo = function(t3, e3, r3, n4) {
+        if (isNaN(r3) || isNaN(n4) || isNaN(t3) || isNaN(e3)) throw s2.error("jsPDF.context2d.quadraticCurveTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.quadraticCurveTo");
+        var i3 = this.ctx.transform.applyToPoint(new c2(r3, n4)), a3 = this.ctx.transform.applyToPoint(new c2(t3, e3));
         this.path.push({ type: "qct", x1: a3.x, y1: a3.y, x: i3.x, y: i3.y }), this.ctx.lastPoint = new c2(i3.x, i3.y);
-      }, d2.prototype.bezierCurveTo = function(t3, e3, r3, n3, i3, a3) {
-        if (isNaN(i3) || isNaN(a3) || isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n3)) throw s2.error("jsPDF.context2d.bezierCurveTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.bezierCurveTo");
-        var o3 = this.ctx.transform.applyToPoint(new c2(i3, a3)), u3 = this.ctx.transform.applyToPoint(new c2(t3, e3)), l3 = this.ctx.transform.applyToPoint(new c2(r3, n3));
+      }, d2.prototype.bezierCurveTo = function(t3, e3, r3, n4, i3, a3) {
+        if (isNaN(i3) || isNaN(a3) || isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s2.error("jsPDF.context2d.bezierCurveTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.bezierCurveTo");
+        var o3 = this.ctx.transform.applyToPoint(new c2(i3, a3)), u3 = this.ctx.transform.applyToPoint(new c2(t3, e3)), l3 = this.ctx.transform.applyToPoint(new c2(r3, n4));
         this.path.push({ type: "bct", x1: u3.x, y1: u3.y, x2: l3.x, y2: l3.y, x: o3.x, y: o3.y }), this.ctx.lastPoint = new c2(o3.x, o3.y);
-      }, d2.prototype.arc = function(t3, e3, r3, n3, i3, a3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n3) || isNaN(i3)) throw s2.error("jsPDF.context2d.arc: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.arc");
+      }, d2.prototype.arc = function(t3, e3, r3, n4, i3, a3) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4) || isNaN(i3)) throw s2.error("jsPDF.context2d.arc: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.arc");
         if (a3 = Boolean(a3), !this.ctx.transform.isIdentity) {
           var o3 = this.ctx.transform.applyToPoint(new c2(t3, e3));
           t3 = o3.x, e3 = o3.y;
           var u3 = this.ctx.transform.applyToPoint(new c2(0, r3)), l3 = this.ctx.transform.applyToPoint(new c2(0, 0));
           r3 = Math.sqrt(Math.pow(u3.x - l3.x, 2) + Math.pow(u3.y - l3.y, 2));
         }
-        Math.abs(i3 - n3) >= 2 * Math.PI && (n3 = 0, i3 = 2 * Math.PI), this.path.push({ type: "arc", x: t3, y: e3, radius: r3, startAngle: n3, endAngle: i3, counterclockwise: a3 });
-      }, d2.prototype.arcTo = function(t3, e3, r3, n3, i3) {
+        Math.abs(i3 - n4) >= 2 * Math.PI && (n4 = 0, i3 = 2 * Math.PI), this.path.push({ type: "arc", x: t3, y: e3, radius: r3, startAngle: n4, endAngle: i3, counterclockwise: a3 });
+      }, d2.prototype.arcTo = function(t3, e3, r3, n4, i3) {
         throw new Error("arcTo not implemented.");
-      }, d2.prototype.rect = function(t3, e3, r3, n3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n3)) throw s2.error("jsPDF.context2d.rect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.rect");
-        this.moveTo(t3, e3), this.lineTo(t3 + r3, e3), this.lineTo(t3 + r3, e3 + n3), this.lineTo(t3, e3 + n3), this.lineTo(t3, e3), this.lineTo(t3 + r3, e3), this.lineTo(t3, e3);
-      }, d2.prototype.fillRect = function(t3, e3, r3, n3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n3)) throw s2.error("jsPDF.context2d.fillRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.fillRect");
+      }, d2.prototype.rect = function(t3, e3, r3, n4) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s2.error("jsPDF.context2d.rect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.rect");
+        this.moveTo(t3, e3), this.lineTo(t3 + r3, e3), this.lineTo(t3 + r3, e3 + n4), this.lineTo(t3, e3 + n4), this.lineTo(t3, e3), this.lineTo(t3 + r3, e3), this.lineTo(t3, e3);
+      }, d2.prototype.fillRect = function(t3, e3, r3, n4) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s2.error("jsPDF.context2d.fillRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.fillRect");
         if (!g2.call(this)) {
           var i3 = {};
-          "butt" !== this.lineCap && (i3.lineCap = this.lineCap, this.lineCap = "butt"), "miter" !== this.lineJoin && (i3.lineJoin = this.lineJoin, this.lineJoin = "miter"), this.beginPath(), this.rect(t3, e3, r3, n3), this.fill(), i3.hasOwnProperty("lineCap") && (this.lineCap = i3.lineCap), i3.hasOwnProperty("lineJoin") && (this.lineJoin = i3.lineJoin);
+          "butt" !== this.lineCap && (i3.lineCap = this.lineCap, this.lineCap = "butt"), "miter" !== this.lineJoin && (i3.lineJoin = this.lineJoin, this.lineJoin = "miter"), this.beginPath(), this.rect(t3, e3, r3, n4), this.fill(), i3.hasOwnProperty("lineCap") && (this.lineCap = i3.lineCap), i3.hasOwnProperty("lineJoin") && (this.lineJoin = i3.lineJoin);
         }
-      }, d2.prototype.strokeRect = function(t3, e3, r3, n3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n3)) throw s2.error("jsPDF.context2d.strokeRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.strokeRect");
-        m2.call(this) || (this.beginPath(), this.rect(t3, e3, r3, n3), this.stroke());
-      }, d2.prototype.clearRect = function(t3, e3, r3, n3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n3)) throw s2.error("jsPDF.context2d.clearRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.clearRect");
-        this.ignoreClearRect || (this.fillStyle = "#ffffff", this.fillRect(t3, e3, r3, n3));
+      }, d2.prototype.strokeRect = function(t3, e3, r3, n4) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s2.error("jsPDF.context2d.strokeRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.strokeRect");
+        m2.call(this) || (this.beginPath(), this.rect(t3, e3, r3, n4), this.stroke());
+      }, d2.prototype.clearRect = function(t3, e3, r3, n4) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s2.error("jsPDF.context2d.clearRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.clearRect");
+        this.ignoreClearRect || (this.fillStyle = "#ffffff", this.fillRect(t3, e3, r3, n4));
       }, d2.prototype.save = function(t3) {
         t3 = "boolean" != typeof t3 || t3;
         for (var e3 = this.pdf.internal.getCurrentPageInfo().pageNumber, r3 = 0; r3 < this.pdf.internal.getNumberOfPages(); r3++) this.pdf.setPage(r3 + 1), this.pdf.internal.out("q");
         if (this.pdf.setPage(e3), t3) {
           this.ctx.fontSize = this.pdf.internal.getFontSize();
-          var n3 = new f2(this.ctx);
-          this.ctxStack.push(this.ctx), this.ctx = n3;
+          var n4 = new f2(this.ctx);
+          this.ctxStack.push(this.ctx), this.ctx = n4;
         }
       }, d2.prototype.restore = function(t3) {
         t3 = "boolean" != typeof t3 || t3;
@@ -96155,7 +96155,7 @@ var require_jspdf_node_min = __commonJS({
           else if (null !== (o3 = /rgba\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/.exec(t3))) e3 = parseInt(o3[1]), r3 = parseInt(o3[2]), i3 = parseInt(o3[3]), a3 = parseFloat(o3[4]);
           else {
             if (a3 = 1, "string" == typeof t3 && "#" !== t3.charAt(0)) {
-              var s3 = new n2(t3);
+              var s3 = new n3(t3);
               t3 = s3.ok ? s3.toHex() : "#000000";
             }
             4 === t3.length ? (e3 = t3.substring(1, 2), e3 += e3, r3 = t3.substring(2, 3), r3 += r3, i3 = t3.substring(3, 4), i3 += i3) : (e3 = t3.substring(1, 3), r3 = t3.substring(3, 5), i3 = t3.substring(5, 7)), e3 = parseInt(e3, 16), r3 = parseInt(r3, 16), i3 = parseInt(i3, 16);
@@ -96167,22 +96167,22 @@ var require_jspdf_node_min = __commonJS({
       }, m2 = function() {
         return Boolean(this.ctx.isStrokeTransparent || 0 == this.globalAlpha);
       };
-      d2.prototype.fillText = function(t3, e3, r3, n3) {
+      d2.prototype.fillText = function(t3, e3, r3, n4) {
         if (isNaN(e3) || isNaN(r3) || "string" != typeof t3) throw s2.error("jsPDF.context2d.fillText: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.fillText");
-        if (n3 = isNaN(n3) ? void 0 : n3, !g2.call(this)) {
+        if (n4 = isNaN(n4) ? void 0 : n4, !g2.call(this)) {
           var i3 = M2(this.ctx.transform.rotation), a3 = this.ctx.transform.scaleX;
-          I2.call(this, { text: t3, x: e3, y: r3, scale: a3, angle: i3, align: this.textAlign, maxWidth: n3 });
+          I2.call(this, { text: t3, x: e3, y: r3, scale: a3, angle: i3, align: this.textAlign, maxWidth: n4 });
         }
-      }, d2.prototype.strokeText = function(t3, e3, r3, n3) {
+      }, d2.prototype.strokeText = function(t3, e3, r3, n4) {
         if (isNaN(e3) || isNaN(r3) || "string" != typeof t3) throw s2.error("jsPDF.context2d.strokeText: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.strokeText");
         if (!m2.call(this)) {
-          n3 = isNaN(n3) ? void 0 : n3;
+          n4 = isNaN(n4) ? void 0 : n4;
           var i3 = M2(this.ctx.transform.rotation), a3 = this.ctx.transform.scaleX;
-          I2.call(this, { text: t3, x: e3, y: r3, scale: a3, renderingMode: "stroke", angle: i3, align: this.textAlign, maxWidth: n3 });
+          I2.call(this, { text: t3, x: e3, y: r3, scale: a3, renderingMode: "stroke", angle: i3, align: this.textAlign, maxWidth: n4 });
         }
       }, d2.prototype.measureText = function(t3) {
         if ("string" != typeof t3) throw s2.error("jsPDF.context2d.measureText: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.measureText");
-        var e3 = this.pdf, r3 = this.pdf.internal.scaleFactor, n3 = e3.internal.getFontSize(), i3 = e3.getStringUnitWidth(t3) * n3 / e3.internal.scaleFactor;
+        var e3 = this.pdf, r3 = this.pdf.internal.scaleFactor, n4 = e3.internal.getFontSize(), i3 = e3.getStringUnitWidth(t3) * n4 / e3.internal.scaleFactor;
         return new function(t4) {
           var e4 = (t4 = t4 || {}).width || 0;
           return Object.defineProperty(this, "width", { get: function() {
@@ -96201,20 +96201,20 @@ var require_jspdf_node_min = __commonJS({
         if (isNaN(t3) || isNaN(e3)) throw s2.error("jsPDF.context2d.translate: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.translate");
         var r3 = new l2(1, 0, 0, 1, t3, e3);
         this.ctx.transform = this.ctx.transform.multiply(r3);
-      }, d2.prototype.transform = function(t3, e3, r3, n3, i3, a3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n3) || isNaN(i3) || isNaN(a3)) throw s2.error("jsPDF.context2d.transform: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.transform");
-        var o3 = new l2(t3, e3, r3, n3, i3, a3);
+      }, d2.prototype.transform = function(t3, e3, r3, n4, i3, a3) {
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4) || isNaN(i3) || isNaN(a3)) throw s2.error("jsPDF.context2d.transform: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.transform");
+        var o3 = new l2(t3, e3, r3, n4, i3, a3);
         this.ctx.transform = this.ctx.transform.multiply(o3);
-      }, d2.prototype.setTransform = function(t3, e3, r3, n3, i3, a3) {
-        t3 = isNaN(t3) ? 1 : t3, e3 = isNaN(e3) ? 0 : e3, r3 = isNaN(r3) ? 0 : r3, n3 = isNaN(n3) ? 1 : n3, i3 = isNaN(i3) ? 0 : i3, a3 = isNaN(a3) ? 0 : a3, this.ctx.transform = new l2(t3, e3, r3, n3, i3, a3);
+      }, d2.prototype.setTransform = function(t3, e3, r3, n4, i3, a3) {
+        t3 = isNaN(t3) ? 1 : t3, e3 = isNaN(e3) ? 0 : e3, r3 = isNaN(r3) ? 0 : r3, n4 = isNaN(n4) ? 1 : n4, i3 = isNaN(i3) ? 0 : i3, a3 = isNaN(a3) ? 0 : a3, this.ctx.transform = new l2(t3, e3, r3, n4, i3, a3);
       };
       var v2 = function() {
         return this.margin[0] > 0 || this.margin[1] > 0 || this.margin[2] > 0 || this.margin[3] > 0;
       };
-      d2.prototype.drawImage = function(t3, e3, r3, n3, i3, a3, o3, s3, c3) {
+      d2.prototype.drawImage = function(t3, e3, r3, n4, i3, a3, o3, s3, c3) {
         var h3 = this.pdf.getImageProperties(t3), f3 = 1, d3 = 1, p3 = 1, g3 = 1;
-        void 0 !== n3 && void 0 !== s3 && (p3 = s3 / n3, g3 = c3 / i3, f3 = h3.width / n3 * s3 / n3, d3 = h3.height / i3 * c3 / i3), void 0 === a3 && (a3 = e3, o3 = r3, e3 = 0, r3 = 0), void 0 !== n3 && void 0 === s3 && (s3 = n3, c3 = i3), void 0 === n3 && void 0 === s3 && (s3 = h3.width, c3 = h3.height);
-        var m3 = this.ctx.transform.decompose(), y3 = M2(m3.rotate.shx), L3 = new l2(), A4 = (L3 = (L3 = (L3 = L3.multiply(m3.translate)).multiply(m3.skew)).multiply(m3.scale)).applyToRectangle(new u2(a3 - e3 * p3, o3 - r3 * g3, n3 * f3, i3 * d3));
+        void 0 !== n4 && void 0 !== s3 && (p3 = s3 / n4, g3 = c3 / i3, f3 = h3.width / n4 * s3 / n4, d3 = h3.height / i3 * c3 / i3), void 0 === a3 && (a3 = e3, o3 = r3, e3 = 0, r3 = 0), void 0 !== n4 && void 0 === s3 && (s3 = n4, c3 = i3), void 0 === n4 && void 0 === s3 && (s3 = h3.width, c3 = h3.height);
+        var m3 = this.ctx.transform.decompose(), y3 = M2(m3.rotate.shx), L3 = new l2(), A4 = (L3 = (L3 = (L3 = L3.multiply(m3.translate)).multiply(m3.skew)).multiply(m3.scale)).applyToRectangle(new u2(a3 - e3 * p3, o3 - r3 * g3, n4 * f3, i3 * d3));
         if (this.autoPaging) {
           for (var S4, _3 = b2.call(this, A4), P3 = [], k3 = 0; k3 < _3.length; k3 += 1) -1 === P3.indexOf(_3[k3]) && P3.push(_3[k3]);
           N2(P3);
@@ -96233,42 +96233,42 @@ var require_jspdf_node_min = __commonJS({
         } else this.pdf.addImage(t3, "JPEG", A4.x, A4.y, A4.w, A4.h, null, null, y3);
       };
       var b2 = function(t3, e3, r3) {
-        var n3 = [];
+        var n4 = [];
         e3 = e3 || this.pdf.internal.pageSize.width, r3 = r3 || this.pdf.internal.pageSize.height - this.margin[0] - this.margin[2];
         var i3 = this.posY + this.ctx.prevPageLastElemOffset;
         switch (t3.type) {
           default:
           case "mt":
           case "lt":
-            n3.push(Math.floor((t3.y + i3) / r3) + 1);
+            n4.push(Math.floor((t3.y + i3) / r3) + 1);
             break;
           case "arc":
-            n3.push(Math.floor((t3.y + i3 - t3.radius) / r3) + 1), n3.push(Math.floor((t3.y + i3 + t3.radius) / r3) + 1);
+            n4.push(Math.floor((t3.y + i3 - t3.radius) / r3) + 1), n4.push(Math.floor((t3.y + i3 + t3.radius) / r3) + 1);
             break;
           case "qct":
             var a3 = E2(this.ctx.lastPoint.x, this.ctx.lastPoint.y, t3.x1, t3.y1, t3.x, t3.y);
-            n3.push(Math.floor((a3.y + i3) / r3) + 1), n3.push(Math.floor((a3.y + a3.h + i3) / r3) + 1);
+            n4.push(Math.floor((a3.y + i3) / r3) + 1), n4.push(Math.floor((a3.y + a3.h + i3) / r3) + 1);
             break;
           case "bct":
             var o3 = R4(this.ctx.lastPoint.x, this.ctx.lastPoint.y, t3.x1, t3.y1, t3.x2, t3.y2, t3.x, t3.y);
-            n3.push(Math.floor((o3.y + i3) / r3) + 1), n3.push(Math.floor((o3.y + o3.h + i3) / r3) + 1);
+            n4.push(Math.floor((o3.y + i3) / r3) + 1), n4.push(Math.floor((o3.y + o3.h + i3) / r3) + 1);
             break;
           case "rect":
-            n3.push(Math.floor((t3.y + i3) / r3) + 1), n3.push(Math.floor((t3.y + t3.h + i3) / r3) + 1);
+            n4.push(Math.floor((t3.y + i3) / r3) + 1), n4.push(Math.floor((t3.y + t3.h + i3) / r3) + 1);
         }
-        for (var s3 = 0; s3 < n3.length; s3 += 1) for (; this.pdf.internal.getNumberOfPages() < n3[s3]; ) y2.call(this);
-        return n3;
+        for (var s3 = 0; s3 < n4.length; s3 += 1) for (; this.pdf.internal.getNumberOfPages() < n4[s3]; ) y2.call(this);
+        return n4;
       }, y2 = function() {
-        var t3 = this.fillStyle, e3 = this.strokeStyle, r3 = this.font, n3 = this.lineCap, i3 = this.lineWidth, a3 = this.lineJoin;
-        this.pdf.addPage(), this.fillStyle = t3, this.strokeStyle = e3, this.font = r3, this.lineCap = n3, this.lineWidth = i3, this.lineJoin = a3;
+        var t3 = this.fillStyle, e3 = this.strokeStyle, r3 = this.font, n4 = this.lineCap, i3 = this.lineWidth, a3 = this.lineJoin;
+        this.pdf.addPage(), this.fillStyle = t3, this.strokeStyle = e3, this.font = r3, this.lineCap = n4, this.lineWidth = i3, this.lineJoin = a3;
       }, w2 = function(t3, e3, r3) {
-        for (var n3 = 0; n3 < t3.length; n3++) switch (t3[n3].type) {
+        for (var n4 = 0; n4 < t3.length; n4++) switch (t3[n4].type) {
           case "bct":
-            t3[n3].x2 += e3, t3[n3].y2 += r3;
+            t3[n4].x2 += e3, t3[n4].y2 += r3;
           case "qct":
-            t3[n3].x1 += e3, t3[n3].y1 += r3;
+            t3[n4].x1 += e3, t3[n4].y1 += r3;
           default:
-            t3[n3].x += e3, t3[n3].y += r3;
+            t3[n4].x += e3, t3[n4].y += r3;
         }
         return t3;
       }, N2 = function(t3) {
@@ -96276,13 +96276,13 @@ var require_jspdf_node_min = __commonJS({
           return t4 - e3;
         });
       }, L2 = function(t3, e3) {
-        var r3 = this.fillStyle, n3 = this.strokeStyle, i3 = this.lineCap, a3 = this.lineWidth, o3 = Math.abs(a3 * this.ctx.transform.scaleX), s3 = this.lineJoin;
+        var r3 = this.fillStyle, n4 = this.strokeStyle, i3 = this.lineCap, a3 = this.lineWidth, o3 = Math.abs(a3 * this.ctx.transform.scaleX), s3 = this.lineJoin;
         if (this.autoPaging) {
           for (var c3, u3, l3 = JSON.parse(JSON.stringify(this.path)), h3 = JSON.parse(JSON.stringify(this.path)), f3 = [], d3 = 0; d3 < h3.length; d3++) if (void 0 !== h3[d3].x) for (var p3 = b2.call(this, h3[d3]), g3 = 0; g3 < p3.length; g3 += 1) -1 === f3.indexOf(p3[g3]) && f3.push(p3[g3]);
           for (var m3 = 0; m3 < f3.length; m3++) for (; this.pdf.internal.getNumberOfPages() < f3[m3]; ) y2.call(this);
           N2(f3);
           for (var L3 = f3[0], A4 = f3[f3.length - 1], S4 = L3; S4 < A4 + 1; S4++) {
-            this.pdf.setPage(S4), this.fillStyle = r3, this.strokeStyle = n3, this.lineCap = i3, this.lineWidth = o3, this.lineJoin = s3;
+            this.pdf.setPage(S4), this.fillStyle = r3, this.strokeStyle = n4, this.lineCap = i3, this.lineWidth = o3, this.lineJoin = s3;
             var _3 = this.pdf.internal.pageSize.width - this.margin[3] - this.margin[1], P3 = 1 === S4 ? this.posY + this.margin[0] : this.margin[0], k3 = this.pdf.internal.pageSize.height - this.posY - this.margin[0] - this.margin[2], F3 = this.pdf.internal.pageSize.height - this.margin[0] - this.margin[2], I3 = 1 === S4 ? 0 : k3 + (S4 - 2) * F3;
             if (0 !== this.ctx.clip_path.length) {
               var j3 = this.path;
@@ -96298,7 +96298,7 @@ var require_jspdf_node_min = __commonJS({
         } else this.lineWidth = o3, x2.call(this, t3, e3), this.lineWidth = a3;
       }, x2 = function(t3, e3) {
         if (("stroke" !== t3 || e3 || !m2.call(this)) && ("stroke" === t3 || e3 || !g2.call(this))) {
-          for (var r3, n3, i3 = [], a3 = this.path, o3 = 0; o3 < a3.length; o3++) {
+          for (var r3, n4, i3 = [], a3 = this.path, o3 = 0; o3 < a3.length; o3++) {
             var s3 = a3[o3];
             switch (s3.type) {
               case "begin":
@@ -96330,7 +96330,7 @@ var require_jspdf_node_min = __commonJS({
                 i3.push({ deltas: [], abs: [], arc: true }), Array.isArray(i3[i3.length - 1].abs) && i3[i3.length - 1].abs.push(s3);
             }
           }
-          n3 = e3 ? null : "stroke" === t3 ? "stroke" : "fill";
+          n4 = e3 ? null : "stroke" === t3 ? "stroke" : "fill";
           for (var v3 = false, b3 = 0; b3 < i3.length; b3++) if (i3[b3].arc) for (var y3 = i3[b3].abs, w3 = 0; w3 < y3.length; w3++) {
             var N3 = y3[w3];
             "arc" === N3.type ? _2.call(this, N3.x, N3.y, N3.radius, N3.startAngle, N3.endAngle, N3.counterclockwise, void 0, e3, !v3) : j2.call(this, N3.x, N3.y), v3 = true;
@@ -96340,7 +96340,7 @@ var require_jspdf_node_min = __commonJS({
             var L3 = i3[b3].start.x, x3 = i3[b3].start.y;
             C6.call(this, i3[b3].deltas, L3, x3), v3 = true;
           }
-          n3 && P2.call(this, n3), e3 && k2.call(this);
+          n4 && P2.call(this, n4), e3 && k2.call(this);
         }
       }, A3 = function(t3) {
         var e3 = this.pdf.internal.getFontSize() / this.pdf.internal.scaleFactor, r3 = e3 * (this.pdf.internal.getLineHeightFactor() - 1);
@@ -96372,8 +96372,8 @@ var require_jspdf_node_min = __commonJS({
       }, d2.prototype.createRadialGradient = function() {
         return this.createLinearGradient();
       };
-      var _2 = function(t3, e3, r3, n3, i3, a3, o3, s3, c3) {
-        for (var u3 = B2.call(this, r3, n3, i3, a3), l3 = 0; l3 < u3.length; l3++) {
+      var _2 = function(t3, e3, r3, n4, i3, a3, o3, s3, c3) {
+        for (var u3 = B2.call(this, r3, n4, i3, a3), l3 = 0; l3 < u3.length; l3++) {
           var h3 = u3[l3];
           0 === l3 && (c3 ? F2.call(this, h3.x1 + t3, h3.y1 + e3) : j2.call(this, h3.x1 + t3, h3.y1 + e3)), O2.call(this, t3, e3, h3.x2, h3.y2, h3.x3, h3.y3, h3.x4, h3.y4);
         }
@@ -96403,7 +96403,7 @@ var require_jspdf_node_min = __commonJS({
           default:
             e3 = "left";
         }
-        var r3, n3, i3, a3 = this.pdf.getTextDimensions(t3.text), o3 = A3.call(this, t3.y), s3 = S3.call(this, o3) - a3.h, h3 = this.ctx.transform.applyToPoint(new c2(t3.x, o3));
+        var r3, n4, i3, a3 = this.pdf.getTextDimensions(t3.text), o3 = A3.call(this, t3.y), s3 = S3.call(this, o3) - a3.h, h3 = this.ctx.transform.applyToPoint(new c2(t3.x, o3));
         if (this.autoPaging) {
           var f3 = this.ctx.transform.decompose(), d3 = new l2();
           d3 = (d3 = (d3 = d3.multiply(f3.translate)).multiply(f3.skew)).multiply(f3.scale);
@@ -96417,7 +96417,7 @@ var require_jspdf_node_min = __commonJS({
               r3 = JSON.parse(JSON.stringify(this.ctx.clip_path)), this.path = w2(r3, this.posX + this.margin[3], -1 * q3 + F3), x2.call(this, "fill", true), this.path = M3;
             }
             var E3 = w2([JSON.parse(JSON.stringify(g3))], this.posX + this.margin[3], -q3 + F3 + this.ctx.prevPageLastElemOffset)[0];
-            t3.scale >= 0.01 && (n3 = this.pdf.internal.getFontSize(), this.pdf.setFontSize(n3 * t3.scale), i3 = this.lineWidth, this.lineWidth = i3 * t3.scale);
+            t3.scale >= 0.01 && (n4 = this.pdf.internal.getFontSize(), this.pdf.setFontSize(n4 * t3.scale), i3 = this.lineWidth, this.lineWidth = i3 * t3.scale);
             var R5 = "text" !== this.autoPaging;
             if (R5 || E3.y + E3.h <= j3) {
               if (R5 || E3.y >= F3 && E3.x <= O3) {
@@ -96426,35 +96426,35 @@ var require_jspdf_node_min = __commonJS({
                 r4 && (this.pdf.saveGraphicsState(), this.pdf.rect(this.margin[3], this.margin[0], B3, C7, null).clip().discardPath()), this.pdf.text(D3, T2.x, T2.y, { angle: t3.angle, align: e3, renderingMode: t3.renderingMode }), r4 && this.pdf.restoreGraphicsState();
               }
             } else E3.y < j3 && (this.ctx.prevPageLastElemOffset += j3 - E3.y);
-            t3.scale >= 0.01 && (this.pdf.setFontSize(n3), this.lineWidth = i3);
+            t3.scale >= 0.01 && (this.pdf.setFontSize(n4), this.lineWidth = i3);
           }
-        } else t3.scale >= 0.01 && (n3 = this.pdf.internal.getFontSize(), this.pdf.setFontSize(n3 * t3.scale), i3 = this.lineWidth, this.lineWidth = i3 * t3.scale), this.pdf.text(t3.text, h3.x + this.posX, h3.y + this.posY, { angle: t3.angle, align: e3, renderingMode: t3.renderingMode, maxWidth: t3.maxWidth }), t3.scale >= 0.01 && (this.pdf.setFontSize(n3), this.lineWidth = i3);
-      }, j2 = function(t3, e3, n3, a3) {
-        n3 = n3 || 0, a3 = a3 || 0, this.pdf.internal.out(r2(t3 + n3) + " " + i2(e3 + a3) + " l");
+        } else t3.scale >= 0.01 && (n4 = this.pdf.internal.getFontSize(), this.pdf.setFontSize(n4 * t3.scale), i3 = this.lineWidth, this.lineWidth = i3 * t3.scale), this.pdf.text(t3.text, h3.x + this.posX, h3.y + this.posY, { angle: t3.angle, align: e3, renderingMode: t3.renderingMode, maxWidth: t3.maxWidth }), t3.scale >= 0.01 && (this.pdf.setFontSize(n4), this.lineWidth = i3);
+      }, j2 = function(t3, e3, n4, a3) {
+        n4 = n4 || 0, a3 = a3 || 0, this.pdf.internal.out(r2(t3 + n4) + " " + i2(e3 + a3) + " l");
       }, C6 = function(t3, e3, r3) {
         return this.pdf.lines(t3, e3, r3, null, null);
-      }, O2 = function(t3, r3, n3, i3, s3, c3, u3, l3) {
-        this.pdf.internal.out([e2(a2(n3 + t3)), e2(o2(i3 + r3)), e2(a2(s3 + t3)), e2(o2(c3 + r3)), e2(a2(u3 + t3)), e2(o2(l3 + r3)), "c"].join(" "));
-      }, B2 = function(t3, e3, r3, n3) {
+      }, O2 = function(t3, r3, n4, i3, s3, c3, u3, l3) {
+        this.pdf.internal.out([e2(a2(n4 + t3)), e2(o2(i3 + r3)), e2(a2(s3 + t3)), e2(o2(c3 + r3)), e2(a2(u3 + t3)), e2(o2(l3 + r3)), "c"].join(" "));
+      }, B2 = function(t3, e3, r3, n4) {
         for (var i3 = 2 * Math.PI, a3 = Math.PI / 2; e3 > r3; ) e3 -= i3;
         var o3 = Math.abs(r3 - e3);
-        o3 < i3 && n3 && (o3 = i3 - o3);
-        for (var s3 = [], c3 = n3 ? -1 : 1, u3 = e3; o3 > 1e-5; ) {
+        o3 < i3 && n4 && (o3 = i3 - o3);
+        for (var s3 = [], c3 = n4 ? -1 : 1, u3 = e3; o3 > 1e-5; ) {
           var l3 = u3 + c3 * Math.min(o3, a3);
           s3.push(q2.call(this, t3, u3, l3)), o3 -= Math.abs(l3 - u3), u3 = l3;
         }
         return s3;
       }, q2 = function(t3, e3, r3) {
-        var n3 = (r3 - e3) / 2, i3 = t3 * Math.cos(n3), a3 = t3 * Math.sin(n3), o3 = i3, s3 = -a3, c3 = o3 * o3 + s3 * s3, u3 = c3 + o3 * i3 + s3 * a3, l3 = 4 / 3 * (Math.sqrt(2 * c3 * u3) - u3) / (o3 * a3 - s3 * i3), h3 = o3 - l3 * s3, f3 = s3 + l3 * o3, d3 = h3, p3 = -f3, g3 = n3 + e3, m3 = Math.cos(g3), v3 = Math.sin(g3);
+        var n4 = (r3 - e3) / 2, i3 = t3 * Math.cos(n4), a3 = t3 * Math.sin(n4), o3 = i3, s3 = -a3, c3 = o3 * o3 + s3 * s3, u3 = c3 + o3 * i3 + s3 * a3, l3 = 4 / 3 * (Math.sqrt(2 * c3 * u3) - u3) / (o3 * a3 - s3 * i3), h3 = o3 - l3 * s3, f3 = s3 + l3 * o3, d3 = h3, p3 = -f3, g3 = n4 + e3, m3 = Math.cos(g3), v3 = Math.sin(g3);
         return { x1: t3 * Math.cos(e3), y1: t3 * Math.sin(e3), x2: h3 * m3 - f3 * v3, y2: h3 * v3 + f3 * m3, x3: d3 * m3 - p3 * v3, y3: d3 * v3 + p3 * m3, x4: t3 * Math.cos(r3), y4: t3 * Math.sin(r3) };
       }, M2 = function(t3) {
         return 180 * t3 / Math.PI;
-      }, E2 = function(t3, e3, r3, n3, i3, a3) {
-        var o3 = t3 + 0.5 * (r3 - t3), s3 = e3 + 0.5 * (n3 - e3), c3 = i3 + 0.5 * (r3 - i3), l3 = a3 + 0.5 * (n3 - a3), h3 = Math.min(t3, i3, o3, c3), f3 = Math.max(t3, i3, o3, c3), d3 = Math.min(e3, a3, s3, l3), p3 = Math.max(e3, a3, s3, l3);
+      }, E2 = function(t3, e3, r3, n4, i3, a3) {
+        var o3 = t3 + 0.5 * (r3 - t3), s3 = e3 + 0.5 * (n4 - e3), c3 = i3 + 0.5 * (r3 - i3), l3 = a3 + 0.5 * (n4 - a3), h3 = Math.min(t3, i3, o3, c3), f3 = Math.max(t3, i3, o3, c3), d3 = Math.min(e3, a3, s3, l3), p3 = Math.max(e3, a3, s3, l3);
         return new u2(h3, d3, f3 - h3, p3 - d3);
-      }, R4 = function(t3, e3, r3, n3, i3, a3, o3, s3) {
-        var c3, l3, h3, f3, d3, p3, g3, m3, v3, b3, y3, w3, N3, L3, x3 = r3 - t3, A4 = n3 - e3, S4 = i3 - r3, _3 = a3 - n3, P3 = o3 - i3, k3 = s3 - a3;
-        for (l3 = 0; l3 < 41; l3++) v3 = (g3 = (h3 = t3 + (c3 = l3 / 40) * x3) + c3 * ((d3 = r3 + c3 * S4) - h3)) + c3 * (d3 + c3 * (i3 + c3 * P3 - d3) - g3), b3 = (m3 = (f3 = e3 + c3 * A4) + c3 * ((p3 = n3 + c3 * _3) - f3)) + c3 * (p3 + c3 * (a3 + c3 * k3 - p3) - m3), 0 == l3 ? (y3 = v3, w3 = b3, N3 = v3, L3 = b3) : (y3 = Math.min(y3, v3), w3 = Math.min(w3, b3), N3 = Math.max(N3, v3), L3 = Math.max(L3, b3));
+      }, R4 = function(t3, e3, r3, n4, i3, a3, o3, s3) {
+        var c3, l3, h3, f3, d3, p3, g3, m3, v3, b3, y3, w3, N3, L3, x3 = r3 - t3, A4 = n4 - e3, S4 = i3 - r3, _3 = a3 - n4, P3 = o3 - i3, k3 = s3 - a3;
+        for (l3 = 0; l3 < 41; l3++) v3 = (g3 = (h3 = t3 + (c3 = l3 / 40) * x3) + c3 * ((d3 = r3 + c3 * S4) - h3)) + c3 * (d3 + c3 * (i3 + c3 * P3 - d3) - g3), b3 = (m3 = (f3 = e3 + c3 * A4) + c3 * ((p3 = n4 + c3 * _3) - f3)) + c3 * (p3 + c3 * (a3 + c3 * k3 - p3) - m3), 0 == l3 ? (y3 = v3, w3 = b3, N3 = v3, L3 = b3) : (y3 = Math.min(y3, v3), w3 = Math.min(w3, b3), N3 = Math.max(N3, v3), L3 = Math.max(L3, b3));
         return new u2(Math.round(y3), Math.round(w3), Math.round(N3 - y3), Math.round(L3 - w3));
       }, D2 = function() {
         if (!this.prevLineDash && !this.ctx.lineDash.length && !this.ctx.lineDashOffset) return;
@@ -96472,17 +96472,17 @@ var require_jspdf_node_min = __commonJS({
      */
     (function(e2) {
       var r2 = function(t2) {
-        var e3, r3, n4, i3, a3, o3, s3, c2, u2, l2;
-        for (/[^\x00-\xFF]/.test(t2), r3 = [], n4 = 0, i3 = (t2 += e3 = "\0\0\0\0".slice(t2.length % 4 || 4)).length; i3 > n4; n4 += 4) 0 !== (a3 = (t2.charCodeAt(n4) << 24) + (t2.charCodeAt(n4 + 1) << 16) + (t2.charCodeAt(n4 + 2) << 8) + t2.charCodeAt(n4 + 3)) ? (o3 = (a3 = ((a3 = ((a3 = ((a3 = (a3 - (l2 = a3 % 85)) / 85) - (u2 = a3 % 85)) / 85) - (c2 = a3 % 85)) / 85) - (s3 = a3 % 85)) / 85) % 85, r3.push(o3 + 33, s3 + 33, c2 + 33, u2 + 33, l2 + 33)) : r3.push(122);
+        var e3, r3, n5, i3, a3, o3, s3, c2, u2, l2;
+        for (/[^\x00-\xFF]/.test(t2), r3 = [], n5 = 0, i3 = (t2 += e3 = "\0\0\0\0".slice(t2.length % 4 || 4)).length; i3 > n5; n5 += 4) 0 !== (a3 = (t2.charCodeAt(n5) << 24) + (t2.charCodeAt(n5 + 1) << 16) + (t2.charCodeAt(n5 + 2) << 8) + t2.charCodeAt(n5 + 3)) ? (o3 = (a3 = ((a3 = ((a3 = ((a3 = (a3 - (l2 = a3 % 85)) / 85) - (u2 = a3 % 85)) / 85) - (c2 = a3 % 85)) / 85) - (s3 = a3 % 85)) / 85) % 85, r3.push(o3 + 33, s3 + 33, c2 + 33, u2 + 33, l2 + 33)) : r3.push(122);
         return (function(t3, e4) {
           for (var r4 = e4; r4 > 0; r4--) t3.pop();
         })(r3, e3.length), String.fromCharCode.apply(String, r3) + "~>";
-      }, n3 = function(t2) {
-        var e3, r3, n4, i3, a3, o3 = String, s3 = "length", c2 = 255, u2 = "charCodeAt", l2 = "slice", h2 = "replace";
-        for (t2[l2](-2), t2 = t2[l2](0, -2)[h2](/\s/g, "")[h2]("z", "!!!!!"), n4 = [], i3 = 0, a3 = (t2 += e3 = "uuuuu"[l2](t2[s3] % 5 || 5))[s3]; a3 > i3; i3 += 5) r3 = 52200625 * (t2[u2](i3) - 33) + 614125 * (t2[u2](i3 + 1) - 33) + 7225 * (t2[u2](i3 + 2) - 33) + 85 * (t2[u2](i3 + 3) - 33) + (t2[u2](i3 + 4) - 33), n4.push(c2 & r3 >> 24, c2 & r3 >> 16, c2 & r3 >> 8, c2 & r3);
+      }, n4 = function(t2) {
+        var e3, r3, n5, i3, a3, o3 = String, s3 = "length", c2 = 255, u2 = "charCodeAt", l2 = "slice", h2 = "replace";
+        for (t2[l2](-2), t2 = t2[l2](0, -2)[h2](/\s/g, "")[h2]("z", "!!!!!"), n5 = [], i3 = 0, a3 = (t2 += e3 = "uuuuu"[l2](t2[s3] % 5 || 5))[s3]; a3 > i3; i3 += 5) r3 = 52200625 * (t2[u2](i3) - 33) + 614125 * (t2[u2](i3 + 1) - 33) + 7225 * (t2[u2](i3 + 2) - 33) + 85 * (t2[u2](i3 + 3) - 33) + (t2[u2](i3 + 4) - 33), n5.push(c2 & r3 >> 24, c2 & r3 >> 16, c2 & r3 >> 8, c2 & r3);
         return (function(t3, e4) {
           for (var r4 = e4; r4 > 0; r4--) t3.pop();
-        })(n4, e3[s3]), o3.fromCharCode.apply(o3, n4);
+        })(n5, e3[s3]), o3.fromCharCode.apply(o3, n5);
       }, i2 = function(t2) {
         return t2.split("").map(function(t3) {
           return ("0" + t3.charCodeAt().toString(16)).slice(-2);
@@ -96490,10 +96490,10 @@ var require_jspdf_node_min = __commonJS({
       }, a2 = function(t2) {
         var e3 = new RegExp(/^([0-9A-Fa-f]{2})+$/);
         if (-1 !== (t2 = t2.replace(/\s/g, "")).indexOf(">") && (t2 = t2.substr(0, t2.indexOf(">"))), t2.length % 2 && (t2 += "0"), false === e3.test(t2)) return "";
-        for (var r3 = "", n4 = 0; n4 < t2.length; n4 += 2) r3 += String.fromCharCode("0x" + (t2[n4] + t2[n4 + 1]));
+        for (var r3 = "", n5 = 0; n5 < t2.length; n5 += 2) r3 += String.fromCharCode("0x" + (t2[n5] + t2[n5 + 1]));
         return r3;
       }, o2 = function(e3) {
-        for (var r3 = new Uint8Array(e3.length), n4 = e3.length; n4--; ) r3[n4] = e3.charCodeAt(n4);
+        for (var r3 = new Uint8Array(e3.length), n5 = e3.length; n5--; ) r3[n5] = e3.charCodeAt(n5);
         return (r3 = t.zlibSync(r3)).reduce(function(t2, e4) {
           return t2 + String.fromCharCode(e4);
         }, "");
@@ -96503,7 +96503,7 @@ var require_jspdf_node_min = __commonJS({
         for ("string" == typeof (e3 = e3 || []) && (e3 = [e3]), s3 = 0; s3 < e3.length; s3 += 1) switch (e3[s3]) {
           case "ASCII85Decode":
           case "/ASCII85Decode":
-            c2 = n3(c2), u2.push("/ASCII85Encode");
+            c2 = n4(c2), u2.push("/ASCII85Encode");
             break;
           case "ASCII85Encode":
           case "/ASCII85Encode":
@@ -96537,7 +96537,7 @@ var require_jspdf_node_min = __commonJS({
     (function(t2) {
       function e2(t3, e3, r2) {
         e3 = false !== e3;
-        var n3 = void 0, i2 = __require("fs"), a2 = __require("path");
+        var n4 = void 0, i2 = __require("fs"), a2 = __require("path");
         if (!process.permission && !this.allowFsRead) throw new Error("Trying to read a file from local file system. To enable this feature either run node with the --permission and --allow-fs-read flags or set the jsPDF.allowFsRead property.");
         try {
           t3 = i2.realpathSync(a2.resolve(t3));
@@ -96548,24 +96548,24 @@ var require_jspdf_node_min = __commonJS({
         if (this.allowFsRead && !this.allowFsRead.some((e4) => {
           const r3 = e4.indexOf("*");
           if (r3 >= 0) {
-            const n4 = e4.substring(0, r3);
-            let i3 = a2.resolve(n4);
-            return n4.endsWith(a2.sep) && !i3.endsWith(a2.sep) && (i3 += a2.sep), t3.startsWith(i3);
+            const n5 = e4.substring(0, r3);
+            let i3 = a2.resolve(n5);
+            return n5.endsWith(a2.sep) && !i3.endsWith(a2.sep) && (i3 += a2.sep), t3.startsWith(i3);
           }
           return t3 === a2.resolve(e4);
         })) throw new Error(`Cannot read file '${t3}'. Permission denied.`);
         if (e3) try {
-          n3 = i2.readFileSync(t3, { encoding: "latin1" });
+          n4 = i2.readFileSync(t3, { encoding: "latin1" });
         } catch (o2) {
           return;
         }
         else i2.readFile(t3, { encoding: "latin1" }, function(t4, e4) {
           r2 && (t4 && r2(void 0), r2(e4));
         });
-        return n3;
+        return n4;
       }
-      t2.loadFile = function(t3, r2, n3) {
-        return e2.call(this, t3, r2, n3);
+      t2.loadFile = function(t3, r2, n4) {
+        return e2.call(this, t3, r2, n4);
       }, t2.allowFsRead = void 0, t2.loadImageFile = t2.loadFile;
     })(j.API), /**
      * @license
@@ -96595,7 +96595,7 @@ var require_jspdf_node_min = __commonJS({
           return t3.default ? t3.default : t3;
         });
       }
-      function n3() {
+      function n4() {
         return (r.DOMPurify ? Promise.resolve(r.DOMPurify) : "object" == typeof exports && "undefined" != typeof module ? new Promise(function(t3, e3) {
           try {
             t3(require_purify_cjs());
@@ -96619,16 +96619,16 @@ var require_jspdf_node_min = __commonJS({
         return "undefined" === e3 ? "undefined" : "string" === e3 || t3 instanceof String ? "string" : "number" === e3 || t3 instanceof Number ? "number" : "function" === e3 || t3 instanceof Function ? "function" : t3 && t3.constructor === Array ? "array" : t3 && 1 === t3.nodeType ? "element" : "object" === e3 ? "object" : "unknown";
       }, a2 = function(t3, e3) {
         var r2 = document.createElement(t3);
-        for (var n4 in e3.className && (r2.className = e3.className), e3.innerHTML && e3.dompurify && (r2.innerHTML = e3.dompurify.sanitize(e3.innerHTML)), e3.style) r2.style[n4] = e3.style[n4];
+        for (var n5 in e3.className && (r2.className = e3.className), e3.innerHTML && e3.dompurify && (r2.innerHTML = e3.dompurify.sanitize(e3.innerHTML)), e3.style) r2.style[n5] = e3.style[n5];
         return r2;
       }, o2 = function(t3, e3) {
-        for (var r2 = 3 === t3.nodeType ? document.createTextNode(t3.nodeValue) : t3.cloneNode(false), n4 = t3.firstChild; n4; n4 = n4.nextSibling) true !== e3 && 1 === n4.nodeType && "SCRIPT" === n4.nodeName || r2.appendChild(o2(n4, e3));
+        for (var r2 = 3 === t3.nodeType ? document.createTextNode(t3.nodeValue) : t3.cloneNode(false), n5 = t3.firstChild; n5; n5 = n5.nextSibling) true !== e3 && 1 === n5.nodeType && "SCRIPT" === n5.nodeName || r2.appendChild(o2(n5, e3));
         return 1 === t3.nodeType && ("CANVAS" === t3.nodeName ? (r2.width = t3.width, r2.height = t3.height, r2.getContext("2d").drawImage(t3, 0, 0)) : "TEXTAREA" !== t3.nodeName && "SELECT" !== t3.nodeName || (r2.value = t3.value), r2.addEventListener("load", function() {
           r2.scrollTop = t3.scrollTop, r2.scrollLeft = t3.scrollLeft;
         }, true)), r2;
       }, s3 = function t3(e3) {
-        var r2 = Object.assign(t3.convert(Promise.resolve()), JSON.parse(JSON.stringify(t3.template))), n4 = t3.convert(Promise.resolve(), r2);
-        return (n4 = n4.setProgress(1, t3, 1, [t3])).set(e3);
+        var r2 = Object.assign(t3.convert(Promise.resolve()), JSON.parse(JSON.stringify(t3.template))), n5 = t3.convert(Promise.resolve(), r2);
+        return (n5 = n5.setProgress(1, t3, 1, [t3])).set(e3);
       };
       (s3.prototype = Object.create(Promise.prototype)).constructor = s3, s3.convert = function(t3, e3) {
         return t3.__proto__ = e3 || s3.prototype, t3;
@@ -96646,7 +96646,7 @@ var require_jspdf_node_min = __commonJS({
             }
           })(t3), e3) {
             case "string":
-              return this.then(n3).then(function(e4) {
+              return this.then(n4).then(function(e4) {
                 return this.set({ src: a2("div", { innerHTML: t3, dompurify: e4 }) });
               });
             case "element":
@@ -96697,7 +96697,7 @@ var require_jspdf_node_min = __commonJS({
           return document.body.contains(this.prop.container) || this.toContainer();
         }];
         return this.thenList(t3).then(e2).then(function(t4) {
-          var e3 = this.opt.jsPDF, r2 = this.opt.fontFaces, n4 = "number" != typeof this.opt.width || isNaN(this.opt.width) || "number" != typeof this.opt.windowWidth || isNaN(this.opt.windowWidth) ? 1 : this.opt.width / this.opt.windowWidth, i3 = Object.assign({ async: true, allowTaint: true, scale: n4, scrollX: this.opt.scrollX || 0, scrollY: this.opt.scrollY || 0, backgroundColor: "#ffffff", imageTimeout: 15e3, logging: true, proxy: null, removeContainer: true, foreignObjectRendering: false, useCORS: false }, this.opt.html2canvas);
+          var e3 = this.opt.jsPDF, r2 = this.opt.fontFaces, n5 = "number" != typeof this.opt.width || isNaN(this.opt.width) || "number" != typeof this.opt.windowWidth || isNaN(this.opt.windowWidth) ? 1 : this.opt.width / this.opt.windowWidth, i3 = Object.assign({ async: true, allowTaint: true, scale: n5, scrollX: this.opt.scrollX || 0, scrollY: this.opt.scrollY || 0, backgroundColor: "#ffffff", imageTimeout: 15e3, logging: true, proxy: null, removeContainer: true, foreignObjectRendering: false, useCORS: false }, this.opt.html2canvas);
           if (delete i3.onrendered, e3.context2d.autoPaging = void 0 === this.opt.autoPaging || this.opt.autoPaging, e3.context2d.posX = this.opt.x, e3.context2d.posY = this.opt.y, e3.context2d.margin = this.opt.margin, e3.context2d.fontFaces = r2, r2) for (var a3 = 0; a3 < r2.length; ++a3) {
             var o3 = r2[a3], s4 = o3.src.find(function(t5) {
               return "truetype" === t5.format;
@@ -96808,10 +96808,10 @@ var require_jspdf_node_min = __commonJS({
         return this.then(function() {
           (t3 = t3 || j.getPageSize(this.opt.jsPDF)).hasOwnProperty("inner") || (t3.inner = { width: t3.width - this.opt.margin[1] - this.opt.margin[3], height: t3.height - this.opt.margin[0] - this.opt.margin[2] }, t3.inner.px = { width: e3(t3.inner.width, t3.k), height: e3(t3.inner.height, t3.k) }, t3.inner.ratio = t3.inner.height / t3.inner.width), this.prop.pageSize = t3;
         });
-      }, s3.prototype.setProgress = function(t3, e3, r2, n4) {
-        return null != t3 && (this.progress.val = t3), null != e3 && (this.progress.state = e3), null != r2 && (this.progress.n = r2), null != n4 && (this.progress.stack = n4), this.progress.ratio = this.progress.val / this.progress.state, this;
-      }, s3.prototype.updateProgress = function(t3, e3, r2, n4) {
-        return this.setProgress(t3 ? this.progress.val + t3 : null, e3 || null, r2 ? this.progress.n + r2 : null, n4 ? this.progress.stack.concat(n4) : null);
+      }, s3.prototype.setProgress = function(t3, e3, r2, n5) {
+        return null != t3 && (this.progress.val = t3), null != e3 && (this.progress.state = e3), null != r2 && (this.progress.n = r2), null != n5 && (this.progress.stack = n5), this.progress.ratio = this.progress.val / this.progress.state, this;
+      }, s3.prototype.updateProgress = function(t3, e3, r2, n5) {
+        return this.setProgress(t3 ? this.progress.val + t3 : null, e3 || null, r2 ? this.progress.n + r2 : null, n5 ? this.progress.stack.concat(n5) : null);
       }, s3.prototype.then = function(t3, e3) {
         var r2 = this;
         return this.thenCore(t3, e3, function(t4, e4) {
@@ -96823,10 +96823,10 @@ var require_jspdf_node_min = __commonJS({
         });
       }, s3.prototype.thenCore = function(t3, e3, r2) {
         r2 = r2 || Promise.prototype.then;
-        var n4 = this;
-        t3 && (t3 = t3.bind(n4)), e3 && (e3 = e3.bind(n4));
-        var i3 = -1 !== Promise.toString().indexOf("[native code]") && "Promise" === Promise.name ? n4 : s3.convert(Object.assign({}, n4), Promise.prototype), a3 = r2.call(i3, t3, e3);
-        return s3.convert(a3, n4.__proto__);
+        var n5 = this;
+        t3 && (t3 = t3.bind(n5)), e3 && (e3 = e3.bind(n5));
+        var i3 = -1 !== Promise.toString().indexOf("[native code]") && "Promise" === Promise.name ? n5 : s3.convert(Object.assign({}, n5), Promise.prototype), a3 = r2.call(i3, t3, e3);
+        return s3.convert(a3, n5.__proto__);
       }, s3.prototype.thenExternal = function(t3, e3) {
         return Promise.prototype.then.call(this, t3, e3);
       }, s3.prototype.thenList = function(t3) {
@@ -96846,8 +96846,8 @@ var require_jspdf_node_min = __commonJS({
         });
       }, s3.prototype.using = s3.prototype.set, s3.prototype.saveAs = s3.prototype.save, s3.prototype.export = s3.prototype.output, s3.prototype.run = s3.prototype.then, j.getPageSize = function(t3, e3, r2) {
         if ("object" == typeof t3) {
-          var n4 = t3;
-          t3 = n4.orientation, e3 = n4.unit || e3, r2 = n4.format || r2;
+          var n5 = t3;
+          t3 = n5.orientation, e3 = n5.unit || e3, r2 = n5.format || r2;
         }
         e3 = e3 || "mm", r2 = r2 || "a4", t3 = ("" + (t3 || "P")).toLowerCase();
         var i3, a3 = ("" + r2).toLowerCase(), o3 = { a0: [2383.94, 3370.39], a1: [1683.78, 2383.94], a2: [1190.55, 1683.78], a3: [841.89, 1190.55], a4: [595.28, 841.89], a5: [419.53, 595.28], a6: [297.64, 419.53], a7: [209.76, 297.64], a8: [147.4, 209.76], a9: [104.88, 147.4], a10: [73.7, 104.88], b0: [2834.65, 4008.19], b1: [2004.09, 2834.65], b2: [1417.32, 2004.09], b3: [1000.63, 1417.32], b4: [708.66, 1000.63], b5: [498.9, 708.66], b6: [354.33, 498.9], b7: [249.45, 354.33], b8: [175.75, 249.45], b9: [124.72, 175.75], b10: [87.87, 124.72], c0: [2599.37, 3676.54], c1: [1836.85, 2599.37], c2: [1298.27, 1836.85], c3: [918.43, 1298.27], c4: [649.13, 918.43], c5: [459.21, 649.13], c6: [323.15, 459.21], c7: [229.61, 323.15], c8: [161.57, 229.61], c9: [113.39, 161.57], c10: [79.37, 113.39], dl: [311.81, 623.62], letter: [612, 792], "government-letter": [576, 756], legal: [612, 1008], "junior-legal": [576, 360], ledger: [1224, 792], tabloid: [792, 1224], "credit-card": [153, 243] };
@@ -96913,8 +96913,8 @@ var require_jspdf_node_min = __commonJS({
       var e2;
       t2.events.push(["postPutResources", function() {
         var t3 = this, r2 = /^(\d+) 0 obj$/;
-        if (this.outline.root.children.length > 0) for (var n3 = t3.outline.render().split(/\r\n/), i2 = 0; i2 < n3.length; i2++) {
-          var a2 = n3[i2], o2 = r2.exec(a2);
+        if (this.outline.root.children.length > 0) for (var n4 = t3.outline.render().split(/\r\n/), i2 = 0; i2 < n4.length; i2++) {
+          var a2 = n4[i2], o2 = r2.exec(a2);
           if (null != o2) {
             var s3 = o2[1];
             t3.internal.newObjectDeferredBegin(s3, false);
@@ -96939,8 +96939,8 @@ var require_jspdf_node_min = __commonJS({
       }]), t2.events.push(["initialized", function() {
         var t3 = this;
         t3.outline = { createNamedDestinations: false, root: { children: [] } }, t3.outline.add = function(t4, e3, r2) {
-          var n3 = { title: e3, options: r2, children: [] };
-          return null == t4 && (t4 = this.root), t4.children.push(n3), n3;
+          var n4 = { title: e3, options: r2, children: [] };
+          return null == t4 && (t4 = this.root), t4.children.push(n4), n4;
         }, t3.outline.render = function() {
           return this.ctx = {}, this.ctx.val = "", this.ctx.pdf = t3, this.genIds_r(this.root), this.renderRoot(this.root), this.renderItems(this.root), this.ctx.val;
         }, t3.outline.genIds_r = function(e3) {
@@ -96949,9 +96949,9 @@ var require_jspdf_node_min = __commonJS({
         }, t3.outline.renderRoot = function(t4) {
           this.objStart(t4), this.line("/Type /Outlines"), t4.children.length > 0 && (this.line("/First " + this.makeRef(t4.children[0])), this.line("/Last " + this.makeRef(t4.children[t4.children.length - 1]))), this.line("/Count " + this.count_r({ count: 0 }, t4)), this.objEnd();
         }, t3.outline.renderItems = function(e3) {
-          for (var r2 = this.ctx.pdf.internal.getVerticalCoordinateString, n3 = 0; n3 < e3.children.length; n3++) {
-            var i2 = e3.children[n3];
-            this.objStart(i2), this.line("/Title " + this.makeString(i2.title)), this.line("/Parent " + this.makeRef(e3)), n3 > 0 && this.line("/Prev " + this.makeRef(e3.children[n3 - 1])), n3 < e3.children.length - 1 && this.line("/Next " + this.makeRef(e3.children[n3 + 1])), i2.children.length > 0 && (this.line("/First " + this.makeRef(i2.children[0])), this.line("/Last " + this.makeRef(i2.children[i2.children.length - 1])));
+          for (var r2 = this.ctx.pdf.internal.getVerticalCoordinateString, n4 = 0; n4 < e3.children.length; n4++) {
+            var i2 = e3.children[n4];
+            this.objStart(i2), this.line("/Title " + this.makeString(i2.title)), this.line("/Parent " + this.makeRef(e3)), n4 > 0 && this.line("/Prev " + this.makeRef(e3.children[n4 - 1])), n4 < e3.children.length - 1 && this.line("/Next " + this.makeRef(e3.children[n4 + 1])), i2.children.length > 0 && (this.line("/First " + this.makeRef(i2.children[0])), this.line("/Last " + this.makeRef(i2.children[i2.children.length - 1])));
             var a2 = this.count = this.count_r({ count: 0 }, i2);
             if (a2 > 0 && this.line("/Count " + a2), i2.options && i2.options.pageNumber) {
               var o2 = t3.internal.getPageInfo(i2.options.pageNumber);
@@ -96983,16 +96983,16 @@ var require_jspdf_node_min = __commonJS({
      */
     (function(t2) {
       var e2 = [192, 193, 194, 195, 196, 197, 198, 199];
-      t2.processJPEG = function(t3, r2, n3, i2, a2, o2) {
+      t2.processJPEG = function(t3, r2, n4, i2, a2, o2) {
         var s3, c2 = this.decode.DCT_DECODE, u2 = null;
         if ("string" == typeof t3 || this.__addimage__.isArrayBuffer(t3) || this.__addimage__.isArrayBufferView(t3)) {
           switch (t3 = a2 || t3, t3 = this.__addimage__.isArrayBuffer(t3) ? new Uint8Array(t3) : t3, s3 = (function(t4) {
-            for (var r3, n4 = 256 * t4.charCodeAt(4) + t4.charCodeAt(5), i3 = t4.length, a3 = { width: 0, height: 0, numcomponents: 1 }, o3 = 4; o3 < i3; o3 += 2) {
-              if (o3 += n4, -1 !== e2.indexOf(t4.charCodeAt(o3 + 1))) {
+            for (var r3, n5 = 256 * t4.charCodeAt(4) + t4.charCodeAt(5), i3 = t4.length, a3 = { width: 0, height: 0, numcomponents: 1 }, o3 = 4; o3 < i3; o3 += 2) {
+              if (o3 += n5, -1 !== e2.indexOf(t4.charCodeAt(o3 + 1))) {
                 r3 = 256 * t4.charCodeAt(o3 + 5) + t4.charCodeAt(o3 + 6), a3 = { width: 256 * t4.charCodeAt(o3 + 7) + t4.charCodeAt(o3 + 8), height: r3, numcomponents: t4.charCodeAt(o3 + 9) };
                 break;
               }
-              n4 = 256 * t4.charCodeAt(o3 + 2) + t4.charCodeAt(o3 + 3);
+              n5 = 256 * t4.charCodeAt(o3 + 2) + t4.charCodeAt(o3 + 3);
             }
             return a3;
           })(t3 = this.__addimage__.isArrayBufferView(t3) ? this.__addimage__.arrayBufferToBinaryString(t3) : t3), s3.numcomponents) {
@@ -97005,7 +97005,7 @@ var require_jspdf_node_min = __commonJS({
             case 3:
               o2 = this.color_spaces.DEVICE_RGB;
           }
-          u2 = { data: t3, width: s3.width, height: s3.height, colorSpace: o2, bitsPerComponent: 8, filter: c2, index: r2, alias: n3 };
+          u2 = { data: t3, width: s3.width, height: s3.height, colorSpace: o2, bitsPerComponent: 8, filter: c2, index: r2, alias: n4 };
         }
         return u2;
       };
@@ -97034,31 +97034,31 @@ var require_jspdf_node_min = __commonJS({
      * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
      * ====================================================================
      */
-    j.API.processPNG = function(r2, n3, i2, a2) {
+    j.API.processPNG = function(r2, n4, i2, a2) {
       if (this.__addimage__.isArrayBuffer(r2) && (r2 = new Uint8Array(r2)), !this.__addimage__.isArrayBufferView(r2)) return;
       const o2 = e.decode(r2, { checkCrc: true }), { width: s3, height: c2, channels: u2, palette: l2, depth: h2 } = o2;
       let f2;
       f2 = l2 && 1 === u2 ? (function(t2) {
-        const { width: e2, height: r3, data: n4, palette: i3, depth: a3 } = t2;
+        const { width: e2, height: r3, data: n5, palette: i3, depth: a3 } = t2;
         let o3, s4 = false, c3 = [], u3 = [], l3 = false;
         let h3 = 0;
         for (let f3 = 0; f3 < i3.length; f3++) {
-          const [t3, e3, r4, n5] = i3[f3];
-          c3.push(t3, e3, r4), null != n5 && (0 === n5 ? (h3++, u3.length < 1 && u3.push(f3)) : n5 < 255 && (l3 = true));
+          const [t3, e3, r4, n6] = i3[f3];
+          c3.push(t3, e3, r4), null != n6 && (0 === n6 ? (h3++, u3.length < 1 && u3.push(f3)) : n6 < 255 && (l3 = true));
         }
         if (l3 || h3 > 1) {
           s4 = true, u3 = void 0;
           const t3 = e2 * r3;
           o3 = new Uint8Array(t3);
-          const c4 = new DataView(n4.buffer);
+          const c4 = new DataView(n5.buffer);
           for (let e3 = 0; e3 < t3; e3++) {
             const t4 = Kt(c4, e3, a3), [, , , r4] = i3[t4];
             o3[e3] = r4;
           }
         } else 0 === h3 && (u3 = void 0);
-        return { colorSpace: "Indexed", colorsPerPixel: 1, sMaskBitsPerComponent: s4 ? 8 : void 0, colorBytes: n4, alphaBytes: o3, needSMask: s4, palette: c3, mask: u3 };
+        return { colorSpace: "Indexed", colorsPerPixel: 1, sMaskBitsPerComponent: s4 ? 8 : void 0, colorBytes: n5, alphaBytes: o3, needSMask: s4, palette: c3, mask: u3 };
       })(o2) : 2 === u2 || 4 === u2 ? (function(t2) {
-        const { data: e2, width: r3, height: n4, channels: i3, depth: a3 } = t2, o3 = 2 === i3 ? "DeviceGray" : "DeviceRGB", s4 = i3 - 1, c3 = r3 * n4, u3 = s4, l3 = c3 * u3, h3 = 1 * c3, f3 = Math.ceil(l3 * a3 / 8), d3 = Math.ceil(h3 * a3 / 8), p3 = new Uint8Array(f3), g3 = new Uint8Array(d3), m3 = new DataView(e2.buffer), v3 = new DataView(p3.buffer), b3 = new DataView(g3.buffer);
+        const { data: e2, width: r3, height: n5, channels: i3, depth: a3 } = t2, o3 = 2 === i3 ? "DeviceGray" : "DeviceRGB", s4 = i3 - 1, c3 = r3 * n5, u3 = s4, l3 = c3 * u3, h3 = 1 * c3, f3 = Math.ceil(l3 * a3 / 8), d3 = Math.ceil(h3 * a3 / 8), p3 = new Uint8Array(f3), g3 = new Uint8Array(d3), m3 = new DataView(e2.buffer), v3 = new DataView(p3.buffer), b3 = new DataView(g3.buffer);
         let y3 = false;
         for (let w3 = 0; w3 < c3; w3++) {
           const t3 = w3 * i3;
@@ -97068,13 +97068,13 @@ var require_jspdf_node_min = __commonJS({
         }
         return { colorSpace: o3, colorsPerPixel: s4, sMaskBitsPerComponent: y3 ? a3 : void 0, colorBytes: p3, alphaBytes: g3, needSMask: y3 };
       })(o2) : (function(t2) {
-        const { data: e2, channels: r3 } = t2, n4 = 1 === r3 ? "DeviceGray" : "DeviceRGB", i3 = "DeviceGray" === n4 ? 1 : 3;
+        const { data: e2, channels: r3 } = t2, n5 = 1 === r3 ? "DeviceGray" : "DeviceRGB", i3 = "DeviceGray" === n5 ? 1 : 3;
         let a3;
         return a3 = e2 instanceof Uint16Array ? (function(t3) {
-          const e3 = t3.length, r4 = new Uint8Array(2 * e3), n5 = new DataView(r4.buffer, r4.byteOffset, r4.byteLength);
-          for (let i4 = 0; i4 < e3; i4++) n5.setUint16(2 * i4, t3[i4], false);
+          const e3 = t3.length, r4 = new Uint8Array(2 * e3), n6 = new DataView(r4.buffer, r4.byteOffset, r4.byteLength);
+          for (let i4 = 0; i4 < e3; i4++) n6.setUint16(2 * i4, t3[i4], false);
           return r4;
-        })(e2) : e2, { colorSpace: n4, colorsPerPixel: i3, colorBytes: a3, needSMask: false };
+        })(e2) : e2, { colorSpace: n5, colorsPerPixel: i3, colorBytes: a3, needSMask: false };
       })(o2);
       const { colorSpace: d2, colorsPerPixel: p2, sMaskBitsPerComponent: g2, colorBytes: m2, alphaBytes: v2, needSMask: b2, palette: y2, mask: w2 } = f2;
       let N2, L2, x2, A3 = null;
@@ -97094,21 +97094,21 @@ var require_jspdf_node_min = __commonJS({
             e2 = 12;
         }
         return e2;
-      })(a2), N2 = this.decode.FLATE_DECODE, L2 = `/Predictor ${A3} /Colors ${p2} /BitsPerComponent ${h2} /Columns ${s3}`, r2 = Ut(m2, Math.ceil(s3 * p2 * h2 / 8), p2, h2, a2), b2 && (x2 = Ut(v2, Math.ceil(s3 * g2 / 8), 1, g2, a2))) : (N2 = void 0, L2 = void 0, r2 = m2, b2 && (x2 = v2)), (this.__addimage__.isArrayBuffer(r2) || this.__addimage__.isArrayBufferView(r2)) && (r2 = this.__addimage__.arrayBufferToBinaryString(r2)), (x2 && this.__addimage__.isArrayBuffer(x2) || this.__addimage__.isArrayBufferView(x2)) && (x2 = this.__addimage__.arrayBufferToBinaryString(x2)), { alias: i2, data: r2, index: n3, filter: N2, decodeParameters: L2, transparency: w2, palette: y2, sMask: x2, predictor: A3, width: s3, height: c2, bitsPerComponent: h2, sMaskBitsPerComponent: g2, colorSpace: d2 };
+      })(a2), N2 = this.decode.FLATE_DECODE, L2 = `/Predictor ${A3} /Colors ${p2} /BitsPerComponent ${h2} /Columns ${s3}`, r2 = Ut(m2, Math.ceil(s3 * p2 * h2 / 8), p2, h2, a2), b2 && (x2 = Ut(v2, Math.ceil(s3 * g2 / 8), 1, g2, a2))) : (N2 = void 0, L2 = void 0, r2 = m2, b2 && (x2 = v2)), (this.__addimage__.isArrayBuffer(r2) || this.__addimage__.isArrayBufferView(r2)) && (r2 = this.__addimage__.arrayBufferToBinaryString(r2)), (x2 && this.__addimage__.isArrayBuffer(x2) || this.__addimage__.isArrayBufferView(x2)) && (x2 = this.__addimage__.arrayBufferToBinaryString(x2)), { alias: i2, data: r2, index: n4, filter: N2, decodeParameters: L2, transparency: w2, palette: y2, sMask: x2, predictor: A3, width: s3, height: c2, bitsPerComponent: h2, sMaskBitsPerComponent: g2, colorSpace: d2 };
     }, (function(t2) {
-      t2.processGIF89A = function(e2, r2, n3, i2) {
+      t2.processGIF89A = function(e2, r2, n4, i2) {
         var a2 = new Qt(e2), o2 = a2.width, s3 = a2.height, c2 = [];
         a2.decodeAndBlitFrameRGBA(0, c2);
         var u2 = { data: c2, width: o2, height: s3 }, l2 = new ee(100).encode(u2, 100);
-        return t2.processJPEG.call(this, l2, r2, n3, i2);
+        return t2.processJPEG.call(this, l2, r2, n4, i2);
       }, t2.processGIF87A = t2.processGIF89A;
     })(j.API), re.prototype.parseHeader = function() {
       if (this.fileSize = this.datav.getUint32(this.pos, true), this.pos += 4, this.reserved = this.datav.getUint32(this.pos, true), this.pos += 4, this.offset = this.datav.getUint32(this.pos, true), this.pos += 4, this.headerSize = this.datav.getUint32(this.pos, true), this.pos += 4, this.width = this.datav.getUint32(this.pos, true), this.pos += 4, this.height = this.datav.getInt32(this.pos, true), this.pos += 4, this.planes = this.datav.getUint16(this.pos, true), this.pos += 2, this.bitPP = this.datav.getUint16(this.pos, true), this.pos += 2, this.compress = this.datav.getUint32(this.pos, true), this.pos += 4, this.rawSize = this.datav.getUint32(this.pos, true), this.pos += 4, this.hr = this.datav.getUint32(this.pos, true), this.pos += 4, this.vr = this.datav.getUint32(this.pos, true), this.pos += 4, this.colors = this.datav.getUint32(this.pos, true), this.pos += 4, this.importantColors = this.datav.getUint32(this.pos, true), this.pos += 4, 16 === this.bitPP && this.is_with_alpha && (this.bitPP = 15), this.bitPP < 15) {
         var t2 = 0 === this.colors ? 1 << this.bitPP : this.colors;
         this.palette = new Array(t2);
         for (var e2 = 0; e2 < t2; e2++) {
-          var r2 = this.datav.getUint8(this.pos++, true), n3 = this.datav.getUint8(this.pos++, true), i2 = this.datav.getUint8(this.pos++, true), a2 = this.datav.getUint8(this.pos++, true);
-          this.palette[e2] = { red: i2, green: n3, blue: r2, quad: a2 };
+          var r2 = this.datav.getUint8(this.pos++, true), n4 = this.datav.getUint8(this.pos++, true), i2 = this.datav.getUint8(this.pos++, true), a2 = this.datav.getUint8(this.pos++, true);
+          this.palette[e2] = { red: i2, green: n4, blue: r2, quad: a2 };
         }
       }
       this.height < 0 && (this.height *= -1, this.bottom_up = false);
@@ -97123,7 +97123,7 @@ var require_jspdf_node_min = __commonJS({
     }, re.prototype.bit1 = function() {
       var t2, e2 = Math.ceil(this.width / 8), r2 = e2 % 4;
       for (t2 = this.height - 1; t2 >= 0; t2--) {
-        for (var n3 = this.bottom_up ? t2 : this.height - 1 - t2, i2 = 0; i2 < e2; i2++) for (var a2 = this.datav.getUint8(this.pos++, true), o2 = n3 * this.width * 4 + 8 * i2 * 4, s3 = 0; s3 < 8 && 8 * i2 + s3 < this.width; s3++) {
+        for (var n4 = this.bottom_up ? t2 : this.height - 1 - t2, i2 = 0; i2 < e2; i2++) for (var a2 = this.datav.getUint8(this.pos++, true), o2 = n4 * this.width * 4 + 8 * i2 * 4, s3 = 0; s3 < 8 && 8 * i2 + s3 < this.width; s3++) {
           var c2 = this.palette[a2 >> 7 - s3 & 1];
           this.data[o2 + 4 * s3] = c2.blue, this.data[o2 + 4 * s3 + 1] = c2.green, this.data[o2 + 4 * s3 + 2] = c2.red, this.data[o2 + 4 * s3 + 3] = 255;
         }
@@ -97131,8 +97131,8 @@ var require_jspdf_node_min = __commonJS({
       }
     }, re.prototype.bit4 = function() {
       for (var t2 = Math.ceil(this.width / 2), e2 = t2 % 4, r2 = this.height - 1; r2 >= 0; r2--) {
-        for (var n3 = this.bottom_up ? r2 : this.height - 1 - r2, i2 = 0; i2 < t2; i2++) {
-          var a2 = this.datav.getUint8(this.pos++, true), o2 = n3 * this.width * 4 + 2 * i2 * 4, s3 = a2 >> 4, c2 = 15 & a2, u2 = this.palette[s3];
+        for (var n4 = this.bottom_up ? r2 : this.height - 1 - r2, i2 = 0; i2 < t2; i2++) {
+          var a2 = this.datav.getUint8(this.pos++, true), o2 = n4 * this.width * 4 + 2 * i2 * 4, s3 = a2 >> 4, c2 = 15 & a2, u2 = this.palette[s3];
           if (this.data[o2] = u2.blue, this.data[o2 + 1] = u2.green, this.data[o2 + 2] = u2.red, this.data[o2 + 3] = 255, 2 * i2 + 1 >= this.width) break;
           u2 = this.palette[c2], this.data[o2 + 4] = u2.blue, this.data[o2 + 4 + 1] = u2.green, this.data[o2 + 4 + 2] = u2.red, this.data[o2 + 4 + 3] = 255;
         }
@@ -97140,8 +97140,8 @@ var require_jspdf_node_min = __commonJS({
       }
     }, re.prototype.bit8 = function() {
       for (var t2 = this.width % 4, e2 = this.height - 1; e2 >= 0; e2--) {
-        for (var r2 = this.bottom_up ? e2 : this.height - 1 - e2, n3 = 0; n3 < this.width; n3++) {
-          var i2 = this.datav.getUint8(this.pos++, true), a2 = r2 * this.width * 4 + 4 * n3;
+        for (var r2 = this.bottom_up ? e2 : this.height - 1 - e2, n4 = 0; n4 < this.width; n4++) {
+          var i2 = this.datav.getUint8(this.pos++, true), a2 = r2 * this.width * 4 + 4 * n4;
           if (i2 < this.palette.length) {
             var o2 = this.palette[i2];
             this.data[a2] = o2.red, this.data[a2 + 1] = o2.green, this.data[a2 + 2] = o2.blue, this.data[a2 + 3] = 255;
@@ -97151,17 +97151,17 @@ var require_jspdf_node_min = __commonJS({
       }
     }, re.prototype.bit15 = function() {
       for (var t2 = this.width % 3, e2 = parseInt("11111", 2), r2 = this.height - 1; r2 >= 0; r2--) {
-        for (var n3 = this.bottom_up ? r2 : this.height - 1 - r2, i2 = 0; i2 < this.width; i2++) {
+        for (var n4 = this.bottom_up ? r2 : this.height - 1 - r2, i2 = 0; i2 < this.width; i2++) {
           var a2 = this.datav.getUint16(this.pos, true);
           this.pos += 2;
-          var o2 = (a2 & e2) / e2 * 255 | 0, s3 = (a2 >> 5 & e2) / e2 * 255 | 0, c2 = (a2 >> 10 & e2) / e2 * 255 | 0, u2 = a2 >> 15 ? 255 : 0, l2 = n3 * this.width * 4 + 4 * i2;
+          var o2 = (a2 & e2) / e2 * 255 | 0, s3 = (a2 >> 5 & e2) / e2 * 255 | 0, c2 = (a2 >> 10 & e2) / e2 * 255 | 0, u2 = a2 >> 15 ? 255 : 0, l2 = n4 * this.width * 4 + 4 * i2;
           this.data[l2] = c2, this.data[l2 + 1] = s3, this.data[l2 + 2] = o2, this.data[l2 + 3] = u2;
         }
         this.pos += t2;
       }
     }, re.prototype.bit16 = function() {
-      for (var t2 = this.width % 3, e2 = parseInt("11111", 2), r2 = parseInt("111111", 2), n3 = this.height - 1; n3 >= 0; n3--) {
-        for (var i2 = this.bottom_up ? n3 : this.height - 1 - n3, a2 = 0; a2 < this.width; a2++) {
+      for (var t2 = this.width % 3, e2 = parseInt("11111", 2), r2 = parseInt("111111", 2), n4 = this.height - 1; n4 >= 0; n4--) {
+        for (var i2 = this.bottom_up ? n4 : this.height - 1 - n4, a2 = 0; a2 < this.width; a2++) {
           var o2 = this.datav.getUint16(this.pos, true);
           this.pos += 2;
           var s3 = (o2 & e2) / e2 * 255 | 0, c2 = (o2 >> 5 & r2) / r2 * 255 | 0, u2 = (o2 >> 11) / e2 * 255 | 0, l2 = i2 * this.width * 4 + 4 * a2;
@@ -97172,15 +97172,15 @@ var require_jspdf_node_min = __commonJS({
     }, re.prototype.bit24 = function() {
       for (var t2 = this.height - 1; t2 >= 0; t2--) {
         for (var e2 = this.bottom_up ? t2 : this.height - 1 - t2, r2 = 0; r2 < this.width; r2++) {
-          var n3 = this.datav.getUint8(this.pos++, true), i2 = this.datav.getUint8(this.pos++, true), a2 = this.datav.getUint8(this.pos++, true), o2 = e2 * this.width * 4 + 4 * r2;
-          this.data[o2] = a2, this.data[o2 + 1] = i2, this.data[o2 + 2] = n3, this.data[o2 + 3] = 255;
+          var n4 = this.datav.getUint8(this.pos++, true), i2 = this.datav.getUint8(this.pos++, true), a2 = this.datav.getUint8(this.pos++, true), o2 = e2 * this.width * 4 + 4 * r2;
+          this.data[o2] = a2, this.data[o2 + 1] = i2, this.data[o2 + 2] = n4, this.data[o2 + 3] = 255;
         }
         this.pos += this.width % 4;
       }
     }, re.prototype.bit32 = function() {
       for (var t2 = this.height - 1; t2 >= 0; t2--) for (var e2 = this.bottom_up ? t2 : this.height - 1 - t2, r2 = 0; r2 < this.width; r2++) {
-        var n3 = this.datav.getUint8(this.pos++, true), i2 = this.datav.getUint8(this.pos++, true), a2 = this.datav.getUint8(this.pos++, true), o2 = this.datav.getUint8(this.pos++, true), s3 = e2 * this.width * 4 + 4 * r2;
-        this.data[s3] = a2, this.data[s3 + 1] = i2, this.data[s3 + 2] = n3, this.data[s3 + 3] = o2;
+        var n4 = this.datav.getUint8(this.pos++, true), i2 = this.datav.getUint8(this.pos++, true), a2 = this.datav.getUint8(this.pos++, true), o2 = this.datav.getUint8(this.pos++, true), s3 = e2 * this.width * 4 + 4 * r2;
+        this.data[s3] = a2, this.data[s3 + 1] = i2, this.data[s3 + 2] = n4, this.data[s3 + 3] = o2;
       }
     }, re.prototype.getData = function() {
       return this.data;
@@ -97192,9 +97192,9 @@ var require_jspdf_node_min = __commonJS({
      * http://opensource.org/licenses/mit-license
      */
     (function(t2) {
-      t2.processBMP = function(e2, r2, n3, i2) {
+      t2.processBMP = function(e2, r2, n4, i2) {
         var a2 = new re(e2, false), o2 = a2.width, s3 = a2.height, c2 = { data: a2.getData(), width: o2, height: s3 }, u2 = new ee(100).encode(c2, 100);
-        return t2.processJPEG.call(this, u2, r2, n3, i2);
+        return t2.processJPEG.call(this, u2, r2, n4, i2);
       };
     })(j.API), ne.prototype.getData = function() {
       return this.data;
@@ -97206,13 +97206,13 @@ var require_jspdf_node_min = __commonJS({
      * http://opensource.org/licenses/mit-license
      */
     (function(t2) {
-      t2.processWEBP = function(e2, r2, n3, i2) {
+      t2.processWEBP = function(e2, r2, n4, i2) {
         var a2 = new ne(e2), o2 = a2.width, s3 = a2.height, c2 = { data: a2.getData(), width: o2, height: s3 }, u2 = new ee(100).encode(c2, 100);
-        return t2.processJPEG.call(this, u2, r2, n3, i2);
+        return t2.processJPEG.call(this, u2, r2, n4, i2);
       };
     })(j.API), j.API.processRGBA = function(t2, e2, r2) {
-      for (var n3 = t2.data, i2 = n3.length, a2 = new Uint8Array(i2 / 4 * 3), o2 = new Uint8Array(i2 / 4), s3 = 0, c2 = 0, u2 = 0; u2 < i2; u2 += 4) {
-        var l2 = n3[u2], h2 = n3[u2 + 1], f2 = n3[u2 + 2], d2 = n3[u2 + 3];
+      for (var n4 = t2.data, i2 = n4.length, a2 = new Uint8Array(i2 / 4 * 3), o2 = new Uint8Array(i2 / 4), s3 = 0, c2 = 0, u2 = 0; u2 < i2; u2 += 4) {
+        var l2 = n4[u2], h2 = n4[u2 + 1], f2 = n4[u2 + 2], d2 = n4[u2 + 3];
         a2[s3++] = l2, a2[s3++] = h2, a2[s3++] = f2, o2[c2++] = d2;
       }
       var p2 = this.__addimage__.arrayBufferToBinaryString(a2);
@@ -97247,23 +97247,23 @@ var require_jspdf_node_min = __commonJS({
      * ====================================================================
      */
     Mt = j.API, Et = Mt.getCharWidthsArray = function(t2, e2) {
-      var r2, n3, i2 = (e2 = e2 || {}).font || this.internal.getFont(), a2 = e2.fontSize || this.internal.getFontSize(), o2 = e2.charSpace || this.internal.getCharSpace(), s3 = e2.widths ? e2.widths : i2.metadata.Unicode.widths, c2 = s3.fof ? s3.fof : 1, u2 = e2.kerning ? e2.kerning : i2.metadata.Unicode.kerning, l2 = u2.fof ? u2.fof : 1, h2 = false !== e2.doKerning, f2 = 0, d2 = t2.length, p2 = 0, g2 = s3[0] || c2, m2 = [];
-      for (r2 = 0; r2 < d2; r2++) n3 = t2.charCodeAt(r2), "function" == typeof i2.metadata.widthOfString ? m2.push((i2.metadata.widthOfGlyph(i2.metadata.characterToGlyph(n3)) + o2 * (1e3 / a2) || 0) / 1e3) : (f2 = h2 && "object" == typeof u2[n3] && !isNaN(parseInt(u2[n3][p2], 10)) ? u2[n3][p2] / l2 : 0, m2.push((s3[n3] || g2) / c2 + f2)), p2 = n3;
+      var r2, n4, i2 = (e2 = e2 || {}).font || this.internal.getFont(), a2 = e2.fontSize || this.internal.getFontSize(), o2 = e2.charSpace || this.internal.getCharSpace(), s3 = e2.widths ? e2.widths : i2.metadata.Unicode.widths, c2 = s3.fof ? s3.fof : 1, u2 = e2.kerning ? e2.kerning : i2.metadata.Unicode.kerning, l2 = u2.fof ? u2.fof : 1, h2 = false !== e2.doKerning, f2 = 0, d2 = t2.length, p2 = 0, g2 = s3[0] || c2, m2 = [];
+      for (r2 = 0; r2 < d2; r2++) n4 = t2.charCodeAt(r2), "function" == typeof i2.metadata.widthOfString ? m2.push((i2.metadata.widthOfGlyph(i2.metadata.characterToGlyph(n4)) + o2 * (1e3 / a2) || 0) / 1e3) : (f2 = h2 && "object" == typeof u2[n4] && !isNaN(parseInt(u2[n4][p2], 10)) ? u2[n4][p2] / l2 : 0, m2.push((s3[n4] || g2) / c2 + f2)), p2 = n4;
       return m2;
     }, Rt = Mt.getStringUnitWidth = function(t2, e2) {
-      var r2 = (e2 = e2 || {}).fontSize || this.internal.getFontSize(), n3 = e2.font || this.internal.getFont(), i2 = e2.charSpace || this.internal.getCharSpace();
-      return Mt.processArabic && (t2 = Mt.processArabic(t2)), "function" == typeof n3.metadata.widthOfString ? n3.metadata.widthOfString(t2, r2, i2) / r2 : Et.apply(this, arguments).reduce(function(t3, e3) {
+      var r2 = (e2 = e2 || {}).fontSize || this.internal.getFontSize(), n4 = e2.font || this.internal.getFont(), i2 = e2.charSpace || this.internal.getCharSpace();
+      return Mt.processArabic && (t2 = Mt.processArabic(t2)), "function" == typeof n4.metadata.widthOfString ? n4.metadata.widthOfString(t2, r2, i2) / r2 : Et.apply(this, arguments).reduce(function(t3, e3) {
         return t3 + e3;
       }, 0);
-    }, Dt = function(t2, e2, r2, n3) {
+    }, Dt = function(t2, e2, r2, n4) {
       for (var i2 = [], a2 = 0, o2 = t2.length, s3 = 0; a2 !== o2 && s3 + e2[a2] < r2; ) s3 += e2[a2], a2++;
       i2.push(t2.slice(0, a2));
       var c2 = a2;
-      for (s3 = 0; a2 !== o2; ) s3 + e2[a2] > n3 && (i2.push(t2.slice(c2, a2)), s3 = 0, c2 = a2), s3 += e2[a2], a2++;
+      for (s3 = 0; a2 !== o2; ) s3 + e2[a2] > n4 && (i2.push(t2.slice(c2, a2)), s3 = 0, c2 = a2), s3 += e2[a2], a2++;
       return c2 !== a2 && i2.push(t2.slice(c2, a2)), i2;
     }, Tt = function(t2, e2, r2) {
       r2 || (r2 = {});
-      var n3, i2, a2, o2, s3, c2, u2, l2 = [], h2 = [l2], f2 = r2.textIndent || 0, d2 = 0, p2 = 0, g2 = t2.split(" "), m2 = Et.apply(this, [" ", r2])[0];
+      var n4, i2, a2, o2, s3, c2, u2, l2 = [], h2 = [l2], f2 = r2.textIndent || 0, d2 = 0, p2 = 0, g2 = t2.split(" "), m2 = Et.apply(this, [" ", r2])[0];
       if (c2 = -1 === r2.lineIndent ? g2[0].length + 2 : r2.lineIndent || 0) {
         var v2 = Array(c2).join(" "), b2 = [];
         g2.map(function(t3) {
@@ -97274,17 +97274,17 @@ var require_jspdf_node_min = __commonJS({
       }
       for (a2 = 0, o2 = g2.length; a2 < o2; a2++) {
         var y2 = 0;
-        if (n3 = g2[a2], c2 && "\n" == n3[0] && (n3 = n3.substr(1), y2 = 1), f2 + d2 + (p2 = (i2 = Et.apply(this, [n3, r2])).reduce(function(t3, e3) {
+        if (n4 = g2[a2], c2 && "\n" == n4[0] && (n4 = n4.substr(1), y2 = 1), f2 + d2 + (p2 = (i2 = Et.apply(this, [n4, r2])).reduce(function(t3, e3) {
           return t3 + e3;
         }, 0)) > e2 || y2) {
           if (p2 > e2) {
-            for (s3 = Dt.apply(this, [n3, i2, e2 - (f2 + d2), e2]), l2.push(s3.shift()), l2 = [s3.pop()]; s3.length; ) h2.push([s3.shift()]);
-            p2 = i2.slice(n3.length - (l2[0] ? l2[0].length : 0)).reduce(function(t3, e3) {
+            for (s3 = Dt.apply(this, [n4, i2, e2 - (f2 + d2), e2]), l2.push(s3.shift()), l2 = [s3.pop()]; s3.length; ) h2.push([s3.shift()]);
+            p2 = i2.slice(n4.length - (l2[0] ? l2[0].length : 0)).reduce(function(t3, e3) {
               return t3 + e3;
             }, 0);
-          } else l2 = [n3];
+          } else l2 = [n4];
           h2.push(l2), f2 = p2 + c2, d2 = m2;
-        } else l2.push(n3), f2 += d2 + p2, d2 = m2;
+        } else l2.push(n4), f2 += d2 + p2, d2 = m2;
       }
       return u2 = c2 ? function(t3, e3) {
         return (e3 ? v2 : "") + t3.join(" ");
@@ -97292,16 +97292,16 @@ var require_jspdf_node_min = __commonJS({
         return t3.join(" ");
       }, h2.map(u2);
     }, Mt.splitTextToSize = function(t2, e2, r2) {
-      var n3, i2 = (r2 = r2 || {}).fontSize || this.internal.getFontSize(), a2 = function(t3) {
+      var n4, i2 = (r2 = r2 || {}).fontSize || this.internal.getFontSize(), a2 = function(t3) {
         if (t3.widths && t3.kerning) return { widths: t3.widths, kerning: t3.kerning };
         var e3 = this.internal.getFont(t3.fontName, t3.fontStyle), r3 = "Unicode";
         return e3.metadata[r3] ? { widths: e3.metadata[r3].widths || { 0: 1 }, kerning: e3.metadata[r3].kerning || {} } : { font: e3.metadata, fontSize: this.internal.getFontSize(), charSpace: this.internal.getCharSpace() };
       }.call(this, r2);
-      n3 = Array.isArray(t2) ? t2 : String(t2).split(/\r?\n/);
+      n4 = Array.isArray(t2) ? t2 : String(t2).split(/\r?\n/);
       var o2 = 1 * this.internal.scaleFactor * e2 / i2;
       a2.textIndent = r2.textIndent ? 1 * r2.textIndent * this.internal.scaleFactor / i2 : 0, a2.lineIndent = r2.lineIndent;
       var s3, c2, u2 = [];
-      for (s3 = 0, c2 = n3.length; s3 < c2; s3++) u2 = u2.concat(Tt.apply(this, [n3[s3], o2, a2]));
+      for (s3 = 0, c2 = n4.length; s3 < c2; s3++) u2 = u2.concat(Tt.apply(this, [n4[s3], o2, a2]));
       return u2;
     }, /** @license
      jsPDF standard_fonts_metrics plugin
@@ -97329,30 +97329,30 @@ var require_jspdf_node_min = __commonJS({
      */
     (function(t2) {
       t2.__fontmetrics__ = t2.__fontmetrics__ || {};
-      for (var e2 = "0123456789abcdef", r2 = "klmnopqrstuvwxyz", n3 = {}, i2 = {}, a2 = 0; a2 < 16; a2++) n3[r2[a2]] = e2[a2], i2[e2[a2]] = r2[a2];
+      for (var e2 = "0123456789abcdef", r2 = "klmnopqrstuvwxyz", n4 = {}, i2 = {}, a2 = 0; a2 < 16; a2++) n4[r2[a2]] = e2[a2], i2[e2[a2]] = r2[a2];
       var o2 = function(t3) {
         return "0x" + parseInt(t3, 10).toString(16);
       }, s3 = t2.__fontmetrics__.compress = function(t3) {
-        var e3, r3, n4, a3, c3 = ["{"];
+        var e3, r3, n5, a3, c3 = ["{"];
         for (var u3 in t3) {
-          if (e3 = t3[u3], isNaN(parseInt(u3, 10)) ? r3 = "'" + u3 + "'" : (u3 = parseInt(u3, 10), r3 = (r3 = o2(u3).slice(2)).slice(0, -1) + i2[r3.slice(-1)]), "number" == typeof e3) e3 < 0 ? (n4 = o2(e3).slice(3), a3 = "-") : (n4 = o2(e3).slice(2), a3 = ""), n4 = a3 + n4.slice(0, -1) + i2[n4.slice(-1)];
+          if (e3 = t3[u3], isNaN(parseInt(u3, 10)) ? r3 = "'" + u3 + "'" : (u3 = parseInt(u3, 10), r3 = (r3 = o2(u3).slice(2)).slice(0, -1) + i2[r3.slice(-1)]), "number" == typeof e3) e3 < 0 ? (n5 = o2(e3).slice(3), a3 = "-") : (n5 = o2(e3).slice(2), a3 = ""), n5 = a3 + n5.slice(0, -1) + i2[n5.slice(-1)];
           else {
             if ("object" != typeof e3) throw new Error("Don't know what to do with value type " + typeof e3 + ".");
-            n4 = s3(e3);
+            n5 = s3(e3);
           }
-          c3.push(r3 + n4);
+          c3.push(r3 + n5);
         }
         return c3.push("}"), c3.join("");
       }, c2 = t2.__fontmetrics__.uncompress = function(t3) {
         if ("string" != typeof t3) throw new Error("Invalid argument passed to uncompress.");
-        for (var e3, r3, i3, a3, o3 = {}, s4 = 1, c3 = o3, u3 = [], l3 = "", h3 = "", f2 = t3.length - 1, d2 = 1; d2 < f2; d2 += 1) "'" == (a3 = t3[d2]) ? e3 ? (i3 = e3.join(""), e3 = void 0) : e3 = [] : e3 ? e3.push(a3) : "{" == a3 ? (u3.push([c3, i3]), c3 = {}, i3 = void 0) : "}" == a3 ? ((r3 = u3.pop())[0][r3[1]] = c3, i3 = void 0, c3 = r3[0]) : "-" == a3 ? s4 = -1 : void 0 === i3 ? n3.hasOwnProperty(a3) ? (l3 += n3[a3], i3 = parseInt(l3, 16) * s4, s4 = 1, l3 = "") : l3 += a3 : n3.hasOwnProperty(a3) ? (h3 += n3[a3], c3[i3] = parseInt(h3, 16) * s4, s4 = 1, i3 = void 0, h3 = "") : h3 += a3;
+        for (var e3, r3, i3, a3, o3 = {}, s4 = 1, c3 = o3, u3 = [], l3 = "", h3 = "", f2 = t3.length - 1, d2 = 1; d2 < f2; d2 += 1) "'" == (a3 = t3[d2]) ? e3 ? (i3 = e3.join(""), e3 = void 0) : e3 = [] : e3 ? e3.push(a3) : "{" == a3 ? (u3.push([c3, i3]), c3 = {}, i3 = void 0) : "}" == a3 ? ((r3 = u3.pop())[0][r3[1]] = c3, i3 = void 0, c3 = r3[0]) : "-" == a3 ? s4 = -1 : void 0 === i3 ? n4.hasOwnProperty(a3) ? (l3 += n4[a3], i3 = parseInt(l3, 16) * s4, s4 = 1, l3 = "") : l3 += a3 : n4.hasOwnProperty(a3) ? (h3 += n4[a3], c3[i3] = parseInt(h3, 16) * s4, s4 = 1, i3 = void 0, h3 = "") : h3 += a3;
         return o3;
       }, u2 = { codePages: ["WinAnsiEncoding"], WinAnsiEncoding: c2("{19m8n201n9q201o9r201s9l201t9m201u8m201w9n201x9o201y8o202k8q202l8r202m9p202q8p20aw8k203k8t203t8v203u9v2cq8s212m9t15m8w15n9w2dw9s16k8u16l9u17s9z17x8y17y9y}") }, l2 = { Unicode: { Courier: u2, "Courier-Bold": u2, "Courier-BoldOblique": u2, "Courier-Oblique": u2, Helvetica: u2, "Helvetica-Bold": u2, "Helvetica-BoldOblique": u2, "Helvetica-Oblique": u2, "Times-Roman": u2, "Times-Bold": u2, "Times-BoldItalic": u2, "Times-Italic": u2 } }, h2 = { Unicode: { "Courier-Oblique": c2("{'widths'{k3w'fof'6o}'kerning'{'fof'-6o}}"), "Times-BoldItalic": c2("{'widths'{k3o2q4ycx2r201n3m201o6o201s2l201t2l201u2l201w3m201x3m201y3m2k1t2l2r202m2n2n3m2o3m2p5n202q6o2r1w2s2l2t2l2u3m2v3t2w1t2x2l2y1t2z1w3k3m3l3m3m3m3n3m3o3m3p3m3q3m3r3m3s3m203t2l203u2l3v2l3w3t3x3t3y3t3z3m4k5n4l4m4m4m4n4m4o4s4p4m4q4m4r4s4s4y4t2r4u3m4v4m4w3x4x5t4y4s4z4s5k3x5l4s5m4m5n3r5o3x5p4s5q4m5r5t5s4m5t3x5u3x5v2l5w1w5x2l5y3t5z3m6k2l6l3m6m3m6n2w6o3m6p2w6q2l6r3m6s3r6t1w6u1w6v3m6w1w6x4y6y3r6z3m7k3m7l3m7m2r7n2r7o1w7p3r7q2w7r4m7s3m7t2w7u2r7v2n7w1q7x2n7y3t202l3mcl4mal2ram3man3mao3map3mar3mas2lat4uau1uav3maw3way4uaz2lbk2sbl3t'fof'6obo2lbp3tbq3mbr1tbs2lbu1ybv3mbz3mck4m202k3mcm4mcn4mco4mcp4mcq5ycr4mcs4mct4mcu4mcv4mcw2r2m3rcy2rcz2rdl4sdm4sdn4sdo4sdp4sdq4sds4sdt4sdu4sdv4sdw4sdz3mek3mel3mem3men3meo3mep3meq4ser2wes2wet2weu2wev2wew1wex1wey1wez1wfl3rfm3mfn3mfo3mfp3mfq3mfr3tfs3mft3rfu3rfv3rfw3rfz2w203k6o212m6o2dw2l2cq2l3t3m3u2l17s3x19m3m}'kerning'{cl{4qu5kt5qt5rs17ss5ts}201s{201ss}201t{cks4lscmscnscoscpscls2wu2yu201ts}201x{2wu2yu}2k{201ts}2w{4qx5kx5ou5qx5rs17su5tu}2x{17su5tu5ou}2y{4qx5kx5ou5qx5rs17ss5ts}'fof'-6ofn{17sw5tw5ou5qw5rs}7t{cksclscmscnscoscps4ls}3u{17su5tu5os5qs}3v{17su5tu5os5qs}7p{17su5tu}ck{4qu5kt5qt5rs17ss5ts}4l{4qu5kt5qt5rs17ss5ts}cm{4qu5kt5qt5rs17ss5ts}cn{4qu5kt5qt5rs17ss5ts}co{4qu5kt5qt5rs17ss5ts}cp{4qu5kt5qt5rs17ss5ts}6l{4qu5ou5qw5rt17su5tu}5q{ckuclucmucnucoucpu4lu}5r{ckuclucmucnucoucpu4lu}7q{cksclscmscnscoscps4ls}6p{4qu5ou5qw5rt17sw5tw}ek{4qu5ou5qw5rt17su5tu}el{4qu5ou5qw5rt17su5tu}em{4qu5ou5qw5rt17su5tu}en{4qu5ou5qw5rt17su5tu}eo{4qu5ou5qw5rt17su5tu}ep{4qu5ou5qw5rt17su5tu}es{17ss5ts5qs4qu}et{4qu5ou5qw5rt17sw5tw}eu{4qu5ou5qw5rt17ss5ts}ev{17ss5ts5qs4qu}6z{17sw5tw5ou5qw5rs}fm{17sw5tw5ou5qw5rs}7n{201ts}fo{17sw5tw5ou5qw5rs}fp{17sw5tw5ou5qw5rs}fq{17sw5tw5ou5qw5rs}7r{cksclscmscnscoscps4ls}fs{17sw5tw5ou5qw5rs}ft{17su5tu}fu{17su5tu}fv{17su5tu}fw{17su5tu}fz{cksclscmscnscoscps4ls}}}"), "Helvetica-Bold": c2("{'widths'{k3s2q4scx1w201n3r201o6o201s1w201t1w201u1w201w3m201x3m201y3m2k1w2l2l202m2n2n3r2o3r2p5t202q6o2r1s2s2l2t2l2u2r2v3u2w1w2x2l2y1w2z1w3k3r3l3r3m3r3n3r3o3r3p3r3q3r3r3r3s3r203t2l203u2l3v2l3w3u3x3u3y3u3z3x4k6l4l4s4m4s4n4s4o4s4p4m4q3x4r4y4s4s4t1w4u3r4v4s4w3x4x5n4y4s4z4y5k4m5l4y5m4s5n4m5o3x5p4s5q4m5r5y5s4m5t4m5u3x5v2l5w1w5x2l5y3u5z3r6k2l6l3r6m3x6n3r6o3x6p3r6q2l6r3x6s3x6t1w6u1w6v3r6w1w6x5t6y3x6z3x7k3x7l3x7m2r7n3r7o2l7p3x7q3r7r4y7s3r7t3r7u3m7v2r7w1w7x2r7y3u202l3rcl4sal2lam3ran3rao3rap3rar3ras2lat4tau2pav3raw3uay4taz2lbk2sbl3u'fof'6obo2lbp3xbq3rbr1wbs2lbu2obv3rbz3xck4s202k3rcm4scn4sco4scp4scq6ocr4scs4mct4mcu4mcv4mcw1w2m2zcy1wcz1wdl4sdm4ydn4ydo4ydp4ydq4yds4ydt4sdu4sdv4sdw4sdz3xek3rel3rem3ren3reo3rep3req5ter3res3ret3reu3rev3rew1wex1wey1wez1wfl3xfm3xfn3xfo3xfp3xfq3xfr3ufs3xft3xfu3xfv3xfw3xfz3r203k6o212m6o2dw2l2cq2l3t3r3u2l17s4m19m3r}'kerning'{cl{4qs5ku5ot5qs17sv5tv}201t{2ww4wy2yw}201w{2ks}201x{2ww4wy2yw}2k{201ts201xs}2w{7qs4qu5kw5os5qw5rs17su5tu7tsfzs}2x{5ow5qs}2y{7qs4qu5kw5os5qw5rs17su5tu7tsfzs}'fof'-6o7p{17su5tu5ot}ck{4qs5ku5ot5qs17sv5tv}4l{4qs5ku5ot5qs17sv5tv}cm{4qs5ku5ot5qs17sv5tv}cn{4qs5ku5ot5qs17sv5tv}co{4qs5ku5ot5qs17sv5tv}cp{4qs5ku5ot5qs17sv5tv}6l{17st5tt5os}17s{2kwclvcmvcnvcovcpv4lv4wwckv}5o{2kucltcmtcntcotcpt4lt4wtckt}5q{2ksclscmscnscoscps4ls4wvcks}5r{2ks4ws}5t{2kwclvcmvcnvcovcpv4lv4wwckv}eo{17st5tt5os}fu{17su5tu5ot}6p{17ss5ts}ek{17st5tt5os}el{17st5tt5os}em{17st5tt5os}en{17st5tt5os}6o{201ts}ep{17st5tt5os}es{17ss5ts}et{17ss5ts}eu{17ss5ts}ev{17ss5ts}6z{17su5tu5os5qt}fm{17su5tu5os5qt}fn{17su5tu5os5qt}fo{17su5tu5os5qt}fp{17su5tu5os5qt}fq{17su5tu5os5qt}fs{17su5tu5os5qt}ft{17su5tu5ot}7m{5os}fv{17su5tu5ot}fw{17su5tu5ot}}}"), Courier: c2("{'widths'{k3w'fof'6o}'kerning'{'fof'-6o}}"), "Courier-BoldOblique": c2("{'widths'{k3w'fof'6o}'kerning'{'fof'-6o}}"), "Times-Bold": c2("{'widths'{k3q2q5ncx2r201n3m201o6o201s2l201t2l201u2l201w3m201x3m201y3m2k1t2l2l202m2n2n3m2o3m2p6o202q6o2r1w2s2l2t2l2u3m2v3t2w1t2x2l2y1t2z1w3k3m3l3m3m3m3n3m3o3m3p3m3q3m3r3m3s3m203t2l203u2l3v2l3w3t3x3t3y3t3z3m4k5x4l4s4m4m4n4s4o4s4p4m4q3x4r4y4s4y4t2r4u3m4v4y4w4m4x5y4y4s4z4y5k3x5l4y5m4s5n3r5o4m5p4s5q4s5r6o5s4s5t4s5u4m5v2l5w1w5x2l5y3u5z3m6k2l6l3m6m3r6n2w6o3r6p2w6q2l6r3m6s3r6t1w6u2l6v3r6w1w6x5n6y3r6z3m7k3r7l3r7m2w7n2r7o2l7p3r7q3m7r4s7s3m7t3m7u2w7v2r7w1q7x2r7y3o202l3mcl4sal2lam3man3mao3map3mar3mas2lat4uau1yav3maw3tay4uaz2lbk2sbl3t'fof'6obo2lbp3rbr1tbs2lbu2lbv3mbz3mck4s202k3mcm4scn4sco4scp4scq6ocr4scs4mct4mcu4mcv4mcw2r2m3rcy2rcz2rdl4sdm4ydn4ydo4ydp4ydq4yds4ydt4sdu4sdv4sdw4sdz3rek3mel3mem3men3meo3mep3meq4ser2wes2wet2weu2wev2wew1wex1wey1wez1wfl3rfm3mfn3mfo3mfp3mfq3mfr3tfs3mft3rfu3rfv3rfw3rfz3m203k6o212m6o2dw2l2cq2l3t3m3u2l17s4s19m3m}'kerning'{cl{4qt5ks5ot5qy5rw17sv5tv}201t{cks4lscmscnscoscpscls4wv}2k{201ts}2w{4qu5ku7mu5os5qx5ru17su5tu}2x{17su5tu5ou5qs}2y{4qv5kv7mu5ot5qz5ru17su5tu}'fof'-6o7t{cksclscmscnscoscps4ls}3u{17su5tu5os5qu}3v{17su5tu5os5qu}fu{17su5tu5ou5qu}7p{17su5tu5ou5qu}ck{4qt5ks5ot5qy5rw17sv5tv}4l{4qt5ks5ot5qy5rw17sv5tv}cm{4qt5ks5ot5qy5rw17sv5tv}cn{4qt5ks5ot5qy5rw17sv5tv}co{4qt5ks5ot5qy5rw17sv5tv}cp{4qt5ks5ot5qy5rw17sv5tv}6l{17st5tt5ou5qu}17s{ckuclucmucnucoucpu4lu4wu}5o{ckuclucmucnucoucpu4lu4wu}5q{ckzclzcmzcnzcozcpz4lz4wu}5r{ckxclxcmxcnxcoxcpx4lx4wu}5t{ckuclucmucnucoucpu4lu4wu}7q{ckuclucmucnucoucpu4lu}6p{17sw5tw5ou5qu}ek{17st5tt5qu}el{17st5tt5ou5qu}em{17st5tt5qu}en{17st5tt5qu}eo{17st5tt5qu}ep{17st5tt5ou5qu}es{17ss5ts5qu}et{17sw5tw5ou5qu}eu{17sw5tw5ou5qu}ev{17ss5ts5qu}6z{17sw5tw5ou5qu5rs}fm{17sw5tw5ou5qu5rs}fn{17sw5tw5ou5qu5rs}fo{17sw5tw5ou5qu5rs}fp{17sw5tw5ou5qu5rs}fq{17sw5tw5ou5qu5rs}7r{cktcltcmtcntcotcpt4lt5os}fs{17sw5tw5ou5qu5rs}ft{17su5tu5ou5qu}7m{5os}fv{17su5tu5ou5qu}fw{17su5tu5ou5qu}fz{cksclscmscnscoscps4ls}}}"), Symbol: c2("{'widths'{k3uaw4r19m3m2k1t2l2l202m2y2n3m2p5n202q6o3k3m2s2l2t2l2v3r2w1t3m3m2y1t2z1wbk2sbl3r'fof'6o3n3m3o3m3p3m3q3m3r3m3s3m3t3m3u1w3v1w3w3r3x3r3y3r3z2wbp3t3l3m5v2l5x2l5z3m2q4yfr3r7v3k7w1o7x3k}'kerning'{'fof'-6o}}"), Helvetica: c2("{'widths'{k3p2q4mcx1w201n3r201o6o201s1q201t1q201u1q201w2l201x2l201y2l2k1w2l1w202m2n2n3r2o3r2p5t202q6o2r1n2s2l2t2l2u2r2v3u2w1w2x2l2y1w2z1w3k3r3l3r3m3r3n3r3o3r3p3r3q3r3r3r3s3r203t2l203u2l3v1w3w3u3x3u3y3u3z3r4k6p4l4m4m4m4n4s4o4s4p4m4q3x4r4y4s4s4t1w4u3m4v4m4w3r4x5n4y4s4z4y5k4m5l4y5m4s5n4m5o3x5p4s5q4m5r5y5s4m5t4m5u3x5v1w5w1w5x1w5y2z5z3r6k2l6l3r6m3r6n3m6o3r6p3r6q1w6r3r6s3r6t1q6u1q6v3m6w1q6x5n6y3r6z3r7k3r7l3r7m2l7n3m7o1w7p3r7q3m7r4s7s3m7t3m7u3m7v2l7w1u7x2l7y3u202l3rcl4mal2lam3ran3rao3rap3rar3ras2lat4tau2pav3raw3uay4taz2lbk2sbl3u'fof'6obo2lbp3rbr1wbs2lbu2obv3rbz3xck4m202k3rcm4mcn4mco4mcp4mcq6ocr4scs4mct4mcu4mcv4mcw1w2m2ncy1wcz1wdl4sdm4ydn4ydo4ydp4ydq4yds4ydt4sdu4sdv4sdw4sdz3xek3rel3rem3ren3reo3rep3req5ter3mes3ret3reu3rev3rew1wex1wey1wez1wfl3rfm3rfn3rfo3rfp3rfq3rfr3ufs3xft3rfu3rfv3rfw3rfz3m203k6o212m6o2dw2l2cq2l3t3r3u1w17s4m19m3r}'kerning'{5q{4wv}cl{4qs5kw5ow5qs17sv5tv}201t{2wu4w1k2yu}201x{2wu4wy2yu}17s{2ktclucmucnu4otcpu4lu4wycoucku}2w{7qs4qz5k1m17sy5ow5qx5rsfsu5ty7tufzu}2x{17sy5ty5oy5qs}2y{7qs4qz5k1m17sy5ow5qx5rsfsu5ty7tufzu}'fof'-6o7p{17sv5tv5ow}ck{4qs5kw5ow5qs17sv5tv}4l{4qs5kw5ow5qs17sv5tv}cm{4qs5kw5ow5qs17sv5tv}cn{4qs5kw5ow5qs17sv5tv}co{4qs5kw5ow5qs17sv5tv}cp{4qs5kw5ow5qs17sv5tv}6l{17sy5ty5ow}do{17st5tt}4z{17st5tt}7s{fst}dm{17st5tt}dn{17st5tt}5o{ckwclwcmwcnwcowcpw4lw4wv}dp{17st5tt}dq{17st5tt}7t{5ow}ds{17st5tt}5t{2ktclucmucnu4otcpu4lu4wycoucku}fu{17sv5tv5ow}6p{17sy5ty5ow5qs}ek{17sy5ty5ow}el{17sy5ty5ow}em{17sy5ty5ow}en{5ty}eo{17sy5ty5ow}ep{17sy5ty5ow}es{17sy5ty5qs}et{17sy5ty5ow5qs}eu{17sy5ty5ow5qs}ev{17sy5ty5ow5qs}6z{17sy5ty5ow5qs}fm{17sy5ty5ow5qs}fn{17sy5ty5ow5qs}fo{17sy5ty5ow5qs}fp{17sy5ty5qs}fq{17sy5ty5ow5qs}7r{5ow}fs{17sy5ty5ow5qs}ft{17sv5tv5ow}7m{5ow}fv{17sv5tv5ow}fw{17sv5tv5ow}}}"), "Helvetica-BoldOblique": c2("{'widths'{k3s2q4scx1w201n3r201o6o201s1w201t1w201u1w201w3m201x3m201y3m2k1w2l2l202m2n2n3r2o3r2p5t202q6o2r1s2s2l2t2l2u2r2v3u2w1w2x2l2y1w2z1w3k3r3l3r3m3r3n3r3o3r3p3r3q3r3r3r3s3r203t2l203u2l3v2l3w3u3x3u3y3u3z3x4k6l4l4s4m4s4n4s4o4s4p4m4q3x4r4y4s4s4t1w4u3r4v4s4w3x4x5n4y4s4z4y5k4m5l4y5m4s5n4m5o3x5p4s5q4m5r5y5s4m5t4m5u3x5v2l5w1w5x2l5y3u5z3r6k2l6l3r6m3x6n3r6o3x6p3r6q2l6r3x6s3x6t1w6u1w6v3r6w1w6x5t6y3x6z3x7k3x7l3x7m2r7n3r7o2l7p3x7q3r7r4y7s3r7t3r7u3m7v2r7w1w7x2r7y3u202l3rcl4sal2lam3ran3rao3rap3rar3ras2lat4tau2pav3raw3uay4taz2lbk2sbl3u'fof'6obo2lbp3xbq3rbr1wbs2lbu2obv3rbz3xck4s202k3rcm4scn4sco4scp4scq6ocr4scs4mct4mcu4mcv4mcw1w2m2zcy1wcz1wdl4sdm4ydn4ydo4ydp4ydq4yds4ydt4sdu4sdv4sdw4sdz3xek3rel3rem3ren3reo3rep3req5ter3res3ret3reu3rev3rew1wex1wey1wez1wfl3xfm3xfn3xfo3xfp3xfq3xfr3ufs3xft3xfu3xfv3xfw3xfz3r203k6o212m6o2dw2l2cq2l3t3r3u2l17s4m19m3r}'kerning'{cl{4qs5ku5ot5qs17sv5tv}201t{2ww4wy2yw}201w{2ks}201x{2ww4wy2yw}2k{201ts201xs}2w{7qs4qu5kw5os5qw5rs17su5tu7tsfzs}2x{5ow5qs}2y{7qs4qu5kw5os5qw5rs17su5tu7tsfzs}'fof'-6o7p{17su5tu5ot}ck{4qs5ku5ot5qs17sv5tv}4l{4qs5ku5ot5qs17sv5tv}cm{4qs5ku5ot5qs17sv5tv}cn{4qs5ku5ot5qs17sv5tv}co{4qs5ku5ot5qs17sv5tv}cp{4qs5ku5ot5qs17sv5tv}6l{17st5tt5os}17s{2kwclvcmvcnvcovcpv4lv4wwckv}5o{2kucltcmtcntcotcpt4lt4wtckt}5q{2ksclscmscnscoscps4ls4wvcks}5r{2ks4ws}5t{2kwclvcmvcnvcovcpv4lv4wwckv}eo{17st5tt5os}fu{17su5tu5ot}6p{17ss5ts}ek{17st5tt5os}el{17st5tt5os}em{17st5tt5os}en{17st5tt5os}6o{201ts}ep{17st5tt5os}es{17ss5ts}et{17ss5ts}eu{17ss5ts}ev{17ss5ts}6z{17su5tu5os5qt}fm{17su5tu5os5qt}fn{17su5tu5os5qt}fo{17su5tu5os5qt}fp{17su5tu5os5qt}fq{17su5tu5os5qt}fs{17su5tu5os5qt}ft{17su5tu5ot}7m{5os}fv{17su5tu5ot}fw{17su5tu5ot}}}"), ZapfDingbats: c2("{'widths'{k4u2k1w'fof'6o}'kerning'{'fof'-6o}}"), "Courier-Bold": c2("{'widths'{k3w'fof'6o}'kerning'{'fof'-6o}}"), "Times-Italic": c2("{'widths'{k3n2q4ycx2l201n3m201o5t201s2l201t2l201u2l201w3r201x3r201y3r2k1t2l2l202m2n2n3m2o3m2p5n202q5t2r1p2s2l2t2l2u3m2v4n2w1t2x2l2y1t2z1w3k3m3l3m3m3m3n3m3o3m3p3m3q3m3r3m3s3m203t2l203u2l3v2l3w4n3x4n3y4n3z3m4k5w4l3x4m3x4n4m4o4s4p3x4q3x4r4s4s4s4t2l4u2w4v4m4w3r4x5n4y4m4z4s5k3x5l4s5m3x5n3m5o3r5p4s5q3x5r5n5s3x5t3r5u3r5v2r5w1w5x2r5y2u5z3m6k2l6l3m6m3m6n2w6o3m6p2w6q1w6r3m6s3m6t1w6u1w6v2w6w1w6x4s6y3m6z3m7k3m7l3m7m2r7n2r7o1w7p3m7q2w7r4m7s2w7t2w7u2r7v2s7w1v7x2s7y3q202l3mcl3xal2ram3man3mao3map3mar3mas2lat4wau1vav3maw4nay4waz2lbk2sbl4n'fof'6obo2lbp3mbq3obr1tbs2lbu1zbv3mbz3mck3x202k3mcm3xcn3xco3xcp3xcq5tcr4mcs3xct3xcu3xcv3xcw2l2m2ucy2lcz2ldl4mdm4sdn4sdo4sdp4sdq4sds4sdt4sdu4sdv4sdw4sdz3mek3mel3mem3men3meo3mep3meq4mer2wes2wet2weu2wev2wew1wex1wey1wez1wfl3mfm3mfn3mfo3mfp3mfq3mfr4nfs3mft3mfu3mfv3mfw3mfz2w203k6o212m6m2dw2l2cq2l3t3m3u2l17s3r19m3m}'kerning'{cl{5kt4qw}201s{201sw}201t{201tw2wy2yy6q-t}201x{2wy2yy}2k{201tw}2w{7qs4qy7rs5ky7mw5os5qx5ru17su5tu}2x{17ss5ts5os}2y{7qs4qy7rs5ky7mw5os5qx5ru17su5tu}'fof'-6o6t{17ss5ts5qs}7t{5os}3v{5qs}7p{17su5tu5qs}ck{5kt4qw}4l{5kt4qw}cm{5kt4qw}cn{5kt4qw}co{5kt4qw}cp{5kt4qw}6l{4qs5ks5ou5qw5ru17su5tu}17s{2ks}5q{ckvclvcmvcnvcovcpv4lv}5r{ckuclucmucnucoucpu4lu}5t{2ks}6p{4qs5ks5ou5qw5ru17su5tu}ek{4qs5ks5ou5qw5ru17su5tu}el{4qs5ks5ou5qw5ru17su5tu}em{4qs5ks5ou5qw5ru17su5tu}en{4qs5ks5ou5qw5ru17su5tu}eo{4qs5ks5ou5qw5ru17su5tu}ep{4qs5ks5ou5qw5ru17su5tu}es{5ks5qs4qs}et{4qs5ks5ou5qw5ru17su5tu}eu{4qs5ks5qw5ru17su5tu}ev{5ks5qs4qs}ex{17ss5ts5qs}6z{4qv5ks5ou5qw5ru17su5tu}fm{4qv5ks5ou5qw5ru17su5tu}fn{4qv5ks5ou5qw5ru17su5tu}fo{4qv5ks5ou5qw5ru17su5tu}fp{4qv5ks5ou5qw5ru17su5tu}fq{4qv5ks5ou5qw5ru17su5tu}7r{5os}fs{4qv5ks5ou5qw5ru17su5tu}ft{17su5tu5qs}fu{17su5tu5qs}fv{17su5tu5qs}fw{17su5tu5qs}}}"), "Times-Roman": c2("{'widths'{k3n2q4ycx2l201n3m201o6o201s2l201t2l201u2l201w2w201x2w201y2w2k1t2l2l202m2n2n3m2o3m2p5n202q6o2r1m2s2l2t2l2u3m2v3s2w1t2x2l2y1t2z1w3k3m3l3m3m3m3n3m3o3m3p3m3q3m3r3m3s3m203t2l203u2l3v1w3w3s3x3s3y3s3z2w4k5w4l4s4m4m4n4m4o4s4p3x4q3r4r4s4s4s4t2l4u2r4v4s4w3x4x5t4y4s4z4s5k3r5l4s5m4m5n3r5o3x5p4s5q4s5r5y5s4s5t4s5u3x5v2l5w1w5x2l5y2z5z3m6k2l6l2w6m3m6n2w6o3m6p2w6q2l6r3m6s3m6t1w6u1w6v3m6w1w6x4y6y3m6z3m7k3m7l3m7m2l7n2r7o1w7p3m7q3m7r4s7s3m7t3m7u2w7v3k7w1o7x3k7y3q202l3mcl4sal2lam3man3mao3map3mar3mas2lat4wau1vav3maw3say4waz2lbk2sbl3s'fof'6obo2lbp3mbq2xbr1tbs2lbu1zbv3mbz2wck4s202k3mcm4scn4sco4scp4scq5tcr4mcs3xct3xcu3xcv3xcw2l2m2tcy2lcz2ldl4sdm4sdn4sdo4sdp4sdq4sds4sdt4sdu4sdv4sdw4sdz3mek2wel2wem2wen2weo2wep2weq4mer2wes2wet2weu2wev2wew1wex1wey1wez1wfl3mfm3mfn3mfo3mfp3mfq3mfr3sfs3mft3mfu3mfv3mfw3mfz3m203k6o212m6m2dw2l2cq2l3t3m3u1w17s4s19m3m}'kerning'{cl{4qs5ku17sw5ou5qy5rw201ss5tw201ws}201s{201ss}201t{ckw4lwcmwcnwcowcpwclw4wu201ts}2k{201ts}2w{4qs5kw5os5qx5ru17sx5tx}2x{17sw5tw5ou5qu}2y{4qs5kw5os5qx5ru17sx5tx}'fof'-6o7t{ckuclucmucnucoucpu4lu5os5rs}3u{17su5tu5qs}3v{17su5tu5qs}7p{17sw5tw5qs}ck{4qs5ku17sw5ou5qy5rw201ss5tw201ws}4l{4qs5ku17sw5ou5qy5rw201ss5tw201ws}cm{4qs5ku17sw5ou5qy5rw201ss5tw201ws}cn{4qs5ku17sw5ou5qy5rw201ss5tw201ws}co{4qs5ku17sw5ou5qy5rw201ss5tw201ws}cp{4qs5ku17sw5ou5qy5rw201ss5tw201ws}6l{17su5tu5os5qw5rs}17s{2ktclvcmvcnvcovcpv4lv4wuckv}5o{ckwclwcmwcnwcowcpw4lw4wu}5q{ckyclycmycnycoycpy4ly4wu5ms}5r{cktcltcmtcntcotcpt4lt4ws}5t{2ktclvcmvcnvcovcpv4lv4wuckv}7q{cksclscmscnscoscps4ls}6p{17su5tu5qw5rs}ek{5qs5rs}el{17su5tu5os5qw5rs}em{17su5tu5os5qs5rs}en{17su5qs5rs}eo{5qs5rs}ep{17su5tu5os5qw5rs}es{5qs}et{17su5tu5qw5rs}eu{17su5tu5qs5rs}ev{5qs}6z{17sv5tv5os5qx5rs}fm{5os5qt5rs}fn{17sv5tv5os5qx5rs}fo{17sv5tv5os5qx5rs}fp{5os5qt5rs}fq{5os5qt5rs}7r{ckuclucmucnucoucpu4lu5os}fs{17sv5tv5os5qx5rs}ft{17ss5ts5qs}fu{17sw5tw5qs}fv{17sw5tw5qs}fw{17ss5ts5qs}fz{ckuclucmucnucoucpu4lu5os5rs}}}"), "Helvetica-Oblique": c2("{'widths'{k3p2q4mcx1w201n3r201o6o201s1q201t1q201u1q201w2l201x2l201y2l2k1w2l1w202m2n2n3r2o3r2p5t202q6o2r1n2s2l2t2l2u2r2v3u2w1w2x2l2y1w2z1w3k3r3l3r3m3r3n3r3o3r3p3r3q3r3r3r3s3r203t2l203u2l3v1w3w3u3x3u3y3u3z3r4k6p4l4m4m4m4n4s4o4s4p4m4q3x4r4y4s4s4t1w4u3m4v4m4w3r4x5n4y4s4z4y5k4m5l4y5m4s5n4m5o3x5p4s5q4m5r5y5s4m5t4m5u3x5v1w5w1w5x1w5y2z5z3r6k2l6l3r6m3r6n3m6o3r6p3r6q1w6r3r6s3r6t1q6u1q6v3m6w1q6x5n6y3r6z3r7k3r7l3r7m2l7n3m7o1w7p3r7q3m7r4s7s3m7t3m7u3m7v2l7w1u7x2l7y3u202l3rcl4mal2lam3ran3rao3rap3rar3ras2lat4tau2pav3raw3uay4taz2lbk2sbl3u'fof'6obo2lbp3rbr1wbs2lbu2obv3rbz3xck4m202k3rcm4mcn4mco4mcp4mcq6ocr4scs4mct4mcu4mcv4mcw1w2m2ncy1wcz1wdl4sdm4ydn4ydo4ydp4ydq4yds4ydt4sdu4sdv4sdw4sdz3xek3rel3rem3ren3reo3rep3req5ter3mes3ret3reu3rev3rew1wex1wey1wez1wfl3rfm3rfn3rfo3rfp3rfq3rfr3ufs3xft3rfu3rfv3rfw3rfz3m203k6o212m6o2dw2l2cq2l3t3r3u1w17s4m19m3r}'kerning'{5q{4wv}cl{4qs5kw5ow5qs17sv5tv}201t{2wu4w1k2yu}201x{2wu4wy2yu}17s{2ktclucmucnu4otcpu4lu4wycoucku}2w{7qs4qz5k1m17sy5ow5qx5rsfsu5ty7tufzu}2x{17sy5ty5oy5qs}2y{7qs4qz5k1m17sy5ow5qx5rsfsu5ty7tufzu}'fof'-6o7p{17sv5tv5ow}ck{4qs5kw5ow5qs17sv5tv}4l{4qs5kw5ow5qs17sv5tv}cm{4qs5kw5ow5qs17sv5tv}cn{4qs5kw5ow5qs17sv5tv}co{4qs5kw5ow5qs17sv5tv}cp{4qs5kw5ow5qs17sv5tv}6l{17sy5ty5ow}do{17st5tt}4z{17st5tt}7s{fst}dm{17st5tt}dn{17st5tt}5o{ckwclwcmwcnwcowcpw4lw4wv}dp{17st5tt}dq{17st5tt}7t{5ow}ds{17st5tt}5t{2ktclucmucnu4otcpu4lu4wycoucku}fu{17sv5tv5ow}6p{17sy5ty5ow5qs}ek{17sy5ty5ow}el{17sy5ty5ow}em{17sy5ty5ow}en{5ty}eo{17sy5ty5ow}ep{17sy5ty5ow}es{17sy5ty5qs}et{17sy5ty5ow5qs}eu{17sy5ty5ow5qs}ev{17sy5ty5ow5qs}6z{17sy5ty5ow5qs}fm{17sy5ty5ow5qs}fn{17sy5ty5ow5qs}fo{17sy5ty5ow5qs}fp{17sy5ty5qs}fq{17sy5ty5ow5qs}7r{5ow}fs{17sy5ty5ow5qs}ft{17sv5tv5ow}7m{5ow}fv{17sv5tv5ow}fw{17sv5tv5ow}}}") } };
       t2.events.push(["addFont", function(t3) {
         var e3 = t3.font, r3 = h2.Unicode[e3.postScriptName];
         r3 && (e3.metadata.Unicode = {}, e3.metadata.Unicode.widths = r3.widths, e3.metadata.Unicode.kerning = r3.kerning);
-        var n4 = l2.Unicode[e3.postScriptName];
-        n4 && (e3.metadata.Unicode.encoding = n4, e3.encoding = n4.codePages[0]);
+        var n5 = l2.Unicode[e3.postScriptName];
+        n5 && (e3.metadata.Unicode.encoding = n5, e3.encoding = n5.codePages[0]);
       }]);
     })(j.API), /**
      * @license
@@ -97361,21 +97361,21 @@ var require_jspdf_node_min = __commonJS({
      */
     (function(t2) {
       var e2 = function(t3) {
-        for (var e3 = t3.length, r2 = new Uint8Array(e3), n3 = 0; n3 < e3; n3++) r2[n3] = t3.charCodeAt(n3);
+        for (var e3 = t3.length, r2 = new Uint8Array(e3), n4 = 0; n4 < e3; n4++) r2[n4] = t3.charCodeAt(n4);
         return r2;
       };
       t2.API.events.push(["addFont", function(r2) {
-        var n3 = void 0, a2 = r2.font, o2 = r2.instance;
+        var n4 = void 0, a2 = r2.font, o2 = r2.instance;
         if (!a2.isStandardFont) {
           if (void 0 === o2) throw new Error("Font does not exist in vFS, import fonts or remove declaration doc.addFont('" + a2.postScriptName + "').");
-          if ("string" != typeof (n3 = false === o2.existsFileInVFS(a2.postScriptName) ? o2.loadFile(a2.postScriptName) : o2.getFileFromVFS(a2.postScriptName))) throw new Error("Font is not stored as string-data in vFS, import fonts or remove declaration doc.addFont('" + a2.postScriptName + "').");
-          !(function(r3, n4) {
-            n4 = /^\x00\x01\x00\x00/.test(n4) ? e2(n4) : e2(i(n4)), r3.metadata = t2.API.TTFFont.open(n4), r3.metadata.Unicode = r3.metadata.Unicode || { encoding: {}, kerning: {}, widths: [] }, r3.metadata.glyIdsUsed = [0];
-          })(a2, n3);
+          if ("string" != typeof (n4 = false === o2.existsFileInVFS(a2.postScriptName) ? o2.loadFile(a2.postScriptName) : o2.getFileFromVFS(a2.postScriptName))) throw new Error("Font is not stored as string-data in vFS, import fonts or remove declaration doc.addFont('" + a2.postScriptName + "').");
+          !(function(r3, n5) {
+            n5 = /^\x00\x01\x00\x00/.test(n5) ? e2(n5) : e2(i(n5)), r3.metadata = t2.API.TTFFont.open(n5), r3.metadata.Unicode = r3.metadata.Unicode || { encoding: {}, kerning: {}, widths: [] }, r3.metadata.glyIdsUsed = [0];
+          })(a2, n4);
         }
       }]);
-    })(j), j.API.addSvgAsImage = function(t2, e2, n3, i2, a2, o2, c2, u2) {
-      if (isNaN(e2) || isNaN(n3)) throw s2.error("jsPDF.addSvgAsImage: Invalid coordinates", arguments), new Error("Invalid coordinates passed to jsPDF.addSvgAsImage");
+    })(j), j.API.addSvgAsImage = function(t2, e2, n4, i2, a2, o2, c2, u2) {
+      if (isNaN(e2) || isNaN(n4)) throw s2.error("jsPDF.addSvgAsImage: Invalid coordinates", arguments), new Error("Invalid coordinates passed to jsPDF.addSvgAsImage");
       if (isNaN(i2) || isNaN(a2)) throw s2.error("jsPDF.addSvgAsImage: Invalid measurements", arguments), new Error("Invalid measurements (width and/or height) passed to jsPDF.addSvgAsImage");
       var l2 = document.createElement("canvas");
       l2.width = i2, l2.height = a2;
@@ -97405,21 +97405,21 @@ var require_jspdf_node_min = __commonJS({
       }).then(function(t3) {
         return t3.render(f2);
       }).then(function() {
-        d2.addImage(l2.toDataURL("image/jpeg", 1), e2, n3, i2, a2, c2, u2);
+        d2.addImage(l2.toDataURL("image/jpeg", 1), e2, n4, i2, a2, c2, u2);
       });
     }, j.API.putTotalPages = function(t2) {
       var e2, r2 = 0;
       parseInt(this.internal.getFont().id.substr(1), 10) < 15 ? (e2 = new RegExp(t2, "g"), r2 = this.internal.getNumberOfPages()) : (e2 = new RegExp(this.pdfEscape16(t2, this.internal.getFont()), "g"), r2 = this.pdfEscape16(this.internal.getNumberOfPages() + "", this.internal.getFont()));
-      for (var n3 = 1; n3 <= this.internal.getNumberOfPages(); n3++) for (var i2 = 0; i2 < this.internal.pages[n3].length; i2++) this.internal.pages[n3][i2] = this.internal.pages[n3][i2].replace(e2, r2);
+      for (var n4 = 1; n4 <= this.internal.getNumberOfPages(); n4++) for (var i2 = 0; i2 < this.internal.pages[n4].length; i2++) this.internal.pages[n4][i2] = this.internal.pages[n4][i2].replace(e2, r2);
       return this;
     }, j.API.viewerPreferences = function(t2, e2) {
       var r2;
       t2 = t2 || {}, e2 = e2 || false;
-      var n3, i2, a2, o2 = { HideToolbar: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, HideMenubar: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, HideWindowUI: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, FitWindow: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, CenterWindow: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, DisplayDocTitle: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.4 }, NonFullScreenPageMode: { defaultValue: "UseNone", value: "UseNone", type: "name", explicitSet: false, valueSet: ["UseNone", "UseOutlines", "UseThumbs", "UseOC"], pdfVersion: 1.3 }, Direction: { defaultValue: "L2R", value: "L2R", type: "name", explicitSet: false, valueSet: ["L2R", "R2L"], pdfVersion: 1.3 }, ViewArea: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, ViewClip: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintArea: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintClip: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintScaling: { defaultValue: "AppDefault", value: "AppDefault", type: "name", explicitSet: false, valueSet: ["AppDefault", "None"], pdfVersion: 1.6 }, Duplex: { defaultValue: "", value: "none", type: "name", explicitSet: false, valueSet: ["Simplex", "DuplexFlipShortEdge", "DuplexFlipLongEdge", "none"], pdfVersion: 1.7 }, PickTrayByPDFSize: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.7 }, PrintPageRange: { defaultValue: "", value: "", type: "array", explicitSet: false, valueSet: null, pdfVersion: 1.7 }, NumCopies: { defaultValue: 1, value: 1, type: "integer", explicitSet: false, valueSet: null, pdfVersion: 1.7 } }, s3 = Object.keys(o2), c2 = [], u2 = 0, l2 = 0, h2 = 0;
+      var n4, i2, a2, o2 = { HideToolbar: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, HideMenubar: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, HideWindowUI: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, FitWindow: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, CenterWindow: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, DisplayDocTitle: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.4 }, NonFullScreenPageMode: { defaultValue: "UseNone", value: "UseNone", type: "name", explicitSet: false, valueSet: ["UseNone", "UseOutlines", "UseThumbs", "UseOC"], pdfVersion: 1.3 }, Direction: { defaultValue: "L2R", value: "L2R", type: "name", explicitSet: false, valueSet: ["L2R", "R2L"], pdfVersion: 1.3 }, ViewArea: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, ViewClip: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintArea: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintClip: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintScaling: { defaultValue: "AppDefault", value: "AppDefault", type: "name", explicitSet: false, valueSet: ["AppDefault", "None"], pdfVersion: 1.6 }, Duplex: { defaultValue: "", value: "none", type: "name", explicitSet: false, valueSet: ["Simplex", "DuplexFlipShortEdge", "DuplexFlipLongEdge", "none"], pdfVersion: 1.7 }, PickTrayByPDFSize: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.7 }, PrintPageRange: { defaultValue: "", value: "", type: "array", explicitSet: false, valueSet: null, pdfVersion: 1.7 }, NumCopies: { defaultValue: 1, value: 1, type: "integer", explicitSet: false, valueSet: null, pdfVersion: 1.7 } }, s3 = Object.keys(o2), c2 = [], u2 = 0, l2 = 0, h2 = 0;
       function f2(t3, e3) {
-        var r3, n4 = false;
-        for (r3 = 0; r3 < t3.length; r3 += 1) t3[r3] === e3 && (n4 = true);
-        return n4;
+        var r3, n5 = false;
+        for (r3 = 0; r3 < t3.length; r3 += 1) t3[r3] === e3 && (n5 = true);
+        return n5;
       }
       if (void 0 === this.internal.viewerpreferences && (this.internal.viewerpreferences = {}, this.internal.viewerpreferences.configuration = JSON.parse(JSON.stringify(o2)), this.internal.viewerpreferences.isSubscribed = false), r2 = this.internal.viewerpreferences.configuration, "reset" === t2 || true === e2) {
         var d2 = s3.length;
@@ -97431,10 +97431,10 @@ var require_jspdf_node_min = __commonJS({
           else if ("name" === r2[i2].type && f2(r2[i2].valueSet, a2)) r2[i2].value = a2;
           else if ("integer" === r2[i2].type && Number.isInteger(a2)) r2[i2].value = a2;
           else if ("array" === r2[i2].type) {
-            for (u2 = 0; u2 < a2.length; u2 += 1) if (n3 = true, 1 === a2[u2].length && "number" == typeof a2[u2][0]) c2.push(String(a2[u2] - 1));
+            for (u2 = 0; u2 < a2.length; u2 += 1) if (n4 = true, 1 === a2[u2].length && "number" == typeof a2[u2][0]) c2.push(String(a2[u2] - 1));
             else if (a2[u2].length > 1) {
-              for (l2 = 0; l2 < a2[u2].length; l2 += 1) "number" != typeof a2[u2][l2] && (n3 = false);
-              true === n3 && c2.push([a2[u2][0] - 1, a2[u2][1] - 1].join(" "));
+              for (l2 = 0; l2 < a2[u2].length; l2 += 1) "number" != typeof a2[u2][l2] && (n4 = false);
+              true === n4 && c2.push([a2[u2][0] - 1, a2[u2][1] - 1].join(" "));
             }
             r2[i2].value = "[" + c2.join(" ") + "]";
           } else r2[i2].value = r2[i2].defaultValue;
@@ -97473,27 +97473,27 @@ var require_jspdf_node_min = __commonJS({
      */
     (function(t2) {
       var e2 = function() {
-        var t3 = '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:jspdf="' + this.internal.__metadata__.namespaceuri + '"><jspdf:metadata>', e3 = unescape(encodeURIComponent('<x:xmpmeta xmlns:x="adobe:ns:meta/">')), r3 = unescape(encodeURIComponent(t3)), n3 = unescape(encodeURIComponent(this.internal.__metadata__.metadata)), i2 = unescape(encodeURIComponent("</jspdf:metadata></rdf:Description></rdf:RDF>")), a2 = unescape(encodeURIComponent("</x:xmpmeta>")), o2 = r3.length + n3.length + i2.length + e3.length + a2.length;
-        this.internal.__metadata__.metadata_object_number = this.internal.newObject(), this.internal.write("<< /Type /Metadata /Subtype /XML /Length " + o2 + " >>"), this.internal.write("stream"), this.internal.write(e3 + r3 + n3 + i2 + a2), this.internal.write("endstream"), this.internal.write("endobj");
+        var t3 = '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:jspdf="' + this.internal.__metadata__.namespaceuri + '"><jspdf:metadata>', e3 = unescape(encodeURIComponent('<x:xmpmeta xmlns:x="adobe:ns:meta/">')), r3 = unescape(encodeURIComponent(t3)), n4 = unescape(encodeURIComponent(this.internal.__metadata__.metadata)), i2 = unescape(encodeURIComponent("</jspdf:metadata></rdf:Description></rdf:RDF>")), a2 = unescape(encodeURIComponent("</x:xmpmeta>")), o2 = r3.length + n4.length + i2.length + e3.length + a2.length;
+        this.internal.__metadata__.metadata_object_number = this.internal.newObject(), this.internal.write("<< /Type /Metadata /Subtype /XML /Length " + o2 + " >>"), this.internal.write("stream"), this.internal.write(e3 + r3 + n4 + i2 + a2), this.internal.write("endstream"), this.internal.write("endobj");
       }, r2 = function() {
         this.internal.__metadata__.metadata_object_number && this.internal.write("/Metadata " + this.internal.__metadata__.metadata_object_number + " 0 R");
       };
-      t2.addMetadata = function(t3, n3) {
-        return void 0 === this.internal.__metadata__ && (this.internal.__metadata__ = { metadata: t3, namespaceuri: n3 || "http://jspdf.default.namespaceuri/" }, this.internal.events.subscribe("putCatalog", r2), this.internal.events.subscribe("postPutResources", e2)), this;
+      t2.addMetadata = function(t3, n4) {
+        return void 0 === this.internal.__metadata__ && (this.internal.__metadata__ = { metadata: t3, namespaceuri: n4 || "http://jspdf.default.namespaceuri/" }, this.internal.events.subscribe("putCatalog", r2), this.internal.events.subscribe("postPutResources", e2)), this;
       };
     })(j.API), (function(t2) {
       var e2 = t2.API, r2 = e2.pdfEscape16 = function(t3, e3) {
-        for (var r3, n4 = e3.metadata.Unicode.widths, i3 = ["", "0", "00", "000", "0000"], a2 = [""], o2 = 0, s3 = t3.length; o2 < s3; ++o2) {
-          if (r3 = e3.metadata.characterToGlyph(t3.charCodeAt(o2)), e3.metadata.glyIdsUsed.push(r3), e3.metadata.toUnicode[r3] = t3.charCodeAt(o2), -1 == n4.indexOf(r3) && (n4.push(r3), n4.push([parseInt(e3.metadata.widthOfGlyph(r3), 10)])), "0" == r3) return a2.join("");
+        for (var r3, n5 = e3.metadata.Unicode.widths, i3 = ["", "0", "00", "000", "0000"], a2 = [""], o2 = 0, s3 = t3.length; o2 < s3; ++o2) {
+          if (r3 = e3.metadata.characterToGlyph(t3.charCodeAt(o2)), e3.metadata.glyIdsUsed.push(r3), e3.metadata.toUnicode[r3] = t3.charCodeAt(o2), -1 == n5.indexOf(r3) && (n5.push(r3), n5.push([parseInt(e3.metadata.widthOfGlyph(r3), 10)])), "0" == r3) return a2.join("");
           r3 = r3.toString(16), a2.push(i3[4 - r3.length], r3);
         }
         return a2.join("");
-      }, n3 = function(t3) {
-        var e3, r3, n4, i3, a2, o2, s3;
-        for (a2 = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo <<\n  /Registry (Adobe)\n  /Ordering (UCS)\n  /Supplement 0\n>> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000><ffff>\nendcodespacerange", n4 = [], o2 = 0, s3 = (r3 = Object.keys(t3).sort(function(t4, e4) {
+      }, n4 = function(t3) {
+        var e3, r3, n5, i3, a2, o2, s3;
+        for (a2 = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo <<\n  /Registry (Adobe)\n  /Ordering (UCS)\n  /Supplement 0\n>> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000><ffff>\nendcodespacerange", n5 = [], o2 = 0, s3 = (r3 = Object.keys(t3).sort(function(t4, e4) {
           return t4 - e4;
-        })).length; o2 < s3; o2++) e3 = r3[o2], n4.length >= 100 && (a2 += "\n" + n4.length + " beginbfchar\n" + n4.join("\n") + "\nendbfchar", n4 = []), void 0 !== t3[e3] && null !== t3[e3] && "function" == typeof t3[e3].toString && (i3 = ("0000" + t3[e3].toString(16)).slice(-4), e3 = ("0000" + (+e3).toString(16)).slice(-4), n4.push("<" + e3 + "><" + i3 + ">"));
-        return n4.length && (a2 += "\n" + n4.length + " beginbfchar\n" + n4.join("\n") + "\nendbfchar\n"), a2 + "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend";
+        })).length; o2 < s3; o2++) e3 = r3[o2], n5.length >= 100 && (a2 += "\n" + n5.length + " beginbfchar\n" + n5.join("\n") + "\nendbfchar", n5 = []), void 0 !== t3[e3] && null !== t3[e3] && "function" == typeof t3[e3].toString && (i3 = ("0000" + t3[e3].toString(16)).slice(-4), e3 = ("0000" + (+e3).toString(16)).slice(-4), n5.push("<" + e3 + "><" + i3 + ">"));
+        return n5.length && (a2 += "\n" + n5.length + " beginbfchar\n" + n5.join("\n") + "\nendbfchar\n"), a2 + "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend";
       };
       e2.events.push(["putFont", function(e3) {
         !(function(e4) {
@@ -97503,7 +97503,7 @@ var require_jspdf_node_min = __commonJS({
             var h2 = a2();
             o2({ data: u2, addLength1: true, objectId: h2 }), i3("endobj");
             var f2 = a2();
-            o2({ data: n3(r3.metadata.toUnicode), addLength1: true, objectId: f2 }), i3("endobj");
+            o2({ data: n4(r3.metadata.toUnicode), addLength1: true, objectId: f2 }), i3("endobj");
             var d2 = a2();
             i3("<<"), i3("/Type /FontDescriptor"), i3("/FontName /" + S2(r3.fontName)), i3("/FontFile2 " + h2 + " 0 R"), i3("/FontBBox " + t2.API.PDFObject.convert(r3.metadata.bbox)), i3("/Flags " + r3.metadata.flags), i3("/StemV " + r3.metadata.stemV), i3("/ItalicAngle " + r3.metadata.italicAngle), i3("/Ascent " + r3.metadata.ascender), i3("/Descent " + r3.metadata.decender), i3("/CapHeight " + r3.metadata.capHeight), i3(">>"), i3("endobj");
             var p2 = a2();
@@ -97518,7 +97518,7 @@ var require_jspdf_node_min = __commonJS({
             var l2 = a2();
             o2({ data: c2, addLength1: true, objectId: l2 }), i3("endobj");
             var h2 = a2();
-            o2({ data: n3(r3.metadata.toUnicode), addLength1: true, objectId: h2 }), i3("endobj");
+            o2({ data: n4(r3.metadata.toUnicode), addLength1: true, objectId: h2 }), i3("endobj");
             var f2 = a2();
             i3("<<"), i3("/Descent " + r3.metadata.decender), i3("/CapHeight " + r3.metadata.capHeight), i3("/StemV " + r3.metadata.stemV), i3("/Type /FontDescriptor"), i3("/FontFile2 " + l2 + " 0 R"), i3("/Flags 96"), i3("/FontBBox " + t2.API.PDFObject.convert(r3.metadata.bbox)), i3("/FontName /" + S2(r3.fontName)), i3("/ItalicAngle " + r3.metadata.italicAngle), i3("/Ascent " + r3.metadata.ascender), i3(">>"), i3("endobj"), r3.objectNumber = a2();
             for (var d2 = 0; d2 < r3.metadata.hmtx.widths.length; d2++) r3.metadata.hmtx.widths[d2] = parseInt(r3.metadata.hmtx.widths[d2] * (1e3 / r3.metadata.head.unitsPerEm));
@@ -97527,21 +97527,21 @@ var require_jspdf_node_min = __commonJS({
         })(e3);
       }]);
       var i2 = function(t3) {
-        var e3, n4 = t3.text || "", i3 = t3.x, a2 = t3.y, o2 = t3.options || {}, s3 = t3.mutex || {}, c2 = s3.pdfEscape, u2 = s3.activeFontKey, l2 = s3.fonts, h2 = u2, f2 = "", d2 = 0, p2 = "", g2 = l2[h2].encoding;
-        if ("Identity-H" !== l2[h2].encoding) return { text: n4, x: i3, y: a2, options: o2, mutex: s3 };
-        for (p2 = n4, h2 = u2, Array.isArray(n4) && (p2 = n4[0]), d2 = 0; d2 < p2.length; d2 += 1) l2[h2].metadata.hasOwnProperty("cmap") && (e3 = l2[h2].metadata.cmap.unicode.codeMap[p2[d2].charCodeAt(0)]), e3 || p2[d2].charCodeAt(0) < 256 && l2[h2].metadata.hasOwnProperty("Unicode") ? f2 += p2[d2] : f2 += "";
+        var e3, n5 = t3.text || "", i3 = t3.x, a2 = t3.y, o2 = t3.options || {}, s3 = t3.mutex || {}, c2 = s3.pdfEscape, u2 = s3.activeFontKey, l2 = s3.fonts, h2 = u2, f2 = "", d2 = 0, p2 = "", g2 = l2[h2].encoding;
+        if ("Identity-H" !== l2[h2].encoding) return { text: n5, x: i3, y: a2, options: o2, mutex: s3 };
+        for (p2 = n5, h2 = u2, Array.isArray(n5) && (p2 = n5[0]), d2 = 0; d2 < p2.length; d2 += 1) l2[h2].metadata.hasOwnProperty("cmap") && (e3 = l2[h2].metadata.cmap.unicode.codeMap[p2[d2].charCodeAt(0)]), e3 || p2[d2].charCodeAt(0) < 256 && l2[h2].metadata.hasOwnProperty("Unicode") ? f2 += p2[d2] : f2 += "";
         var m2 = "";
         return parseInt(h2.slice(1)) < 14 || "WinAnsiEncoding" === g2 ? m2 = c2(f2, h2).split("").map(function(t4) {
           return t4.charCodeAt(0).toString(16);
         }).join("") : "Identity-H" === g2 && (m2 = r2(f2, l2[h2])), s3.isHex = true, { text: m2, x: i3, y: a2, options: o2, mutex: s3 };
       };
       e2.events.push(["postProcessText", function(t3) {
-        var e3 = t3.text || "", r3 = [], n4 = { text: e3, x: t3.x, y: t3.y, options: t3.options, mutex: t3.mutex };
+        var e3 = t3.text || "", r3 = [], n5 = { text: e3, x: t3.x, y: t3.y, options: t3.options, mutex: t3.mutex };
         if (Array.isArray(e3)) {
           var a2 = 0;
-          for (a2 = 0; a2 < e3.length; a2 += 1) Array.isArray(e3[a2]) && 3 === e3[a2].length ? r3.push([i2(Object.assign({}, n4, { text: e3[a2][0] })).text, e3[a2][1], e3[a2][2]]) : r3.push(i2(Object.assign({}, n4, { text: e3[a2] })).text);
+          for (a2 = 0; a2 < e3.length; a2 += 1) Array.isArray(e3[a2]) && 3 === e3[a2].length ? r3.push([i2(Object.assign({}, n5, { text: e3[a2][0] })).text, e3[a2][1], e3[a2][2]]) : r3.push(i2(Object.assign({}, n5, { text: e3[a2] })).text);
           t3.text = r3;
-        } else t3.text = i2(Object.assign({}, n4, { text: e3 })).text;
+        } else t3.text = i2(Object.assign({}, n5, { text: e3 })).text;
       }]);
     })(j), /**
      * @license
@@ -97568,11 +97568,11 @@ var require_jspdf_node_min = __commonJS({
      */
     (function(t2) {
       t2.__bidiEngine__ = t2.prototype.__bidiEngine__ = function(t3) {
-        var r3, n3, i2, a2, o2, s3, c2, u2 = e2, l2 = [[0, 3, 0, 1, 0, 0, 0], [0, 3, 0, 1, 2, 2, 0], [0, 3, 0, 17, 2, 0, 1], [0, 3, 5, 5, 4, 1, 0], [0, 3, 21, 21, 4, 0, 1], [0, 3, 5, 5, 4, 2, 0]], h2 = [[2, 0, 1, 1, 0, 1, 0], [2, 0, 1, 1, 0, 2, 0], [2, 0, 2, 1, 3, 2, 0], [2, 0, 2, 33, 3, 1, 1]], f2 = { L: 0, R: 1, EN: 2, AN: 3, N: 4, B: 5, S: 6 }, d2 = { 0: 0, 5: 1, 6: 2, 7: 3, 32: 4, 251: 5, 254: 6, 255: 7 }, p2 = ["(", ")", "(", "<", ">", "<", "[", "]", "[", "{", "}", "{", "\xAB", "\xBB", "\xAB", "\u2039", "\u203A", "\u2039", "\u2045", "\u2046", "\u2045", "\u207D", "\u207E", "\u207D", "\u208D", "\u208E", "\u208D", "\u2264", "\u2265", "\u2264", "\u2329", "\u232A", "\u2329", "\uFE59", "\uFE5A", "\uFE59", "\uFE5B", "\uFE5C", "\uFE5B", "\uFE5D", "\uFE5E", "\uFE5D", "\uFE64", "\uFE65", "\uFE64"], g2 = new RegExp(/^([1-4|9]|1[0-9]|2[0-9]|3[0168]|4[04589]|5[012]|7[78]|159|16[0-9]|17[0-2]|21[569]|22[03489]|250)$/), m2 = false, v2 = 0;
+        var r3, n4, i2, a2, o2, s3, c2, u2 = e2, l2 = [[0, 3, 0, 1, 0, 0, 0], [0, 3, 0, 1, 2, 2, 0], [0, 3, 0, 17, 2, 0, 1], [0, 3, 5, 5, 4, 1, 0], [0, 3, 21, 21, 4, 0, 1], [0, 3, 5, 5, 4, 2, 0]], h2 = [[2, 0, 1, 1, 0, 1, 0], [2, 0, 1, 1, 0, 2, 0], [2, 0, 2, 1, 3, 2, 0], [2, 0, 2, 33, 3, 1, 1]], f2 = { L: 0, R: 1, EN: 2, AN: 3, N: 4, B: 5, S: 6 }, d2 = { 0: 0, 5: 1, 6: 2, 7: 3, 32: 4, 251: 5, 254: 6, 255: 7 }, p2 = ["(", ")", "(", "<", ">", "<", "[", "]", "[", "{", "}", "{", "\xAB", "\xBB", "\xAB", "\u2039", "\u203A", "\u2039", "\u2045", "\u2046", "\u2045", "\u207D", "\u207E", "\u207D", "\u208D", "\u208E", "\u208D", "\u2264", "\u2265", "\u2264", "\u2329", "\u232A", "\u2329", "\uFE59", "\uFE5A", "\uFE59", "\uFE5B", "\uFE5C", "\uFE5B", "\uFE5D", "\uFE5E", "\uFE5D", "\uFE64", "\uFE65", "\uFE64"], g2 = new RegExp(/^([1-4|9]|1[0-9]|2[0-9]|3[0168]|4[04589]|5[012]|7[78]|159|16[0-9]|17[0-2]|21[569]|22[03489]|250)$/), m2 = false, v2 = 0;
         this.__bidiEngine__ = {};
         var b2 = function(t4) {
-          var e3 = t4.charCodeAt(), r4 = e3 >> 8, n4 = d2[r4];
-          return void 0 !== n4 ? u2[256 * n4 + (255 & e3)] : 252 === r4 || 253 === r4 ? "AL" : g2.test(r4) ? "L" : 8 === r4 ? "R" : "N";
+          var e3 = t4.charCodeAt(), r4 = e3 >> 8, n5 = d2[r4];
+          return void 0 !== n5 ? u2[256 * n5 + (255 & e3)] : 252 === r4 || 253 === r4 ? "AL" : g2.test(r4) ? "L" : 8 === r4 ? "R" : "N";
         }, y2 = function(t4) {
           for (var e3, r4 = 0; r4 < t4.length; r4++) {
             if ("L" === (e3 = b2(t4.charAt(r4)))) return false;
@@ -97639,15 +97639,15 @@ var require_jspdf_node_min = __commonJS({
               m2 = false, r3 = true, f3 = v2;
               break;
             case "S":
-              n3 = true, f3 = "N";
+              n4 = true, f3 = "N";
           }
           return f3;
         }, N2 = function(t4, e3, r4) {
-          var n4 = t4.split("");
-          return r4 && L2(n4, r4, { hiLevel: v2 }), n4.reverse(), e3 && e3.reverse(), n4.join("");
+          var n5 = t4.split("");
+          return r4 && L2(n5, r4, { hiLevel: v2 }), n5.reverse(), e3 && e3.reverse(), n5.join("");
         }, L2 = function(t4, e3, i3) {
           var a3, o3, s4, c3, u3, d3 = -1, p3 = t4.length, g3 = 0, y3 = [], N3 = v2 ? h2 : l2, L3 = [];
-          for (m2 = false, r3 = false, n3 = false, o3 = 0; o3 < p3; o3++) L3[o3] = b2(t4[o3]);
+          for (m2 = false, r3 = false, n4 = false, o3 = 0; o3 < p3; o3++) L3[o3] = b2(t4[o3]);
           for (s4 = 0; s4 < p3; s4++) {
             if (u3 = g3, y3[s4] = w2(t4, L3, y3, s4), a3 = 240 & (g3 = N3[u3][f2[y3[s4]]]), g3 &= 15, e3[s4] = c3 = N3[g3][5], a3 > 0) if (16 === a3) {
               for (o3 = d3; o3 < s4; o3++) e3[o3] = 1;
@@ -97660,29 +97660,29 @@ var require_jspdf_node_min = __commonJS({
             }
             "B" === L3[s4] && (e3[s4] = 0), i3.hiLevel |= c3;
           }
-          n3 && (function(t5, e4, r4) {
-            for (var n4 = 0; n4 < r4; n4++) if ("S" === t5[n4]) {
-              e4[n4] = v2;
-              for (var i4 = n4 - 1; i4 >= 0 && "WS" === t5[i4]; i4--) e4[i4] = v2;
+          n4 && (function(t5, e4, r4) {
+            for (var n5 = 0; n5 < r4; n5++) if ("S" === t5[n5]) {
+              e4[n5] = v2;
+              for (var i4 = n5 - 1; i4 >= 0 && "WS" === t5[i4]; i4--) e4[i4] = v2;
             }
           })(L3, e3, p3);
-        }, x2 = function(t4, e3, n4, i3, a3) {
+        }, x2 = function(t4, e3, n5, i3, a3) {
           if (!(a3.hiLevel < t4)) {
-            if (1 === t4 && 1 === v2 && !r3) return e3.reverse(), void (n4 && n4.reverse());
+            if (1 === t4 && 1 === v2 && !r3) return e3.reverse(), void (n5 && n5.reverse());
             for (var o3, s4, c3, u3, l3 = e3.length, h3 = 0; h3 < l3; ) {
               if (i3[h3] >= t4) {
                 for (c3 = h3 + 1; c3 < l3 && i3[c3] >= t4; ) c3++;
-                for (u3 = h3, s4 = c3 - 1; u3 < s4; u3++, s4--) o3 = e3[u3], e3[u3] = e3[s4], e3[s4] = o3, n4 && (o3 = n4[u3], n4[u3] = n4[s4], n4[s4] = o3);
+                for (u3 = h3, s4 = c3 - 1; u3 < s4; u3++, s4--) o3 = e3[u3], e3[u3] = e3[s4], e3[s4] = o3, n5 && (o3 = n5[u3], n5[u3] = n5[s4], n5[s4] = o3);
                 h3 = c3;
               }
               h3++;
             }
           }
         }, A3 = function(t4, e3, r4) {
-          var n4 = t4.split(""), i3 = { hiLevel: v2 };
-          return r4 || (r4 = []), L2(n4, r4, i3), (function(t5, e4, r5) {
-            if (0 !== r5.hiLevel && c2) for (var n5, i4 = 0; i4 < t5.length; i4++) 1 === e4[i4] && (n5 = p2.indexOf(t5[i4])) >= 0 && (t5[i4] = p2[n5 + 1]);
-          })(n4, r4, i3), x2(2, n4, e3, r4, i3), x2(1, n4, e3, r4, i3), n4.join("");
+          var n5 = t4.split(""), i3 = { hiLevel: v2 };
+          return r4 || (r4 = []), L2(n5, r4, i3), (function(t5, e4, r5) {
+            if (0 !== r5.hiLevel && c2) for (var n6, i4 = 0; i4 < t5.length; i4++) 1 === e4[i4] && (n6 = p2.indexOf(t5[i4])) >= 0 && (t5[i4] = p2[n6 + 1]);
+          })(n5, r4, i3), x2(2, n5, e3, r4, i3), x2(1, n5, e3, r4, i3), n5.join("");
         };
         return this.__bidiEngine__.doBidiReorder = function(t4, e3, r4) {
           if ((function(t5, e4) {
@@ -97694,8 +97694,8 @@ var require_jspdf_node_min = __commonJS({
             if (i2 && !o2 && a2 ^ s3) t4 = N2(t4, e3), a2 ? (v2 = 0, t4 = A3(t4, e3, r4)) : (v2 = 1, t4 = A3(t4, e3, r4), t4 = N2(t4, e3));
             else if (i2 && a2 && !o2 && s3) v2 = 1, t4 = A3(t4, e3, r4), t4 = N2(t4, e3);
             else if (!i2 && !o2 && a2 ^ s3) {
-              var n4 = c2;
-              a2 ? (v2 = 1, t4 = A3(t4, e3, r4), v2 = 0, c2 = false, t4 = A3(t4, e3, r4), c2 = n4) : (v2 = 0, t4 = A3(t4, e3, r4), t4 = N2(t4, e3), v2 = 1, c2 = false, t4 = A3(t4, e3, r4), c2 = n4, t4 = N2(t4, e3));
+              var n5 = c2;
+              a2 ? (v2 = 1, t4 = A3(t4, e3, r4), v2 = 0, c2 = false, t4 = A3(t4, e3, r4), c2 = n5) : (v2 = 0, t4 = A3(t4, e3, r4), t4 = N2(t4, e3), v2 = 1, c2 = false, t4 = A3(t4, e3, r4), c2 = n5, t4 = N2(t4, e3));
             }
           } else v2 = 0, t4 = A3(t4, e3, r4);
           else v2 = a2 ? 1 : 0, t4 = A3(t4, e3, r4);
@@ -97708,10 +97708,10 @@ var require_jspdf_node_min = __commonJS({
       t2.API.events.push(["postProcessText", function(t3) {
         var e3 = t3.text;
         t3.x, t3.y;
-        var n3 = t3.options || {};
-        t3.mutex, n3.lang;
+        var n4 = t3.options || {};
+        t3.mutex, n4.lang;
         var i2 = [];
-        if (n3.isInputVisual = "boolean" != typeof n3.isInputVisual || n3.isInputVisual, r2.setOptions(n3), "[object Array]" === Object.prototype.toString.call(e3)) {
+        if (n4.isInputVisual = "boolean" != typeof n4.isInputVisual || n4.isInputVisual, r2.setOptions(n4), "[object Array]" === Object.prototype.toString.call(e3)) {
           var a2 = 0;
           for (i2 = [], a2 = 0; a2 < e3.length; a2 += 1) "[object Array]" === Object.prototype.toString.call(e3[a2]) ? i2.push([r2.doBidiReorder(e3[a2][0]), e3[a2][1], e3[a2][2]]) : i2.push([r2.doBidiReorder(e3[a2])]);
           t3.text = i2;
@@ -97729,12 +97729,12 @@ var require_jspdf_node_min = __commonJS({
       }, t2.prototype.parse = function() {
         return this.directory = new oe(this.contents), this.head = new ue(this), this.name = new me(this), this.cmap = new he(this), this.toUnicode = {}, this.hhea = new fe(this), this.maxp = new ve(this), this.hmtx = new be(this), this.post = new pe(this), this.os2 = new de(this), this.loca = new xe(this), this.glyf = new we(this), this.ascender = this.os2.exists && this.os2.ascender || this.hhea.ascender, this.decender = this.os2.exists && this.os2.decender || this.hhea.decender, this.lineGap = this.os2.exists && this.os2.lineGap || this.hhea.lineGap, this.bbox = [this.head.xMin, this.head.yMin, this.head.xMax, this.head.yMax];
       }, t2.prototype.registerTTF = function() {
-        var t3, e2, r2, n3, i2;
+        var t3, e2, r2, n4, i2;
         if (this.scaleFactor = 1e3 / this.head.unitsPerEm, this.bbox = function() {
-          var e3, r3, n4, i3;
-          for (i3 = [], e3 = 0, r3 = (n4 = this.bbox).length; e3 < r3; e3++) t3 = n4[e3], i3.push(Math.round(t3 * this.scaleFactor));
+          var e3, r3, n5, i3;
+          for (i3 = [], e3 = 0, r3 = (n5 = this.bbox).length; e3 < r3; e3++) t3 = n5[e3], i3.push(Math.round(t3 * this.scaleFactor));
           return i3;
-        }.call(this), this.stemV = 0, this.post.exists ? (r2 = 255 & (n3 = this.post.italic_angle), 32768 & (e2 = n3 >> 16) && (e2 = -(1 + (65535 ^ e2))), this.italicAngle = +(e2 + "." + r2)) : this.italicAngle = 0, this.ascender = Math.round(this.ascender * this.scaleFactor), this.decender = Math.round(this.decender * this.scaleFactor), this.lineGap = Math.round(this.lineGap * this.scaleFactor), this.capHeight = this.os2.exists && this.os2.capHeight || this.ascender, this.xHeight = this.os2.exists && this.os2.xHeight || 0, this.familyClass = (this.os2.exists && this.os2.familyClass || 0) >> 8, this.isSerif = 1 === (i2 = this.familyClass) || 2 === i2 || 3 === i2 || 4 === i2 || 5 === i2 || 7 === i2, this.isScript = 10 === this.familyClass, this.flags = 0, this.post.isFixedPitch && (this.flags |= 1), this.isSerif && (this.flags |= 2), this.isScript && (this.flags |= 8), 0 !== this.italicAngle && (this.flags |= 64), this.flags |= 32, !this.cmap.unicode) throw new Error("No unicode cmap for font");
+        }.call(this), this.stemV = 0, this.post.exists ? (r2 = 255 & (n4 = this.post.italic_angle), 32768 & (e2 = n4 >> 16) && (e2 = -(1 + (65535 ^ e2))), this.italicAngle = +(e2 + "." + r2)) : this.italicAngle = 0, this.ascender = Math.round(this.ascender * this.scaleFactor), this.decender = Math.round(this.decender * this.scaleFactor), this.lineGap = Math.round(this.lineGap * this.scaleFactor), this.capHeight = this.os2.exists && this.os2.capHeight || this.ascender, this.xHeight = this.os2.exists && this.os2.xHeight || 0, this.familyClass = (this.os2.exists && this.os2.familyClass || 0) >> 8, this.isSerif = 1 === (i2 = this.familyClass) || 2 === i2 || 3 === i2 || 4 === i2 || 5 === i2 || 7 === i2, this.isScript = 10 === this.familyClass, this.flags = 0, this.post.isFixedPitch && (this.flags |= 1), this.isSerif && (this.flags |= 2), this.isScript && (this.flags |= 8), 0 !== this.italicAngle && (this.flags |= 64), this.flags |= 32, !this.cmap.unicode) throw new Error("No unicode cmap for font");
       }, t2.prototype.characterToGlyph = function(t3) {
         var e2;
         return (null != (e2 = this.cmap.unicode) ? e2.codeMap[t3] : void 0) || 0;
@@ -97742,8 +97742,8 @@ var require_jspdf_node_min = __commonJS({
         var e2;
         return e2 = 1e3 / this.head.unitsPerEm, this.hmtx.forGlyph(t3).advance * e2;
       }, t2.prototype.widthOfString = function(t3, e2, r2) {
-        var n3, i2, a2, o2;
-        for (a2 = 0, i2 = 0, o2 = (t3 = "" + t3).length; 0 <= o2 ? i2 < o2 : i2 > o2; i2 = 0 <= o2 ? ++i2 : --i2) n3 = t3.charCodeAt(i2), a2 += this.widthOfGlyph(this.characterToGlyph(n3)) + r2 * (1e3 / e2) || 0;
+        var n4, i2, a2, o2;
+        for (a2 = 0, i2 = 0, o2 = (t3 = "" + t3).length; 0 <= o2 ? i2 < o2 : i2 > o2; i2 = 0 <= o2 ? ++i2 : --i2) n4 = t3.charCodeAt(i2), a2 += this.widthOfGlyph(this.characterToGlyph(n4)) + r2 * (1e3 / e2) || 0;
         return a2 * (e2 / 1e3);
       }, t2.prototype.lineHeight = function(t3, e2) {
         var r2;
@@ -97782,16 +97782,16 @@ var require_jspdf_node_min = __commonJS({
         for (r2 = [], e2 = 0; 0 <= t3 ? e2 < t3 : e2 > t3; e2 = 0 <= t3 ? ++e2 : --e2) r2[e2] = String.fromCharCode(this.readByte());
         return r2.join("");
       }, t2.prototype.writeString = function(t3) {
-        var e2, r2, n3;
-        for (n3 = [], e2 = 0, r2 = t3.length; 0 <= r2 ? e2 < r2 : e2 > r2; e2 = 0 <= r2 ? ++e2 : --e2) n3.push(this.writeByte(t3.charCodeAt(e2)));
-        return n3;
+        var e2, r2, n4;
+        for (n4 = [], e2 = 0, r2 = t3.length; 0 <= r2 ? e2 < r2 : e2 > r2; e2 = 0 <= r2 ? ++e2 : --e2) n4.push(this.writeByte(t3.charCodeAt(e2)));
+        return n4;
       }, t2.prototype.readShort = function() {
         return this.readInt16();
       }, t2.prototype.writeShort = function(t3) {
         return this.writeInt16(t3);
       }, t2.prototype.readLongLong = function() {
-        var t3, e2, r2, n3, i2, a2, o2, s3;
-        return t3 = this.readByte(), e2 = this.readByte(), r2 = this.readByte(), n3 = this.readByte(), i2 = this.readByte(), a2 = this.readByte(), o2 = this.readByte(), s3 = this.readByte(), 128 & t3 ? -1 * (72057594037927940 * (255 ^ t3) + 281474976710656 * (255 ^ e2) + 1099511627776 * (255 ^ r2) + 4294967296 * (255 ^ n3) + 16777216 * (255 ^ i2) + 65536 * (255 ^ a2) + 256 * (255 ^ o2) + (255 ^ s3) + 1) : 72057594037927940 * t3 + 281474976710656 * e2 + 1099511627776 * r2 + 4294967296 * n3 + 16777216 * i2 + 65536 * a2 + 256 * o2 + s3;
+        var t3, e2, r2, n4, i2, a2, o2, s3;
+        return t3 = this.readByte(), e2 = this.readByte(), r2 = this.readByte(), n4 = this.readByte(), i2 = this.readByte(), a2 = this.readByte(), o2 = this.readByte(), s3 = this.readByte(), 128 & t3 ? -1 * (72057594037927940 * (255 ^ t3) + 281474976710656 * (255 ^ e2) + 1099511627776 * (255 ^ r2) + 4294967296 * (255 ^ n4) + 16777216 * (255 ^ i2) + 65536 * (255 ^ a2) + 256 * (255 ^ o2) + (255 ^ s3) + 1) : 72057594037927940 * t3 + 281474976710656 * e2 + 1099511627776 * r2 + 4294967296 * n4 + 16777216 * i2 + 65536 * a2 + 256 * o2 + s3;
       }, t2.prototype.writeLongLong = function(t3) {
         var e2, r2;
         return e2 = Math.floor(t3 / 4294967296), r2 = 4294967295 & t3, this.writeByte(e2 >> 24 & 255), this.writeByte(e2 >> 16 & 255), this.writeByte(e2 >> 8 & 255), this.writeByte(255 & e2), this.writeByte(r2 >> 24 & 255), this.writeByte(r2 >> 16 & 255), this.writeByte(r2 >> 8 & 255), this.writeByte(255 & r2);
@@ -97804,35 +97804,35 @@ var require_jspdf_node_min = __commonJS({
         for (e2 = [], r2 = 0; 0 <= t3 ? r2 < t3 : r2 > t3; r2 = 0 <= t3 ? ++r2 : --r2) e2.push(this.readByte());
         return e2;
       }, t2.prototype.write = function(t3) {
-        var e2, r2, n3, i2;
-        for (i2 = [], r2 = 0, n3 = t3.length; r2 < n3; r2++) e2 = t3[r2], i2.push(this.writeByte(e2));
+        var e2, r2, n4, i2;
+        for (i2 = [], r2 = 0, n4 = t3.length; r2 < n4; r2++) e2 = t3[r2], i2.push(this.writeByte(e2));
         return i2;
       }, t2;
     })();
     var oe = (function() {
       var t2;
       function e2(t3) {
-        var e3, r2, n3;
-        for (this.scalarType = t3.readInt(), this.tableCount = t3.readShort(), this.searchRange = t3.readShort(), this.entrySelector = t3.readShort(), this.rangeShift = t3.readShort(), this.tables = {}, r2 = 0, n3 = this.tableCount; 0 <= n3 ? r2 < n3 : r2 > n3; r2 = 0 <= n3 ? ++r2 : --r2) e3 = { tag: t3.readString(4), checksum: t3.readInt(), offset: t3.readInt(), length: t3.readInt() }, this.tables[e3.tag] = e3;
+        var e3, r2, n4;
+        for (this.scalarType = t3.readInt(), this.tableCount = t3.readShort(), this.searchRange = t3.readShort(), this.entrySelector = t3.readShort(), this.rangeShift = t3.readShort(), this.tables = {}, r2 = 0, n4 = this.tableCount; 0 <= n4 ? r2 < n4 : r2 > n4; r2 = 0 <= n4 ? ++r2 : --r2) e3 = { tag: t3.readString(4), checksum: t3.readInt(), offset: t3.readInt(), length: t3.readInt() }, this.tables[e3.tag] = e3;
       }
       return e2.prototype.encode = function(e3) {
-        var r2, n3, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2;
-        for (p2 in f2 = Object.keys(e3).length, s3 = Math.log(2), l2 = 16 * Math.floor(Math.log(f2) / s3), a2 = Math.floor(l2 / s3), u2 = 16 * f2 - l2, (n3 = new ae()).writeInt(this.scalarType), n3.writeShort(f2), n3.writeShort(l2), n3.writeShort(a2), n3.writeShort(u2), i2 = 16 * f2, c2 = n3.pos + i2, o2 = null, d2 = [], e3) for (h2 = e3[p2], n3.writeString(p2), n3.writeInt(t2(h2)), n3.writeInt(c2), n3.writeInt(h2.length), d2 = d2.concat(h2), "head" === p2 && (o2 = c2), c2 += h2.length; c2 % 4; ) d2.push(0), c2++;
-        return n3.write(d2), r2 = 2981146554 - t2(n3.data), n3.pos = o2 + 8, n3.writeUInt32(r2), n3.data;
+        var r2, n4, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2;
+        for (p2 in f2 = Object.keys(e3).length, s3 = Math.log(2), l2 = 16 * Math.floor(Math.log(f2) / s3), a2 = Math.floor(l2 / s3), u2 = 16 * f2 - l2, (n4 = new ae()).writeInt(this.scalarType), n4.writeShort(f2), n4.writeShort(l2), n4.writeShort(a2), n4.writeShort(u2), i2 = 16 * f2, c2 = n4.pos + i2, o2 = null, d2 = [], e3) for (h2 = e3[p2], n4.writeString(p2), n4.writeInt(t2(h2)), n4.writeInt(c2), n4.writeInt(h2.length), d2 = d2.concat(h2), "head" === p2 && (o2 = c2), c2 += h2.length; c2 % 4; ) d2.push(0), c2++;
+        return n4.write(d2), r2 = 2981146554 - t2(n4.data), n4.pos = o2 + 8, n4.writeUInt32(r2), n4.data;
       }, t2 = function(t3) {
-        var e3, r2, n3, i2;
+        var e3, r2, n4, i2;
         for (t3 = ye.call(t3); t3.length % 4; ) t3.push(0);
-        for (n3 = new ae(t3), r2 = 0, e3 = 0, i2 = t3.length; e3 < i2; e3 = e3 += 4) r2 += n3.readUInt32();
+        for (n4 = new ae(t3), r2 = 0, e3 = 0, i2 = t3.length; e3 < i2; e3 = e3 += 4) r2 += n4.readUInt32();
         return 4294967295 & r2;
       }, e2;
     })();
     var se = {}.hasOwnProperty;
     var ce = function(t2, e2) {
       for (var r2 in e2) se.call(e2, r2) && (t2[r2] = e2[r2]);
-      function n3() {
+      function n4() {
         this.constructor = t2;
       }
-      return n3.prototype = e2.prototype, t2.prototype = new n3(), t2.__super__ = e2.prototype, t2;
+      return n4.prototype = e2.prototype, t2.prototype = new n4(), t2.__super__ = e2.prototype, t2;
     };
     ie = (function() {
       function t2(t3) {
@@ -97858,7 +97858,7 @@ var require_jspdf_node_min = __commonJS({
     })();
     var le = (function() {
       function t2(t3, e2) {
-        var r2, n3, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2, g2, m2, v2, b2;
+        var r2, n4, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2, g2, m2, v2, b2;
         switch (this.platformID = t3.readUInt16(), this.encodingID = t3.readShort(), this.offset = e2 + t3.readInt(), l2 = t3.pos, t3.pos = this.offset, this.format = t3.readUInt16(), this.length = t3.readUInt16(), this.language = t3.readUInt16(), this.isUnicode = 3 === this.platformID && 1 === this.encodingID && 4 === this.format || 0 === this.platformID && 4 === this.format, this.codeMap = {}, this.format) {
           case 0:
             for (s3 = 0; s3 < 256; ++s3) this.codeMap[s3] = t3.readByte();
@@ -97880,16 +97880,16 @@ var require_jspdf_node_min = __commonJS({
               var e3, r3;
               for (r3 = [], s3 = e3 = 0; 0 <= h2 ? e3 < h2 : e3 > h2; s3 = 0 <= h2 ? ++e3 : --e3) r3.push(t3.readUInt16());
               return r3;
-            })(), n3 = (this.length - t3.pos + this.offset) / 2, o2 = (function() {
+            })(), n4 = (this.length - t3.pos + this.offset) / 2, o2 = (function() {
               var e3, r3;
-              for (r3 = [], s3 = e3 = 0; 0 <= n3 ? e3 < n3 : e3 > n3; s3 = 0 <= n3 ? ++e3 : --e3) r3.push(t3.readUInt16());
+              for (r3 = [], s3 = e3 = 0; 0 <= n4 ? e3 < n4 : e3 > n4; s3 = 0 <= n4 ? ++e3 : --e3) r3.push(t3.readUInt16());
               return r3;
             })(), s3 = m2 = 0, b2 = i2.length; m2 < b2; s3 = ++m2) for (g2 = i2[s3], r2 = v2 = d2 = p2[s3]; d2 <= g2 ? v2 <= g2 : v2 >= g2; r2 = d2 <= g2 ? ++v2 : --v2) 0 === u2[s3] ? a2 = r2 + c2[s3] : 0 !== (a2 = o2[u2[s3] / 2 + (r2 - d2) - (h2 - s3)] || 0) && (a2 += c2[s3]), this.codeMap[r2] = 65535 & a2;
         }
         t3.pos = l2;
       }
       return t2.encode = function(t3, e2) {
-        var r2, n3, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2, g2, m2, v2, b2, y2, w2, N2, L2, x2, A3, S3, _2, P2, k2, F2, I2, j2, C6, O2, B2, q2, M2, E2, R4, D2, T2, z2, U2, H2, W2, V2, G2, Y2;
+        var r2, n4, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2, g2, m2, v2, b2, y2, w2, N2, L2, x2, A3, S3, _2, P2, k2, F2, I2, j2, C6, O2, B2, q2, M2, E2, R4, D2, T2, z2, U2, H2, W2, V2, G2, Y2;
         switch (F2 = new ae(), a2 = Object.keys(t3).sort(function(t4, e3) {
           return t4 - e3;
         }), e2) {
@@ -97898,20 +97898,20 @@ var require_jspdf_node_min = __commonJS({
               var t4 = [];
               for (d2 = 0; d2 < 256; ++d2) t4.push(0);
               return t4;
-            })(), v2 = { 0: 0 }, i2 = {}, I2 = 0, B2 = a2.length; I2 < B2; I2++) null == v2[W2 = t3[n3 = a2[I2]]] && (v2[W2] = ++p2), i2[n3] = { old: t3[n3], new: v2[t3[n3]] }, g2[n3] = v2[t3[n3]];
+            })(), v2 = { 0: 0 }, i2 = {}, I2 = 0, B2 = a2.length; I2 < B2; I2++) null == v2[W2 = t3[n4 = a2[I2]]] && (v2[W2] = ++p2), i2[n4] = { old: t3[n4], new: v2[t3[n4]] }, g2[n4] = v2[t3[n4]];
             return F2.writeUInt16(1), F2.writeUInt16(0), F2.writeUInt32(12), F2.writeUInt16(0), F2.writeUInt16(262), F2.writeUInt16(0), F2.write(g2), { charMap: i2, subtable: F2.data, maxGlyphID: p2 + 1 };
           case "unicode":
-            for (P2 = [], l2 = [], b2 = 0, v2 = {}, r2 = {}, m2 = c2 = null, j2 = 0, q2 = a2.length; j2 < q2; j2++) null == v2[w2 = t3[n3 = a2[j2]]] && (v2[w2] = ++b2), r2[n3] = { old: w2, new: v2[w2] }, o2 = v2[w2] - n3, null != m2 && o2 === c2 || (m2 && l2.push(m2), P2.push(n3), c2 = o2), m2 = n3;
+            for (P2 = [], l2 = [], b2 = 0, v2 = {}, r2 = {}, m2 = c2 = null, j2 = 0, q2 = a2.length; j2 < q2; j2++) null == v2[w2 = t3[n4 = a2[j2]]] && (v2[w2] = ++b2), r2[n4] = { old: w2, new: v2[w2] }, o2 = v2[w2] - n4, null != m2 && o2 === c2 || (m2 && l2.push(m2), P2.push(n4), c2 = o2), m2 = n4;
             for (m2 && l2.push(m2), l2.push(65535), P2.push(65535), S3 = 2 * (A3 = P2.length), x2 = 2 * Math.pow(Math.log(A3) / Math.LN2, 2), h2 = Math.log(x2 / 2) / Math.LN2, L2 = 2 * A3 - x2, s3 = [], N2 = [], f2 = [], d2 = C6 = 0, M2 = P2.length; C6 < M2; d2 = ++C6) {
               if (_2 = P2[d2], u2 = l2[d2], 65535 === _2) {
                 s3.push(0), N2.push(0);
                 break;
               }
-              if (_2 - (k2 = r2[_2].new) >= 32768) for (s3.push(0), N2.push(2 * (f2.length + A3 - d2)), n3 = O2 = _2; _2 <= u2 ? O2 <= u2 : O2 >= u2; n3 = _2 <= u2 ? ++O2 : --O2) f2.push(r2[n3].new);
+              if (_2 - (k2 = r2[_2].new) >= 32768) for (s3.push(0), N2.push(2 * (f2.length + A3 - d2)), n4 = O2 = _2; _2 <= u2 ? O2 <= u2 : O2 >= u2; n4 = _2 <= u2 ? ++O2 : --O2) f2.push(r2[n4].new);
               else s3.push(k2 - _2), N2.push(0);
             }
-            for (F2.writeUInt16(3), F2.writeUInt16(1), F2.writeUInt32(12), F2.writeUInt16(4), F2.writeUInt16(16 + 8 * A3 + 2 * f2.length), F2.writeUInt16(0), F2.writeUInt16(S3), F2.writeUInt16(x2), F2.writeUInt16(h2), F2.writeUInt16(L2), U2 = 0, E2 = l2.length; U2 < E2; U2++) n3 = l2[U2], F2.writeUInt16(n3);
-            for (F2.writeUInt16(0), H2 = 0, R4 = P2.length; H2 < R4; H2++) n3 = P2[H2], F2.writeUInt16(n3);
+            for (F2.writeUInt16(3), F2.writeUInt16(1), F2.writeUInt32(12), F2.writeUInt16(4), F2.writeUInt16(16 + 8 * A3 + 2 * f2.length), F2.writeUInt16(0), F2.writeUInt16(S3), F2.writeUInt16(x2), F2.writeUInt16(h2), F2.writeUInt16(L2), U2 = 0, E2 = l2.length; U2 < E2; U2++) n4 = l2[U2], F2.writeUInt16(n4);
+            for (F2.writeUInt16(0), H2 = 0, R4 = P2.length; H2 < R4; H2++) n4 = P2[H2], F2.writeUInt16(n4);
             for (V2 = 0, D2 = s3.length; V2 < D2; V2++) o2 = s3[V2], F2.writeUInt16(o2);
             for (G2 = 0, T2 = N2.length; G2 < T2; G2++) y2 = N2[G2], F2.writeUInt16(y2);
             for (Y2 = 0, z2 = f2.length; Y2 < z2; Y2++) p2 = f2[Y2], F2.writeUInt16(p2);
@@ -97924,12 +97924,12 @@ var require_jspdf_node_min = __commonJS({
         return t2.__super__.constructor.apply(this, arguments);
       }
       return ce(t2, ie), t2.prototype.tag = "cmap", t2.prototype.parse = function(t3) {
-        var e2, r2, n3;
-        for (t3.pos = this.offset, this.version = t3.readUInt16(), n3 = t3.readUInt16(), this.tables = [], this.unicode = null, r2 = 0; 0 <= n3 ? r2 < n3 : r2 > n3; r2 = 0 <= n3 ? ++r2 : --r2) e2 = new le(t3, this.offset), this.tables.push(e2), e2.isUnicode && null == this.unicode && (this.unicode = e2);
+        var e2, r2, n4;
+        for (t3.pos = this.offset, this.version = t3.readUInt16(), n4 = t3.readUInt16(), this.tables = [], this.unicode = null, r2 = 0; 0 <= n4 ? r2 < n4 : r2 > n4; r2 = 0 <= n4 ? ++r2 : --r2) e2 = new le(t3, this.offset), this.tables.push(e2), e2.isUnicode && null == this.unicode && (this.unicode = e2);
         return true;
       }, t2.encode = function(t3, e2) {
-        var r2, n3;
-        return null == e2 && (e2 = "macroman"), r2 = le.encode(t3, e2), (n3 = new ae()).writeUInt16(0), n3.writeUInt16(1), r2.table = n3.data.concat(r2.subtable), r2;
+        var r2, n4;
+        return null == e2 && (e2 = "macroman"), r2 = le.encode(t3, e2), (n4 = new ae()).writeUInt16(0), n4.writeUInt16(1), r2.table = n4.data.concat(r2.subtable), r2;
       }, t2;
     })();
     var fe = (function() {
@@ -97965,7 +97965,7 @@ var require_jspdf_node_min = __commonJS({
         return t2.__super__.constructor.apply(this, arguments);
       }
       return ce(t2, ie), t2.prototype.tag = "post", t2.prototype.parse = function(t3) {
-        var e2, r2, n3;
+        var e2, r2, n4;
         switch (t3.pos = this.offset, this.format = t3.readInt(), this.italicAngle = t3.readInt(), this.underlinePosition = t3.readShort(), this.underlineThickness = t3.readShort(), this.isFixedPitch = t3.readInt(), this.minMemType42 = t3.readInt(), this.maxMemType42 = t3.readInt(), this.minMemType1 = t3.readInt(), this.maxMemType1 = t3.readInt(), this.format) {
           case 65536:
           case 196608:
@@ -97973,15 +97973,15 @@ var require_jspdf_node_min = __commonJS({
           case 131072:
             var i2;
             for (r2 = t3.readUInt16(), this.glyphNameIndex = [], i2 = 0; 0 <= r2 ? i2 < r2 : i2 > r2; i2 = 0 <= r2 ? ++i2 : --i2) this.glyphNameIndex.push(t3.readUInt16());
-            for (this.names = [], n3 = []; t3.pos < this.offset + this.length; ) e2 = t3.readByte(), n3.push(this.names.push(t3.readString(e2)));
-            return n3;
+            for (this.names = [], n4 = []; t3.pos < this.offset + this.length; ) e2 = t3.readByte(), n4.push(this.names.push(t3.readString(e2)));
+            return n4;
           case 151552:
             return r2 = t3.readUInt16(), this.offsets = t3.read(r2);
           case 262144:
             return this.map = function() {
-              var e3, r3, n4;
-              for (n4 = [], i2 = e3 = 0, r3 = this.file.maxp.numGlyphs; 0 <= r3 ? e3 < r3 : e3 > r3; i2 = 0 <= r3 ? ++e3 : --e3) n4.push(t3.readUInt32());
-              return n4;
+              var e3, r3, n5;
+              for (n5 = [], i2 = e3 = 0, r3 = this.file.maxp.numGlyphs; 0 <= r3 ? e3 < r3 : e3 > r3; i2 = 0 <= r3 ? ++e3 : --e3) n5.push(t3.readUInt32());
+              return n5;
             }.call(this);
         }
       }, t2;
@@ -97994,9 +97994,9 @@ var require_jspdf_node_min = __commonJS({
         return t2.__super__.constructor.apply(this, arguments);
       }
       return ce(t2, ie), t2.prototype.tag = "name", t2.prototype.parse = function(t3) {
-        var e2, r2, n3, i2, a2, o2, s3, c2, u2, l2, h2;
+        var e2, r2, n4, i2, a2, o2, s3, c2, u2, l2, h2;
         for (t3.pos = this.offset, t3.readShort(), e2 = t3.readShort(), o2 = t3.readShort(), r2 = [], i2 = 0; 0 <= e2 ? i2 < e2 : i2 > e2; i2 = 0 <= e2 ? ++i2 : --i2) r2.push({ platformID: t3.readShort(), encodingID: t3.readShort(), languageID: t3.readShort(), nameID: t3.readShort(), length: t3.readShort(), offset: this.offset + o2 + t3.readShort() });
-        for (s3 = {}, i2 = u2 = 0, l2 = r2.length; u2 < l2; i2 = ++u2) n3 = r2[i2], t3.pos = n3.offset, c2 = t3.readString(n3.length), a2 = new ge(c2, n3), null == s3[h2 = n3.nameID] && (s3[h2] = []), s3[n3.nameID].push(a2);
+        for (s3 = {}, i2 = u2 = 0, l2 = r2.length; u2 < l2; i2 = ++u2) n4 = r2[i2], t3.pos = n4.offset, c2 = t3.readString(n4.length), a2 = new ge(c2, n4), null == s3[h2 = n4.nameID] && (s3[h2] = []), s3[n4.nameID].push(a2);
         this.strings = s3, this.copyright = s3[0], this.fontFamily = s3[1], this.fontSubfamily = s3[2], this.uniqueSubfamily = s3[3], this.fontName = s3[4], this.version = s3[5];
         try {
           this.postscriptName = s3[6][0].raw.replace(/[\x00-\x19\x80-\xff]/g, "");
@@ -98019,17 +98019,17 @@ var require_jspdf_node_min = __commonJS({
         return t2.__super__.constructor.apply(this, arguments);
       }
       return ce(t2, ie), t2.prototype.tag = "hmtx", t2.prototype.parse = function(t3) {
-        var e2, r2, n3, i2, a2, o2, s3;
+        var e2, r2, n4, i2, a2, o2, s3;
         for (t3.pos = this.offset, this.metrics = [], e2 = 0, o2 = this.file.hhea.numberOfMetrics; 0 <= o2 ? e2 < o2 : e2 > o2; e2 = 0 <= o2 ? ++e2 : --e2) this.metrics.push({ advance: t3.readUInt16(), lsb: t3.readInt16() });
-        for (n3 = this.file.maxp.numGlyphs - this.file.hhea.numberOfMetrics, this.leftSideBearings = (function() {
+        for (n4 = this.file.maxp.numGlyphs - this.file.hhea.numberOfMetrics, this.leftSideBearings = (function() {
           var r3, i3;
-          for (i3 = [], e2 = r3 = 0; 0 <= n3 ? r3 < n3 : r3 > n3; e2 = 0 <= n3 ? ++r3 : --r3) i3.push(t3.readInt16());
+          for (i3 = [], e2 = r3 = 0; 0 <= n4 ? r3 < n4 : r3 > n4; e2 = 0 <= n4 ? ++r3 : --r3) i3.push(t3.readInt16());
           return i3;
         })(), this.widths = function() {
-          var t4, e3, r3, n4;
-          for (n4 = [], t4 = 0, e3 = (r3 = this.metrics).length; t4 < e3; t4++) i2 = r3[t4], n4.push(i2.advance);
-          return n4;
-        }.call(this), r2 = this.widths[this.widths.length - 1], s3 = [], e2 = a2 = 0; 0 <= n3 ? a2 < n3 : a2 > n3; e2 = 0 <= n3 ? ++a2 : --a2) s3.push(this.widths.push(r2));
+          var t4, e3, r3, n5;
+          for (n5 = [], t4 = 0, e3 = (r3 = this.metrics).length; t4 < e3; t4++) i2 = r3[t4], n5.push(i2.advance);
+          return n5;
+        }.call(this), r2 = this.widths[this.widths.length - 1], s3 = [], e2 = a2 = 0; 0 <= n4 ? a2 < n4 : a2 > n4; e2 = 0 <= n4 ? ++a2 : --a2) s3.push(this.widths.push(r2));
         return s3;
       }, t2.prototype.forGlyph = function(t3) {
         return t3 in this.metrics ? this.metrics[t3] : { advance: this.metrics[this.metrics.length - 1].advance, lsb: this.leftSideBearings[t3 - this.metrics.length] };
@@ -98043,26 +98043,26 @@ var require_jspdf_node_min = __commonJS({
       return ce(t2, ie), t2.prototype.tag = "glyf", t2.prototype.parse = function() {
         return this.cache = {};
       }, t2.prototype.glyphFor = function(t3) {
-        var e2, r2, n3, i2, a2, o2, s3, c2, u2, l2;
-        return t3 in this.cache ? this.cache[t3] : (i2 = this.file.loca, e2 = this.file.contents, r2 = i2.indexOf(t3), 0 === (n3 = i2.lengthOf(t3)) ? this.cache[t3] = null : (e2.pos = this.offset + r2, a2 = (o2 = new ae(e2.read(n3))).readShort(), c2 = o2.readShort(), l2 = o2.readShort(), s3 = o2.readShort(), u2 = o2.readShort(), this.cache[t3] = -1 === a2 ? new Le(o2, c2, l2, s3, u2) : new Ne(o2, a2, c2, l2, s3, u2), this.cache[t3]));
+        var e2, r2, n4, i2, a2, o2, s3, c2, u2, l2;
+        return t3 in this.cache ? this.cache[t3] : (i2 = this.file.loca, e2 = this.file.contents, r2 = i2.indexOf(t3), 0 === (n4 = i2.lengthOf(t3)) ? this.cache[t3] = null : (e2.pos = this.offset + r2, a2 = (o2 = new ae(e2.read(n4))).readShort(), c2 = o2.readShort(), l2 = o2.readShort(), s3 = o2.readShort(), u2 = o2.readShort(), this.cache[t3] = -1 === a2 ? new Le(o2, c2, l2, s3, u2) : new Ne(o2, a2, c2, l2, s3, u2), this.cache[t3]));
       }, t2.prototype.encode = function(t3, e2, r2) {
-        var n3, i2, a2, o2, s3;
-        for (a2 = [], i2 = [], o2 = 0, s3 = e2.length; o2 < s3; o2++) n3 = t3[e2[o2]], i2.push(a2.length), n3 && (a2 = a2.concat(n3.encode(r2)));
+        var n4, i2, a2, o2, s3;
+        for (a2 = [], i2 = [], o2 = 0, s3 = e2.length; o2 < s3; o2++) n4 = t3[e2[o2]], i2.push(a2.length), n4 && (a2 = a2.concat(n4.encode(r2)));
         return i2.push(a2.length), { table: a2, offsets: i2 };
       }, t2;
     })();
     var Ne = (function() {
-      function t2(t3, e2, r2, n3, i2, a2) {
-        this.raw = t3, this.numberOfContours = e2, this.xMin = r2, this.yMin = n3, this.xMax = i2, this.yMax = a2, this.compound = false;
+      function t2(t3, e2, r2, n4, i2, a2) {
+        this.raw = t3, this.numberOfContours = e2, this.xMin = r2, this.yMin = n4, this.xMax = i2, this.yMax = a2, this.compound = false;
       }
       return t2.prototype.encode = function() {
         return this.raw.data;
       }, t2;
     })();
     var Le = (function() {
-      function t2(t3, e2, r2, n3, i2) {
+      function t2(t3, e2, r2, n4, i2) {
         var a2, o2;
-        for (this.raw = t3, this.xMin = e2, this.yMin = r2, this.xMax = n3, this.yMax = i2, this.compound = true, this.glyphIDs = [], this.glyphOffsets = [], a2 = this.raw; o2 = a2.readShort(), this.glyphOffsets.push(a2.pos), this.glyphIDs.push(a2.readUInt16()), 32 & o2; ) a2.pos += 1 & o2 ? 4 : 2, 128 & o2 ? a2.pos += 8 : 64 & o2 ? a2.pos += 4 : 8 & o2 && (a2.pos += 2);
+        for (this.raw = t3, this.xMin = e2, this.yMin = r2, this.xMax = n4, this.yMax = i2, this.compound = true, this.glyphIDs = [], this.glyphOffsets = [], a2 = this.raw; o2 = a2.readShort(), this.glyphOffsets.push(a2.pos), this.glyphIDs.push(a2.readUInt16()), 32 & o2; ) a2.pos += 1 & o2 ? 4 : 2, 128 & o2 ? a2.pos += 8 : 64 & o2 ? a2.pos += 4 : 8 & o2 && (a2.pos += 2);
       }
       return t2.prototype.encode = function() {
         var t3, e2, r2;
@@ -98077,23 +98077,23 @@ var require_jspdf_node_min = __commonJS({
       return ce(t2, ie), t2.prototype.tag = "loca", t2.prototype.parse = function(t3) {
         var e2, r2;
         return t3.pos = this.offset, e2 = this.file.head.indexToLocFormat, this.offsets = 0 === e2 ? function() {
-          var e3, n3;
-          for (n3 = [], r2 = 0, e3 = this.length; r2 < e3; r2 += 2) n3.push(2 * t3.readUInt16());
-          return n3;
+          var e3, n4;
+          for (n4 = [], r2 = 0, e3 = this.length; r2 < e3; r2 += 2) n4.push(2 * t3.readUInt16());
+          return n4;
         }.call(this) : function() {
-          var e3, n3;
-          for (n3 = [], r2 = 0, e3 = this.length; r2 < e3; r2 += 4) n3.push(t3.readUInt32());
-          return n3;
+          var e3, n4;
+          for (n4 = [], r2 = 0, e3 = this.length; r2 < e3; r2 += 4) n4.push(t3.readUInt32());
+          return n4;
         }.call(this);
       }, t2.prototype.indexOf = function(t3) {
         return this.offsets[t3];
       }, t2.prototype.lengthOf = function(t3) {
         return this.offsets[t3 + 1] - this.offsets[t3];
       }, t2.prototype.encode = function(t3, e2) {
-        for (var r2 = new Uint32Array(this.offsets.length), n3 = 0, i2 = 0, a2 = 0; a2 < r2.length; ++a2) if (r2[a2] = n3, i2 < e2.length && e2[i2] == a2) {
-          ++i2, r2[a2] = n3;
+        for (var r2 = new Uint32Array(this.offsets.length), n4 = 0, i2 = 0, a2 = 0; a2 < r2.length; ++a2) if (r2[a2] = n4, i2 < e2.length && e2[i2] == a2) {
+          ++i2, r2[a2] = n4;
           var o2 = this.offsets[a2], s3 = this.offsets[a2 + 1] - o2;
-          s3 > 0 && (n3 += s3);
+          s3 > 0 && (n4 += s3);
         }
         for (var c2 = new Array(4 * r2.length), u2 = 0; u2 < r2.length; ++u2) c2[4 * u2 + 3] = 255 & r2[u2], c2[4 * u2 + 2] = (65280 & r2[u2]) >> 8, c2[4 * u2 + 1] = (16711680 & r2[u2]) >> 16, c2[4 * u2] = (4278190080 & r2[u2]) >> 24;
         return c2;
@@ -98104,18 +98104,18 @@ var require_jspdf_node_min = __commonJS({
         this.font = t3, this.subset = {}, this.unicodes = {}, this.next = 33;
       }
       return t2.prototype.generateCmap = function() {
-        var t3, e2, r2, n3, i2;
-        for (e2 in n3 = this.font.cmap.tables[0].codeMap, t3 = {}, i2 = this.subset) r2 = i2[e2], t3[e2] = n3[r2];
+        var t3, e2, r2, n4, i2;
+        for (e2 in n4 = this.font.cmap.tables[0].codeMap, t3 = {}, i2 = this.subset) r2 = i2[e2], t3[e2] = n4[r2];
         return t3;
       }, t2.prototype.glyphsFor = function(t3) {
-        var e2, r2, n3, i2, a2, o2, s3;
-        for (n3 = {}, a2 = 0, o2 = t3.length; a2 < o2; a2++) n3[i2 = t3[a2]] = this.font.glyf.glyphFor(i2);
-        for (i2 in e2 = [], n3) (null != (r2 = n3[i2]) ? r2.compound : void 0) && e2.push.apply(e2, r2.glyphIDs);
-        if (e2.length > 0) for (i2 in s3 = this.glyphsFor(e2)) r2 = s3[i2], n3[i2] = r2;
-        return n3;
+        var e2, r2, n4, i2, a2, o2, s3;
+        for (n4 = {}, a2 = 0, o2 = t3.length; a2 < o2; a2++) n4[i2 = t3[a2]] = this.font.glyf.glyphFor(i2);
+        for (i2 in e2 = [], n4) (null != (r2 = n4[i2]) ? r2.compound : void 0) && e2.push.apply(e2, r2.glyphIDs);
+        if (e2.length > 0) for (i2 in s3 = this.glyphsFor(e2)) r2 = s3[i2], n4[i2] = r2;
+        return n4;
       }, t2.prototype.encode = function(t3, e2) {
-        var r2, n3, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2, g2, m2;
-        for (n3 in r2 = he.encode(this.generateCmap(), "unicode"), a2 = this.glyphsFor(t3), f2 = { 0: 0 }, m2 = r2.charMap) f2[(s3 = m2[n3]).old] = s3.new;
+        var r2, n4, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2, g2, m2;
+        for (n4 in r2 = he.encode(this.generateCmap(), "unicode"), a2 = this.glyphsFor(t3), f2 = { 0: 0 }, m2 = r2.charMap) f2[(s3 = m2[n4]).old] = s3.new;
         for (d2 in h2 = r2.maxGlyphID, a2) d2 in f2 || (f2[d2] = h2++);
         return u2 = (function(t4) {
           var e3, r3;
@@ -98137,10 +98137,10 @@ var require_jspdf_node_min = __commonJS({
       return t2 = function(t3, e3) {
         return (Array(e3 + 1).join("0") + t3).slice(-e3);
       }, e2.convert = function(r2) {
-        var n3, i2, a2, o2;
+        var n4, i2, a2, o2;
         if (Array.isArray(r2)) return "[" + (function() {
           var t3, i3, a3;
-          for (a3 = [], t3 = 0, i3 = r2.length; t3 < i3; t3++) n3 = r2[t3], a3.push(e2.convert(n3));
+          for (a3 = [], t3 = 0, i3 = r2.length; t3 < i3; t3++) n4 = r2[t3], a3.push(e2.convert(n4));
           return a3;
         })().join(" ") + "]";
         if ("string" == typeof r2) return "/" + r2;
@@ -98178,7 +98178,7 @@ var QUALITY_LABELS = {
   thin: { name: "Thin", tone: "bad", color: "#C23B22" },
   unrecorded: { name: "Not recorded", tone: "none", color: "#8A8E95" }
 };
-var AUTO_PREFIXES = ["[Measured: Google search through SerpApi", "[Verified: Wikipedia and Wikidata", "[Scraped from ", "[Media audit: Perplexity web research", "[Perplexity audit:", "[Grok X audit:"];
+var AUTO_PREFIXES = ["[Measured: Google search through SerpApi", "[Verified: Wikipedia and Wikidata", "[Scraped from ", "[Media audit: Perplexity web research", "[Perplexity audit:", "[Grok X audit:", "[API Data] YouTube Data API"];
 var isAutoText = (v) => AUTO_PREFIXES.some((p) => String(v || "").startsWith(p));
 var filled = (data, keys) => keys.some((k) => String(data?.[k] ?? "").trim());
 function stepSources(stepId, data = {}) {
@@ -98225,8 +98225,8 @@ function stepSources(stepId, data = {}) {
 }
 function sourceCoverage(stepId, data = {}) {
   const list2 = stepSources(stepId, data);
-  const have = list2.filter(([, keys]) => filled(data, keys)).map(([n2]) => n2);
-  const missing = list2.filter(([, keys]) => !filled(data, keys)).map(([n2]) => n2);
+  const have = list2.filter(([, keys]) => filled(data, keys)).map(([n3]) => n3);
+  const missing = list2.filter(([, keys]) => !filled(data, keys)).map(([n3]) => n3);
   return { have: have.length, total: list2.length, missing };
 }
 function sentenceCount(text) {
@@ -98320,7 +98320,7 @@ function stepSummary(rec, step, assessments = {}) {
   };
 }
 var listNames = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
-var plural = (n2, one, many = `${one}s`) => `${n2} ${n2 === 1 ? one : many}`;
+var plural = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
 function judgeQuality(rec, assessments = {}) {
   if (!rec || !rec.v) return { label: "unrecorded", reasons: ["This assessment was made before the quality record existed."], steps: [], totalMinutes: 0, contributors: [] };
   const steps = QUALITY_STEPS.map((s2) => stepSummary(rec, s2, assessments));
@@ -98749,6 +98749,198 @@ function useGrokAudit({ kind, data = {}, setData, input }) {
   };
 }
 
+// src/lib/youtubeInsights.js
+var YT_WINDOW_DAYS = 90;
+var SHORT_FORM_SECONDS = 180;
+var DAY = 864e5;
+var tidy3 = (v, n3) => String(v ?? "").replace(/[—–]/g, "-").replace(/\s+/g, " ").trim().slice(0, n3);
+var num2 = (v) => {
+  const n3 = Number(v);
+  return Number.isFinite(n3) ? n3 : 0;
+};
+function median(values) {
+  const v = values.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const mid = Math.floor(v.length / 2);
+  return v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
+}
+var ageDays = (iso, now) => iso ? (now - new Date(iso).getTime()) / DAY : Infinity;
+var pct3 = (x) => x == null ? null : Math.round(x * 1e3) / 10;
+function computeYouTubeMetrics({ channel = null, uploads = [], commentThreads = [], thirdParty = [] } = {}, now = Date.now()) {
+  const subs = channel?.hiddenSubscribers ? null : num2(channel?.subscribers) || null;
+  const vids = uploads.filter((v) => v && v.publishedAt);
+  const recent = vids.filter((v) => ageDays(v.publishedAt, now) <= YT_WINDOW_DAYS);
+  const prior = vids.filter((v) => {
+    const d = ageDays(v.publishedAt, now);
+    return d > YT_WINDOW_DAYS && d <= YT_WINDOW_DAYS * 2;
+  });
+  const settled = vids.filter((v) => ageDays(v.publishedAt, now) >= 7);
+  const engagement = (v) => v.views > 0 ? (v.likes + v.comments) / v.views : null;
+  const medViews = median(vids.map((v) => v.views));
+  const recentMed = recent.length >= 2 ? median(recent.map((v) => v.views)) : null;
+  const priorMed = prior.length >= 2 ? median(prior.map((v) => v.views)) : null;
+  const lastUpload = vids.reduce((best, v) => !best || v.publishedAt > best ? v.publishedAt : best, null);
+  const byViews = [...settled].sort((a, b) => b.views - a.views);
+  const brandReplied = commentThreads.filter((t) => t.brandReplied).length;
+  const tp = [...thirdParty].sort((a, b) => b.views - a.views);
+  return {
+    videosRead: vids.length,
+    uploads90: recent.length,
+    postsPerMonth: Math.round(recent.length / 3 * 10) / 10,
+    lastUploadDays: lastUpload ? Math.max(0, Math.round(ageDays(lastUpload, now))) : null,
+    medianViews: medViews == null ? null : Math.round(medViews),
+    viewsToSubscribers: subs && medViews != null ? Math.round(medViews / subs * 1e3) / 1e3 : null,
+    medianEngagementPct: pct3(median(vids.map(engagement).filter((x) => x != null))),
+    shortFormShare: vids.length ? Math.round(vids.filter((v) => v.seconds > 0 && v.seconds <= SHORT_FORM_SECONDS).length / vids.length * 100) : null,
+    trendPct: recentMed != null && priorMed ? Math.round((recentMed - priorMed) / priorMed * 100) : null,
+    top: byViews.slice(0, 3).map((v) => ({ title: v.title, views: v.views, url: v.url, publishedAt: v.publishedAt })),
+    bottom: byViews.length > 6 ? byViews.slice(-3).reverse().map((v) => ({ title: v.title, views: v.views, url: v.url, publishedAt: v.publishedAt })) : [],
+    commentThreadsRead: commentThreads.length,
+    brandReplyPct: commentThreads.length ? Math.round(brandReplied / commentThreads.length * 100) : null,
+    thirdPartyVideos: tp.length,
+    thirdPartyViews: tp.reduce((s2, v) => s2 + v.views, 0),
+    thirdPartyTop: tp.slice(0, 6).map((v) => ({ title: v.title, channelTitle: v.channelTitle, views: v.views, url: v.url, publishedAt: v.publishedAt }))
+  };
+}
+function youtubeReadPrompt({ brand, channel, uploads = [], commentThreads = [], purpose = "" }) {
+  const titles = uploads.slice(0, 50).map((v) => `- ${v.title}${v.description ? ` :: ${tidy3(v.description, 140)}` : ""}`).join("\n");
+  const comments = commentThreads.slice(0, 60).map((t) => `- ${tidy3(t.text, 220)}${t.brandReplied ? " [the brand replied]" : ""}`).join("\n");
+  return `You are reading the YouTube channel of ${tidy3(brand, 120)}${channel?.title ? ` ("${tidy3(channel.title, 100)}")` : ""} for a brand strategist.
+${purpose ? `
+What the brand says it stands for (from the assessment so far): ${tidy3(purpose, 600)}
+` : ""}
+RECENT VIDEOS (title :: start of description)
+${titles || "None"}
+
+COMMENTS ON THE MOST WATCHED VIDEOS
+${comments || "None read (comments may be off)."}
+
+Answer with one JSON object only:
+{
+  "themes": [{ "theme": "what a group of videos is about", "share": 0 }],
+  "purposeCarried": "one or two sentences: does the channel tell the brand's story and purpose, or is it mostly product clips, event recordings or ads?",
+  "commentTone": "positive | neutral | negative | mixed | none",
+  "commentNote": "one sentence on the tone and who is commenting",
+  "recurring": ["recurring questions, praise or criticism in the comments, up to four"],
+  "verdict": "two sentences a strategist would act on"
+}
+"share" is the rough percentage of the videos in that theme; give three to six themes. Base everything on the titles and comments above; do not invent. Write in US English and do not use em dashes.`;
+}
+var TONES = ["positive", "neutral", "negative", "mixed", "none"];
+function normalizeYouTubeRead(raw) {
+  let r = raw;
+  if (typeof r === "string") {
+    const t = r.replace(/```(?:json)?/gi, "");
+    const a = t.indexOf("{");
+    const b = t.lastIndexOf("}");
+    try {
+      r = JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
+    } catch {
+      return null;
+    }
+  }
+  if (!r || typeof r !== "object") return null;
+  const out = {
+    themes: (Array.isArray(r.themes) ? r.themes : []).map((x) => ({ theme: tidy3(x?.theme, 120), share: Math.max(0, Math.min(100, Math.round(num2(x?.share)))) })).filter((x) => x.theme).slice(0, 6),
+    purposeCarried: tidy3(r.purposeCarried, 400),
+    commentTone: TONES.includes(r.commentTone) ? r.commentTone : "none",
+    commentNote: tidy3(r.commentNote, 300),
+    recurring: (Array.isArray(r.recurring) ? r.recurring : []).map((x) => tidy3(x, 200)).filter(Boolean).slice(0, 4),
+    verdict: tidy3(r.verdict, 500)
+  };
+  return out.themes.length || out.purposeCarried || out.verdict ? out : null;
+}
+var n2 = (v) => v == null ? "n/a" : Number(v).toLocaleString("en-US");
+var day = (iso) => iso ? String(iso).slice(0, 10) : "";
+function youtubeText({ channel = null, metrics = null, read = null, resolvedBy = null } = {}) {
+  const lines = ["[API Data] YouTube Data API, measured. The read of themes and comments is Claude's; check it.", ""];
+  if (!channel) {
+    lines.push("OFFICIAL CHANNEL", "- No official channel was found. Add the channel URL in the YouTube section if there is one, and run the check again.", "");
+  } else {
+    const m = metrics || {};
+    lines.push("OFFICIAL CHANNEL");
+    lines.push(`- ${channel.title}${channel.url ? ` ${channel.url}` : ""}${resolvedBy ? ` (found ${resolvedBy})` : ""}`);
+    lines.push(`- Subscribers: ${channel.hiddenSubscribers ? "hidden" : n2(channel.subscribers)}. Videos: ${n2(channel.videos)}. Lifetime views: ${n2(channel.views)}.`);
+    lines.push("");
+    lines.push(`RECENT PERFORMANCE (last ${m.videosRead || 0} uploads)`);
+    lines.push(`- Cadence: ${m.uploads90 || 0} uploads in the last ${YT_WINDOW_DAYS} days (about ${m.postsPerMonth || 0} a month)${m.lastUploadDays != null ? `; last upload ${m.lastUploadDays} days ago` : ""}.`);
+    lines.push(`- Typical views per video: ${n2(m.medianViews)}${m.viewsToSubscribers != null ? ` (${Math.round(m.viewsToSubscribers * 100)}% of subscribers)` : ""}.`);
+    lines.push(`- Typical engagement: ${m.medianEngagementPct ?? "n/a"}% of viewers like or comment.`);
+    if (m.shortFormShare != null) lines.push(`- Short-form (three minutes or less): ${m.shortFormShare}% of uploads.`);
+    if (m.trendPct != null) lines.push(`- Trend: typical views in the last ${YT_WINDOW_DAYS} days are ${m.trendPct >= 0 ? "up" : "down"} ${Math.abs(m.trendPct)}% on the ${YT_WINDOW_DAYS} days before.`);
+    if (m.top?.length) {
+      lines.push("- Best performers:");
+      m.top.forEach((v) => lines.push(`  - ${v.title} (${n2(v.views)} views, ${day(v.publishedAt)}) ${v.url}`));
+    }
+    if (m.bottom?.length) {
+      lines.push("- Weakest:");
+      m.bottom.forEach((v) => lines.push(`  - ${v.title} (${n2(v.views)} views, ${day(v.publishedAt)})`));
+    }
+    lines.push("");
+  }
+  if (read) {
+    lines.push("WHAT THE CHANNEL IS ABOUT");
+    read.themes.forEach((t) => lines.push(`- ${t.theme}${t.share ? ` (about ${t.share}%)` : ""}`));
+    if (read.purposeCarried) lines.push(`- Purpose: ${read.purposeCarried}`);
+    lines.push("");
+  }
+  if (channel && metrics) {
+    lines.push("THE AUDIENCE'S VOICE");
+    lines.push(`- Comment threads read on the most watched videos: ${metrics.commentThreadsRead}.${metrics.brandReplyPct != null ? ` The brand replied in ${metrics.brandReplyPct}% of them.` : ""}`);
+    if (read && read.commentTone !== "none") lines.push(`- Tone: ${read.commentTone}. ${read.commentNote}`);
+    (read?.recurring || []).forEach((x) => lines.push(`- ${x}`));
+    lines.push("");
+  }
+  const tp = metrics?.thirdPartyTop || [];
+  lines.push("VIDEOS BY OTHERS");
+  if (tp.length) {
+    lines.push(`- ${metrics.thirdPartyVideos} found, ${n2(metrics.thirdPartyViews)} views between them.`);
+    tp.forEach((v) => lines.push(`  - ${v.title}, by ${v.channelTitle} (${n2(v.views)} views, ${day(v.publishedAt)}) ${v.url}`));
+  } else {
+    lines.push("- None found.");
+  }
+  if (read?.verdict) lines.push("", "VERDICT", `- ${read.verdict}`);
+  return lines.join("\n").trim();
+}
+function youtubePromptBlock(insights) {
+  if (!insights || !insights.channel && !insights.metrics?.thirdPartyVideos) return "";
+  const { channel, metrics: m = {}, read } = insights;
+  const out = ["YOUTUBE (YouTube Data API, measured; the read of themes and comments is Claude's):"];
+  if (channel) {
+    out.push(`Channel ${channel.title}: ${channel.hiddenSubscribers ? "subscribers hidden" : `${n2(channel.subscribers)} subscribers`}; ${m.uploads90 || 0} uploads in ${YT_WINDOW_DAYS} days${m.lastUploadDays != null ? `, last ${m.lastUploadDays} days ago` : ""}; typical views ${n2(m.medianViews)}${m.viewsToSubscribers != null ? ` (${Math.round(m.viewsToSubscribers * 100)}% of subscribers)` : ""}; engagement ${m.medianEngagementPct ?? "n/a"}%${m.trendPct != null ? `; views ${m.trendPct >= 0 ? "up" : "down"} ${Math.abs(m.trendPct)}% on the prior ${YT_WINDOW_DAYS} days` : ""}.`);
+    if (m.commentThreadsRead) out.push(`Comments: ${m.commentThreadsRead} threads read; the brand replied in ${m.brandReplyPct ?? 0}%.${read && read.commentTone !== "none" ? ` Tone ${read.commentTone}. ${read.commentNote}` : ""}`);
+  } else {
+    out.push("No official channel was found.");
+  }
+  if (read?.themes?.length) out.push(`Themes: ${read.themes.map((t) => t.theme).join("; ")}.${read.purposeCarried ? ` ${read.purposeCarried}` : ""}`);
+  if (m.thirdPartyVideos) out.push(`Videos by others: ${m.thirdPartyVideos}, ${n2(m.thirdPartyViews)} views; the biggest: ${m.thirdPartyTop.slice(0, 3).map((v) => `${tidy3(v.title, 80)} by ${v.channelTitle} (${n2(v.views)})`).join("; ")}.`);
+  out.push("Use it as evidence: whether the channel carries the brand's story and purpose for VISIONARY and SENTIENT; cadence, reach and engagement for AWAKE; the audience's voice and whether the brand replies for AWARE and ATTENTIVE; videos by others for AWAKE and REFLECTIVE. Count it once with the social analysis, which has read the same data. A brand with no channel is not penalised beyond what its audiences would expect of it.");
+  return out.join("\n");
+}
+function youtubeFigures(insights) {
+  const m = insights?.metrics;
+  if (!insights?.channel || !m) return [];
+  return [
+    [n2(insights.channel.hiddenSubscribers ? null : insights.channel.subscribers), "subscribers"],
+    [String(m.postsPerMonth ?? 0), "uploads a month"],
+    [n2(m.medianViews), "typical views"],
+    [`${m.medianEngagementPct ?? "n/a"}%`, "engagement"],
+    ...m.trendPct != null ? [[`${m.trendPct >= 0 ? "+" : ""}${m.trendPct}%`, `views vs prior ${YT_WINDOW_DAYS} days`]] : [],
+    ...m.brandReplyPct != null && m.commentThreadsRead ? [[`${m.brandReplyPct}%`, "comment threads with a brand reply"]] : []
+  ];
+}
+async function fetchYouTubeDeep({ brand, website = "", channelUrl = "" }, fetchImpl = fetch) {
+  try {
+    const q = new URLSearchParams({ mode: "deep", query: brand, website, ...channelUrl ? { channel: channelUrl } : {} });
+    const r = await fetchImpl(`/api/youtube?${q}`);
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok || body.error) return { error: body.error || `HTTP ${r.status}` };
+    return body;
+  } catch (e) {
+    return { error: e?.message || "unreachable" };
+  }
+}
+
 // src/App.jsx
 init_grokAudits();
 
@@ -98785,8 +98977,8 @@ function modifierForSpread(spread) {
 }
 var agreementLabel = (spread) => spread == null ? null : spread <= 2 ? "converge" : spread <= 4 ? "mixed" : "diverge";
 var clampScore = (v) => {
-  const n2 = Math.round(Number(v));
-  return Number.isFinite(n2) && n2 >= 1 && n2 <= 10 ? n2 : null;
+  const n3 = Math.round(Number(v));
+  return Number.isFinite(n3) && n3 >= 1 && n3 <= 10 ? n3 : null;
 };
 function engineScoringPrompt(brand, answers) {
   const blocks = answers.map((a) => `=== ${a.name.toUpperCase()} ===
@@ -98941,13 +99133,13 @@ function attributesMentioned(...texts) {
 function ecStatusNote(ec) {
   const st = ec?.status;
   if (!st) return null;
-  const n2 = ec.items?.length || 0;
-  if (n2 >= 3 && !ec.carriedFrom) return null;
+  const n3 = ec.items?.length || 0;
+  if (n3 >= 3 && !ec.carriedFrom) return null;
   const why = [...new Set(st.reasons || [])].join("; ");
   const ran = `${st.searches} search${st.searches === 1 ? "" : "es"}, ${st.candidates} candidate${st.candidates === 1 ? "" : "s"}, ${st.passed} passed the article check`;
   if (ec.carriedFrom) return `Earned creative: nothing new passed this week (${ran}${why ? `; ${why}` : ""}), so the examples from issue ${ec.carriedFrom} are shown again.`;
-  if (!n2) return `Earned creative: no section this issue (${ran}${why ? `; ${why}` : ""}). Force refresh tries again.`;
-  return `Earned creative: ${n2} of 3 found (${ran}${why ? `; ${why}` : ""}).`;
+  if (!n3) return `Earned creative: no section this issue (${ran}${why ? `; ${why}` : ""}). Force refresh tries again.`;
+  return `Earned creative: ${n3} of 3 found (${ran}${why ? `; ${why}` : ""}).`;
 }
 var nextIssueAt = (now = /* @__PURE__ */ new Date()) => {
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12, 0));
@@ -98984,8 +99176,8 @@ var NEWSLETTER_HOUSE_IMAGES = [
 ];
 var LEGACY_HOUSE_COUNT = 8;
 var byIssue = (issueNumber, count) => {
-  const n2 = Math.floor(Number(issueNumber));
-  return Number.isFinite(n2) && n2 > 0 ? (n2 - 1) % count : 0;
+  const n3 = Math.floor(Number(issueNumber));
+  return Number.isFinite(n3) && n3 > 0 ? (n3 - 1) % count : 0;
 };
 var isHouseImage = (src) => typeof src === "string" && NEWSLETTER_HOUSE_IMAGES.some((h) => h.src === src);
 function houseImageFor(issue) {
@@ -99246,7 +99438,7 @@ function signalsDocument(docx, draft) {
     sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1080, right: 1200, bottom: 1440, left: 1200 } } }, children }]
   });
 }
-var plural2 = (n2, one, many = `${one}s`) => `${n2} ${n2 === 1 ? one : many}`;
+var plural2 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
 var readMinutes = (words2) => plural2(Math.max(1, Math.round((Number(words2) || 0) / 220)), "minute");
 
 // src/data/serviceMapping.js
@@ -100262,7 +100454,7 @@ import { createClientReport, fetchClientReport, decryptPayload, listClientReport
 // src/lib/campaignCoherence.js
 init_rubric();
 var TOP = 5;
-var plural3 = (n2, one, many) => `${n2} ${n2 === 1 ? one : many}`;
+var plural3 = (n3, one, many) => `${n3} ${n3 === 1 ? one : many}`;
 var clean = (v) => typeof v === "string" ? v.trim() : "";
 function normaliseCampaigns(list2) {
   if (!Array.isArray(list2)) return [];
@@ -100277,12 +100469,12 @@ function confidenceText(confidence, campaigns) {
   const c = clean(confidence).toLowerCase();
   if (!c) return "";
   const label = c.charAt(0).toUpperCase() + c.slice(1);
-  const n2 = campaigns.length;
-  if (n2 === 0) return `${label}. No campaigns found in the sources reviewed.`;
+  const n3 = campaigns.length;
+  if (n3 === 0) return `${label}. No campaigns found in the sources reviewed.`;
   const channels = /* @__PURE__ */ new Set();
   campaigns.forEach((x) => x.channels.forEach((ch) => channels.add(ch.toLowerCase())));
   const m = channels.size;
-  return m ? `${label}. Based on ${plural3(n2, "campaign", "campaigns")} found across ${plural3(m, "channel", "channels")}.` : `${label}. Based on ${plural3(n2, "campaign", "campaigns")} found.`;
+  return m ? `${label}. Based on ${plural3(n3, "campaign", "campaigns")} found across ${plural3(m, "channel", "channels")}.` : `${label}. Based on ${plural3(n3, "campaign", "campaigns")} found.`;
 }
 function campaignCoherenceView(coherence, { showCampaigns = true, showConfidence = true } = {}) {
   if (!coherence || typeof coherence !== "object") return null;
@@ -100321,9 +100513,9 @@ var SCORING_RUNS = 3;
 var SPREAD_FLAG = 10;
 var EARLY_AGREE = 3;
 var ATTRIBUTE_IDS = ["AWAKE", "AWARE", "REFLECTIVE", "ATTENTIVE", "COGENT", "SENTIENT", "VISIONARY", "INTENTIONAL"];
-var num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : null;
-function median(values) {
-  const v = values.map(num2).filter((x) => x !== null).sort((a, b) => a - b);
+var num3 = (v) => typeof v === "number" && Number.isFinite(v) ? v : Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : null;
+function median2(values) {
+  const v = values.map(num3).filter((x) => x !== null).sort((a, b) => a - b);
   if (!v.length) return null;
   const m = Math.floor(v.length / 2);
   return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2);
@@ -100343,23 +100535,23 @@ var TENET_ORDER = ["buried", "surfacing", "breaking"];
 function combineRuns(runs) {
   const valid = (runs || []).filter(Boolean);
   if (!valid.length) return null;
-  const medians = Object.fromEntries(ATTRIBUTE_IDS.map((id) => [id, median(valid.map((r) => r?.[id]?.score))]));
-  const distance = (r) => ATTRIBUTE_IDS.reduce((d, id) => d + (medians[id] === null || num2(r?.[id]?.score) === null ? 0 : Math.abs(num2(r[id].score) - medians[id])), 0);
+  const medians = Object.fromEntries(ATTRIBUTE_IDS.map((id) => [id, median2(valid.map((r) => r?.[id]?.score))]));
+  const distance = (r) => ATTRIBUTE_IDS.reduce((d, id) => d + (medians[id] === null || num3(r?.[id]?.score) === null ? 0 : Math.abs(num3(r[id].score) - medians[id])), 0);
   const rep = [...valid].sort((a, b) => distance(a) - distance(b))[0];
   const combined = JSON.parse(JSON.stringify(rep));
   const spread = {};
   ATTRIBUTE_IDS.forEach((id) => {
-    const scores = valid.map((r) => num2(r?.[id]?.score)).filter((x) => x !== null);
+    const scores = valid.map((r) => num3(r?.[id]?.score)).filter((x) => x !== null);
     if (!scores.length || !combined[id]) return;
     combined[id].score = medians[id];
     combined[id].runScores = scores;
     spread[id] = Math.max(...scores) - Math.min(...scores);
   });
-  const levels = valid.map((r) => num2(r?.campaignCoherence?.level)).filter((x) => x !== null);
-  if (levels.length && combined.campaignCoherence) combined.campaignCoherence.level = median(levels);
+  const levels = valid.map((r) => num3(r?.campaignCoherence?.level)).filter((x) => x !== null);
+  if (levels.length && combined.campaignCoherence) combined.campaignCoherence.level = median2(levels);
   if (combined.footprint?.channels) {
     Object.keys(combined.footprint.channels).forEach((ch) => {
-      const m = median(valid.map((r) => r?.footprint?.channels?.[ch]?.level));
+      const m = median2(valid.map((r) => r?.footprint?.channels?.[ch]?.level));
       if (m !== null) combined.footprint.channels[ch] = { ...combined.footprint.channels[ch], level: m };
     });
   }
@@ -100367,7 +100559,7 @@ function combineRuns(runs) {
   if (tenets && typeof tenets === "object") {
     Object.keys(tenets).forEach((t) => {
       const idx = valid.map((r) => TENET_ORDER.indexOf(r?.sustainabilityNarrative?.tenets?.[t]?.level)).filter((i) => i >= 0);
-      const m = median(idx);
+      const m = median2(idx);
       if (m !== null && tenets[t]) tenets[t] = { ...tenets[t], level: TENET_ORDER[m] };
     });
   }
@@ -100392,10 +100584,10 @@ function combineRuns(runs) {
 function runsAgree(a, b) {
   if (!a || !b) return false;
   const scoresClose = ATTRIBUTE_IDS.every((id) => {
-    const x = num2(a?.[id]?.score), y = num2(b?.[id]?.score);
+    const x = num3(a?.[id]?.score), y = num3(b?.[id]?.score);
     return x !== null && y !== null && Math.abs(x - y) <= EARLY_AGREE;
   });
-  const level = (r) => num2(r?.campaignCoherence?.level);
+  const level = (r) => num3(r?.campaignCoherence?.level);
   const found = (r) => Array.isArray(r?.earnedCreative?.activations) && r.earnedCreative.activations.length > 0;
   return scoresClose && level(a) === level(b) && found(a) === found(b);
 }
@@ -100420,7 +100612,7 @@ function gatherRuns(starters, { earlyFinish = true, now = () => Date.now() } = {
       Promise.resolve().then(start).then(({ text, usage } = {}) => {
         if (done) return;
         runs[i] = parseScoringRun(text);
-        timings[i] = { status: runs[i] ? "used" : "unreadable", ms: now() - t0, outputTokens: num2(usage?.output_tokens) };
+        timings[i] = { status: runs[i] ? "used" : "unreadable", ms: now() - t0, outputTokens: num3(usage?.output_tokens) };
       }, (err) => {
         if (done) return;
         errors.push(err);
@@ -100450,15 +100642,15 @@ function timingSummary(timing) {
 function consistencyStats(runs) {
   const valid = (runs || []).filter(Boolean);
   const rows = ATTRIBUTE_IDS.map((id) => {
-    const s2 = valid.map((r) => num2(r?.[id]?.score)).filter((x) => x !== null);
-    return { id, scores: s2, min: s2.length ? Math.min(...s2) : null, median: median(s2), max: s2.length ? Math.max(...s2) : null, spread: s2.length ? Math.max(...s2) - Math.min(...s2) : null };
+    const s2 = valid.map((r) => num3(r?.[id]?.score)).filter((x) => x !== null);
+    return { id, scores: s2, min: s2.length ? Math.min(...s2) : null, median: median2(s2), max: s2.length ? Math.max(...s2) : null, spread: s2.length ? Math.max(...s2) - Math.min(...s2) : null };
   });
-  const overalls = valid.map((r) => Math.round(ATTRIBUTE_IDS.reduce((t, id) => t + (num2(r?.[id]?.score) || 0), 0) / ATTRIBUTE_IDS.length));
+  const overalls = valid.map((r) => Math.round(ATTRIBUTE_IDS.reduce((t, id) => t + (num3(r?.[id]?.score) || 0), 0) / ATTRIBUTE_IDS.length));
   return {
     runs: valid.length,
     rows,
-    overall: { scores: overalls, min: overalls.length ? Math.min(...overalls) : null, median: median(overalls), max: overalls.length ? Math.max(...overalls) : null },
-    campaignLevels: valid.map((r) => num2(r?.campaignCoherence?.level)),
+    overall: { scores: overalls, min: overalls.length ? Math.min(...overalls) : null, median: median2(overalls), max: overalls.length ? Math.max(...overalls) : null },
+    campaignLevels: valid.map((r) => num3(r?.campaignCoherence?.level)),
     activationRuns: valid.filter((r) => (r?.earnedCreative?.activations || []).length > 0).length,
     widest: rows.filter((r) => r.spread !== null).sort((a, b) => b.spread - a.spread)[0] || null
   };
@@ -100597,7 +100789,7 @@ function evidenceRecap(assessments = {}, project = {}) {
   const website = has(w.content) ? [host, props ? `${props + 1} properties` : null, w.techAudit ? "technical audit" : null, has(w.seoAssessment) ? "SEO read" : null].filter(Boolean) : [];
   const social = s2.noSocialPresence ? ["No social presence, confirmed"] : has(s2.content) ? ["Channel readout", s2.youtubeContent?.includes("[API Data]") ? "YouTube metrics" : null, has(s2.glassdoorAuto) || has(s2.glassdoorContent) ? "Glassdoor" : null, has(s2.awardsRecognition) ? "awards" : null].filter(Boolean) : [];
   const engines = ["claudeManual", "geminiManual", "chatgptManual", "perplexityManual", "copilotManual", "grokManual"].filter((k) => has(ai[k])).length;
-  const aiSources = [["wikipediaContent", "Wikipedia"], ["redditAnswersContent", "Reddit"], ["googleNewsContent", "Google News"], ["trustpilotContent", "Trustpilot"], ["searchSnapshotContent", "search results"]].filter(([k]) => has(ai[k])).map(([, n2]) => n2);
+  const aiSources = [["wikipediaContent", "Wikipedia"], ["redditAnswersContent", "Reddit"], ["googleNewsContent", "Google News"], ["trustpilotContent", "Trustpilot"], ["searchSnapshotContent", "search results"]].filter(([k]) => has(ai[k])).map(([, n3]) => n3);
   const aiParts = [engines ? `${engines} of 6 AI engines` : null, ...aiSources, !engines && !aiSources.length && has(ai.content) ? "Synthesis" : null].filter(Boolean);
   const earned = has(e.content) ? ["Coverage readout"] : [];
   const row = (name, parts) => ({ name, detail: parts.length ? parts.join(" \xB7 ") : "Not completed", missing: !parts.length });
@@ -100611,7 +100803,7 @@ var COUNT_MS = 900;
 function countTargets(section) {
   const out = [];
   section.querySelectorAll(COUNT_SELECTOR).forEach((el) => {
-    const node = [...el.childNodes].find((n2) => n2.nodeType === 3 && /^\s*\d{1,3}\s*$/.test(n2.nodeValue));
+    const node = [...el.childNodes].find((n3) => n3.nodeType === 3 && /^\s*\d{1,3}\s*$/.test(n3.nodeValue));
     if (!node) return;
     const final = Number(node.nodeValue.trim());
     if (final > 100) return;
@@ -100671,7 +100863,7 @@ var inViewport = (el, win) => {
 };
 function tagSections(root, observer, win = window) {
   if (!root) return 0;
-  let n2 = 0;
+  let n3 = 0;
   root.querySelectorAll(SECTION_SELECTOR).forEach((el) => {
     if (el.hasAttribute("data-reveal")) return;
     const fadeOnly = FADE_ONLY.some((sel) => el.matches(sel) || el.querySelector(sel));
@@ -100689,9 +100881,9 @@ function tagSections(root, observer, win = window) {
         draw(el, win);
       }));
     } else observer.observe(el);
-    n2 += 1;
+    n3 += 1;
   });
-  return n2;
+  return n3;
 }
 function startScrollMotion(root, win = typeof window !== "undefined" ? window : null) {
   if (!root || !win) return () => {
@@ -100731,7 +100923,7 @@ function revealAll(doc = typeof document !== "undefined" ? document : null) {
       el.__ccFinish = true;
     });
     root.querySelectorAll("[aria-label]").forEach((el) => {
-      const node = [...el.childNodes].find((n2) => n2.nodeType === 3 && /^\s*\d{1,3}\s*$/.test(n2.nodeValue));
+      const node = [...el.childNodes].find((n3) => n3.nodeType === 3 && /^\s*\d{1,3}\s*$/.test(n3.nodeValue));
       const final = el.getAttribute("aria-label");
       if (node && /^\d{1,3}$/.test(final)) {
         node.nodeValue = final;
@@ -100755,11 +100947,11 @@ var clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 function benchmarkPosition(benchmark) {
   const others = Number(benchmark?.count);
   if (!Number.isFinite(others) || others < 1) return null;
-  const n2 = others + 1;
+  const n3 = others + 1;
   const raw = Number(benchmark.rank);
-  const rank = Number.isFinite(raw) ? Math.max(1, Math.min(n2, Math.round(raw))) : null;
-  const percentile = rank ? Math.round(clamp((n2 - rank) / (n2 - 1) * 100)) : null;
-  return { others, n: n2, rank, percentile };
+  const rank = Number.isFinite(raw) ? Math.max(1, Math.min(n3, Math.round(raw))) : null;
+  const percentile = rank ? Math.round(clamp((n3 - rank) / (n3 - 1) * 100)) : null;
+  return { others, n: n3, rank, percentile };
 }
 function cohortWords(benchmark) {
   const sector = benchmark?.scope === "industry";
@@ -100893,11 +101085,11 @@ var ECO_COPY = {
   scoresOnly: "Built from the scores alone. Rescore to ground these in the brand's own evidence."
 };
 var NAMES = { AWAKE: "Awake", SENTIENT: "Sentient", AWARE: "Aware", VISIONARY: "Visionary", COGENT: "Cogent" };
-var clean2 = (v, n2 = 400) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n2);
-var num3 = (v) => v === null || v === void 0 || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
+var clean2 = (v, n3 = 400) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
+var num4 = (v) => v === null || v === void 0 || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
 var listJoin = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 function pickLevers(attrs = {}, max2 = 3) {
-  return LEVER_ORDER.map((id, i) => ({ id, i, score: num3(attrs[id]) })).filter((l) => l.score !== null).sort((a, b) => a.score - b.score || a.i - b.i).slice(0, max2).map(({ id, score }) => ({ id, score }));
+  return LEVER_ORDER.map((id, i) => ({ id, i, score: num4(attrs[id]) })).filter((l) => l.score !== null).sort((a, b) => a.score - b.score || a.i - b.i).slice(0, max2).map(({ id, score }) => ({ id, score }));
 }
 function parseOpportunity(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -100916,7 +101108,7 @@ function buildEcoSection(scores, { brand = "this brand", audience = "internal" }
   const levers = pickLevers(attrs);
   const written = parseOpportunity(scores.earnedCreativeOpportunity);
   if (!written && !levers.length) return null;
-  const scoreOf = (id) => num3(attrs[id]);
+  const scoreOf = (id) => num4(attrs[id]);
   const opportunities = written ? written.opportunities.map((o) => ({ ...o, name: NAMES[o.attribute], score: scoreOf(o.attribute), change: o.change || LEVERS[o.attribute].lifts })).sort((a, b) => (a.score ?? 101) - (b.score ?? 101)) : levers.map((l) => ({ attribute: l.id, name: NAMES[l.id], score: l.score, truth: "", idea: LEVERS[l.id].starter, change: LEVERS[l.id].lifts }));
   return {
     source: written ? "evidence" : "scores",
@@ -100990,7 +101182,7 @@ var GROUPS = [
   { d: "M317.1,28.0 A263,263 0 0 1 408.1,544.0", label: "MARKET GENERATES \u2192", x: "432.0", y: "37.2", anchor: "start" },
   { d: "M228.9,528.4 A263,263 0 0 1 228.9,51.6", label: "\u2190 BRAND CONTROLS", x: "248.0", y: "542.8", anchor: "end" }
 ];
-var f1 = (n2) => n2.toFixed(1);
+var f1 = (n3) => n3.toFixed(1);
 function nodeGeometry(id, score) {
   const a = ANGLES[id] * Math.PI / 180;
   const r = score ? 12 + score * 3.2 : 11;
@@ -101075,7 +101267,7 @@ function footprintView(footprint, brandName) {
     const kind = r.level === 0 ? "is-absent" : isBrand(r.id) ? "is-brand" : "is-market";
     return { id: r.id, name: r.name, level: r.level, kind, ...g };
   }).sort((a, b) => ANGLES[a.id] - ANGLES[b.id]);
-  const byId = Object.fromEntries(nodes.map((n2) => [n2.id, n2]));
+  const byId = Object.fromEntries(nodes.map((n3) => [n3.id, n3]));
   const links = cleanLinks(footprint.links);
   const drawnLinks = links.map((l) => ({ ...l, d: linkPath(byId[l.from], byId[l.to]) }));
   const evidenceOf = (r) => {
@@ -101110,8 +101302,8 @@ function footprintView(footprint, brandName) {
 // src/lib/trustLensView.js
 init_rubric();
 var WEIGHT_CEILING = 40;
-var pct3 = (n2) => `${Math.round(n2 * 100) / 100}%`;
-var clamp2 = (n2) => Math.max(0, Math.min(100, n2));
+var pct4 = (n3) => `${Math.round(n3 * 100) / 100}%`;
+var clamp2 = (n3) => Math.max(0, Math.min(100, n3));
 function scaleWindow(scores) {
   const set = scores.filter(Number.isFinite);
   if (!set.length) return { lo: 0, hi: 100, mid: 50 };
@@ -101133,7 +101325,7 @@ function trustLensView(scores, findings = [], overall) {
   const reach = data.reach.map((a) => ({
     id: a.id,
     code: a.code,
-    height: pct3(a.count / a.total * 100),
+    height: pct4(a.count / a.total * 100),
     value: `${a.count}/${a.total}`,
     state: a.count === a.total ? "is-full" : a.count === 0 ? "is-zero" : "",
     label: `${a.name}: feeds ${a.count} of ${a.total} lenses`
@@ -101146,15 +101338,15 @@ function trustLensView(scores, findings = [], overall) {
     lead: `Led by ${row.leadName}, ${row.leadPct}%`,
     scale: {
       label: `${row.name} ${row.score} on a ${win.lo} to ${win.hi} scale${hasOverall ? `; Compass overall ${overall}` : ""}`,
-      overallLeft: hasOverall ? pct3(at(overall)) : null,
-      scoreLeft: pct3(at(row.score)),
+      overallLeft: hasOverall ? pct4(at(overall)) : null,
+      scoreLeft: pct4(at(row.score)),
       ticks: [win.lo, win.mid, win.hi],
       meta: `${win.lo}\u2013${win.hi} scale${hasOverall ? ` \xB7 tick = Compass overall ${overall}` : ""}`
     },
     columns: row.contributions.map((c) => ({
       id: c.id,
       code: c.code,
-      height: pct3(c.weight / WEIGHT_CEILING * 100),
+      height: pct4(c.weight / WEIGHT_CEILING * 100),
       value: c.weight ? `${c.weight}%` : "0",
       state: c.weight ? "" : "is-zero",
       label: `${c.name}: ${c.weight}% weight`
@@ -101274,8 +101466,8 @@ function gradientBar(pdf, x, y, w, h) {
   }
 }
 var nameSizePx = (brand) => {
-  const n2 = String(brand || "").length;
-  return n2 > 24 ? 13 : n2 > 16 ? 17 : n2 > 9 ? 25 : 34;
+  const n3 = String(brand || "").length;
+  return n3 > 24 ? 13 : n3 > 16 ? 17 : n3 > 9 ? 25 : 34;
 };
 function drawCardFront(pdf, d, assets = {}) {
   let mono = "helvetica";
@@ -101449,10 +101641,10 @@ var C3 = {
   gradTo: "E04A26"
 };
 var esc2 = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-var num4 = (v) => Number.isFinite(Number(v)) ? String(Math.round(Number(v))) : "\u2014";
+var num5 = (v) => Number.isFinite(Number(v)) ? String(Math.round(Number(v))) : "\u2014";
 var slideNamePx = (brand) => {
-  const n2 = String(brand || "").length;
-  return n2 > 24 ? 40 : n2 > 16 ? 54 : n2 > 9 ? 66 : 84;
+  const n3 = String(brand || "").length;
+  return n3 > 24 ? 40 : n3 > 16 ? 54 : n3 > 9 ? 66 : 84;
 };
 var uid = 1;
 var nv = (name) => `<p:nvSpPr><p:cNvPr id="${++uid}" name="${esc2(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>`;
@@ -101473,8 +101665,8 @@ var picture = (name, rId, x, y, w, h, ratio) => {
     const keep = ratio / frame;
     t = (1 - keep) / 2;
   }
-  const pct4 = (v) => Math.round(v * 1e5);
-  return `<p:pic><p:nvPicPr><p:cNvPr id="${++uid}" name="${esc2(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:srcRect l="${pct4(l)}" r="${pct4(l)}" t="${pct4(t)}" b="${pct4(t)}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+  const pct5 = (v) => Math.round(v * 1e5);
+  return `<p:pic><p:nvPicPr><p:cNvPr id="${++uid}" name="${esc2(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:srcRect l="${pct5(l)}" r="${pct5(l)}" t="${pct5(t)}" b="${pct5(t)}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
 };
 function slideLayout(d) {
   const PAD_X = 72, PAD_TOP = 52, PAD_BOTTOM = 86;
@@ -101561,7 +101753,7 @@ function buildSlideShapes(d, rels = {}) {
     chipY + 11.7,
     chipNumW,
     40,
-    para(run(num4(d.baseline), { size: 32 }), { align: "r", size: 32, lineHeight: 1 })
+    para(run(num5(d.baseline), { size: 32 }), { align: "r", size: 32, lineHeight: 1 })
   ));
   const plateLabelW = 222, plateNumW = 190;
   const plateW = 468;
@@ -101581,7 +101773,7 @@ function buildSlideShapes(d, rels = {}) {
     plateY + 24.9,
     plateNumW,
     86,
-    para(run(num4(d.overall), { size: 76, color: C3.ground }) + run("/100", { size: 26, color: C3.ground, bold: false }), { align: "r", lineHeight: 1, size: 76 })
+    para(run(num5(d.overall), { size: 76, color: C3.ground }) + run("/100", { size: 26, color: C3.ground, bold: false }), { align: "r", lineHeight: 1, size: 76 })
   ));
   s2.push(textBox(
     "Measured by",
@@ -101594,7 +101786,7 @@ function buildSlideShapes(d, rels = {}) {
   [["credibility", "CREDIBILITY"], ["trust", "TRUST"], ["reputation", "REPUTATION"], ["authenticity", "AUTHENTICITY"]].forEach(([key, label], i) => {
     const x = L.leftX + i * (L.tileW + L.tileGap);
     s2.push(rect(`Tile ${label}`, x, L.tileY, L.tileW, L.tileH, C3.panel, { line: C3.keyline, lineW: 1 }));
-    s2.push(textBox(`${label} value`, x, L.tileY + 30.1, L.tileW, 60, para(run(num4(d[key]), { size: 66 }), { align: "ctr", lineHeight: 54 / 66, size: 66 })));
+    s2.push(textBox(`${label} value`, x, L.tileY + 30.1, L.tileW, 60, para(run(num5(d[key]), { size: 66 }), { align: "ctr", lineHeight: 54 / 66, size: 66 })));
     s2.push(textBox(`${label} label`, x, L.tileY + 87.5, L.tileW, 24, para(run(label, { size: 16, color: C3.muted, tracking: 0.12 }), { align: "ctr", size: 16, lineHeight: 16.8 / 16 })));
   });
   const headSize = 58, headStep = 63.85, headLine = 70.8 / headSize;
@@ -101765,8 +101957,8 @@ function makeDraw(pdf, fontsReady) {
   };
   const bar = (x, y, w, score, { height = 3, fill = C4.ink, radius = 0 } = {}) => {
     box(x, y, w, height, C4.track, radius);
-    const pct4 = Math.max(0, Math.min(100, Number(score) || 0)) / 100;
-    if (pct4 > 0) box(x, y, w * pct4, height, fill, radius);
+    const pct5 = Math.max(0, Math.min(100, Number(score) || 0)) / 100;
+    if (pct5 > 0) box(x, y, w * pct5, height, fill, radius);
   };
   const confidence = (x, y, level) => {
     const filled2 = level === "high" ? 3 : level === "medium" ? 2 : 1;
@@ -101792,8 +101984,8 @@ function radarPoints(scores, cx, cy, r) {
 }
 function drawRadar(d, attrs, cx, cy, r) {
   const { pdf } = d;
-  [25, 50, 75, 100].forEach((pct4) => {
-    const pts3 = radarPoints(new Array(8).fill(pct4), cx, cy, r);
+  [25, 50, 75, 100].forEach((pct5) => {
+    const pts3 = radarPoints(new Array(8).fill(pct5), cx, cy, r);
     pdf.setDrawColor(C4.rule);
     pdf.setLineWidth(1);
     pts3.forEach((p, i) => {
@@ -102079,13 +102271,13 @@ var AQ_INDENT = 64;
 function aqTags(idea) {
   return [idea.gapLabel, idea.format, idea.channel, idea.attribute].filter(Boolean).map((t) => ({ t: String(t).toUpperCase(), accent: false })).concat(idea.earnedCreative ? [{ t: "EARNED CREATIVE POTENTIAL", accent: true }] : []);
 }
-function aqIdea(d, idea, n2, x, y, w, draw2 = true) {
+function aqIdea(d, idea, n3, x, y, w, draw2 = true) {
   const cx = x + AQ_INDENT;
   const cw = w - AQ_INDENT;
   const titleOpts = { family: "display", size: 20, lineHeight: 1.25 };
   let cy = y + 22;
   if (draw2) {
-    d.text(String(n2).padStart(2, "0"), x, cy + 4, { family: "display", size: 28, color: C4.accent });
+    d.text(String(n3).padStart(2, "0"), x, cy + 4, { family: "display", size: 28, color: C4.accent });
     d.paragraph(idea.title, cx, cy, cw, { ...titleOpts, color: C4.ink });
   }
   cy += d.paragraphHeight(idea.title, cw, titleOpts) - 20 * 1.25 + 11;
@@ -102386,15 +102578,15 @@ async function buildSlidePptx(d, media, JSZip2) {
   Object.entries(PPTX_PARTS).forEach(([path, xml2]) => zip.file(path, xml2));
   const rels = {};
   const relXml = ['<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'];
-  let n2 = 1;
+  let n3 = 1;
   for (const key of ["hero", "qr", "antenna", "howl"]) {
     const url = media?.[key];
     if (!url) continue;
     const ext = /^data:image\/jpe?g/.test(url) ? "jpeg" : "png";
-    const id = `rId${++n2}`;
+    const id = `rId${++n3}`;
     rels[key] = id;
-    zip.file(`ppt/media/image${n2}.${ext}`, dataUrlToBase64(url), { base64: true });
-    relXml.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${n2}.${ext}"/>`);
+    zip.file(`ppt/media/image${n3}.${ext}`, dataUrlToBase64(url), { base64: true });
+    relXml.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${n3}.${ext}"/>`);
   }
   zip.file("ppt/slides/_rels/slide1.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -102549,7 +102741,7 @@ var FONT_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationsh
 var ODTTF = "application/vnd.openxmlformats-officedocument.obfuscatedFont";
 function newFontKey(rand = Math.random) {
   const hex = () => Math.floor(rand() * 16).toString(16).toUpperCase();
-  const part = (n2) => Array.from({ length: n2 }, hex).join("");
+  const part = (n3) => Array.from({ length: n3 }, hex).join("");
   return `${part(8)}-${part(4)}-${part(4)}-${part(4)}-${part(12)}`;
 }
 function obfuscateFont(bytes, fontKey) {
@@ -102580,13 +102772,13 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
     const relsPath = "word/_rels/fontTable.xml.rels";
     let rels = await zip.file(relsPath)?.async("string") || '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
     rels = rels.replace(/<Relationships([^>]*)\/>/, "<Relationships$1></Relationships>");
-    let n2 = 0;
+    let n3 = 0;
     const entries = loaded.map((f) => {
       const embeds = f.files.map(({ face, bytes }) => {
-        n2 += 1;
-        const id = `rIdCcFont${n2}`;
+        n3 += 1;
+        const id = `rIdCcFont${n3}`;
         const key = keyFn();
-        const part = `fonts/cc-font-${n2}.odttf`;
+        const part = `fonts/cc-font-${n3}.odttf`;
         zip.file(`word/${part}`, obfuscateFont(bytes, key));
         rels = rels.replace("</Relationships>", `<Relationship Id="${id}" Type="${FONT_REL}" Target="${part}"/></Relationships>`);
         return `<w:embed${face} r:id="${id}" w:fontKey="{${key}}"/>`;
@@ -102613,7 +102805,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.24.10";
+var APP_VERSION = "4.25.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -102626,8 +102818,8 @@ function FactCheckReport({ check }) {
   const stories = Array.isArray(check?.stories) ? check.stories : [];
   const examples = Array.isArray(check?.earnedCreative) ? check.earnedCreative : [];
   const figures = Array.isArray(check?.figures) ? check.figures : [];
-  const removed = [...stories, ...examples].reduce((n2, r) => n2 + (r.outcome === "kept" ? r.removed?.length || 0 : 0), 0);
-  const plural4 = (n2, one, many) => `${n2} ${n2 === 1 ? one : many}`;
+  const removed = [...stories, ...examples].reduce((n3, r) => n3 + (r.outcome === "kept" ? r.removed?.length || 0 : 0), 0);
+  const plural4 = (n3, one, many) => `${n3} ${n3 === 1 ? one : many}`;
   const Removed = ({ list: list2 }) => list2?.length ? /* @__PURE__ */ jsx("ul", { className: "dc-np-check-rm", children: list2.map((x, k) => /* @__PURE__ */ jsxs("li", { children: [
     "Removed from ",
     CHECK_FIELD[x.field] || x.field,
@@ -103399,9 +103591,9 @@ function rankOf(value, values) {
   if (!values.length) return null;
   return values.filter((v) => v > value).length + 1;
 }
-function ordinal(n2) {
-  if (n2 == null || !Number.isFinite(Number(n2))) return "";
-  const v = Math.abs(Math.round(Number(n2)));
+function ordinal(n3) {
+  if (n3 == null || !Number.isFinite(Number(n3))) return "";
+  const v = Math.abs(Math.round(Number(n3)));
   const last2 = v % 100;
   if (last2 >= 11 && last2 <= 13) return `${v}th`;
   return `${v}${["th", "st", "nd", "rd"][v % 10] || "th"}`;
@@ -103503,8 +103695,8 @@ function buildBenchmarkSnapshot(results, { industry, industryName, brandName, to
 var SCORE_GREEN = "#2F6B55";
 var SCORE_ORANGE = "#8C5A0B";
 var SCORE_RED = "#C23B22";
-function scoreColor(n2) {
-  const v = Number(n2) || 0;
+function scoreColor(n3) {
+  const v = Number(n3) || 0;
   if (v >= 70) return SCORE_GREEN;
   if (v >= 45) return SCORE_ORANGE;
   return SCORE_RED;
@@ -104274,8 +104466,8 @@ function AudienceQuestionsSection({ view, internal = false }) {
       aqSource(view.location),
       gathered ? ` \xB7 ${gathered}` : ""
     ] }),
-    ideas.length > 0 ? /* @__PURE__ */ jsx("ol", { className: "dc-teaser-findings", "data-field": "aq-ideas", children: ideas.map((idea, n2) => /* @__PURE__ */ jsxs("li", { children: [
-      /* @__PURE__ */ jsx("span", { className: "dc-teaser-n", children: String(n2 + 1).padStart(2, "0") }),
+    ideas.length > 0 ? /* @__PURE__ */ jsx("ol", { className: "dc-teaser-findings", "data-field": "aq-ideas", children: ideas.map((idea, n3) => /* @__PURE__ */ jsxs("li", { children: [
+      /* @__PURE__ */ jsx("span", { className: "dc-teaser-n", children: String(n3 + 1).padStart(2, "0") }),
       /* @__PURE__ */ jsxs("div", { children: [
         /* @__PURE__ */ jsx("h2", { children: idea.title }),
         /* @__PURE__ */ jsxs("div", { className: "dc-rec-tags", children: [
@@ -104330,10 +104522,10 @@ function CampaignCoherencePanel({ coherence, audience = "internal", onRegenerate
       },
       s2.n
     )) }),
-    v.notes.length > 0 && /* @__PURE__ */ jsx("div", { className: "dc-cc-notes", children: v.notes.map((n2) => /* @__PURE__ */ jsxs("div", { children: [
-      /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: n2.label }),
-      /* @__PURE__ */ jsx("p", { children: n2.text })
-    ] }, n2.label)) }),
+    v.notes.length > 0 && /* @__PURE__ */ jsx("div", { className: "dc-cc-notes", children: v.notes.map((n3) => /* @__PURE__ */ jsxs("div", { children: [
+      /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: n3.label }),
+      /* @__PURE__ */ jsx("p", { children: n3.text })
+    ] }, n3.label)) }),
     v.campaigns && /* @__PURE__ */ jsxs("div", { className: "dc-stack is-gap-4", children: [
       /* @__PURE__ */ jsxs("div", { className: "dc-cc-head", children: [
         /* @__PURE__ */ jsx("h3", { className: "dc-h is-card", children: "Campaigns found" }),
@@ -104561,25 +104753,25 @@ function FootprintMap({ footprint, brandName }) {
           /* @__PURE__ */ jsx("path", { d: g.d, className: "group" }),
           /* @__PURE__ */ jsx("text", { className: "group-l", x: g.x, y: g.y, textAnchor: g.anchor, children: g.label })
         ] }, g.label)),
-        v.nodes.map((n2) => /* @__PURE__ */ jsx(
+        v.nodes.map((n3) => /* @__PURE__ */ jsx(
           "line",
           {
-            x1: n2.spoke.x1.toFixed(1),
-            y1: n2.spoke.y1.toFixed(1),
-            x2: n2.spoke.x2.toFixed(1),
-            y2: n2.spoke.y2.toFixed(1),
-            className: n2.level ? "spoke" : "spoke is-absent"
+            x1: n3.spoke.x1.toFixed(1),
+            y1: n3.spoke.y1.toFixed(1),
+            x2: n3.spoke.x2.toFixed(1),
+            y2: n3.spoke.y2.toFixed(1),
+            className: n3.level ? "spoke" : "spoke is-absent"
           },
-          n2.id
+          n3.id
         )),
         v.links.map((l) => /* @__PURE__ */ jsx("path", { d: l.d, className: `link ${l.full ? "is-full" : "is-part"}` }, `${l.from}-${l.to}`)),
         /* @__PURE__ */ jsx("circle", { cx: "340", cy: "290", r: "62", className: "core" }),
         v.core.map((line) => /* @__PURE__ */ jsx("text", { x: "340", y: line.y, className: line.size ? `core-l ${line.size}` : "core-l", children: line.text }, line.text)),
-        v.nodes.map((n2) => /* @__PURE__ */ jsxs("g", { className: `node ${n2.kind}`, children: [
-          /* @__PURE__ */ jsx("circle", { cx: n2.cx.toFixed(1), cy: n2.cy.toFixed(1), r: n2.r.toFixed(1) }),
-          /* @__PURE__ */ jsx("text", { x: n2.cx.toFixed(1), y: n2.cy.toFixed(1), className: "n", children: n2.level }),
-          /* @__PURE__ */ jsx("text", { x: n2.label.x.toFixed(1), y: n2.label.y.toFixed(1), textAnchor: n2.label.anchor, className: "l", children: n2.name })
-        ] }, n2.id))
+        v.nodes.map((n3) => /* @__PURE__ */ jsxs("g", { className: `node ${n3.kind}`, children: [
+          /* @__PURE__ */ jsx("circle", { cx: n3.cx.toFixed(1), cy: n3.cy.toFixed(1), r: n3.r.toFixed(1) }),
+          /* @__PURE__ */ jsx("text", { x: n3.cx.toFixed(1), y: n3.cy.toFixed(1), className: "n", children: n3.level }),
+          /* @__PURE__ */ jsx("text", { x: n3.label.x.toFixed(1), y: n3.label.y.toFixed(1), textAnchor: n3.label.anchor, className: "l", children: n3.name })
+        ] }, n3.id))
       ] }) }),
       /* @__PURE__ */ jsxs("div", { className: "dc-stack is-gap-5", children: [
         /* @__PURE__ */ jsxs("table", { className: "dc-fp-table", children: [
@@ -104619,7 +104811,7 @@ function FootprintMap({ footprint, brandName }) {
           ] }) }),
           v.linkNotes.length > 0 && /* @__PURE__ */ jsxs("p", { className: "dc-fp-note", children: [
             "What connects them: ",
-            v.linkNotes.map((n2) => n2.replace(/[.\s]+$/, "")).join("; "),
+            v.linkNotes.map((n3) => n3.replace(/[.\s]+$/, "")).join("; "),
             "."
           ] })
         ] })
@@ -105095,9 +105287,9 @@ function Header3({ onNewAssessment, onGoHome, onSavedAssessments, onCompassResul
 }
 function SectionHeading({ order, label, open: open2 = true, onToggle }) {
   const idx = order.indexOf(label);
-  const n2 = String(idx >= 0 ? idx + 1 : order.length + 1).padStart(2, "0");
+  const n3 = String(idx >= 0 ? idx + 1 : order.length + 1).padStart(2, "0");
   return /* @__PURE__ */ jsxs("button", { type: "button", className: "dc-sec-toggle", onClick: onToggle, "aria-expanded": onToggle ? !!open2 : void 0, children: [
-    /* @__PURE__ */ jsx("span", { className: "dc-sec-n", children: n2 }),
+    /* @__PURE__ */ jsx("span", { className: "dc-sec-n", children: n3 }),
     /* @__PURE__ */ jsx("span", { className: "dc-h", children: label }),
     onToggle && /* @__PURE__ */ jsx("span", { className: "dc-sec-x", children: open2 ? "Hide" : "Show" })
   ] });
@@ -105451,7 +105643,7 @@ function AssessmentQualityAdmin({ currentUser, adminName }) {
         r.rec.note
       ] }),
       /* @__PURE__ */ jsxs("div", { className: "dc-field-row", children: [
-        /* @__PURE__ */ jsx("input", { className: "dc-input", placeholder: "Note (optional): what you checked or agreed", value: notes[r.id] || "", onChange: (e) => setNotes((n2) => ({ ...n2, [r.id]: e.target.value })) }),
+        /* @__PURE__ */ jsx("input", { className: "dc-input", placeholder: "Note (optional): what you checked or agreed", value: notes[r.id] || "", onChange: (e) => setNotes((n3) => ({ ...n3, [r.id]: e.target.value })) }),
         /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary", disabled: busy === r.id, onClick: () => resolve(r), children: busy === r.id ? "Saving..." : "Resolve" })
       ] })
     ] }, r.id)) }),
@@ -105610,11 +105802,11 @@ function WelcomePage({ onStart, draft = null, onResume = () => {
       ["01", "Assess", "Website, social, AI reputation and earned media, from publicly observable evidence only."],
       ["02", "Score", "Eight attributes, six maturity stages, benchmarked against the sector."],
       ["03", "Act", "Prioritized recommendations mapped to the work that moves them."]
-    ].map(([n2, title, body]) => /* @__PURE__ */ jsxs("div", { children: [
-      /* @__PURE__ */ jsx("span", { className: "n", children: n2 }),
+    ].map(([n3, title, body]) => /* @__PURE__ */ jsxs("div", { children: [
+      /* @__PURE__ */ jsx("span", { className: "n", children: n3 }),
       /* @__PURE__ */ jsx("h2", { className: "dc-h is-card", children: title }),
       /* @__PURE__ */ jsx("p", { children: body })
-    ] }, n2)) }),
+    ] }, n3)) }),
     /* @__PURE__ */ jsxs("p", { className: "dc-version", children: [
       "v",
       APP_VERSION
@@ -105836,10 +106028,10 @@ var SETUP_STEPS = [
 ];
 function StepRail({ steps, currentStep }) {
   return /* @__PURE__ */ jsx("nav", { className: "dc-steprail", "aria-label": "Assessment steps", children: steps.slice(1).map((step, i) => {
-    const n2 = i + 1;
-    const state2 = n2 < currentStep ? "done" : n2 === currentStep ? "now" : "todo";
+    const n3 = i + 1;
+    const state2 = n3 < currentStep ? "done" : n3 === currentStep ? "now" : "todo";
     return /* @__PURE__ */ jsxs("div", { className: `dc-steprail-row is-${state2}`, "data-step-state": state2, children: [
-      /* @__PURE__ */ jsx("span", { className: "dc-steprail-n", children: String(n2).padStart(2, "0") }),
+      /* @__PURE__ */ jsx("span", { className: "dc-steprail-n", children: String(n3).padStart(2, "0") }),
       /* @__PURE__ */ jsxs("span", { className: "dc-steprail-b", children: [
         /* @__PURE__ */ jsx("span", { className: "dc-steprail-name", children: step.name }),
         /* @__PURE__ */ jsx("span", { className: "dc-steprail-state", children: state2 === "done" ? "Complete" : state2 === "now" ? "In progress" : "Not started" })
@@ -106165,9 +106357,9 @@ function TechnicalAuditSection({ websiteUrl, assessmentData, setAssessmentData }
   const [fetchError, setFetchError] = useState3(null);
   const getScoreLabel = (score) => {
     if (score === "" || score === void 0 || score === null) return "";
-    const num5 = parseInt(score);
-    if (num5 >= 90) return "Good";
-    if (num5 >= 50) return "Needs Work";
+    const num6 = parseInt(score);
+    if (num6 >= 90) return "Good";
+    if (num6 >= 50) return "Needs Work";
     return "Poor";
   };
   const updateScore = (field, value) => {
@@ -107011,6 +107203,7 @@ function SocialMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
     xContent: assessmentData.xContent || "",
     instagramContent: assessmentData.instagramContent || "",
     youtubeContent: assessmentData.youtubeContent || "",
+    youtubeUrl: assessmentData.youtubeUrl || "",
     hasYouTube: assessmentData.hasYouTube ?? true,
     redditAnswersContent: assessmentData.redditAnswersContent || "",
     wikipediaContent: assessmentData.wikipediaContent || "",
@@ -107226,44 +107419,7 @@ ${[
         socialAutoFilledAt: (/* @__PURE__ */ new Date()).toISOString()
       });
       try {
-        const ytResponse = await fetch(`/api/youtube?query=${encodeURIComponent(project.brandName)}&website=${encodeURIComponent(project.websiteUrl || "")}`);
-        const ytData = await ytResponse.json();
-        if (!ytData.error) {
-          let ytStats = "[API Data]\n\n";
-          if (ytData.hasBrandedChannel && ytData.brandedChannel) {
-            const ch = ytData.brandedChannel;
-            const st = ytData.brandedChannelStats;
-            ytStats += `OFFICIAL CHANNEL FOUND
-Channel: ${ch.channelTitle}
-URL: ${ch.channelUrl || ch.customUrl}
-Subscribers: ${st?.subscriberCount?.toLocaleString() || "Hidden"} (${ytData.summary?.subscriberTier})
-Videos: ${st?.videoCount?.toLocaleString() || 0}
-Total Views: ${st?.viewCount?.toLocaleString() || 0}
-Created: ${ch.publishedAt ? new Date(ch.publishedAt).toLocaleDateString() : "Unknown"}
-`;
-          } else {
-            ytStats += `NO OFFICIAL CHANNEL FOUND
-No YouTube channel matching "${project.brandName}" was identified.
-`;
-          }
-          ytStats += `
-THIRD-PARTY COVERAGE (${ytData.summary?.thirdPartyCoverage || "Unknown"})
-`;
-          if (ytData.thirdPartyCoverage?.length) {
-            ytData.thirdPartyCoverage.forEach((v, i) => {
-              ytStats += `
-${i + 1}. "${v.title}"
-   Channel: ${v.channelTitle}
-   URL: ${v.videoUrl}
-`;
-            });
-          } else {
-            ytStats += `No third-party videos found.
-`;
-          }
-          setInputs((prev) => ({ ...prev, youtubeAuto: ytStats }));
-          setAssessmentData({ youtubeAuto: ytStats });
-        }
+        await runYouTube(parsed?.youtube?.url || "");
         const kgResponse = await fetch(`/api/knowledge-graph?query=${encodeURIComponent(project.brandName)}`);
         const kgData = await kgResponse.json();
         if (kgData.found && kgData.bestMatch) {
@@ -107591,6 +107747,34 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
     setProceedError(null);
     onNext();
   };
+  const [ytRunning, setYtRunning] = useState3(false);
+  const [ytError, setYtError] = useState3(null);
+  const runYouTube = async (foundUrl = "") => {
+    setYtRunning(true);
+    setYtError(null);
+    try {
+      const channelUrl = inputs.youtubeUrl || foundUrl || assessmentData.socialHealthCheckStructured?.youtube?.url || "";
+      const data = await fetchYouTubeDeep({ brand: project.brandName, website: project.websiteUrl || "", channelUrl });
+      if (data.error) {
+        setYtError(`The YouTube check did not finish: ${data.error}`);
+        return;
+      }
+      const metrics = computeYouTubeMetrics(data);
+      let read = null;
+      if (data.channel && (data.uploads.length || data.commentThreads.length)) {
+        const raw = await callClaude(youtubeReadPrompt({ brand: project.brandName, channel: data.channel, uploads: data.uploads, commentThreads: data.commentThreads, purpose: project.assessorContext || "" }), apiKey, null, [], 0, true, 1500).catch(() => null);
+        read = normalizeYouTubeRead(raw);
+      }
+      const insights = { channel: data.channel, resolvedBy: data.resolvedBy, metrics, read, fetchedAt: data.fetchedAt };
+      const text = youtubeText(insights);
+      setInputs((prev) => ({ ...prev, youtubeAuto: text, ...data.channel && !prev.youtubeUrl ? { youtubeUrl: data.channel.url } : {} }));
+      setAssessmentData({ youtubeAuto: text, youtubeInsights: insights, ...data.channel && !inputs.youtubeUrl ? { youtubeUrl: data.channel.url } : {} });
+    } catch (e) {
+      setYtError(`The YouTube check did not finish: ${e.message}`);
+    } finally {
+      setYtRunning(false);
+    }
+  };
   const autoPanel = (field) => /* @__PURE__ */ jsx(
     SocialAutoPanel,
     {
@@ -107798,11 +107982,20 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
               inputs.youtubeAuto?.includes("[API Data]") ? "Verified" : relevance.lead.includes("youtube") ? "Priority" : null,
               !!(inputs.youtubeAuto || inputs.youtubeContent),
               /* @__PURE__ */ jsxs(Fragment, { children: [
-                autoPanel("youtubeAuto"),
+                urlField("so-yt-url", "youtubeUrl", "https://www.youtube.com/@..."),
                 /* @__PURE__ */ jsxs("div", { className: "dc-field-row", children: [
-                  /* @__PURE__ */ jsx("span", {}),
-                  /* @__PURE__ */ jsx("a", { className: "btn-secondary btn-sm", href: `https://www.youtube.com/results?search_query=${encodeURIComponent(project.brandName)}`, target: "_blank", rel: "noopener noreferrer", children: "Verify on YouTube \u2197" })
+                  /* @__PURE__ */ jsx("span", { className: "dc-meta", children: "Reads the channel, its last 50 videos, the comments on its most watched, and videos by others, through the YouTube Data API. The health check runs it too." }),
+                  /* @__PURE__ */ jsxs("div", { className: "dc-block-actions", children: [
+                    /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: () => runYouTube(), disabled: ytRunning, "aria-busy": ytRunning || void 0, "data-field": "yt-run", children: ytRunning ? "Reading YouTube..." : assessmentData.youtubeInsights ? "Run YouTube check again" : "Run YouTube check" }),
+                    /* @__PURE__ */ jsx("a", { className: "btn-secondary btn-sm", href: `https://www.youtube.com/results?search_query=${encodeURIComponent(project.brandName)}`, target: "_blank", rel: "noopener noreferrer", children: "Verify on YouTube \u2197" })
+                  ] })
                 ] }),
+                ytError && /* @__PURE__ */ jsx("div", { className: "dc-alert is-error", role: "alert", children: ytError }),
+                youtubeFigures(assessmentData.youtubeInsights).length > 0 && /* @__PURE__ */ jsx("ul", { className: "dc-audit-figures", "data-field": "yt-figures", children: youtubeFigures(assessmentData.youtubeInsights).map(([v, l]) => /* @__PURE__ */ jsxs("li", { children: [
+                  /* @__PURE__ */ jsx("strong", { children: v }),
+                  /* @__PURE__ */ jsx("span", { children: l })
+                ] }, l)) }),
+                autoPanel("youtubeAuto"),
                 notesField("so-yt-notes", "youtubeContent")
               ] })
             )
@@ -108185,8 +108378,8 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
     ["Google search", searchSnapshotContent],
     ["Google News", googleNewsContent]
   ];
-  const haveOther = otherSources.filter(([, v]) => String(v || "").trim()).map(([n2]) => n2);
-  const missingOther = otherSources.filter(([, v]) => !String(v || "").trim()).map(([n2]) => n2);
+  const haveOther = otherSources.filter(([, v]) => String(v || "").trim()).map(([n3]) => n3);
+  const missingOther = otherSources.filter(([, v]) => !String(v || "").trim()).map(([n3]) => n3);
   const sourceCount = filledCount + haveOther.length;
   const readyLine = `Ready to combine ${filledCount} of ${engines.length} AI engines${haveOther.length ? ` with ${listNames2(haveOther)}` : ""}.${missingEngines.length || missingOther.length ? ` Not yet added: ${listNames2([...missingEngines, ...missingOther])}.` : " Every source is in."}`;
   const sources = [
@@ -108808,7 +109001,7 @@ function useSectionReveal(deps) {
         }
       });
     }, { threshold: 0.08 });
-    nodes.forEach((n2) => obs.observe(n2));
+    nodes.forEach((n3) => obs.observe(n3));
     return () => obs.disconnect();
   }, deps);
 }
@@ -109511,6 +109704,8 @@ ${webAuditPromptBlock(scoringInputs.social.perplexityAudit.audit, "social", scor
 ${systemPromptBlock(scoringInputs.social.socialHealthCheckStructured)}
 ` : ""}${scoringInputs.social?.grokAudit?.audit ? `
 ${grokPromptBlock(scoringInputs.social.grokAudit.audit, "social", scoringInputs.social.grokContent)}
+` : ""}${scoringInputs.social?.youtubeInsights ? `
+${youtubePromptBlock(scoringInputs.social.youtubeInsights)}
 ` : ""}
 AI REPUTATION:
 ${(() => {
@@ -109544,7 +109739,7 @@ ${scoringInputs.earnedMedia.mediaAudit?.audit ? `${mediaAuditPromptBlock(scoring
 Where the earned media analysis reports figures the assessor corrected, use those.
 ` : ""}${scoringInputs.earnedMedia.grokAudit?.audit ? `${grokPromptBlock(scoringInputs.earnedMedia.grokAudit.audit, "earned", scoringInputs.earnedMedia.grokContent)}
 ` : ""}
-${scoringInputs.search?.evidence ? searchPromptBlock(scoringInputs.search.evidence, { reflected: [["website", scoringInputs.website], ["AI reputation", scoringInputs.aiReputation], ["earned media", scoringInputs.earnedMedia]].filter(([, d]) => d?.searchUsedAt && d.searchUsedAt === scoringInputs.search.gatheredAt).map(([n2]) => n2) }) : "SEARCH EVIDENCE: not gathered for this assessment. Treat these signals as unknown, not absent."}
+${scoringInputs.search?.evidence ? searchPromptBlock(scoringInputs.search.evidence, { reflected: [["website", scoringInputs.website], ["AI reputation", scoringInputs.aiReputation], ["earned media", scoringInputs.earnedMedia]].filter(([, d]) => d?.searchUsedAt && d.searchUsedAt === scoringInputs.search.gatheredAt).map(([n3]) => n3) }) : "SEARCH EVIDENCE: not gathered for this assessment. Treat these signals as unknown, not absent."}
 ${scoringInputs.wikipediaCheck?.status === "ok" ? `
 ${wikipediaPromptLine(scoringInputs.wikipediaCheck)}
 ` : ""}
@@ -112541,14 +112736,14 @@ function LandscapeView({ results, industries, isAdmin = false }) {
               `axis-${i}`
             );
           }),
-          [25, 50, 75].map((pct4, i) => /* @__PURE__ */ jsx(
+          [25, 50, 75].map((pct5, i) => /* @__PURE__ */ jsx(
             "text",
             {
               x: 226,
-              y: 226 - pct4 / 100 * 225 - 5,
+              y: 226 - pct5 / 100 * 225 - 5,
               textAnchor: "middle",
               style: { fontSize: "9px", fill: "#999", fontFamily: "'Hanken Grotesk', system-ui, sans-serif" },
-              children: pct4
+              children: pct5
             },
             `pctlbl-${i}`
           )),
@@ -113742,10 +113937,10 @@ function ScoringLive({ live, progress = 0, startedAt, recap = [], sector = null 
         /* @__PURE__ */ jsx("b", { children: st.name }),
         /* @__PURE__ */ jsx("span", { children: st.detail }),
         st.id === "attributes" && passes.length > 0 && /* @__PURE__ */ jsx("ul", { className: "dc-rollcall", "aria-label": "Attributes reached by each pass", children: ATTRIBUTES.map((a) => {
-          const n2 = live3.filter((p) => (p.scored || []).includes(a.id)).length;
-          return /* @__PURE__ */ jsxs("li", { className: n2 >= Math.min(2, live3.length || 1) ? "is-scored" : n2 ? "is-partial" : "", "data-attr": a.id, children: [
+          const n3 = live3.filter((p) => (p.scored || []).includes(a.id)).length;
+          return /* @__PURE__ */ jsxs("li", { className: n3 >= Math.min(2, live3.length || 1) ? "is-scored" : n3 ? "is-partial" : "", "data-attr": a.id, children: [
             /* @__PURE__ */ jsx("span", { children: a.name }),
-            /* @__PURE__ */ jsx("span", { className: "dc-rollcall-pips", "aria-label": `${n2} of ${live3.length} passes`, children: live3.map((p, j) => /* @__PURE__ */ jsx("i", { className: j < n2 ? "is-on" : "" }, j)) })
+            /* @__PURE__ */ jsx("span", { className: "dc-rollcall-pips", "aria-label": `${n3} of ${live3.length} passes`, children: live3.map((p, j) => /* @__PURE__ */ jsx("i", { className: j < n3 ? "is-on" : "" }, j)) })
           ] }, a.id);
         }) })
       ] }),
@@ -115737,10 +115932,10 @@ function DraftEditor({ draft, onSave, onClose, busy }) {
           /* @__PURE__ */ jsx("label", { className: "dc-label", htmlFor: `de-${f.path}`, children: f.label }),
           i !== null && /* @__PURE__ */ jsxs("label", { className: "dc-meta dc-draft-remove", children: [
             /* @__PURE__ */ jsx("input", { type: "checkbox", checked: removed.has(i), onChange: (e) => setRemoved((prev) => {
-              const n2 = new Set(prev);
-              if (e.target.checked) n2.add(i);
-              else n2.delete(i);
-              return n2;
+              const n3 = new Set(prev);
+              if (e.target.checked) n3.add(i);
+              else n3.delete(i);
+              return n3;
             }) }),
             " Remove this story"
           ] })
@@ -116164,13 +116359,13 @@ function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
     d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
   ] }) : null;
   const intelRows = (items) => {
-    const n2 = items.length;
-    if (n2 === 0) return [];
-    if (n2 <= 2) return [["is-2", items]];
-    if (n2 === 3) return [["is-3", items]];
-    if (n2 === 4) return [["is-2", items.slice(0, 2)], ["is-2", items.slice(2)]];
+    const n3 = items.length;
+    if (n3 === 0) return [];
+    if (n3 <= 2) return [["is-2", items]];
+    if (n3 === 3) return [["is-3", items]];
+    if (n3 === 4) return [["is-2", items.slice(0, 2)], ["is-2", items.slice(2)]];
     const rows = [["is-2", items.slice(0, 2)]];
-    for (let i = 2; i < n2; i += 3) rows.push(["is-3", items.slice(i, i + 3)]);
+    for (let i = 2; i < n3; i += 3) rows.push(["is-3", items.slice(i, i + 3)]);
     return rows;
   };
   const ns = shownIssue;
@@ -116703,8 +116898,8 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
   const date = payload.scoredAt ? new Date(payload.scoredAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
   const band = getMaturityStage(payload.overall);
   const bandKey = String(band?.name || "").toLowerCase().replace(/\s+/g, "-");
-  const pct4 = (v) => `${Math.max(0, Math.min(100, Number(v) || 0))}%`;
-  const num5 = (v) => Number.isFinite(Number(v)) ? v : "\u2014";
+  const pct5 = (v) => `${Math.max(0, Math.min(100, Number(v) || 0))}%`;
+  const num6 = (v) => Number.isFinite(Number(v)) ? v : "\u2014";
   const lensStats = [
     ["Credibility", payload.lensScores?.credibility],
     ["Trust", payload.lensScores?.trust],
@@ -116760,7 +116955,7 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
           /* @__PURE__ */ jsx("span", { className: "dc-stat-n is-l", children: payload.overall }),
           /* @__PURE__ */ jsx("small", { children: "/ 100" })
         ] }),
-        /* @__PURE__ */ jsx("div", { className: "dc-lens-bar is-overall", children: /* @__PURE__ */ jsx("i", { style: { width: pct4(payload.overall) } }) }),
+        /* @__PURE__ */ jsx("div", { className: "dc-lens-bar is-overall", children: /* @__PURE__ */ jsx("i", { style: { width: pct5(payload.overall) } }) }),
         /* @__PURE__ */ jsxs("div", { className: "dc-teaser-band", children: [
           band && /* @__PURE__ */ jsx("span", { className: "dc-pill", "data-band": bandKey, children: band.name }),
           baseline && /* @__PURE__ */ jsxs("span", { className: "dc-meta", "data-field": "baseline-line", children: [
@@ -116777,8 +116972,8 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
     ] }),
     /* @__PURE__ */ jsx("ul", { className: "dc-teaser-lenses", children: lensStats.map(([label, v]) => /* @__PURE__ */ jsxs("li", { children: [
       /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: label }),
-      /* @__PURE__ */ jsx("span", { className: "dc-stat-n", children: num5(v) }),
-      /* @__PURE__ */ jsx("div", { className: "dc-lens-bar", children: /* @__PURE__ */ jsx("i", { style: { width: pct4(v) } }) })
+      /* @__PURE__ */ jsx("span", { className: "dc-stat-n", children: num6(v) }),
+      /* @__PURE__ */ jsx("div", { className: "dc-lens-bar", children: /* @__PURE__ */ jsx("i", { style: { width: pct5(v) } }) })
     ] }, label)) }),
     /* @__PURE__ */ jsxs("section", { className: "dc-tz-sec", children: [
       /* @__PURE__ */ jsx("h2", { className: "dc-h", children: "Eight attributes" }),
@@ -116786,13 +116981,13 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
         const sc = scores[attr.id] || {};
         return /* @__PURE__ */ jsxs("article", { className: "dc-block dc-attr-card", children: [
           /* @__PURE__ */ jsxs("header", { children: [
-            /* @__PURE__ */ jsx("div", { className: "dc-stat-n", children: num5(sc.score) }),
+            /* @__PURE__ */ jsx("div", { className: "dc-stat-n", children: num6(sc.score) }),
             /* @__PURE__ */ jsxs("div", { children: [
               /* @__PURE__ */ jsx("h3", { className: "dc-h is-card", children: attr.name }),
               /* @__PURE__ */ jsx("div", { className: "dc-meta", children: attr.fullName })
             ] })
           ] }),
-          /* @__PURE__ */ jsx("div", { className: "dc-lens-bar", "aria-hidden": "true", children: /* @__PURE__ */ jsx("i", { style: { width: pct4(sc.score) } }) }),
+          /* @__PURE__ */ jsx("div", { className: "dc-lens-bar", "aria-hidden": "true", children: /* @__PURE__ */ jsx("i", { style: { width: pct5(sc.score) } }) }),
           sc.rationale && /* @__PURE__ */ jsx("p", { className: "dc-attr-p", children: sc.rationale }),
           conf(sc.confidence) && /* @__PURE__ */ jsx("span", { className: "dc-meta", children: conf(sc.confidence) })
         ] }, attr.id);

@@ -45,7 +45,7 @@ export const QUALITY_LABELS = {
 // Text the app itself writes into a field before anyone types: measured
 // search evidence, the verified Wikipedia check, a teaser's scraped homepage,
 // the Perplexity media audit and audits, the Grok X audits.
-export const AUTO_PREFIXES = ['[Measured: Google search through SerpApi', '[Verified: Wikipedia and Wikidata', '[Scraped from ', '[Media audit: Perplexity web research', '[Perplexity audit:', '[Grok X audit:'];
+export const AUTO_PREFIXES = ['[Measured: Google search through SerpApi', '[Verified: Wikipedia and Wikidata', '[Scraped from ', '[Media audit: Perplexity web research', '[Perplexity audit:', '[Grok X audit:', '[API Data] YouTube Data API'];
 export const isAutoText = (v) => AUTO_PREFIXES.some(p => String(v || '').startsWith(p));
 
 // The evidence sources each step is expected to hold.

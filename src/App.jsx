@@ -3,6 +3,7 @@ import { QUALITY_STEPS, QUALITY_LABELS, judgeQuality, stepChecklist, needsReview
 import { useQualityTracker } from './lib/qualityTracker.js';
 import { usePerplexityAudit } from './lib/usePerplexityAudit.js';
 import { useGrokAudit } from './lib/useGrokAudit.js';
+import { fetchYouTubeDeep, computeYouTubeMetrics, youtubeReadPrompt, normalizeYouTubeRead, youtubeText, youtubePromptBlock, youtubeFigures } from './lib/youtubeInsights.js';
 import { GROK_KINDS, grokPromptBlock, coverageForGrok, teaserXPulse, X_LEVEL_WORDS, X_REPLY_WORDS } from './lib/grokAudits.js';
 import { AI_ENGINES, QUERY_POINTS, engineScoringPrompt, parseEngineScores, convergenceFrom, applyAiConvergence, convergencePromptBlock } from './lib/aiConvergence.js';
 import { webAuditPromptBlock, systemPromptBlock, averageScore } from './lib/perplexityAudits.js';
@@ -16,7 +17,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.24.10';
+const APP_VERSION = '4.25.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -4652,6 +4653,7 @@ function SocialMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
     xContent: assessmentData.xContent || '',
     instagramContent: assessmentData.instagramContent || '',
     youtubeContent: assessmentData.youtubeContent || '',
+    youtubeUrl: assessmentData.youtubeUrl || '',
     hasYouTube: assessmentData.hasYouTube ?? true,
     redditAnswersContent: assessmentData.redditAnswersContent || '',
     wikipediaContent: assessmentData.wikipediaContent || '',
@@ -4887,39 +4889,9 @@ Return ONLY valid JSON, no prose before or after, no markdown fences. Where some
 
       // Verified API data still wins over anything the model inferred.
       try {
-        const ytResponse = await fetch(`/api/youtube?query=${encodeURIComponent(project.brandName)}&website=${encodeURIComponent(project.websiteUrl || '')}`);
-        const ytData = await ytResponse.json();
-
-        if (!ytData.error) {
-          let ytStats = '[API Data]\n\n';
-          if (ytData.hasBrandedChannel && ytData.brandedChannel) {
-            const ch = ytData.brandedChannel;
-            const st = ytData.brandedChannelStats;
-            ytStats += `OFFICIAL CHANNEL FOUND
-Channel: ${ch.channelTitle}
-URL: ${ch.channelUrl || ch.customUrl}
-Subscribers: ${st?.subscriberCount?.toLocaleString() || 'Hidden'} (${ytData.summary?.subscriberTier})
-Videos: ${st?.videoCount?.toLocaleString() || 0}
-Total Views: ${st?.viewCount?.toLocaleString() || 0}
-Created: ${ch.publishedAt ? new Date(ch.publishedAt).toLocaleDateString() : 'Unknown'}
-`;
-          } else {
-            ytStats += `NO OFFICIAL CHANNEL FOUND
-No YouTube channel matching "${project.brandName}" was identified.
-`;
-          }
-          ytStats += `\nTHIRD-PARTY COVERAGE (${ytData.summary?.thirdPartyCoverage || 'Unknown'})\n`;
-          if (ytData.thirdPartyCoverage?.length) {
-            ytData.thirdPartyCoverage.forEach((v, i) => {
-              ytStats += `\n${i + 1}. "${v.title}"\n   Channel: ${v.channelTitle}\n   URL: ${v.videoUrl}\n`;
-            });
-          } else {
-            ytStats += `No third-party videos found.\n`;
-          }
-          setInputs(prev => ({ ...prev, youtubeAuto: ytStats }));
-          // An object, not an updater: the step's setter merges objects (v4.19.0).
-          setAssessmentData({ youtubeAuto: ytStats });
-        }
+        // The deeper YouTube read (v4.25.0): channel, recent performance,
+        // comments and videos by others, from the YouTube Data API.
+        await runYouTube(parsed?.youtube?.url || '');
 
         const kgResponse = await fetch(`/api/knowledge-graph?query=${encodeURIComponent(project.brandName)}`);
         const kgData = await kgResponse.json();
@@ -5286,6 +5258,34 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
   // Render functions, not components declared in render: a component declared
   // here remounts on every keystroke, which dropped focus from the correction
   // field inside each auto-checked panel (v3.99.0).
+  // YouTube insights (v4.25.0). The channel comes from the URL in the
+  // YouTube section, else the health check's, else a name search.
+  const [ytRunning, setYtRunning] = useState(false);
+  const [ytError, setYtError] = useState(null);
+  const runYouTube = async (foundUrl = '') => {
+    setYtRunning(true);
+    setYtError(null);
+    try {
+      const channelUrl = inputs.youtubeUrl || foundUrl || assessmentData.socialHealthCheckStructured?.youtube?.url || '';
+      const data = await fetchYouTubeDeep({ brand: project.brandName, website: project.websiteUrl || '', channelUrl });
+      if (data.error) { setYtError(`The YouTube check did not finish: ${data.error}`); return; }
+      const metrics = computeYouTubeMetrics(data);
+      let read = null;
+      if (data.channel && (data.uploads.length || data.commentThreads.length)) {
+        const raw = await callClaude(youtubeReadPrompt({ brand: project.brandName, channel: data.channel, uploads: data.uploads, commentThreads: data.commentThreads, purpose: project.assessorContext || '' }), apiKey, null, [], 0, true, 1500).catch(() => null);
+        read = normalizeYouTubeRead(raw);
+      }
+      const insights = { channel: data.channel, resolvedBy: data.resolvedBy, metrics, read, fetchedAt: data.fetchedAt };
+      const text = youtubeText(insights);
+      setInputs(prev => ({ ...prev, youtubeAuto: text, ...(data.channel && !prev.youtubeUrl ? { youtubeUrl: data.channel.url } : {}) }));
+      setAssessmentData({ youtubeAuto: text, youtubeInsights: insights, ...(data.channel && !inputs.youtubeUrl ? { youtubeUrl: data.channel.url } : {}) });
+    } catch (e) {
+      setYtError(`The YouTube check did not finish: ${e.message}`);
+    } finally {
+      setYtRunning(false);
+    }
+  };
+
   const autoPanel = (field) => (
     <SocialAutoPanel
       content={inputs[field] || ''}
@@ -5446,8 +5446,23 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
           {isChannelVisible('youtube') && channel('youtube', 'YouTube', 'other',
             inputs.youtubeAuto?.includes('[API Data]') ? 'Verified' : (relevance.lead.includes('youtube') ? 'Priority' : null),
             !!(inputs.youtubeAuto || inputs.youtubeContent), <>
+              {urlField('so-yt-url', 'youtubeUrl', 'https://www.youtube.com/@...')}
+              <div className="dc-field-row">
+                <span className="dc-meta">Reads the channel, its last 50 videos, the comments on its most watched, and videos by others, through the YouTube Data API. The health check runs it too.</span>
+                <div className="dc-block-actions">
+                  <button type="button" className="btn-secondary btn-sm" onClick={() => runYouTube()} disabled={ytRunning} aria-busy={ytRunning || undefined} data-field="yt-run">
+                    {ytRunning ? 'Reading YouTube...' : assessmentData.youtubeInsights ? 'Run YouTube check again' : 'Run YouTube check'}
+                  </button>
+                  <a className="btn-secondary btn-sm" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(project.brandName)}`} target="_blank" rel="noopener noreferrer">Verify on YouTube ↗</a>
+                </div>
+              </div>
+              {ytError && <div className="dc-alert is-error" role="alert">{ytError}</div>}
+              {youtubeFigures(assessmentData.youtubeInsights).length > 0 && (
+                <ul className="dc-audit-figures" data-field="yt-figures">
+                  {youtubeFigures(assessmentData.youtubeInsights).map(([v, l]) => <li key={l}><strong>{v}</strong><span>{l}</span></li>)}
+                </ul>
+              )}
               {autoPanel('youtubeAuto')}
-              <div className="dc-field-row"><span></span><a className="btn-secondary btn-sm" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(project.brandName)}`} target="_blank" rel="noopener noreferrer">Verify on YouTube ↗</a></div>
               {notesField('so-yt-notes', 'youtubeContent')}
             </>)}
         </div>
@@ -7030,7 +7045,7 @@ This is established fact, not missing data. Score the absence on its consequence
 ` : ''}${cap(scoringInputs.social.content)}
 ${[field('Glassdoor', cap([scoringInputs.social.glassdoorAuto, scoringInputs.social.glassdoorContent].filter(Boolean).join('\n'), 400)), field('Employee Advocacy', cap(scoringInputs.social.employeeAdvocacy, 300)), field('Campaign & Paid Signals', cap([scoringInputs.social.campaignAuto, scoringInputs.social.campaignContent, scoringInputs.social.paidMediaContent, scoringInputs.social.hashtagContent].filter(Boolean).join('\n'), 600)), field('Awards', cap(scoringInputs.social.awardsRecognition, 300)), field('WIPO', scoringInputs.social.wipoContent), field('Notes', scoringInputs.social.observations)].filter(Boolean).join('\n')}
 YouTube: ${scoringInputs.social.youtubeContent?.includes('[API Data]') ? 'Verified metrics included' : 'Manual only'}
-${scoringInputs.social?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.social.perplexityAudit.audit, 'social', scoringInputs.social.perplexityContent)}\n` : ''}${scoringInputs.social?.socialHealthCheckStructured?.websiteAndSocial ? `\n${systemPromptBlock(scoringInputs.social.socialHealthCheckStructured)}\n` : ''}${scoringInputs.social?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.social.grokAudit.audit, 'social', scoringInputs.social.grokContent)}\n` : ''}
+${scoringInputs.social?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.social.perplexityAudit.audit, 'social', scoringInputs.social.perplexityContent)}\n` : ''}${scoringInputs.social?.socialHealthCheckStructured?.websiteAndSocial ? `\n${systemPromptBlock(scoringInputs.social.socialHealthCheckStructured)}\n` : ''}${scoringInputs.social?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.social.grokAudit.audit, 'social', scoringInputs.social.grokContent)}\n` : ''}${scoringInputs.social?.youtubeInsights ? `\n${youtubePromptBlock(scoringInputs.social.youtubeInsights)}\n` : ''}
 AI REPUTATION:
 ${(() => {
   const ai = scoringInputs.aiReputation;

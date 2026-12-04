@@ -1,8 +1,95 @@
 // YouTube Data API Proxy - fetches branded channel AND third-party coverage
+//
+// ?mode=deep (v4.25.0): the right channel (from ?channel= URL or handle,
+// else a name search), its last 50 uploads with their statistics, the
+// comment threads on its three most watched videos (and whether the brand
+// replied), and up to 15 videos by others with their view counts. About 110
+// to 210 quota units a run, inside the free daily allowance.
 import { requireUser } from './_auth.js';
-export default async function handler(req, res) {
+import { channelRef, shapeVideo } from '../src/lib/youtubeInsights.js';
+
+const YT = 'https://www.googleapis.com/youtube/v3';
+
+export async function deepYouTube({ query, website = '', channel = '' }, { apiKey, fetchImpl = fetch }) {
+  const get = async (path, params) => {
+    const r = await fetchImpl(`${YT}/${path}?${new URLSearchParams({ ...params, key: apiKey })}`);
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok || body.error) { const e = new Error(body?.error?.message || `YouTube said HTTP ${r.status}`); e.status = r.status; e.reason = body?.error?.errors?.[0]?.reason; throw e; }
+    return body;
+  };
+  const PARTS = 'snippet,statistics,contentDetails';
+  let ch = null;
+  let resolvedBy = null;
+  const ref = channelRef(channel);
+  if (ref?.id) { ch = (await get('channels', { part: PARTS, id: ref.id })).items?.[0] || null; resolvedBy = 'from the channel URL'; }
+  else if (ref?.handle) { ch = (await get('channels', { part: PARTS, forHandle: ref.handle })).items?.[0] || null; resolvedBy = 'from the handle'; }
+  else if (ref?.username) { ch = (await get('channels', { part: PARTS, forUsername: ref.username })).items?.[0] || null; resolvedBy = 'from the channel URL'; }
+  if (!ch) {
+    // A name search, scored as before: the closest title wins, if it is close.
+    const q = ref?.custom || query;
+    const found = await get('search', { part: 'snippet', type: 'channel', q, maxResults: '5' });
+    let hint = '';
+    try { hint = new URL(/^https?:/i.test(website) ? website : `https://${website}`).hostname.replace(/^www\./, '').split('.')[0].toLowerCase(); } catch { hint = ''; }
+    const want = String(q).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const scored = (found.items || []).map(it => {
+      const t = String(it.snippet?.channelTitle || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      let sc = t === want ? 100 : t.startsWith(want) ? 80 : t.includes(want) ? 50 : (want.includes(t) && t.length > 3 ? 40 : 0);
+      if (hint && t.includes(hint)) sc += 30;
+      if (/review|news|about/.test(t)) sc -= 30;
+      return { id: it.snippet?.channelId, sc };
+    }).sort((a, b) => b.sc - a.sc);
+    if (scored[0]?.sc >= 50) { ch = (await get('channels', { part: PARTS, id: scored[0].id })).items?.[0] || null; resolvedBy = ref?.custom ? 'by searching the custom URL name' : 'by searching the brand name'; }
+  }
+
+  let channelOut = null;
+  let uploads = [];
+  let commentThreads = [];
+  if (ch) {
+    const st = ch.statistics || {};
+    channelOut = {
+      id: ch.id,
+      title: ch.snippet?.title || '',
+      url: ch.snippet?.customUrl ? `https://www.youtube.com/${ch.snippet.customUrl}` : `https://www.youtube.com/channel/${ch.id}`,
+      subscribers: Number(st.subscriberCount) || 0,
+      hiddenSubscribers: !!st.hiddenSubscriberCount,
+      videos: Number(st.videoCount) || 0,
+      views: Number(st.viewCount) || 0,
+      publishedAt: ch.snippet?.publishedAt || null,
+    };
+    const playlist = ch.contentDetails?.relatedPlaylists?.uploads;
+    if (playlist) {
+      const items = await get('playlistItems', { part: 'contentDetails', playlistId: playlist, maxResults: '50' }).catch(() => ({ items: [] }));
+      const ids = (items.items || []).map(i => i.contentDetails?.videoId).filter(Boolean);
+      if (ids.length) uploads = ((await get('videos', { part: PARTS, id: ids.join(',') })).items || []).map(shapeVideo);
+    }
+    // Comments on the three most watched recent uploads. Off comments are skipped.
+    const top = [...uploads].sort((a, b) => b.views - a.views).slice(0, 3);
+    for (const v of top) {
+      try {
+        const t = await get('commentThreads', { part: 'snippet,replies', videoId: v.id, maxResults: '30', order: 'relevance', textFormat: 'plainText' });
+        (t.items || []).forEach(th => {
+          const c = th.snippet?.topLevelComment?.snippet || {};
+          const byBrand = (x) => x?.authorChannelId?.value === ch.id;
+          if (byBrand(c)) return;
+          const replies = th.replies?.comments || [];
+          commentThreads.push({ videoId: v.id, text: String(c.textDisplay || '').slice(0, 400), likes: Number(c.likeCount) || 0, brandReplied: replies.some(r => byBrand(r.snippet)) });
+        });
+      } catch { /* comments off on this video */ }
+    }
+  }
+
+  // Videos by others, with their statistics.
+  let thirdParty = [];
+  const vs = await get('search', { part: 'snippet', type: 'video', q: query, maxResults: '15', order: 'relevance' }).catch(() => ({ items: [] }));
+  const otherIds = (vs.items || []).filter(i => i.snippet?.channelId !== ch?.id).map(i => i.id?.videoId).filter(Boolean);
+  if (otherIds.length) thirdParty = ((await get('videos', { part: 'snippet,statistics', id: otherIds.join(',') }).catch(() => ({ items: [] }))).items || []).map(shapeVideo);
+
+  return { channel: channelOut, resolvedBy, uploads, commentThreads, thirdParty, fetchedAt: new Date().toISOString() };
+}
+
+export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   // Callers must be signed in (v3.100.1); see api/_auth.js.
-  if (!(await requireUser(req, res))) return;
+  if (!(await requireUser(req, res, { fetchImpl }))) return;
   res.setHeader('Access-Control-Allow-Credentials', true);
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -26,6 +113,16 @@ export default async function handler(req, res) {
 
   if (!apiKey) {
     return res.status(500).json({ error: 'YouTube API key not configured' });
+  }
+
+  if (req.query?.mode === 'deep') {
+    try {
+      return res.status(200).json(await deepYouTube({ query, website: website || '', channel: req.query.channel || '' }, { apiKey, fetchImpl }));
+    } catch (e) {
+      console.error('YouTube deep error:', e);
+      const msg = e.reason === 'quotaExceeded' ? 'The YouTube API daily quota is used up. It resets at midnight Pacific time.' : e.message || 'YouTube check failed';
+      return res.status(502).json({ error: msg });
+    }
   }
 
   try {
