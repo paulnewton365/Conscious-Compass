@@ -161,6 +161,7 @@ Return JSON with these fields:
 - assumptions: anything in the context you had to infer (audiences, goals, competitors, markets), in one or two sentences; empty if nothing was inferred.
 - executiveSummary: the most important findings, stated bluntly, five at most.
 - scorecard: the 9 dimensions above, in order, each with a score from 1 to 10, a one-line justification and a cited example (page URL or quote).
+- glassdoor: not part of this audit; set found to false and leave the rest empty.
 - report: everything else, in markdown, with these headed sections: Detailed findings by dimension (what works, what doesn't, and why it matters to the audience); Top 5 conversion killers, ranked by impact; Top 5 trust gaps, ranked by impact; Prioritized recommendations, split into Quick wins (under 30 days), Medium-term (1 to 3 months) and Strategic (3+ months), each with expected impact; Example rewrites of the homepage hero headline, subhead and primary CTA.
 
 Write in US English. Do not use em dashes or en dashes.`;
@@ -237,11 +238,17 @@ ASSESS THE FOLLOWING
 9. Competitive Benchmark
 - Compare ${brand} to the competitors above on follower base, cadence, engagement, content quality, and share of voice. Where does the brand win, and where does it lose?
 
+GLASSDOOR (fill the glassdoor field)
+- Find ${brand}'s Glassdoor company page and read it: overall rating out of 5, CEO approval, the share who would recommend it to a friend, the number of reviews, the culture and values rating where shown, and the recurring pros and cons in recent reviews.
+- Say whether employees' experience matches what the brand says about itself and its purpose.
+- Give the page link. If there is no page or you cannot read it, set found to false and say why in notes; never estimate a rating.
+
 OUTPUT FORMAT
 Return JSON with these fields:
 - assumptions: anything in the context you had to infer (audiences, goals, competitors, handles), in one or two sentences; empty if nothing was inferred.
 - executiveSummary: the blunt headline findings, five at most.
 - scorecard: the 9 dimensions above, in order, each with a score from 1 to 10, a justification and a linked example post.
+- glassdoor: found (true or false), rating, ceoApproval, recommendPct, reviewCount, cultureRating (all as text, empty where not shown), pros and cons (the recurring themes, three each at most), matchesBrand (one sentence), url and notes.
 - report: everything else, in markdown, with these headed sections: Channel inventory (a table: platform, handle, followers, posting frequency, estimated engagement rate, assessed role, and a health rating of Strong, Adequate, Weak or Inactive); Content analysis (top 3 and bottom 3 performing posts, and why each worked or didn't); Top 5 trust and reputation risks; Top 5 missed engagement opportunities; Prioritized recommendations, split into Quick wins (under 30 days), Medium-term (1 to 3 months) and Strategic (3+ months); Sample content (3 example posts that show the recommended voice, storytelling approach and CTA).
 
 Write in US English. Do not use em dashes or en dashes.`;
@@ -254,8 +261,47 @@ export const WEB_AUDIT_SCHEMA = obj({
   assumptions: str,
   executiveSummary: { type: 'array', items: str },
   scorecard: { type: 'array', items: obj({ dimension: str, score: { type: 'number' }, justification: str, example: str }) },
+  // Glassdoor (v4.25.2): asked of the social audit only. The website audit
+  // returns it empty (found: false).
+  glassdoor: obj({
+    found: { type: 'boolean' },
+    rating: str, ceoApproval: str, recommendPct: str, reviewCount: str, cultureRating: str,
+    pros: { type: 'array', items: str }, cons: { type: 'array', items: str },
+    matchesBrand: str, url: str, notes: str,
+  }),
   report: str,
 });
+
+// Glassdoor as the audit found it, or null when it found no page.
+export function normalizeGlassdoor(raw) {
+  const g = raw && typeof raw === 'object' ? raw : null;
+  if (!g) return null;
+  const t = (v, n = 200) => tidy(v, n);
+  const out = {
+    found: g.found === true,
+    rating: t(g.rating, 20), ceoApproval: t(g.ceoApproval, 20), recommendPct: t(g.recommendPct, 20),
+    reviewCount: t(g.reviewCount, 30), cultureRating: t(g.cultureRating, 20),
+    pros: (Array.isArray(g.pros) ? g.pros : []).map(x => t(x, 200)).filter(Boolean).slice(0, 3),
+    cons: (Array.isArray(g.cons) ? g.cons : []).map(x => t(x, 200)).filter(Boolean).slice(0, 3),
+    matchesBrand: t(g.matchesBrand, 300),
+    url: /^https?:\/\//i.test(String(g.url || '')) ? String(g.url).trim().slice(0, 300) : '',
+    notes: t(g.notes, 300),
+  };
+  return out.found || out.notes ? out : null;
+}
+
+// The Glassdoor lines, as the Reputation section and the report show them.
+export function glassdoorText(g) {
+  if (!g) return '';
+  if (!g.found) return `[Perplexity audit: Glassdoor] No Glassdoor page was read.${g.notes ? ` ${g.notes}` : ''}`;
+  const line = (label, v) => (v ? `${label}: ${v}` : '');
+  return ['[Perplexity audit: Glassdoor]',
+    line('Rating', g.rating), line('CEO approval', g.ceoApproval), line('Would recommend', g.recommendPct),
+    line('Reviews', g.reviewCount), line('Culture and values', g.cultureRating),
+    g.pros.length ? `Pros: ${g.pros.join('; ')}` : '', g.cons.length ? `Cons: ${g.cons.join('; ')}` : '',
+    line('Against what the brand says', g.matchesBrand), g.url, g.notes ? `Notes: ${g.notes}` : '',
+  ].filter(Boolean).join('\n');
+}
 
 const tidy = (v, n) => String(v ?? '').replace(/[—–]/g, '-').replace(/[ \t]+/g, ' ').trim().slice(0, n);
 export function normalizeWebAudit(raw, kind) {
@@ -272,6 +318,7 @@ export function normalizeWebAudit(raw, kind) {
     assumptions: tidy(raw.assumptions, 600),
     executiveSummary: (Array.isArray(raw.executiveSummary) ? raw.executiveSummary : []).map(x => tidy(x, 400)).filter(Boolean).slice(0, 5),
     scorecard,
+    glassdoor: kind === 'social' ? normalizeGlassdoor(raw.glassdoor) : null,
     report,
   };
   return out.scorecard.some(s => s.score != null) || out.report ? out : null;
@@ -292,6 +339,10 @@ export function webAuditText(audit, kind, { ranAt = null } = {}) {
   if (a.executiveSummary.length) { lines.push('EXECUTIVE SUMMARY'); a.executiveSummary.forEach(x => lines.push(`- ${x}`)); lines.push(''); }
   lines.push('SCORECARD');
   a.scorecard.forEach(r => lines.push(`- ${r.dimension}: ${r.score ?? 'n/a'}/10. ${r.justification}${r.example ? ` (${r.example})` : ''}`));
+  if (a.glassdoor) {
+    const body = glassdoorText(a.glassdoor).replace('[Perplexity audit: Glassdoor]', '').split('\n').map(x => x.trim()).filter(Boolean);
+    lines.push('', 'GLASSDOOR', ...body.map(x => `- ${x}`));
+  }
   if (a.report) lines.push('', a.report);
   return lines.join('\n');
 }
@@ -338,7 +389,7 @@ export function webAuditPromptBlock(audit, kind, editedText = null) {
   return `${kind === 'website' ? 'WEBSITE' : 'SOCIAL'} AUDIT (Perplexity web research, checked by the assessor; scored on Perplexity's own 1 to 10 scale):
 ${summary.length ? `Key findings:\n${summary.slice(0, 5).map(x => `- ${clip(x, 260)}`).join('\n')}\n` : ''}Scorecard:
 ${rows.join('\n')}
-This audit is one more view of the same ${kind === 'website' ? 'website' : 'social presence'} the step's analysis above already covers: count each finding once, and weigh it as evidence for the attributes named, not as a score to copy. Where it and the analysis disagree, prefer the one that cites a specific page or post.`;
+${a.glassdoor?.found ? `Glassdoor (employees' view, evidence for REFLECTIVE: does the inside match what the brand says?): ${[a.glassdoor.rating && `rating ${a.glassdoor.rating}`, a.glassdoor.ceoApproval && `CEO approval ${a.glassdoor.ceoApproval}`, a.glassdoor.recommendPct && `${a.glassdoor.recommendPct} would recommend`, a.glassdoor.reviewCount && `${a.glassdoor.reviewCount} reviews`].filter(Boolean).join(', ')}.${a.glassdoor.cons.length ? ` Recurring cons: ${a.glassdoor.cons.map(x => clip(x, 100)).join('; ')}.` : ''}${a.glassdoor.matchesBrand ? ` ${clip(a.glassdoor.matchesBrand, 200)}` : ''} Count it once with the Glassdoor notes on the social step.\n` : ''}This audit is one more view of the same ${kind === 'website' ? 'website' : 'social presence'} the step's analysis above already covers: count each finding once, and weigh it as evidence for the attributes named, not as a score to copy. Where it and the analysis disagree, prefer the one that cites a specific page or post.`;
 }
 
 // The website and social system, from the social health check (v4.21.0).

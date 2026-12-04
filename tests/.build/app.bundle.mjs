@@ -214,6 +214,43 @@ var init_mediaAudit = __esm({
 });
 
 // src/lib/perplexityAudits.js
+function normalizeGlassdoor(raw) {
+  const g = raw && typeof raw === "object" ? raw : null;
+  if (!g) return null;
+  const t = (v, n3 = 200) => tidy(v, n3);
+  const out = {
+    found: g.found === true,
+    rating: t(g.rating, 20),
+    ceoApproval: t(g.ceoApproval, 20),
+    recommendPct: t(g.recommendPct, 20),
+    reviewCount: t(g.reviewCount, 30),
+    cultureRating: t(g.cultureRating, 20),
+    pros: (Array.isArray(g.pros) ? g.pros : []).map((x) => t(x, 200)).filter(Boolean).slice(0, 3),
+    cons: (Array.isArray(g.cons) ? g.cons : []).map((x) => t(x, 200)).filter(Boolean).slice(0, 3),
+    matchesBrand: t(g.matchesBrand, 300),
+    url: /^https?:\/\//i.test(String(g.url || "")) ? String(g.url).trim().slice(0, 300) : "",
+    notes: t(g.notes, 300)
+  };
+  return out.found || out.notes ? out : null;
+}
+function glassdoorText(g) {
+  if (!g) return "";
+  if (!g.found) return `[Perplexity audit: Glassdoor] No Glassdoor page was read.${g.notes ? ` ${g.notes}` : ""}`;
+  const line = (label, v) => v ? `${label}: ${v}` : "";
+  return [
+    "[Perplexity audit: Glassdoor]",
+    line("Rating", g.rating),
+    line("CEO approval", g.ceoApproval),
+    line("Would recommend", g.recommendPct),
+    line("Reviews", g.reviewCount),
+    line("Culture and values", g.cultureRating),
+    g.pros.length ? `Pros: ${g.pros.join("; ")}` : "",
+    g.cons.length ? `Cons: ${g.cons.join("; ")}` : "",
+    line("Against what the brand says", g.matchesBrand),
+    g.url,
+    g.notes ? `Notes: ${g.notes}` : ""
+  ].filter(Boolean).join("\n");
+}
 function normalizeWebAudit(raw, kind) {
   if (!raw || typeof raw !== "object" || !AUDIT_KINDS[kind]) return null;
   const dims = AUDIT_KINDS[kind].dimensions;
@@ -228,6 +265,7 @@ function normalizeWebAudit(raw, kind) {
     assumptions: tidy(raw.assumptions, 600),
     executiveSummary: (Array.isArray(raw.executiveSummary) ? raw.executiveSummary : []).map((x) => tidy(x, 400)).filter(Boolean).slice(0, 5),
     scorecard,
+    glassdoor: kind === "social" ? normalizeGlassdoor(raw.glassdoor) : null,
     report
   };
   return out.scorecard.some((s2) => s2.score != null) || out.report ? out : null;
@@ -244,6 +282,10 @@ function webAuditText(audit, kind, { ranAt = null } = {}) {
   }
   lines.push("SCORECARD");
   a.scorecard.forEach((r) => lines.push(`- ${r.dimension}: ${r.score ?? "n/a"}/10. ${r.justification}${r.example ? ` (${r.example})` : ""}`));
+  if (a.glassdoor) {
+    const body = glassdoorText(a.glassdoor).replace("[Perplexity audit: Glassdoor]", "").split("\n").map((x) => x.trim()).filter(Boolean);
+    lines.push("", "GLASSDOOR", ...body.map((x) => `- ${x}`));
+  }
   if (a.report) lines.push("", a.report);
   return lines.join("\n");
 }
@@ -282,7 +324,8 @@ ${summary.length ? `Key findings:
 ${summary.slice(0, 5).map((x) => `- ${clip(x, 260)}`).join("\n")}
 ` : ""}Scorecard:
 ${rows.join("\n")}
-This audit is one more view of the same ${kind === "website" ? "website" : "social presence"} the step's analysis above already covers: count each finding once, and weigh it as evidence for the attributes named, not as a score to copy. Where it and the analysis disagree, prefer the one that cites a specific page or post.`;
+${a.glassdoor?.found ? `Glassdoor (employees' view, evidence for REFLECTIVE: does the inside match what the brand says?): ${[a.glassdoor.rating && `rating ${a.glassdoor.rating}`, a.glassdoor.ceoApproval && `CEO approval ${a.glassdoor.ceoApproval}`, a.glassdoor.recommendPct && `${a.glassdoor.recommendPct} would recommend`, a.glassdoor.reviewCount && `${a.glassdoor.reviewCount} reviews`].filter(Boolean).join(", ")}.${a.glassdoor.cons.length ? ` Recurring cons: ${a.glassdoor.cons.map((x) => clip(x, 100)).join("; ")}.` : ""}${a.glassdoor.matchesBrand ? ` ${clip(a.glassdoor.matchesBrand, 200)}` : ""} Count it once with the Glassdoor notes on the social step.
+` : ""}This audit is one more view of the same ${kind === "website" ? "website" : "social presence"} the step's analysis above already covers: count each finding once, and weigh it as evidence for the attributes named, not as a score to copy. Where it and the analysis disagree, prefer the one that cites a specific page or post.`;
 }
 function systemPromptBlock(structured) {
   const w = structured?.websiteAndSocial;
@@ -339,6 +382,21 @@ var init_perplexityAudits = __esm({
       assumptions: str,
       executiveSummary: { type: "array", items: str },
       scorecard: { type: "array", items: obj({ dimension: str, score: { type: "number" }, justification: str, example: str }) },
+      // Glassdoor (v4.25.2): asked of the social audit only. The website audit
+      // returns it empty (found: false).
+      glassdoor: obj({
+        found: { type: "boolean" },
+        rating: str,
+        ceoApproval: str,
+        recommendPct: str,
+        reviewCount: str,
+        cultureRating: str,
+        pros: { type: "array", items: str },
+        cons: { type: "array", items: str },
+        matchesBrand: str,
+        url: str,
+        notes: str
+      }),
       report: str
     });
     tidy = (v, n3) => String(v ?? "").replace(/[—–]/g, "-").replace(/[ \t]+/g, " ").trim().slice(0, n3);
@@ -98598,7 +98656,7 @@ function useQualityTracker({ stepId, record, name, getAssessments, onFlush, isPa
 init_mediaAudit();
 init_perplexityAudits();
 import { useEffect as useEffect2, useRef as useRef2, useState } from "react";
-function usePerplexityAudit({ kind, data = {}, setData, input }) {
+function usePerplexityAudit({ kind, data = {}, setData, input, onDone = null }) {
   const [text, setTextState] = useState(() => data.perplexityContent || (data.perplexityAudit?.audit ? webAuditText(data.perplexityAudit.audit, kind, { ranAt: data.perplexityAudit.ranAt }) : ""));
   const textRef = useRef2(text);
   const rebuilt = useRef2(!data.perplexityContent && !!text);
@@ -98614,9 +98672,11 @@ function usePerplexityAudit({ kind, data = {}, setData, input }) {
   const stop = useRef2(false);
   const inputRef = useRef2(input);
   const setRef = useRef2(setData);
+  const doneRef = useRef2(onDone);
   useEffect2(() => {
     inputRef.current = input;
     setRef.current = setData;
+    doneRef.current = onDone;
   });
   const keep = (res) => {
     const ranAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -98624,6 +98684,7 @@ function usePerplexityAudit({ kind, data = {}, setData, input }) {
     setTextState(t);
     textRef.current = t;
     setRef.current({ perplexityContent: t, perplexityAudit: { audit: res.audit, ranAt, cost: res.cost ?? null }, perplexityRun: null });
+    doneRef.current?.(normalizeWebAudit(res.audit, kind));
   };
   const follow = async (id, startedAt) => {
     setRunning(true);
@@ -102805,7 +102866,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.25.1";
+var APP_VERSION = "4.25.2";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -107173,6 +107234,18 @@ function SocialMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
       businessModel: project.businessModel,
       context: project.assessorContext || "",
       social: { linkedinUrl: assessmentData.linkedinUrl, xUrl: assessmentData.xUrl, socialHealthCheckStructured: assessmentData.socialHealthCheckStructured || null }
+    },
+    // Glassdoor from the audit (v4.25.2) fills the Reputation section when the
+    // health check could not read it. It never replaces a rating already there
+    // or the assessor's own notes.
+    onDone: (audit) => {
+      const gd = audit?.glassdoor;
+      if (!gd) return;
+      const current = inputs.glassdoorAuto || "";
+      if (/Rating:/i.test(current) && !current.startsWith("[Perplexity audit: Glassdoor]")) return;
+      const text = glassdoorText(gd);
+      setInputs((prev) => ({ ...prev, glassdoorAuto: text }));
+      setAssessmentData({ glassdoorAuto: text });
     }
   });
   const ga = useGrokAudit({

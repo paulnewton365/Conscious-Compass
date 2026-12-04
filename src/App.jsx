@@ -6,7 +6,7 @@ import { useGrokAudit } from './lib/useGrokAudit.js';
 import { fetchYouTubeDeep, computeYouTubeMetrics, youtubeReadPrompt, normalizeYouTubeRead, youtubeText, youtubePromptBlock, youtubeFigures } from './lib/youtubeInsights.js';
 import { GROK_KINDS, grokPromptBlock, coverageForGrok, teaserXPulse, X_LEVEL_WORDS, X_REPLY_WORDS } from './lib/grokAudits.js';
 import { AI_ENGINES, QUERY_POINTS, engineScoringPrompt, parseEngineScores, convergenceFrom, applyAiConvergence, convergencePromptBlock } from './lib/aiConvergence.js';
-import { webAuditPromptBlock, systemPromptBlock, averageScore } from './lib/perplexityAudits.js';
+import { webAuditPromptBlock, systemPromptBlock, averageScore, glassdoorText } from './lib/perplexityAudits.js';
 import { peersFromContext, mediaAuditText, mediaAuditPromptBlock, startMediaAudit, waitForMediaAudit, normalizeAudit, ratioLine, teaserCoverageSnapshot } from './lib/mediaAudit.js';
 import { TRUST_LENSES, TRUST_FOUNDATION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, hasFootprintData, ATTRIBUTES, BUSINESS_MODELS, getMaturityStage, MATURITY_STAGES, SERVICE_RECOMMENDATIONS, FRAMEWORK_VERSION, CAMPAIGN_LADDER, CAMPAIGN_MODIFIERS, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_EVIDENCE_RULE, getCampaignLevel, applyCampaignModifiers, computeTrustLenses } from './data/rubric';
 import { attributesMentioned } from './data/attributeGlossary.js';
@@ -17,7 +17,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.25.1';
+const APP_VERSION = '4.25.2';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -4631,7 +4631,19 @@ function SocialMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
   // The Perplexity social audit (v4.21.0). It reads the social links this step has found.
   const pa = usePerplexityAudit({ kind: 'social', data: assessmentData, setData: setAssessmentData,
     input: { brand: project.brandName, url: project.websiteUrl, businessModel: project.businessModel, context: project.assessorContext || '',
-      social: { linkedinUrl: assessmentData.linkedinUrl, xUrl: assessmentData.xUrl, socialHealthCheckStructured: assessmentData.socialHealthCheckStructured || null } } });
+      social: { linkedinUrl: assessmentData.linkedinUrl, xUrl: assessmentData.xUrl, socialHealthCheckStructured: assessmentData.socialHealthCheckStructured || null } },
+    // Glassdoor from the audit (v4.25.2) fills the Reputation section when the
+    // health check could not read it. It never replaces a rating already there
+    // or the assessor's own notes.
+    onDone: (audit) => {
+      const gd = audit?.glassdoor;
+      if (!gd) return;
+      const current = inputs.glassdoorAuto || '';
+      if (/Rating:/i.test(current) && !current.startsWith('[Perplexity audit: Glassdoor]')) return;
+      const text = glassdoorText(gd);
+      setInputs(prev => ({ ...prev, glassdoorAuto: text }));
+      setAssessmentData({ glassdoorAuto: text });
+    } });
   // The X conversation audit through Grok (v4.24.0): what others say on X.
   const ga = useGrokAudit({ kind: 'social', data: assessmentData, setData: setAssessmentData,
     input: { brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || '',

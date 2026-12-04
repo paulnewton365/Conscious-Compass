@@ -161,3 +161,29 @@ test('v4.24.10: the analysis never saves audit reports, and reads the latest one
     assert.ok(/useState\(\(\) => data\.(perplexity|grok)Content \|\| \(data\.(perplexity|grok)Audit\?\.audit/.test(hook), `${f} rebuilds a lost report`);
   }
 });
+
+test('v4.25.2: the social audit reads Glassdoor, never estimates a rating, and fills the Reputation box', async () => {
+  const p = await import('../src/lib/perplexityAudits.js');
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const prompt = p.socialAuditPrompt({ brand: 'Quaise', url: 'https://quaise.com' });
+  assert.match(prompt, /GLASSDOOR \(fill the glassdoor field\)/);
+  assert.match(prompt, /never estimate a rating/);
+  assert.ok(p.WEB_AUDIT_SCHEMA.required.includes('glassdoor'));
+  const card = p.AUDIT_KINDS.social.dimensions.map(([d]) => ({ dimension: d, score: 6, justification: 'ok', example: '' }));
+  const raw = { assumptions: '', executiveSummary: ['x'], scorecard: card, report: 'r', glassdoor: { found: true, rating: '3.4', ceoApproval: '72%', recommendPct: '58%', reviewCount: '41', cultureRating: '3.1', pros: ['Mission-driven work'], cons: ['Long hours — little balance'], matchesBrand: 'Mostly, though pace strains the people side.', url: 'https://www.glassdoor.com/Overview/quaise', notes: '' } };
+  const a = p.normalizeWebAudit(raw, 'social');
+  assert.equal(a.glassdoor.rating, '3.4');
+  assert.ok(!/[—–]/.test(a.glassdoor.cons[0]));
+  const t = p.webAuditText(raw, 'social');
+  assert.match(t, /GLASSDOOR\n- Rating: 3\.4\n- CEO approval: 72%\n- Would recommend: 58%/);
+  assert.ok(p.readEditedAudit(t, 'social').scores['authenticity'], 'the scorecard is still read from the edited report');
+  const block = p.webAuditPromptBlock(raw, 'social', t);
+  assert.match(block, /Glassdoor \(employees' view, evidence for REFLECTIVE.*rating 3\.4, CEO approval 72%, 58% would recommend, 41 reviews\./);
+  assert.match(p.glassdoorText(a.glassdoor), /^\[Perplexity audit: Glassdoor\]\nRating: 3\.4/);
+  assert.match(p.glassdoorText(p.normalizeGlassdoor({ found: false, notes: 'No page for this company.' })), /No Glassdoor page was read\. No page for this company\./);
+  assert.equal(p.normalizeWebAudit({ ...raw, glassdoor: { found: false, notes: '' } }, 'social').glassdoor, null);
+  assert.equal(p.normalizeWebAudit(raw, 'website')?.glassdoor ?? null, null, 'the website audit carries none');
+  assert.ok(app.includes("if (/Rating:/i.test(current) && !current.startsWith('[Perplexity audit: Glassdoor]')) return;"), 'never over the health check rating');
+  const hook = readFileSync(new URL('../src/lib/usePerplexityAudit.js', import.meta.url), 'utf8');
+  assert.ok(hook.includes('doneRef.current?.(normalizeWebAudit(res.audit, kind));'));
+});

@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import { startMediaAudit, waitForMediaAudit } from './mediaAudit.js';
 import { normalizeWebAudit, webAuditText } from './perplexityAudits.js';
 
-export function usePerplexityAudit({ kind, data = {}, setData, input }) {
+// onDone (v4.25.2) receives the finished audit, for a step that uses part
+// of it elsewhere (the social step's Glassdoor box).
+export function usePerplexityAudit({ kind, data = {}, setData, input, onDone = null }) {
   // A report lost to the v4.24.9 overwrite is rebuilt from the saved audit.
   const [text, setTextState] = useState(() => data.perplexityContent || (data.perplexityAudit?.audit ? webAuditText(data.perplexityAudit.audit, kind, { ranAt: data.perplexityAudit.ranAt }) : ''));
   // The latest report, for an analysis that began before the audit finished.
@@ -22,7 +24,8 @@ export function usePerplexityAudit({ kind, data = {}, setData, input }) {
   const stop = useRef(false);
   const inputRef = useRef(input);
   const setRef = useRef(setData);
-  useEffect(() => { inputRef.current = input; setRef.current = setData; });
+  const doneRef = useRef(onDone);
+  useEffect(() => { inputRef.current = input; setRef.current = setData; doneRef.current = onDone; });
 
   const keep = (res) => {
     const ranAt = new Date().toISOString();
@@ -30,6 +33,7 @@ export function usePerplexityAudit({ kind, data = {}, setData, input }) {
     setTextState(t);
     textRef.current = t;
     setRef.current({ perplexityContent: t, perplexityAudit: { audit: res.audit, ranAt, cost: res.cost ?? null }, perplexityRun: null });
+    doneRef.current?.(normalizeWebAudit(res.audit, kind));
   };
   const follow = async (id, startedAt) => {
     setRunning(true);
