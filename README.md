@@ -4,7 +4,7 @@
 
 A React-based tool for evaluating brands across eight consciousness attributes using AI-powered analysis.
 
-![Version](https://img.shields.io/badge/version-4.24.4-blue)
+![Version](https://img.shields.io/badge/version-4.24.5-blue)
 ![Framework](https://img.shields.io/badge/framework-v2.18-green)
 ![Status](https://img.shields.io/badge/status-live-brightgreen)
 
@@ -597,6 +597,8 @@ Evidence is gathered automatically and in parallel: website pages, a social scan
 **Grok runs harder to refuse (v4.24.3).** When xAI refuses a Grok request as malformed, it is asked again in a plainer form: first without the structured output format (the answer comes back as JSON in the text), then also without the date filter and the cap on searches (the prompt still names the 90 day window and the cap on posts). Key, credit and rate problems are not retried. Every refusal is logged in Vercel with xAI's reason. The Grok connection check now also makes one small real X search in the audits' own form, so a refused request shows on the admin page with xAI's reason, and says if only a fallback form worked. On a teaser, a skipped Perplexity or Grok source shows its reason in the evidence list, not only on hover.
 
 **QA fixes (v4.24.4).** The automated panels on the website, social and earned steps name all three of their reads (their headings still said two). On the earned step, the Grok figure for share of the X conversation names the competitors it is measured against instead of repeating the scorecard label. The teaser's X pulse removes X handles and links from Grok's sentences before the prospect sees them. The media audit function may now run for 120 seconds, and the teaser coverage snapshot waits up to 110 seconds for Perplexity (it waited 55).
+
+**Perplexity audits collect their results again (v4.24.5).** The website, social and media audits run in the background on Perplexity and are checked until they finish. Perplexity now serves finished runs at `/v1/agent/{id}`; the app was still asking `/v1/responses/{id}`, so audits started but never came back. It now asks the documented path first and falls back to the older one, and logs any failure in Vercel with Perplexity's reason.
 
 **Grok joins the AI reputation step (v4.22.0).** Grok (xAI) is a sixth AI engine on the AI reputation step, pasted by hand like the other five: an engine card with a link to grok.com and a paste box. It counts toward the three engines needed for the synthesis, appears in the synthesis readiness line and the quality record's sources, goes into the synthesis and the final scoring alongside the other engines, and is named in the report's methodology ("up to six AI engines"), the evaluated inputs and the shared report summary. No new key and no cost.
 

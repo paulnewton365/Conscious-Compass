@@ -80,7 +80,7 @@ test('the endpoint: signed in, key required, starts a run and polls it', async (
     calls.push([String(url), opts.method || 'GET']);
     if (String(url).includes('/auth/v1/user')) return { ok: true, json: async () => ({ id: 'u1' }) };
     if (String(url).endsWith('/v1/agent')) return { ok: true, status: 200, json: async () => ({ id: 'resp_123', status: 'queued' }) };
-    if (String(url).includes('/v1/responses/resp_123')) return { ok: true, status: 200, json: async () => ({ status: 'completed', output_text: JSON.stringify(AUDIT) }) };
+    if (String(url).includes('/v1/agent/resp_123')) return { ok: true, status: 200, json: async () => ({ status: 'completed', output_text: JSON.stringify(AUDIT) }) };
     return { ok: false, status: 404, json: async () => ({}) };
   };
   delete process.env.PERPLEXITY_API_KEY;
@@ -162,4 +162,30 @@ test('the earned media step: audit required, paste optional, both feed the analy
   // The internal readout shows it; the quality record counts it as a source.
   assert.ok(app.includes('Media Audit (Perplexity)'));
   assert.deepEqual(q.stepSources('earnedMedia').map(([name]) => name), ['Auto-assess', 'Media audit', 'Grok social pickup']);
+});
+
+test('v4.24.5: background runs are polled at /v1/agent/{id}, falling back to /v1/responses/{id}', async () => {
+  process.env.SUPABASE_URL = 'https://sb.test';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
+  process.env.PERPLEXITY_API_KEY = 'pplx';
+  const mk = () => { const r = { code: 200, body: null }; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; r.end = () => r; r.setHeader = () => r; return r; };
+  const seen = [];
+  const fetchImpl = (agentStatus) => async (url) => {
+    seen.push(String(url));
+    if (String(url).includes('/auth/v1/user')) return { ok: true, json: async () => ({ id: 'u1' }) };
+    if (String(url).includes('/v1/agent/run_9')) return agentStatus === 200 ? { ok: true, status: 200, json: async () => ({ status: 'in_progress' }) } : { ok: false, status: agentStatus, json: async () => ({}) };
+    if (String(url).includes('/v1/responses/run_9')) return { ok: true, status: 200, json: async () => ({ status: 'queued' }) };
+    return { ok: false, status: 500, json: async () => ({}) };
+  };
+  const { default: handler } = await import('../api/media-audit.js');
+  let res = mk();
+  await handler({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { id: 'run_9' } }, res, { fetchImpl: fetchImpl(200) });
+  assert.equal(res.body.status, 'in_progress');
+  assert.ok(!seen.some(u => u.includes('/v1/responses/')), 'the documented path first');
+  seen.length = 0;
+  res = mk();
+  await handler({ method: 'GET', headers: { authorization: 'Bearer t' }, query: { id: 'run_9' } }, res, { fetchImpl: fetchImpl(404) });
+  assert.equal(res.body.status, 'queued');
+  assert.ok(seen.some(u => u.includes('/v1/responses/run_9')), 'falls back to the older path');
+  delete process.env.PERPLEXITY_API_KEY;
 });

@@ -241,8 +241,12 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
     if (req.method === 'GET') {
       const id = String(req.query?.id || '').trim();
       if (!/^[\w-]{4,200}$/.test(id)) return res.status(400).json({ error: 'A run id is required.' });
-      const r = await fetchImpl(`${PPLX}/v1/responses/${encodeURIComponent(id)}`, { headers, signal: controller.signal });
+      // Perplexity polls background runs at /v1/agent/{id} (v4.24.5); the older
+      // /v1/responses/{id} path is tried only if that one is not found.
+      let r = await fetchImpl(`${PPLX}/v1/agent/${encodeURIComponent(id)}`, { headers, signal: controller.signal });
+      if (r.status === 404 || r.status === 405) r = await fetchImpl(`${PPLX}/v1/responses/${encodeURIComponent(id)}`, { headers, signal: controller.signal });
       const body = await r.json().catch(() => ({}));
+      if (!r.ok) console.error(`media-audit poll ${id}: HTTP ${r.status}`, JSON.stringify(body).slice(0, 600));
       if (!r.ok) return res.status(r.status === 404 ? 404 : 502).json({ error: r.status === 404 ? 'That research run is no longer available. Run the audit again.' : fail(r, body) });
       return res.status(200).json({ id, ...shapeResult(body) });
     }
