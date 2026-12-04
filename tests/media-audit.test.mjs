@@ -189,3 +189,27 @@ test('v4.24.5: background runs are polled at /v1/agent/{id}, falling back to /v1
   assert.ok(seen.some(u => u.includes('/v1/responses/run_9')), 'falls back to the older path');
   delete process.env.PERPLEXITY_API_KEY;
 });
+
+test('v4.24.6: a rate limit is waited out, not reported as a failed audit', async () => {
+  const { startMediaAudit, waitForMediaAudit } = await import('../src/lib/mediaAudit.js');
+  // Start: 429 twice, then the run id.
+  let starts = 0;
+  const waits = [];
+  const startFetch = async () => (++starts < 3 ? { ok: false, status: 429, json: async () => ({ error: 'Perplexity is rate limiting requests.', retryable: true }) } : { ok: true, status: 200, json: async () => ({ id: 'run_1', status: 'queued' }) });
+  const started = await startMediaAudit({ brand: 'Q', kind: 'website' }, startFetch, { sleep: async (ms) => { waits.push(ms); } });
+  assert.equal(started.id, 'run_1');
+  assert.deepEqual(waits, [15000, 30000]);
+  // Polling: rate limited twice, then finished; the wait backs off and recovers.
+  let polls = 0;
+  const pollWaits = [];
+  const pollFetch = async () => {
+    polls++;
+    if (polls <= 2) return { ok: false, status: 503, json: async () => ({ error: 'Perplexity is rate limiting requests.', retryable: true }) };
+    if (polls === 3) return { ok: true, status: 200, json: async () => ({ status: 'in_progress' }) };
+    return { ok: true, status: 200, json: async () => ({ status: 'completed', audit: { a: 1 } }) };
+  };
+  const done = await waitForMediaAudit('run_1', { fetchImpl: pollFetch, sleep: async (ms) => { pollWaits.push(ms); }, normalize: (a) => a });
+  assert.equal(done.status, 'completed');
+  assert.deepEqual(pollWaits, [20000, 40000, 10000]);
+});
+

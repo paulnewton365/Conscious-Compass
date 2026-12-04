@@ -232,7 +232,8 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
       }
       const r = await fetchImpl(`${PPLX}/v1/agent`, { method: 'POST', headers, body: JSON.stringify(buildRequest(b)), signal: controller.signal });
       const body = await r.json().catch(() => ({}));
-      if (!r.ok) return res.status(502).json({ error: fail(r, body) });
+      // Rate limits come back as 429 so the browser can wait and try again.
+      if (!r.ok) return res.status(r.status === 429 ? 429 : 502).json({ error: fail(r, body), retryable: r.status === 429 });
       // A run that finished at once (no background support) comes back whole.
       if (body?.status === 'completed') return res.status(200).json({ id: body.id || null, ...shapeResult(body) });
       if (!body?.id) return res.status(502).json({ error: 'Perplexity did not return a run id.' });
@@ -247,7 +248,13 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
       if (r.status === 404 || r.status === 405) r = await fetchImpl(`${PPLX}/v1/responses/${encodeURIComponent(id)}`, { headers, signal: controller.signal });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) console.error(`media-audit poll ${id}: HTTP ${r.status}`, JSON.stringify(body).slice(0, 600));
-      if (!r.ok) return res.status(r.status === 404 ? 404 : 502).json({ error: r.status === 404 ? 'That research run is no longer available. Run the audit again.' : fail(r, body) });
+      if (!r.ok) {
+        if (r.status === 404) return res.status(404).json({ error: 'That research run is no longer available. Run the audit again.' });
+        // A rate limit or a hiccup while checking is not a failed run (v4.24.6):
+        // the run carries on at Perplexity, so the browser waits and asks again.
+        const retryable = r.status === 429 || r.status >= 500;
+        return res.status(retryable ? 503 : 502).json({ error: fail(r, body), retryable });
+      }
       return res.status(200).json({ id, ...shapeResult(body) });
     }
     return res.status(405).json({ error: 'Method not allowed' });

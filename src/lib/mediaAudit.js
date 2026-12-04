@@ -11,7 +11,10 @@ export const MEDIA_AUDIT_PREFIX = '[Media audit: Perplexity web research';
 // Six months (v4.20.1; 90 days in v4.20.0). Matches api/media-audit.js.
 export const MEDIA_AUDIT_DAYS = 182;
 export const MEDIA_AUDIT_WINDOW = 'last six months';
-const POLL_MS = 6000;
+// Ten seconds between checks, backing off to a minute while Perplexity is
+// rate limiting (v4.24.6).
+const POLL_MS = 10000;
+const MAX_BACKOFF_MS = 60000;
 const MAX_WAIT_MS = 15 * 60 * 1000;
 
 const n = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : 0);
@@ -128,14 +131,18 @@ The audit covers six months and the Google News counts the last 90 days; where t
 // ── Running it ──
 
 // kind 'website' or 'social' runs those audits (v4.21.0); extra carries their inputs.
-export async function startMediaAudit({ brand, url, industry, peers, kind = 'media', ...extra }, fetchImpl = fetch) {
-  try {
-    const r = await fetchImpl('/api/media-audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brand, url, industry, peers, kind, ...extra }) });
-    const body = await r.json().catch(() => ({}));
-    if (!r.ok) return { status: 'failed', error: body.error || `HTTP ${r.status}`, notConfigured: !!body.notConfigured };
-    return body;
-  } catch (e) {
-    return { status: 'failed', error: e?.message || 'unreachable' };
+// A rate-limited start is tried again after 15, 30 and 45 seconds (v4.24.6).
+export async function startMediaAudit({ brand, url, industry, peers, kind = 'media', ...extra }, fetchImpl = fetch, { sleep = (ms) => new Promise(r => setTimeout(r, ms)), retries = 3 } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const r = await fetchImpl('/api/media-audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brand, url, industry, peers, kind, ...extra }) });
+      const body = await r.json().catch(() => ({}));
+      if (r.status === 429 && attempt < retries) { await sleep(15000 * (attempt + 1)); continue; }
+      if (!r.ok) return { status: 'failed', error: body.error || `HTTP ${r.status}`, notConfigured: !!body.notConfigured };
+      return body;
+    } catch (e) {
+      return { status: 'failed', error: e?.message || 'unreachable' };
+    }
   }
 }
 
@@ -143,6 +150,8 @@ export async function pollMediaAudit(id, fetchImpl = fetch) {
   try {
     const r = await fetchImpl(`/api/media-audit?${new URLSearchParams({ id })}`);
     const body = await r.json().catch(() => ({}));
+    // Rate limits and hiccups while checking are not failed runs: keep polling.
+    if (!r.ok && (body.retryable || r.status === 429 || r.status === 503 || r.status === 504)) return { status: 'in_progress', transient: body.error || `HTTP ${r.status}`, rateLimited: true };
     if (!r.ok) return { status: 'failed', error: body.error || `HTTP ${r.status}`, gone: r.status === 404 };
     return body;
   } catch (e) {
@@ -153,6 +162,7 @@ export async function pollMediaAudit(id, fetchImpl = fetch) {
 
 // Polls a run to the end. Never throws. shouldStop lets the caller give up.
 export async function waitForMediaAudit(id, { startedAt = Date.now(), fetchImpl = fetch, sleep = (ms) => new Promise(r => setTimeout(r, ms)), shouldStop = () => false, onTick = null, normalize = normalizeAudit } = {}) {
+  let wait = POLL_MS;
   while (!shouldStop()) {
     const res = await pollMediaAudit(id, fetchImpl);
     if (res.status === 'completed' || res.status === 'failed' || res.status === 'cancelled' || res.status === 'incomplete') {
@@ -160,7 +170,8 @@ export async function waitForMediaAudit(id, { startedAt = Date.now(), fetchImpl 
     }
     if (Date.now() - startedAt > MAX_WAIT_MS) return { status: 'failed', error: 'The media audit took longer than 15 minutes. Run it again.' };
     onTick?.(Date.now() - startedAt);
-    await sleep(POLL_MS);
+    wait = res.rateLimited ? Math.min(wait * 2, MAX_BACKOFF_MS) : POLL_MS;
+    await sleep(wait);
   }
   return { status: 'stopped' };
 }

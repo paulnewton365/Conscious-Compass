@@ -137,20 +137,27 @@ function mediaAuditPromptBlock(audit) {
 - Share of voice ${sov.brandShare}%${sov.rank ? `, rank ${sov.rank} of ${sov.peers.length + 1}` : ""} against ${sov.peers.map((p) => p.name).join(", ") || "no named peers"}.
 The audit covers six months and the Google News counts the last 90 days; where they overlap, they and the earned media analysis describe the same coverage: count it once. A high announcement-led share is media relations, not media standing (AWAKE, INTENTIONAL); independent coverage that vouches for the brand is evidence for REFLECTIVE and INTENTIONAL.`;
 }
-async function startMediaAudit({ brand, url, industry, peers, kind = "media", ...extra }, fetchImpl = fetch) {
-  try {
-    const r = await fetchImpl("/api/media-audit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brand, url, industry, peers, kind, ...extra }) });
-    const body = await r.json().catch(() => ({}));
-    if (!r.ok) return { status: "failed", error: body.error || `HTTP ${r.status}`, notConfigured: !!body.notConfigured };
-    return body;
-  } catch (e) {
-    return { status: "failed", error: e?.message || "unreachable" };
+async function startMediaAudit({ brand, url, industry, peers, kind = "media", ...extra }, fetchImpl = fetch, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), retries = 3 } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const r = await fetchImpl("/api/media-audit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brand, url, industry, peers, kind, ...extra }) });
+      const body = await r.json().catch(() => ({}));
+      if (r.status === 429 && attempt < retries) {
+        await sleep(15e3 * (attempt + 1));
+        continue;
+      }
+      if (!r.ok) return { status: "failed", error: body.error || `HTTP ${r.status}`, notConfigured: !!body.notConfigured };
+      return body;
+    } catch (e) {
+      return { status: "failed", error: e?.message || "unreachable" };
+    }
   }
 }
 async function pollMediaAudit(id, fetchImpl = fetch) {
   try {
     const r = await fetchImpl(`/api/media-audit?${new URLSearchParams({ id })}`);
     const body = await r.json().catch(() => ({}));
+    if (!r.ok && (body.retryable || r.status === 429 || r.status === 503 || r.status === 504)) return { status: "in_progress", transient: body.error || `HTTP ${r.status}`, rateLimited: true };
     if (!r.ok) return { status: "failed", error: body.error || `HTTP ${r.status}`, gone: r.status === 404 };
     return body;
   } catch (e) {
@@ -158,6 +165,7 @@ async function pollMediaAudit(id, fetchImpl = fetch) {
   }
 }
 async function waitForMediaAudit(id, { startedAt = Date.now(), fetchImpl = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), shouldStop = () => false, onTick = null, normalize = normalizeAudit } = {}) {
+  let wait = POLL_MS;
   while (!shouldStop()) {
     const res = await pollMediaAudit(id, fetchImpl);
     if (res.status === "completed" || res.status === "failed" || res.status === "cancelled" || res.status === "incomplete") {
@@ -165,7 +173,8 @@ async function waitForMediaAudit(id, { startedAt = Date.now(), fetchImpl = fetch
     }
     if (Date.now() - startedAt > MAX_WAIT_MS) return { status: "failed", error: "The media audit took longer than 15 minutes. Run it again." };
     onTick?.(Date.now() - startedAt);
-    await sleep(POLL_MS);
+    wait = res.rateLimited ? Math.min(wait * 2, MAX_BACKOFF_MS) : POLL_MS;
+    await sleep(wait);
   }
   return { status: "stopped" };
 }
@@ -179,12 +188,13 @@ async function teaserCoverageSnapshot({ brandName, websiteUrl, industryName = ""
     return { status: "failed", error: e?.message || "unreachable" };
   }
 }
-var MEDIA_AUDIT_PREFIX, MEDIA_AUDIT_WINDOW, POLL_MS, MAX_WAIT_MS, n, pct, s, ORIGINS, SENTIMENTS, ORIGIN_LABELS, share, dateOnly;
+var MEDIA_AUDIT_PREFIX, MEDIA_AUDIT_WINDOW, POLL_MS, MAX_BACKOFF_MS, MAX_WAIT_MS, n, pct, s, ORIGINS, SENTIMENTS, ORIGIN_LABELS, share, dateOnly;
 var init_mediaAudit = __esm({
   "src/lib/mediaAudit.js"() {
     MEDIA_AUDIT_PREFIX = "[Media audit: Perplexity web research";
     MEDIA_AUDIT_WINDOW = "last six months";
-    POLL_MS = 6e3;
+    POLL_MS = 1e4;
+    MAX_BACKOFF_MS = 6e4;
     MAX_WAIT_MS = 15 * 60 * 1e3;
     n = (v) => Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : 0;
     pct = (v) => Number.isFinite(Number(v)) ? Math.max(0, Math.min(100, Math.round(Number(v)))) : 0;
@@ -102543,7 +102553,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.24.5";
+var APP_VERSION = "4.24.6";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
