@@ -4,7 +4,7 @@
 
 A React-based tool for evaluating brands across eight consciousness attributes using AI-powered analysis.
 
-![Version](https://img.shields.io/badge/version-4.24.8-blue)
+![Version](https://img.shields.io/badge/version-4.24.9-blue)
 ![Framework](https://img.shields.io/badge/framework-v2.18-green)
 ![Status](https://img.shields.io/badge/status-live-brightgreen)
 
@@ -605,6 +605,8 @@ Evidence is gathered automatically and in parallel: website pages, a social scan
 **Grok's answers are read more forgivingly (v4.24.7).** The audit is read out of Grok's answer even when it comes wrapped in code fences, carries the inline citation markers search adds, or has a trailing comma. Grok gets more room to write (12,000 output tokens). If an answer still cannot be read, Grok is asked once, on the same conversation and with no new searches, to restate the audit as clean JSON. If that fails too, the error says whether the answer was cut short or empty, and quotes how it began.
 
 **Grok runs finish inside five minutes (v4.24.8).** Each Grok run makes fewer searches (social and earned 6, website 4, teaser pulse 3) and reads fewer posts (100, 100, 50 and 40), because every search adds time. The whole run, fallback forms and restate included, has a four and a half minute budget: a fallback form is tried only with at least 75 seconds left and the restate only with 40, and a run that hits the budget stops with a plain reason. The page stops waiting after five minutes in any case, and the running note shows a clock.
+
+**X is read by Grok, not pasted (v4.24.9).** The Grok X audit on the social step now also reads the brand's own X account: its handle, roughly how many posts a week, what it posts about, the engagement it gets and its voice. So the X channel on the social step has no paste box any more: it keeps the profile URL (which tells Grok which account is the brand's) and points to the Grok audit. Notes pasted there before stay visible and are still read.
 
 **Grok joins the AI reputation step (v4.22.0).** Grok (xAI) is a sixth AI engine on the AI reputation step, pasted by hand like the other five: an engine card with a link to grok.com and a paste box. It counts toward the three engines needed for the synthesis, appears in the synthesis readiness line and the quality record's sources, goes into the synthesis and the final scoring alongside the other engines, and is named in the report's methodology ("up to six AI engines"), the evaluated inputs and the shared report summary. No new key and no cost.
 

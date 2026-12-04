@@ -113,7 +113,8 @@ QUESTIONS
 3. Main voices: up to eight accounts that shape the conversation (journalists, analysts, customers, employees, critics, influencers, competitors), each with its role, its stance toward the brand, a one-line note and a post link.
 4. Recurring praise and recurring complaints or questions: up to five of each, in plain words.
 5. Brand replies: whether the brand's own account replies to questions and criticism (none, rarely, sometimes or often; noAccount if it has no X account), with a note.
-6. Key findings a brand strategist would act on, five at most, and the limits of what X search could see.
+6. The brand's own account: its handle, roughly how many posts a week, the main themes it posts about (up to five), the engagement its posts get (typical likes, reposts and replies, and which posts did best), and its voice in a sentence. Leave it empty if there is no account.
+7. Key findings a brand strategist would act on, five at most, and the limits of what X search could see.
 7. Scorecard, in this order: Conversation volume; Sentiment; Influential voices (are credible, influential people talking about the brand, and favorably); Brand responsiveness.
 
 ${rules(kind)}`;
@@ -188,6 +189,7 @@ export const GROK_SCHEMA = obj({
   praise: { type: 'array', items: str },
   complaints: { type: 'array', items: str },
   brandReplies: obj({ level: { type: 'string', enum: REPLIES }, note: str }),
+  ownAccount: obj({ handle: str, postsPerWeek: num, themes: { type: 'array', items: str }, engagement: str, voice: str }),
   pickup: { type: 'array', items: obj({ item: str, url: str, sharedBy: str, note: str }) },
   shareOfConversation: obj({ brandShare: num, peers: { type: 'array', items: obj({ name: str, share: num }) }, note: str }),
   claims: { type: 'array', items: obj({ claim: str, verdict: { type: 'string', enum: VERDICTS }, evidence: str, url: str }) },
@@ -221,6 +223,15 @@ export function normalizeGrokAudit(raw, kind) {
     praise: list(raw.praise, 5, 240),
     complaints: list(raw.complaints, 5, 240),
     brandReplies: { level: oneOf(raw.brandReplies?.level, REPLIES, 'none'), note: tidy(raw.brandReplies?.note, 300) },
+    // The brand's own X account (v4.24.9), so the social step needs no
+    // separate X paste box.
+    ownAccount: {
+      handle: tidy(raw.ownAccount?.handle, 60),
+      postsPerWeek: Math.max(0, Math.round((Number(raw.ownAccount?.postsPerWeek) || 0) * 10) / 10),
+      themes: list(raw.ownAccount?.themes, 5, 120),
+      engagement: tidy(raw.ownAccount?.engagement, 300),
+      voice: tidy(raw.ownAccount?.voice, 240),
+    },
     pickup: (Array.isArray(raw.pickup) ? raw.pickup : []).map(p => ({ item: tidy(p?.item, 200), url: link(p?.url), sharedBy: tidy(p?.sharedBy, 200), note: tidy(p?.note, 240) })).filter(p => p.item).slice(0, 10),
     shareOfConversation: {
       brandShare: pct(sv.brandShare),
@@ -255,6 +266,15 @@ export function grokAuditText(audit, kind, { ranAt = null, postsFetched = null, 
     lines.push(`- Volume: ${a.volume.level}${a.volume.postsRead ? `, about ${a.volume.postsRead} posts read` : ''}.${a.volume.note ? ` ${a.volume.note}` : ''}`);
     if (a.volume.postsRead) lines.push(`- Sentiment: ${sentimentLine(a.sentiment)}.`);
     lines.push(`- The brand ${REPLY_WORDS[a.brandReplies.level]} on X.${a.brandReplies.note ? ` ${a.brandReplies.note}` : ''}`);
+    lines.push('');
+  }
+  const own = a.ownAccount;
+  if (kind === 'social' && (own.handle || own.themes.length || own.engagement)) {
+    lines.push("THE BRAND'S OWN ACCOUNT");
+    if (own.handle) lines.push(`- Handle: ${own.handle}${own.postsPerWeek ? `, about ${own.postsPerWeek} posts a week` : ''}`);
+    if (own.themes.length) lines.push(`- Posts about: ${own.themes.join('; ')}`);
+    if (own.engagement) lines.push(`- Engagement: ${own.engagement}`);
+    if (own.voice) lines.push(`- Voice: ${own.voice}`);
     lines.push('');
   }
   if (a.voices.length) {
@@ -311,6 +331,8 @@ export function grokPromptBlock(audit, kind, editedText = null) {
   if (kind === 'social' || kind === 'pulse') {
     out.push(`Volume: ${a.volume.level}${a.volume.postsRead ? ` (about ${a.volume.postsRead} posts read)` : ''}.${a.volume.postsRead ? ` Sentiment: ${sentimentLine(a.sentiment)}.` : ''} The brand ${REPLY_WORDS[a.brandReplies.level]} on X.`);
     if (a.voices.length) out.push(`Main voices: ${a.voices.slice(0, 5).map(v => `${v.handle} (${v.role || 'voice'}, ${v.stance})`).join('; ')}.`);
+    const o = a.ownAccount;
+    if (kind === 'social' && o.handle) out.push(`The brand's own account ${o.handle}: ${o.postsPerWeek ? `about ${o.postsPerWeek} posts a week` : 'posting rate unclear'}${o.themes.length ? `, about ${o.themes.slice(0, 3).join(', ')}` : ''}.${o.engagement ? ` Engagement: ${clip(o.engagement, 160)}` : ''}${o.voice ? ` Voice: ${clip(o.voice, 120)}` : ''}`);
     if (a.complaints.length) out.push(`Recurring complaints: ${a.complaints.slice(0, 3).map(x => clip(x, 120)).join('; ')}.`);
     if (a.praise.length) out.push(`Recurring praise: ${a.praise.slice(0, 3).map(x => clip(x, 120)).join('; ')}.`);
   }

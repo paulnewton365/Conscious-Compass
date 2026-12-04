@@ -361,3 +361,16 @@ test('v4.24.8: a run keeps inside its time budget and the page stops waiting', a
   assert.ok(app.includes('Grok is reading X: {Math.floor(ga.elapsed / 60)}'));
 });
 
+
+test('v4.24.9: the social X audit reads the brand\'s own account, and the X channel has no paste box', () => {
+  assert.match(g.grokPrompt('social', { brand: 'Q' }, NOW), /The brand's own account: its handle, roughly how many posts a week/);
+  assert.ok(g.GROK_SCHEMA.required.includes('ownAccount'));
+  const raw = { ...SOCIAL, ownAccount: { handle: '@QuaiseEnergy', postsPerWeek: 3.5, themes: ['drilling milestones', 'hiring'], engagement: 'Ten to forty likes; the drilling video did best.', voice: 'Confident and technical.' } };
+  const t = g.grokAuditText(raw, 'social');
+  assert.match(t, /THE BRAND'S OWN ACCOUNT\n- Handle: @QuaiseEnergy, about 3.5 posts a week\n- Posts about: drilling milestones; hiring/);
+  assert.match(g.grokPromptBlock(raw, 'social'), /The brand's own account @QuaiseEnergy: about 3.5 posts a week, about drilling milestones, hiring\./);
+  assert.ok(!g.grokAuditText(SOCIAL, 'social').includes("OWN ACCOUNT"), 'nothing when there is no account');
+  assert.ok(app.includes('data-field="x-by-grok"'));
+  assert.ok(app.includes("{inputs.xContent && notesField('so-x-notes', 'xContent', 'Earlier notes')}"), 'old notes stay visible');
+  assert.ok(!app.includes("{notesField('so-x-notes', 'xContent')}"));
+});

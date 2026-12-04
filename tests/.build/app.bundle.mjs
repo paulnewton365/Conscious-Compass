@@ -376,6 +376,15 @@ function normalizeGrokAudit(raw, kind) {
     praise: list(raw.praise, 5, 240),
     complaints: list(raw.complaints, 5, 240),
     brandReplies: { level: oneOf(raw.brandReplies?.level, REPLIES, "none"), note: tidy2(raw.brandReplies?.note, 300) },
+    // The brand's own X account (v4.24.9), so the social step needs no
+    // separate X paste box.
+    ownAccount: {
+      handle: tidy2(raw.ownAccount?.handle, 60),
+      postsPerWeek: Math.max(0, Math.round((Number(raw.ownAccount?.postsPerWeek) || 0) * 10) / 10),
+      themes: list(raw.ownAccount?.themes, 5, 120),
+      engagement: tidy2(raw.ownAccount?.engagement, 300),
+      voice: tidy2(raw.ownAccount?.voice, 240)
+    },
     pickup: (Array.isArray(raw.pickup) ? raw.pickup : []).map((p) => ({ item: tidy2(p?.item, 200), url: link(p?.url), sharedBy: tidy2(p?.sharedBy, 200), note: tidy2(p?.note, 240) })).filter((p) => p.item).slice(0, 10),
     shareOfConversation: {
       brandShare: pct2(sv.brandShare),
@@ -407,6 +416,15 @@ function grokAuditText(audit, kind, { ranAt = null, postsFetched = null, brand =
     lines.push(`- Volume: ${a.volume.level}${a.volume.postsRead ? `, about ${a.volume.postsRead} posts read` : ""}.${a.volume.note ? ` ${a.volume.note}` : ""}`);
     if (a.volume.postsRead) lines.push(`- Sentiment: ${sentimentLine(a.sentiment)}.`);
     lines.push(`- The brand ${REPLY_WORDS[a.brandReplies.level]} on X.${a.brandReplies.note ? ` ${a.brandReplies.note}` : ""}`);
+    lines.push("");
+  }
+  const own = a.ownAccount;
+  if (kind === "social" && (own.handle || own.themes.length || own.engagement)) {
+    lines.push("THE BRAND'S OWN ACCOUNT");
+    if (own.handle) lines.push(`- Handle: ${own.handle}${own.postsPerWeek ? `, about ${own.postsPerWeek} posts a week` : ""}`);
+    if (own.themes.length) lines.push(`- Posts about: ${own.themes.join("; ")}`);
+    if (own.engagement) lines.push(`- Engagement: ${own.engagement}`);
+    if (own.voice) lines.push(`- Voice: ${own.voice}`);
     lines.push("");
   }
   if (a.voices.length) {
@@ -464,6 +482,8 @@ function grokPromptBlock(audit, kind, editedText = null) {
   if (kind === "social" || kind === "pulse") {
     out.push(`Volume: ${a.volume.level}${a.volume.postsRead ? ` (about ${a.volume.postsRead} posts read)` : ""}.${a.volume.postsRead ? ` Sentiment: ${sentimentLine(a.sentiment)}.` : ""} The brand ${REPLY_WORDS[a.brandReplies.level]} on X.`);
     if (a.voices.length) out.push(`Main voices: ${a.voices.slice(0, 5).map((v) => `${v.handle} (${v.role || "voice"}, ${v.stance})`).join("; ")}.`);
+    const o = a.ownAccount;
+    if (kind === "social" && o.handle) out.push(`The brand's own account ${o.handle}: ${o.postsPerWeek ? `about ${o.postsPerWeek} posts a week` : "posting rate unclear"}${o.themes.length ? `, about ${o.themes.slice(0, 3).join(", ")}` : ""}.${o.engagement ? ` Engagement: ${clip2(o.engagement, 160)}` : ""}${o.voice ? ` Voice: ${clip2(o.voice, 120)}` : ""}`);
     if (a.complaints.length) out.push(`Recurring complaints: ${a.complaints.slice(0, 3).map((x) => clip2(x, 120)).join("; ")}.`);
     if (a.praise.length) out.push(`Recurring praise: ${a.praise.slice(0, 3).map((x) => clip2(x, 120)).join("; ")}.`);
   }
@@ -584,6 +604,7 @@ var init_grokAudits = __esm({
       praise: { type: "array", items: str2 },
       complaints: { type: "array", items: str2 },
       brandReplies: obj2({ level: { type: "string", enum: REPLIES }, note: str2 }),
+      ownAccount: obj2({ handle: str2, postsPerWeek: num, themes: { type: "array", items: str2 }, engagement: str2, voice: str2 }),
       pickup: { type: "array", items: obj2({ item: str2, url: str2, sharedBy: str2, note: str2 }) },
       shareOfConversation: obj2({ brandShare: num, peers: { type: "array", items: obj2({ name: str2, share: num }) }, note: str2 }),
       claims: { type: "array", items: obj2({ claim: str2, verdict: { type: "string", enum: VERDICTS }, evidence: str2, url: str2 }) },
@@ -102570,7 +102591,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.24.8";
+var APP_VERSION = "4.24.9";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -107731,11 +107752,12 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
               "X (Twitter)",
               "x",
               relevance.lead.includes("x") ? "Priority" : null,
-              !!(inputs.xAuto || inputs.xContent),
+              !!(inputs.xAuto || inputs.xContent || ga.text),
               /* @__PURE__ */ jsxs(Fragment, { children: [
-                autoPanel("xAuto"),
+                inputs.xAuto && autoPanel("xAuto"),
                 urlField("so-x-url", "xUrl", "https://x.com/..."),
-                notesField("so-x-notes", "xContent")
+                /* @__PURE__ */ jsx("p", { className: "dc-meta", "data-field": "x-by-grok", children: ga.text ? "Covered by the Grok X audit above: the brand's own account, what others say, and whether the brand replies. Correct anything there." : "Run the Grok X audit above. It reads the brand's own account and what others say about it on X, so there is nothing to paste here." }),
+                inputs.xContent && notesField("so-x-notes", "xContent", "Earlier notes")
               ] })
             ),
             isChannelVisible("instagram") && channel(
@@ -110062,7 +110084,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
   if (assessments.social?.noSocialPresence) evaluatedInputs.push("Social platform search confirming no meaningful social presence");
   if (assessments.social?.linkedinAuto || assessments.social?.linkedinAbout) evaluatedInputs.push("LinkedIn company profile and positioning");
   if (assessments.social?.linkedinPosts) evaluatedInputs.push("LinkedIn posts and engagement metrics");
-  if (assessments.social?.xAuto || assessments.social?.xContent) evaluatedInputs.push("X (Twitter) content and voice");
+  if (assessments.social?.xAuto || assessments.social?.xContent || assessments.social?.grokContent) evaluatedInputs.push("X (Twitter) content and voice");
   if (assessments.social?.instagramAuto || assessments.social?.instagramContent) evaluatedInputs.push("Instagram presence and visual brand");
   if (assessments.social?.youtubeAuto || assessments.social?.youtubeContent) evaluatedInputs.push("YouTube channel and video content");
   if (assessments.social?.otherPlatformsAuto) evaluatedInputs.push("Facebook, TikTok, Bluesky and Substack presence");

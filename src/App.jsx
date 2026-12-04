@@ -16,7 +16,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.24.8';
+const APP_VERSION = '4.24.9';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -5429,10 +5429,16 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
               {notesField('so-li-posts', 'linkedinPosts', 'Recent posts & engagement', 'Paste 5-10 recent posts with engagement: post text, likes, comments, reposts. Include any notable articles.')}
             </>)}
           {isChannelVisible('x') && channel('x', 'X (Twitter)', 'x', relevance.lead.includes('x') ? 'Priority' : null,
-            !!(inputs.xAuto || inputs.xContent), <>
-              {autoPanel('xAuto')}
+            !!(inputs.xAuto || inputs.xContent || ga.text), <>
+              {/* X is read by the Grok X audit (v4.24.9): the brand's own
+                  account and what others say. No paste box; the URL tells
+                  Grok which account is the brand's. */}
+              {inputs.xAuto && autoPanel('xAuto')}
               {urlField('so-x-url', 'xUrl', 'https://x.com/...')}
-              {notesField('so-x-notes', 'xContent')}
+              <p className="dc-meta" data-field="x-by-grok">{ga.text
+                ? "Covered by the Grok X audit above: the brand's own account, what others say, and whether the brand replies. Correct anything there."
+                : "Run the Grok X audit above. It reads the brand's own account and what others say about it on X, so there is nothing to paste here."}</p>
+              {inputs.xContent && notesField('so-x-notes', 'xContent', 'Earlier notes')}
             </>)}
           {isChannelVisible('instagram') && channel('instagram', 'Instagram', 'instagram', relevance.lead.includes('instagram') ? 'Priority' : null,
             !!(inputs.instagramAuto || inputs.instagramContent), <>
@@ -7721,7 +7727,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
   if (assessments.social?.noSocialPresence) evaluatedInputs.push('Social platform search confirming no meaningful social presence');
   if (assessments.social?.linkedinAuto || assessments.social?.linkedinAbout) evaluatedInputs.push('LinkedIn company profile and positioning');
   if (assessments.social?.linkedinPosts) evaluatedInputs.push('LinkedIn posts and engagement metrics');
-  if (assessments.social?.xAuto || assessments.social?.xContent) evaluatedInputs.push('X (Twitter) content and voice');
+  if (assessments.social?.xAuto || assessments.social?.xContent || assessments.social?.grokContent) evaluatedInputs.push('X (Twitter) content and voice');
   if (assessments.social?.instagramAuto || assessments.social?.instagramContent) evaluatedInputs.push('Instagram presence and visual brand');
   if (assessments.social?.youtubeAuto || assessments.social?.youtubeContent) evaluatedInputs.push('YouTube channel and video content');
   if (assessments.social?.otherPlatformsAuto) evaluatedInputs.push('Facebook, TikTok, Bluesky and Substack presence');
