@@ -567,7 +567,39 @@ function coverageForGrok(mediaAudit) {
   const rank = (it) => it.origin === "independent" ? 0 : it.origin === "announcement" ? 1 : 2;
   return [...items].sort((a, b) => rank(a) - rank(b)).slice(0, 12).map((it) => ({ title: it.title, outlet: it.outlet, url: it.url }));
 }
-async function runGrokAudit(input, fetchImpl = fetch, { timeoutMs = CLIENT_TIMEOUT_MS } = {}) {
+function mergeEarnedParts(pickup, share2) {
+  const row = (raw, name) => (Array.isArray(raw?.scorecard) ? raw.scorecard : []).find((r) => String(r?.dimension || "").toLowerCase().startsWith(name.toLowerCase().split(" ")[0])) || { dimension: name, score: 0, justification: "Not measured: that run did not finish.", example: "" };
+  const list2 = (k) => [...Array.isArray(pickup?.[k]) ? pickup[k] : [], ...Array.isArray(share2?.[k]) ? share2[k] : []];
+  return {
+    summary: list2("summary").slice(0, 5),
+    scorecard: [row(pickup, "Coverage pickup on X"), row(pickup, "Quality of amplifiers"), row(share2, "Share of X conversation")],
+    volume: pickup?.volume || share2?.volume || { level: "none", postsRead: 0, note: "" },
+    sentiment: pickup?.sentiment || share2?.sentiment || { positive: 0, neutral: 0, negative: 0, mixed: 0 },
+    voices: Array.isArray(pickup?.voices) ? pickup.voices : [],
+    praise: [],
+    complaints: [],
+    brandReplies: { level: "none", note: "" },
+    pickup: Array.isArray(pickup?.pickup) ? pickup.pickup : [],
+    shareOfConversation: share2?.shareOfConversation || { brandShare: 0, peers: [], note: "" },
+    claims: [],
+    limitations: [
+      ...list2("limitations"),
+      ...!pickup ? ["The run tracing coverage on X did not finish, so pickup and amplifiers are missing."] : [],
+      ...!share2 ? ["The run measuring share of conversation did not finish, so share of voice is missing."] : []
+    ].slice(0, 6)
+  };
+}
+async function runEarnedGrok(input, fetchImpl = fetch, opts = {}) {
+  const [p, s2] = await Promise.all(EARNED_PARTS.map((part) => runGrokAudit({ ...input, kind: "earned", part }, fetchImpl, { ...opts, raw: true })));
+  const ok = (r) => r.status === "completed";
+  if (!ok(p) && !ok(s2)) return { status: "failed", error: p.error || s2.error, notConfigured: p.notConfigured || s2.notConfigured };
+  const audit = normalizeGrokAudit(mergeEarnedParts(ok(p) ? p.audit : null, ok(s2) ? s2.audit : null), "earned");
+  if (!audit) return { status: "failed", error: "Grok answered, but found nothing it could report." };
+  const sum = (k) => [p, s2].filter(ok).reduce((t, r) => r[k] == null ? t : (t ?? 0) + r[k], null);
+  return { status: "completed", audit, citations: [...p.citations || [], ...s2.citations || []].slice(0, 100), postsFetched: sum("postsFetched"), cost: sum("cost"), partial: !(ok(p) && ok(s2)) };
+}
+async function runGrokAudit(input, fetchImpl = fetch, { timeoutMs = CLIENT_TIMEOUT_MS, raw = false } = {}) {
+  if (input.kind === "earned" && !input.part && !raw) return runEarnedGrok(input, fetchImpl, { timeoutMs });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -575,6 +607,7 @@ async function runGrokAudit(input, fetchImpl = fetch, { timeoutMs = CLIENT_TIMEO
     if (r.status === 504 && !(r.headers?.get?.("content-type") || "").includes("json")) return { status: "failed", error: "Grok ran past the five-minute limit. Try again; quieter brands usually finish in one to two minutes." };
     const body = await r.json().catch(() => ({}));
     if (!r.ok || body.status !== "completed") return { status: "failed", error: body.error || `HTTP ${r.status}`, notConfigured: !!body.notConfigured };
+    if (raw) return body.audit && typeof body.audit === "object" ? body : { status: "failed", error: "Grok answered, but its audit could not be read." };
     const audit = normalizeGrokAudit(body.audit, input.kind);
     if (!audit) return { status: "failed", error: "Grok answered, but found nothing it could report." };
     return { ...body, audit };
@@ -611,12 +644,13 @@ function clientXPulse(source) {
     complaints: a.complaints.slice(0, 2).map(anonymous)
   };
 }
-var GROK_AUDIT_PREFIX, X_WINDOW_DAYS, GROK_KINDS, isGrokKind, clip2, tidy2, str2, num, obj2, STANCES, VOLUME, REPLIES, VERDICTS, GROK_SCHEMA, pct2, oneOf, list, link, sentimentLine, REPLY_WORDS, VERDICT_WORDS, HEADINGS, CLIENT_TIMEOUT_MS, anonymous, X_LEVEL_WORDS, X_REPLY_WORDS;
+var GROK_AUDIT_PREFIX, X_WINDOW_DAYS, EARNED_PARTS, GROK_KINDS, isGrokKind, clip2, tidy2, str2, num, obj2, STANCES, VOLUME, REPLIES, VERDICTS, GROK_SCHEMA, pct2, oneOf, list, link, sentimentLine, REPLY_WORDS, VERDICT_WORDS, HEADINGS, CLIENT_TIMEOUT_MS, anonymous, X_LEVEL_WORDS, X_REPLY_WORDS;
 var init_grokAudits = __esm({
   "src/lib/grokAudits.js"() {
     init_perplexityAudits();
     GROK_AUDIT_PREFIX = "[Grok X audit:";
     X_WINDOW_DAYS = 90;
+    EARNED_PARTS = ["pickup", "share"];
     GROK_KINDS = {
       social: {
         label: "X conversation audit",
@@ -102866,7 +102900,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.25.2";
+var APP_VERSION = "4.25.3";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));

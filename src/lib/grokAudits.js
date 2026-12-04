@@ -33,7 +33,13 @@ export const GROK_LIMITS = {
   earned: { posts: 100, toolCalls: 6 },
   website: { posts: 50, toolCalls: 4 },
   pulse: { posts: 40, toolCalls: 3 },
+  // The earned check runs as two shorter runs side by side (v4.25.3): one
+  // traces the coverage on X, the other measures share of conversation.
+  'earned:pickup': { posts: 80, toolCalls: 5 },
+  'earned:share': { posts: 60, toolCalls: 4 },
 };
+export const limitKey = (kind, part) => (part && GROK_LIMITS[`${kind}:${part}`] ? `${kind}:${part}` : kind);
+export const EARNED_PARTS = ['pickup', 'share'];
 
 // The dimensions each run scores and the attributes each one is evidence
 // for. The pulse has no scorecard: the teaser's own scoring reads it.
@@ -82,7 +88,7 @@ const RULES = `RULES
 - Fill every field of the JSON. Fields this question does not ask about stay empty: empty lists, zeros, and empty text.
 - Write in US English. Do not use em dashes or en dashes.`;
 
-const rules = (kind) => RULES.replace('POSTS_CAP', String(GROK_LIMITS[kind]?.posts || 100));
+const rules = (key) => RULES.replace('POSTS_CAP', String(GROK_LIMITS[key]?.posts || 100));
 
 const brandLines = ({ brand, url, context = '', social = {} }) => {
   const c = contextFields(context);
@@ -120,21 +126,34 @@ QUESTIONS
 ${rules(kind)}`;
 
   if (kind === 'earned') {
-    const items = (input.coverage || []).slice(0, 12).map(it => `- ${clip(it.title, 160)}${it.outlet ? ` (${clip(it.outlet, 60)})` : ''}${it.url ? ` ${clip(it.url, 200)}` : ''}`).join('\n');
+    const items = (input.coverage || []).slice(0, 8).map(it => `- ${clip(it.title, 160)}${it.outlet ? ` (${clip(it.outlet, 60)})` : ''}${it.url ? ` ${clip(it.url, 200)}` : ''}`).join('\n');
+    const peers = b.competitors.slice(0, 3).join(', ');
+    if (input.part === 'share') return `Measure ${clip(input.brand, 120)}'s share of the conversation on X ${window}, against its competitors.
+
+BRAND
+${b.text}
+- Competitors: ${peers || 'not given: choose the three closest and name them'}
+
+QUESTIONS
+1. Share of X conversation: of the posts about the brand and ${peers ? `these competitors: ${peers}` : 'its three closest competitors'}, what share is about the brand (0 to 100)? Give each competitor's share in shareOfConversation.peers, and say how you estimated it in shareOfConversation.note. A rough estimate from a sample of posts is fine; say so.
+2. Key findings about how the brand's voice on X compares, three at most, and the limits of what X search could see.
+3. Scorecard: one row, Share of X conversation.
+Leave pickup and voices empty. Keep it quick.
+
+${rules('earned:share')}`;
     return `Find out how ${clip(input.brand, 120)}'s earned media travelled on X ${window}.
 
 BRAND
 ${b.text}
-- Competitors: ${competitors || 'not given: choose the three closest and name them'}
 ${items ? `\nCOVERAGE FOUND FOR THIS BRAND (check whether each was shared on X)\n${items}\n` : ''}
 QUESTIONS
-1. Pickup: which articles, interviews, campaigns or earned creative about the brand were shared on X? Up to ten in pickup, each with the item, its link, who shared it (handles, and whether the brand, staff, journalists, the outlet or independent voices) and a note on how far it travelled.
+1. Pickup: which articles, interviews, campaigns or earned creative about the brand were shared on X? Up to eight in pickup, each with the item, its link, who shared it (handles, and whether the brand, staff, journalists, the outlet or independent voices) and a note on how far it travelled.
 2. Amplifiers: were the people sharing it credible and independent, or mostly the brand and its staff? List the main ones in voices, with their role and stance.
-3. Share of X conversation: of the posts about the brand and ${competitors ? `these competitors: ${competitors}` : 'its closest competitors'}, what share is about the brand (0 to 100)? Give each competitor's share in shareOfConversation.peers, and say how you estimated it in shareOfConversation.note.
-4. Key findings, five at most, and the limits of what X search could see.
-5. Scorecard, in this order: Coverage pickup on X; Quality of amplifiers; Share of X conversation.
+3. Key findings, three at most, and the limits of what X search could see.
+4. Scorecard, in this order: Coverage pickup on X; Quality of amplifiers.
+Leave shareOfConversation empty: another run measures it.
 
-${rules(kind)}`;
+${rules('earned:pickup')}`;
   }
 
   if (kind === 'website') return `Check whether the conversation on X ${window} bears out what ${clip(input.brand, 120)} claims on its website.
@@ -363,13 +382,49 @@ export function coverageForGrok(mediaAudit) {
   return [...items].sort((a, b) => rank(a) - rank(b)).slice(0, 12).map(it => ({ title: it.title, outlet: it.outlet, url: it.url }));
 }
 
+// The two earned runs as one answer (v4.25.3). Either may be missing: the
+// audit keeps what came back and says what did not.
+export function mergeEarnedParts(pickup, share) {
+  const row = (raw, name) => (Array.isArray(raw?.scorecard) ? raw.scorecard : []).find(r => String(r?.dimension || '').toLowerCase().startsWith(name.toLowerCase().split(' ')[0])) || { dimension: name, score: 0, justification: 'Not measured: that run did not finish.', example: '' };
+  const list = (k) => [...(Array.isArray(pickup?.[k]) ? pickup[k] : []), ...(Array.isArray(share?.[k]) ? share[k] : [])];
+  return {
+    summary: list('summary').slice(0, 5),
+    scorecard: [row(pickup, 'Coverage pickup on X'), row(pickup, 'Quality of amplifiers'), row(share, 'Share of X conversation')],
+    volume: pickup?.volume || share?.volume || { level: 'none', postsRead: 0, note: '' },
+    sentiment: pickup?.sentiment || share?.sentiment || { positive: 0, neutral: 0, negative: 0, mixed: 0 },
+    voices: Array.isArray(pickup?.voices) ? pickup.voices : [],
+    praise: [], complaints: [],
+    brandReplies: { level: 'none', note: '' },
+    pickup: Array.isArray(pickup?.pickup) ? pickup.pickup : [],
+    shareOfConversation: share?.shareOfConversation || { brandShare: 0, peers: [], note: '' },
+    claims: [],
+    limitations: [
+      ...list('limitations'),
+      ...(!pickup ? ['The run tracing coverage on X did not finish, so pickup and amplifiers are missing.'] : []),
+      ...(!share ? ['The run measuring share of conversation did not finish, so share of voice is missing.'] : []),
+    ].slice(0, 6),
+  };
+}
+
+// Runs the earned check as its two parts at once.
+export async function runEarnedGrok(input, fetchImpl = fetch, opts = {}) {
+  const [p, s] = await Promise.all(EARNED_PARTS.map(part => runGrokAudit({ ...input, kind: 'earned', part }, fetchImpl, { ...opts, raw: true })));
+  const ok = (r) => r.status === 'completed';
+  if (!ok(p) && !ok(s)) return { status: 'failed', error: p.error || s.error, notConfigured: p.notConfigured || s.notConfigured };
+  const audit = normalizeGrokAudit(mergeEarnedParts(ok(p) ? p.audit : null, ok(s) ? s.audit : null), 'earned');
+  if (!audit) return { status: 'failed', error: 'Grok answered, but found nothing it could report.' };
+  const sum = (k) => [p, s].filter(ok).reduce((t, r) => (r[k] == null ? t : (t ?? 0) + r[k]), null);
+  return { status: 'completed', audit, citations: [...(p.citations || []), ...(s.citations || [])].slice(0, 100), postsFetched: sum('postsFetched'), cost: sum('cost'), partial: !(ok(p) && ok(s)) };
+}
+
 // ── Calling the endpoint (browser) ──
 
 // Runs one audit. Never throws: a failure comes back with its reason.
 // The browser gives up a little after the server's own limit, so a run
 // never waits forever (v4.24.8).
 export const CLIENT_TIMEOUT_MS = 300000;
-export async function runGrokAudit(input, fetchImpl = fetch, { timeoutMs = CLIENT_TIMEOUT_MS } = {}) {
+export async function runGrokAudit(input, fetchImpl = fetch, { timeoutMs = CLIENT_TIMEOUT_MS, raw = false } = {}) {
+  if (input.kind === 'earned' && !input.part && !raw) return runEarnedGrok(input, fetchImpl, { timeoutMs });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -377,6 +432,7 @@ export async function runGrokAudit(input, fetchImpl = fetch, { timeoutMs = CLIEN
     if (r.status === 504 && !(r.headers?.get?.('content-type') || '').includes('json')) return { status: 'failed', error: 'Grok ran past the five-minute limit. Try again; quieter brands usually finish in one to two minutes.' };
     const body = await r.json().catch(() => ({}));
     if (!r.ok || body.status !== 'completed') return { status: 'failed', error: body.error || `HTTP ${r.status}`, notConfigured: !!body.notConfigured };
+    if (raw) return body.audit && typeof body.audit === 'object' ? body : { status: 'failed', error: 'Grok answered, but its audit could not be read.' };
     const audit = normalizeGrokAudit(body.audit, input.kind);
     if (!audit) return { status: 'failed', error: 'Grok answered, but found nothing it could report.' };
     return { ...body, audit };

@@ -18,7 +18,7 @@
 // XAI_MODEL, or grok-4.7. Callers must be signed in (api/_auth.js).
 
 import { requireUser } from './_auth.js';
-import { grokPrompt, GROK_INSTRUCTIONS, GROK_SCHEMA, GROK_LIMITS, isGrokKind, xWindow } from '../src/lib/grokAudits.js';
+import { grokPrompt, GROK_INSTRUCTIONS, GROK_SCHEMA, GROK_LIMITS, isGrokKind, xWindow, limitKey } from '../src/lib/grokAudits.js';
 
 const XAI = 'https://api.x.ai/v1/responses';
 export const DEFAULT_MODEL = 'grok-4.7';
@@ -41,6 +41,7 @@ export function buildGrokRequest(input, { now = new Date(), model = DEFAULT_MODE
     context: String(input.context || '').slice(0, 4000),
     social: input.social && typeof input.social === 'object' ? input.social : {},
     coverage: Array.isArray(input.coverage) ? input.coverage.slice(0, 12) : [],
+    part: ['pickup', 'share'].includes(input.part) ? input.part : undefined,
   };
   return {
     model,
@@ -55,7 +56,7 @@ export function buildGrokRequest(input, { now = new Date(), model = DEFAULT_MODE
       { type: 'x_search', from_date: w.from, to_date: w.to },
       { type: 'web_search' },
     ],
-    ...(bare ? {} : { max_tool_calls: toolCalls || GROK_LIMITS[kind].toolCalls }),
+    ...(bare ? {} : { max_tool_calls: toolCalls || GROK_LIMITS[limitKey(kind, input.part)].toolCalls }),
     // Room for a full audit after the searches (v4.24.7).
     max_output_tokens: 12000,
     ...(structured ? { text: { format: { type: 'json_schema', name: `grok_${kind}_audit`, schema: GROK_SCHEMA, strict: true } } } : {}),

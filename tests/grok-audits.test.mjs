@@ -41,9 +41,12 @@ test('prompts: the 90 day window, the cap on posts, Setup competitors and the co
   assert.match(s, /https:\/\/x\.com\/QuaiseEnergy/);
   assert.match(s, /Brand responsiveness/);
   assert.ok(!/[—–]/.test(s), 'no dashes');
-  const e = g.grokPrompt('earned', { ...input, coverage: [{ title: 'Drilling to 20 km', outlet: 'Canary Media', url: 'https://canarymedia.com/x' }] }, NOW);
-  assert.match(e, /these competitors: Fervo, Eavor/);
+  const e = g.grokPrompt('earned', { ...input, part: 'pickup', coverage: [{ title: 'Drilling to 20 km', outlet: 'Canary Media', url: 'https://canarymedia.com/x' }] }, NOW);
   assert.match(e, /Drilling to 20 km \(Canary Media\) https:\/\/canarymedia\.com\/x/);
+  assert.match(e, /Read no more than 80 posts/);
+  const sh = g.grokPrompt('earned', { ...input, part: 'share' }, NOW);
+  assert.match(sh, /these competitors: Fervo, Eavor/);
+  assert.match(sh, /Read no more than 60 posts/);
   assert.match(e, /do not|Never invent/);
   assert.match(g.grokPrompt('website', input, NOW), /Keep this light/);
   assert.match(g.grokPrompt('pulse', input, NOW), /Read no more than 40 posts/);
@@ -374,3 +377,34 @@ test('v4.24.9: the social X audit reads the brand\'s own account, and the X chan
   assert.ok(app.includes("{inputs.xContent && notesField('so-x-notes', 'xContent', 'Earlier notes')}"), 'old notes stay visible');
   assert.ok(!app.includes("{notesField('so-x-notes', 'xContent')}"));
 });
+
+test('v4.25.3: the earned check runs as two shorter Grok runs side by side, and keeps what finished', async () => {
+  const card = (rows) => rows.map(([d, sc]) => ({ dimension: d, score: sc, justification: `${d} why`, example: '' }));
+  const pickup = { ...SOCIAL, summary: ['Pickup finding'], scorecard: card([['Coverage pickup on X', 4], ['Quality of amplifiers', 3]]), pickup: [{ item: 'Drilling to 20 km', url: '', sharedBy: 'staff', note: '' }], limitations: ['a'] };
+  const share = { ...SOCIAL, summary: ['Share finding'], scorecard: card([['Share of X conversation', 5]]), shareOfConversation: { brandShare: 22, peers: [{ name: 'Fervo', share: 78 }], note: 'sample' }, limitations: ['b'] };
+  const sent = [];
+  const fetchImpl = (fail) => async (url, opts) => {
+    const b = JSON.parse(opts.body);
+    sent.push(b.part);
+    if (fail === b.part) return { ok: false, status: 504, headers: { get: () => 'application/json' }, json: async () => ({ error: 'Grok was still searching' }) };
+    return { ok: true, status: 200, json: async () => ({ status: 'completed', audit: b.part === 'share' ? share : pickup, postsFetched: b.part === 'share' ? 30 : 50, cost: 0.1 }) };
+  };
+  const both = await g.runGrokAudit({ kind: 'earned', brand: 'Q' }, fetchImpl(null));
+  assert.deepEqual(sent.sort(), ['pickup', 'share'], 'both parts, at once');
+  assert.equal(both.status, 'completed');
+  assert.deepEqual(both.audit.scorecard.map(r => r.score), [4, 3, 5]);
+  assert.equal(both.audit.shareOfConversation.brandShare, 22);
+  assert.equal(both.audit.pickup.length, 1);
+  assert.equal(both.postsFetched, 80);
+  assert.equal(both.partial, false);
+  const half = await g.runGrokAudit({ kind: 'earned', brand: 'Q' }, fetchImpl('share'));
+  assert.equal(half.status, 'completed', 'the half that finished is kept');
+  assert.equal(half.partial, true);
+  assert.equal(half.audit.scorecard[2].score, null, 'share not measured');
+  assert.ok(half.audit.limitations.some(l => /share of conversation did not finish/.test(l)));
+  const none = await g.runGrokAudit({ kind: 'earned', brand: 'Q' }, async () => ({ ok: false, status: 504, headers: { get: () => 'application/json' }, json: async () => ({ error: 'slow' }) }));
+  assert.equal(none.status, 'failed');
+  assert.equal(api.buildGrokRequest({ kind: 'earned', brand: 'Q', part: 'share' }, { now: NOW }).max_tool_calls, 4);
+  assert.equal(api.buildGrokRequest({ kind: 'earned', brand: 'Q', part: 'pickup' }, { now: NOW }).max_tool_calls, 5);
+});
+
