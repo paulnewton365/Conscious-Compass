@@ -9,6 +9,14 @@ export function useGrokAudit({ kind, data = {}, setData, input }) {
   const [text, setTextState] = useState(data.grokContent || '');
   const [running, setRunning] = useState(false);
   const [error, setError] = useState(null);
+  // Seconds since the run began, shown while it runs (v4.24.8).
+  const [startedAt, setStartedAt] = useState(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return undefined;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [running]);
   const inputRef = useRef(input);
   const setRef = useRef(setData);
   useEffect(() => { inputRef.current = input; setRef.current = setData; });
@@ -16,6 +24,8 @@ export function useGrokAudit({ kind, data = {}, setData, input }) {
   const run = async () => {
     if (text.trim() && !window.confirm('Run the Grok X audit again? This replaces the current audit, including any corrections made to it.')) return;
     setError(null);
+    setStartedAt(Date.now());
+    setNow(Date.now());
     setRunning(true);
     const inp = typeof inputRef.current === 'function' ? inputRef.current() : inputRef.current;
     const res = await runGrokAudit({ kind, ...inp });
@@ -34,6 +44,7 @@ export function useGrokAudit({ kind, data = {}, setData, input }) {
     text,
     setText: (v) => { setTextState(v); setRef.current({ grokContent: v }); },
     running, error, run,
+    elapsed: running && startedAt ? Math.max(0, Math.round((now - startedAt) / 1000)) : 0,
     audit: normalizeGrokAudit(data.grokAudit?.audit, kind),
     ranAt: data.grokAudit?.ranAt || null,
     postsFetched: data.grokAudit?.postsFetched ?? null,

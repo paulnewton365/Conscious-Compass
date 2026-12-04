@@ -37,7 +37,7 @@ test('prompts: the 90 day window, the cap on posts, Setup competitors and the co
   const input = { brand: 'Quaise Energy', url: 'https://quaise.com', context: 'Key competitors: Fervo, Eavor\nPrimary audiences: utilities', social: { xUrl: 'https://x.com/QuaiseEnergy' } };
   const s = g.grokPrompt('social', input, NOW);
   assert.match(s, /from 2026-09-02 to 2026-12-01 \(the last 90 days\)/);
-  assert.match(s, /Read no more than 120 posts/);
+  assert.match(s, /Read no more than 100 posts/);
   assert.match(s, /https:\/\/x\.com\/QuaiseEnergy/);
   assert.match(s, /Brand responsiveness/);
   assert.ok(!/[—–]/.test(s), 'no dashes');
@@ -46,7 +46,7 @@ test('prompts: the 90 day window, the cap on posts, Setup competitors and the co
   assert.match(e, /Drilling to 20 km \(Canary Media\) https:\/\/canarymedia\.com\/x/);
   assert.match(e, /do not|Never invent/);
   assert.match(g.grokPrompt('website', input, NOW), /Keep this light/);
-  assert.match(g.grokPrompt('pulse', input, NOW), /Read no more than 50 posts/);
+  assert.match(g.grokPrompt('pulse', input, NOW), /Read no more than 40 posts/);
 });
 
 test('the request: X search over the window, web search, capped tool calls, structured output', () => {
@@ -54,12 +54,12 @@ test('the request: X search over the window, web search, capped tool calls, stru
   assert.equal(r.model, 'grok-4.7');
   assert.deepEqual(r.tools[0], { type: 'x_search', from_date: '2026-09-02', to_date: '2026-12-01' });
   assert.deepEqual(r.tools[1], { type: 'web_search' });
-  assert.equal(r.max_tool_calls, 10);
+  assert.equal(r.max_tool_calls, 6);
   assert.equal(r.text.format.type, 'json_schema');
   assert.equal(r.text.format.strict, true);
   const plain = api.buildGrokRequest({ kind: 'pulse', brand: 'Quaise' }, { now: NOW, structured: false });
   assert.equal(plain.text, undefined);
-  assert.equal(plain.max_tool_calls, 5);
+  assert.equal(plain.max_tool_calls, 3);
   assert.match(plain.input[1].content, /JSON object only/);
 });
 
@@ -345,3 +345,19 @@ test('v4.24.7: Grok answers with fences, citation markers or trailing commas are
   assert.equal(sent[0].max_output_tokens, 12000);
   delete process.env.XAI_API_KEY;
 });
+
+test('v4.24.8: a run keeps inside its time budget and the page stops waiting', async () => {
+  // No fallback form is tried when too little time is left.
+  const sent = [];
+  let t = 0;
+  const fetchImpl = async (url, opts) => { sent.push(JSON.parse(opts.body)); t += 200000; return { ok: false, status: 400, json: async () => ({ error: 'bad' }) }; };
+  const out = await api.callGrok({ kind: 'social', brand: 'Q' }, { key: 'k', model: 'grok-4.7', fetchImpl, deadline: 270000, now: () => t });
+  assert.equal(sent.length, 1);
+  assert.match(out.tried[1], /not tried, too little time left/);
+  // The browser gives up after its own limit.
+  const hang = (url, opts) => new Promise((_, reject) => opts.signal.addEventListener('abort', () => { const e = new Error('aborted'); e.name = 'AbortError'; reject(e); }));
+  const res = await g.runGrokAudit({ kind: 'social', brand: 'Q' }, hang, { timeoutMs: 20 });
+  assert.match(res.error, /No answer after five minutes/);
+  assert.ok(app.includes('Grok is reading X: {Math.floor(ga.elapsed / 60)}'));
+});
+

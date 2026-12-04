@@ -489,16 +489,22 @@ function coverageForGrok(mediaAudit) {
   const rank = (it) => it.origin === "independent" ? 0 : it.origin === "announcement" ? 1 : 2;
   return [...items].sort((a, b) => rank(a) - rank(b)).slice(0, 12).map((it) => ({ title: it.title, outlet: it.outlet, url: it.url }));
 }
-async function runGrokAudit(input, fetchImpl = fetch) {
+async function runGrokAudit(input, fetchImpl = fetch, { timeoutMs = CLIENT_TIMEOUT_MS } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const r = await fetchImpl("/api/grok", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+    const r = await fetchImpl("/api/grok", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal: controller.signal });
+    if (r.status === 504 && !(r.headers?.get?.("content-type") || "").includes("json")) return { status: "failed", error: "Grok ran past the five-minute limit. Try again; quieter brands usually finish in one to two minutes." };
     const body = await r.json().catch(() => ({}));
     if (!r.ok || body.status !== "completed") return { status: "failed", error: body.error || `HTTP ${r.status}`, notConfigured: !!body.notConfigured };
     const audit = normalizeGrokAudit(body.audit, input.kind);
     if (!audit) return { status: "failed", error: "Grok answered, but found nothing it could report." };
     return { ...body, audit };
   } catch (e) {
+    if (e?.name === "AbortError") return { status: "failed", error: "No answer after five minutes, so the page stopped waiting. Try again." };
     return { status: "failed", error: e?.message || "unreachable" };
+  } finally {
+    clearTimeout(timer);
   }
 }
 async function teaserXPulse({ brandName, websiteUrl, context = "" }, fetchImpl = fetch) {
@@ -527,7 +533,7 @@ function clientXPulse(source) {
     complaints: a.complaints.slice(0, 2).map(anonymous)
   };
 }
-var GROK_AUDIT_PREFIX, X_WINDOW_DAYS, GROK_KINDS, isGrokKind, clip2, tidy2, str2, num, obj2, STANCES, VOLUME, REPLIES, VERDICTS, GROK_SCHEMA, pct2, oneOf, list, link, sentimentLine, REPLY_WORDS, VERDICT_WORDS, HEADINGS, anonymous, X_LEVEL_WORDS, X_REPLY_WORDS;
+var GROK_AUDIT_PREFIX, X_WINDOW_DAYS, GROK_KINDS, isGrokKind, clip2, tidy2, str2, num, obj2, STANCES, VOLUME, REPLIES, VERDICTS, GROK_SCHEMA, pct2, oneOf, list, link, sentimentLine, REPLY_WORDS, VERDICT_WORDS, HEADINGS, CLIENT_TIMEOUT_MS, anonymous, X_LEVEL_WORDS, X_REPLY_WORDS;
 var init_grokAudits = __esm({
   "src/lib/grokAudits.js"() {
     init_perplexityAudits();
@@ -599,6 +605,7 @@ var init_grokAudits = __esm({
       website: "WEBSITE CLAIMS VERSUS THE X CONVERSATION",
       pulse: "X CONVERSATION PULSE"
     };
+    CLIENT_TIMEOUT_MS = 3e5;
     anonymous = (t) => String(t || "").replace(/https?:\/\/\S+/g, "").replace(/@[A-Za-z0-9_]{1,15}\b/g, "one account").replace(/\s{2,}/g, " ").trim();
     X_LEVEL_WORDS = { none: "Almost no conversation", low: "A light conversation", moderate: "A steady conversation", high: "A busy conversation" };
     X_REPLY_WORDS = REPLY_WORDS;
@@ -98652,6 +98659,13 @@ function useGrokAudit({ kind, data = {}, setData, input }) {
   const [text, setTextState] = useState2(data.grokContent || "");
   const [running, setRunning] = useState2(false);
   const [error, setError] = useState2(null);
+  const [startedAt, setStartedAt] = useState2(null);
+  const [now, setNow] = useState2(() => Date.now());
+  useEffect3(() => {
+    if (!running) return void 0;
+    const t = setInterval(() => setNow(Date.now()), 1e3);
+    return () => clearInterval(t);
+  }, [running]);
   const inputRef = useRef3(input);
   const setRef = useRef3(setData);
   useEffect3(() => {
@@ -98661,6 +98675,8 @@ function useGrokAudit({ kind, data = {}, setData, input }) {
   const run2 = async () => {
     if (text.trim() && !window.confirm("Run the Grok X audit again? This replaces the current audit, including any corrections made to it.")) return;
     setError(null);
+    setStartedAt(Date.now());
+    setNow(Date.now());
     setRunning(true);
     const inp = typeof inputRef.current === "function" ? inputRef.current() : inputRef.current;
     const res = await runGrokAudit({ kind, ...inp });
@@ -98683,6 +98699,7 @@ function useGrokAudit({ kind, data = {}, setData, input }) {
     running,
     error,
     run: run2,
+    elapsed: running && startedAt ? Math.max(0, Math.round((now - startedAt) / 1e3)) : 0,
     audit: normalizeGrokAudit(data.grokAudit?.audit, kind),
     ranAt: data.grokAudit?.ranAt || null,
     postsFetched: data.grokAudit?.postsFetched ?? null
@@ -102553,7 +102570,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.24.7";
+var APP_VERSION = "4.24.8";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -105150,7 +105167,13 @@ function GrokAuditBlock({ kind, ga, analysisAt = null }) {
   const a = ga.audit;
   const stale = ga.ranAt && analysisAt && ga.ranAt > analysisAt;
   return /* @__PURE__ */ jsxs(Fragment, { children: [
-    ga.running && /* @__PURE__ */ jsx("p", { className: "dc-meta", role: "status", children: "Grok is reading X. This usually takes a minute or two." }),
+    ga.running && /* @__PURE__ */ jsxs("p", { className: "dc-meta", role: "status", children: [
+      "Grok is reading X: ",
+      Math.floor(ga.elapsed / 60),
+      ":",
+      String(ga.elapsed % 60).padStart(2, "0"),
+      ". Usually one to three minutes; it stops at five with a reason."
+    ] }),
     ga.error && /* @__PURE__ */ jsx("div", { className: "dc-alert is-error", role: "alert", children: ga.error }),
     (ga.text || a) && /* @__PURE__ */ jsxs(
       AssessBlock,

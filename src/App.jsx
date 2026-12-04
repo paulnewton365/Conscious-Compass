@@ -16,7 +16,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.24.7';
+const APP_VERSION = '4.24.8';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -2947,7 +2947,7 @@ function GrokAuditBlock({ kind, ga, analysisAt = null }) {
   const stale = ga.ranAt && analysisAt && ga.ranAt > analysisAt;
   return (
     <>
-      {ga.running && <p className="dc-meta" role="status">Grok is reading X. This usually takes a minute or two.</p>}
+      {ga.running && <p className="dc-meta" role="status">Grok is reading X: {Math.floor(ga.elapsed / 60)}:{String(ga.elapsed % 60).padStart(2, '0')}. Usually one to three minutes; it stops at five with a reason.</p>}
       {ga.error && <div className="dc-alert is-error" role="alert">{ga.error}</div>}
       {(ga.text || a) && (
         <AssessBlock title={`Grok ${label.toLowerCase()}`} labelFor={`ga-${kind}`} status="Complete"

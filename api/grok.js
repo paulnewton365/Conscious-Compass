@@ -23,7 +23,12 @@ import { grokPrompt, GROK_INSTRUCTIONS, GROK_SCHEMA, GROK_LIMITS, isGrokKind, xW
 const XAI = 'https://api.x.ai/v1/responses';
 export const DEFAULT_MODEL = 'grok-4.7';
 // Under the function's 300 second limit, with room to answer.
-const TIMEOUT_MS = 280000;
+const TIMEOUT_MS = 270000;
+// A fallback form is only tried with at least this long left, and the
+// restate with at least this long (v4.24.8), so the whole run ends inside
+// Vercel's five minutes with an answer or a clear reason.
+const MIN_FOR_RETRY_MS = 75000;
+const MIN_FOR_RESTATE_MS = 40000;
 
 const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -151,10 +156,11 @@ export const ATTEMPTS = [
   { structured: false, label: 'JSON in the answer' },
   { structured: false, bare: true, label: 'plain X search' },
 ];
-export async function callGrok(input, { key, model, fetchImpl = fetch, signal, toolCalls = null }) {
+export async function callGrok(input, { key, model, fetchImpl = fetch, signal, toolCalls = null, deadline = Infinity, now = Date.now }) {
   const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' };
   const tried = [];
-  for (const a of ATTEMPTS) {
+  for (const [i, a] of ATTEMPTS.entries()) {
+    if (i > 0 && deadline - now() < MIN_FOR_RETRY_MS) { tried.push(`${a.label}: not tried, too little time left`); break; }
     const r = await fetchImpl(XAI, { method: 'POST', headers, body: JSON.stringify(buildGrokRequest(input, { model, structured: a.structured, bare: !!a.bare, toolCalls })), signal });
     const body = await r.json().catch(() => ({}));
     if (r.ok) return { r, body, attempt: a.label, tried };
@@ -228,14 +234,15 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const { r, body, attempt, tried } = await callGrok(b, { key, model, fetchImpl, signal: controller.signal });
+    const deadline = Date.now() + TIMEOUT_MS;
+    const { r, body, attempt, tried } = await callGrok(b, { key, model, fetchImpl, signal: controller.signal, deadline });
     if (!r.ok) return res.status(502).json({ error: tried.length > 1 ? `xAI refused every form of the request. ${tried.join(' | ')}` : (tried[0]?.replace(/^[^:]+: /, '') || failMessage(r, body)) });
     let out = shapeGrokResult(body);
     if (out.status !== 'completed') {
       console.error(`grok ${b.kind} unreadable (${attempt}):`, JSON.stringify(body).slice(0, 1500));
       // Ask Grok once to restate the answer it just wrote as clean JSON, with
       // no new searches (v4.24.7). It keeps what it found; only the form changes.
-      if (body?.id) {
+      if (body?.id && deadline - Date.now() > MIN_FOR_RESTATE_MS) {
         const again = await restate(body, { key, model, fetchImpl, signal: controller.signal, structured: attempt === 'structured output' });
         if (again) out = { ...again, citations: out.citations || again.citations, postsFetched: shapeUsage(body).postsFetched, restated: true };
         else console.error(`grok ${b.kind} restate failed too`);
@@ -244,7 +251,7 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
     if (out.status !== 'completed') return res.status(502).json({ kind: b.kind, attempt, error: `${out.error}${out.preview ? ` It began: "${out.preview.slice(0, 160)}"` : ''}` });
     return res.status(200).json({ kind: b.kind, attempt, ...out });
   } catch (err) {
-    if (err.name === 'AbortError') return res.status(504).json({ error: 'Grok took too long to answer. Try again.' });
+    if (err.name === 'AbortError') return res.status(504).json({ error: 'Grok was still searching after four and a half minutes, so the run was stopped. Try again; quieter brands usually finish in one to two minutes.' });
     console.error('grok error:', err);
     return res.status(500).json({ error: err.message || 'The Grok audit failed.' });
   } finally {

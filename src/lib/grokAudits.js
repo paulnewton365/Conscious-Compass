@@ -26,11 +26,13 @@ export const X_WINDOW_DAYS = 90;
 
 // The most posts a run should read, and the most searches it may make. X
 // search is billed per post fetched, so these keep a run's cost bounded.
+// Fewer searches since v4.24.8: each one adds time, and a run must finish
+// inside Vercel's five minutes.
 export const GROK_LIMITS = {
-  social: { posts: 120, toolCalls: 10 },
-  earned: { posts: 120, toolCalls: 10 },
-  website: { posts: 60, toolCalls: 6 },
-  pulse: { posts: 50, toolCalls: 5 },
+  social: { posts: 100, toolCalls: 6 },
+  earned: { posts: 100, toolCalls: 6 },
+  website: { posts: 50, toolCalls: 4 },
+  pulse: { posts: 40, toolCalls: 3 },
 };
 
 // The dimensions each run scores and the attributes each one is evidence
@@ -342,16 +344,25 @@ export function coverageForGrok(mediaAudit) {
 // ── Calling the endpoint (browser) ──
 
 // Runs one audit. Never throws: a failure comes back with its reason.
-export async function runGrokAudit(input, fetchImpl = fetch) {
+// The browser gives up a little after the server's own limit, so a run
+// never waits forever (v4.24.8).
+export const CLIENT_TIMEOUT_MS = 300000;
+export async function runGrokAudit(input, fetchImpl = fetch, { timeoutMs = CLIENT_TIMEOUT_MS } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const r = await fetchImpl('/api/grok', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+    const r = await fetchImpl('/api/grok', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), signal: controller.signal });
+    if (r.status === 504 && !(r.headers?.get?.('content-type') || '').includes('json')) return { status: 'failed', error: 'Grok ran past the five-minute limit. Try again; quieter brands usually finish in one to two minutes.' };
     const body = await r.json().catch(() => ({}));
     if (!r.ok || body.status !== 'completed') return { status: 'failed', error: body.error || `HTTP ${r.status}`, notConfigured: !!body.notConfigured };
     const audit = normalizeGrokAudit(body.audit, input.kind);
     if (!audit) return { status: 'failed', error: 'Grok answered, but found nothing it could report.' };
     return { ...body, audit };
   } catch (e) {
+    if (e?.name === 'AbortError') return { status: 'failed', error: 'No answer after five minutes, so the page stopped waiting. Try again.' };
     return { status: 'failed', error: e?.message || 'unreachable' };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
