@@ -147,3 +147,17 @@ test('v4.22.0: Grok is a sixth AI engine, pasted like the others, and reaches sy
   assert.ok(app.includes("report.assessmentSummary.hasGrok && 'Grok'"));
   assert.ok(q.stepSources('aiReputation').some(([n]) => n === 'Grok'));
 });
+
+test('v4.24.10: the analysis never saves audit reports, and reads the latest one', () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.ok(!/perplexityContent: pa\.text/.test(app), 'no stale Perplexity report saved by the analysis');
+  assert.ok(!/grokContent: ga\.text/.test(app), 'no stale Grok report saved by the analysis');
+  assert.ok(app.includes('${pa.latest() ? `\\nPERPLEXITY WEBSITE AUDIT'));
+  assert.ok(app.includes('${noSocialBlock}${pa.latest() ? `=== PERPLEXITY SOCIAL AUDIT ==='));
+  assert.ok(app.includes('${ga.latest() ? `\nSOCIAL PICKUP ON X'));
+  for (const f of ['usePerplexityAudit.js', 'useGrokAudit.js']) {
+    const hook = readFileSync(new URL(`../src/lib/${f}`, import.meta.url), 'utf8');
+    assert.ok(hook.includes('latest: () => textRef.current'), f);
+    assert.ok(/useState\(\(\) => data\.(perplexity|grok)Content \|\| \(data\.(perplexity|grok)Audit\?\.audit/.test(hook), `${f} rebuilds a lost report`);
+  }
+});

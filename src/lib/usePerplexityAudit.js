@@ -6,7 +6,16 @@ import { startMediaAudit, waitForMediaAudit } from './mediaAudit.js';
 import { normalizeWebAudit, webAuditText } from './perplexityAudits.js';
 
 export function usePerplexityAudit({ kind, data = {}, setData, input }) {
-  const [text, setTextState] = useState(data.perplexityContent || '');
+  // A report lost to the v4.24.9 overwrite is rebuilt from the saved audit.
+  const [text, setTextState] = useState(() => data.perplexityContent || (data.perplexityAudit?.audit ? webAuditText(data.perplexityAudit.audit, kind, { ranAt: data.perplexityAudit.ranAt }) : ''));
+  // The latest report, for an analysis that began before the audit finished.
+  const textRef = useRef(text);
+  // Save a rebuilt report once, so scoring and the readouts see it too.
+  const rebuilt = useRef(!data.perplexityContent && !!text);
+  useEffect(() => {
+    if (rebuilt.current) { rebuilt.current = false; setData({ perplexityContent: textRef.current }); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState(null);
@@ -19,6 +28,7 @@ export function usePerplexityAudit({ kind, data = {}, setData, input }) {
     const ranAt = new Date().toISOString();
     const t = webAuditText(res.audit, kind, { ranAt });
     setTextState(t);
+    textRef.current = t;
     setRef.current({ perplexityContent: t, perplexityAudit: { audit: res.audit, ranAt, cost: res.cost ?? null }, perplexityRun: null });
   };
   const follow = async (id, startedAt) => {
@@ -60,7 +70,8 @@ export function usePerplexityAudit({ kind, data = {}, setData, input }) {
 
   return {
     text,
-    setText: (v) => { setTextState(v); setRef.current({ perplexityContent: v }); },
+    setText: (v) => { setTextState(v); textRef.current = v; setRef.current({ perplexityContent: v }); },
+    latest: () => textRef.current || '',
     running, elapsed, error, run,
     audit: normalizeWebAudit(data.perplexityAudit?.audit, kind),
     ranAt: data.perplexityAudit?.ranAt || null,

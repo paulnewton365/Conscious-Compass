@@ -6,7 +6,14 @@ import { useEffect, useRef, useState } from 'react';
 import { runGrokAudit, grokAuditText, normalizeGrokAudit } from './grokAudits.js';
 
 export function useGrokAudit({ kind, data = {}, setData, input }) {
-  const [text, setTextState] = useState(data.grokContent || '');
+  const [text, setTextState] = useState(() => data.grokContent || (data.grokAudit?.audit ? grokAuditText(data.grokAudit.audit, kind, { ranAt: data.grokAudit.ranAt, postsFetched: data.grokAudit.postsFetched }) : ''));
+  const textRef = useRef(text);
+  // Save a rebuilt report once, so scoring and the readouts see it too.
+  const rebuilt = useRef(!data.grokContent && !!text);
+  useEffect(() => {
+    if (rebuilt.current) { rebuilt.current = false; setData({ grokContent: textRef.current }); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState(null);
   // Seconds since the run began, shown while it runs (v4.24.8).
@@ -37,12 +44,14 @@ export function useGrokAudit({ kind, data = {}, setData, input }) {
     const ranAt = new Date().toISOString();
     const t = grokAuditText(res.audit, kind, { ranAt, postsFetched: res.postsFetched, brand: inp?.brand });
     setTextState(t);
+    textRef.current = t;
     setRef.current({ grokContent: t, grokAudit: { audit: res.audit, ranAt, citations: res.citations || [], postsFetched: res.postsFetched ?? null, cost: res.cost ?? null } });
   };
 
   return {
     text,
-    setText: (v) => { setTextState(v); setRef.current({ grokContent: v }); },
+    setText: (v) => { setTextState(v); textRef.current = v; setRef.current({ grokContent: v }); },
+    latest: () => textRef.current || '',
     running, error, run,
     elapsed: running && startedAt ? Math.max(0, Math.round((now - startedAt) / 1000)) : 0,
     audit: normalizeGrokAudit(data.grokAudit?.audit, kind),

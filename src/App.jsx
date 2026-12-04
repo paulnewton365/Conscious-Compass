@@ -16,7 +16,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.24.9';
+const APP_VERSION = '4.24.10';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -4260,7 +4260,7 @@ SCREENSHOTS PROVIDED: ${images.length} image(s) showing key pages
 
 ${assessmentData.observations ? `ASSESSOR OBSERVATIONS:\n${assessmentData.observations}` : ''}
 
-${assessmentData.autoAssessContent ? `AUTO-ASSESS WEBSITE ANALYSIS (previously generated - integrate these findings):\n${assessmentData.autoAssessContent}\n` : ''}${pa.text ? `\nPERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor; integrate its findings, cite its examples where they hold, and count each finding once with the auto-assessment):\n${pa.text.slice(0, 16000)}\n` : ''}${ga.text ? `\nCLAIMS VERSUS THE X CONVERSATION (Grok's X search, checked by the assessor; a light check of whether what people say on X bears out the site's main claims. Use it where the site's claims are discussed, and count it once):\n${ga.text.slice(0, 6000)}\n` : ''}
+${assessmentData.autoAssessContent ? `AUTO-ASSESS WEBSITE ANALYSIS (previously generated - integrate these findings):\n${assessmentData.autoAssessContent}\n` : ''}${pa.latest() ? `\nPERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor; integrate its findings, cite its examples where they hold, and count each finding once with the auto-assessment):\n${pa.latest().slice(0, 16000)}\n` : ''}${ga.latest() ? `\nCLAIMS VERSUS THE X CONVERSATION (Grok's X search, checked by the assessor; a light check of whether what people say on X bears out the site's main claims. Use it where the site's claims are discussed, and count it once):\n${ga.latest().slice(0, 6000)}\n` : ''}
 
 ${seoAssessment ? `SEO VISIBILITY ASSESSMENT (previously generated):\n${seoAssessment}\n` : ''}
 
@@ -4397,8 +4397,6 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
         seoAssessment, // Preserve SEO assessment
         // When the analysis was written, and from which Perplexity audit (v4.21.0).
         analyzedAt: new Date().toISOString(),
-        perplexityContent: pa.text,
-        grokContent: ga.text,
       });
     } catch (err) {
       setError(err.message);
@@ -5059,13 +5057,13 @@ Treat this as a confirmed finding, not missing data. Do not speculate about acco
 
       const prompt = `Analyze ${project.brandName}'s social media and reputation presence based on the content provided below.
 
-${noSocialBlock}${pa.text ? `=== PERPLEXITY SOCIAL AUDIT ===
+${noSocialBlock}${pa.latest() ? `=== PERPLEXITY SOCIAL AUDIT ===
 Web research by Perplexity, checked and possibly corrected by the assessor. Integrate its findings and cite its example posts where they hold; count each finding once with the channel data below. Where it and the channel data disagree, prefer the one that cites a specific post or figure.
-${pa.text.slice(0, 16000)}
+${pa.latest().slice(0, 16000)}
 
-` : ''}${ga.text ? `=== THE X CONVERSATION (Grok) ===
+` : ''}${ga.latest() ? `=== THE X CONVERSATION (Grok) ===
 What other people say about the brand on X over the last 90 days, read by Grok's X search and checked by the assessor: volume, sentiment, main voices, recurring praise and complaints, and whether the brand replies. Use it for reputation, listening and responsiveness; count each finding once with the channel data below.
-${ga.text.slice(0, 8000)}
+${ga.latest().slice(0, 8000)}
 
 ` : ''}${healthStructRef.current?.websiteAndSocial ? `=== WEBSITE AND SOCIAL AS ONE SYSTEM (from the health check) ===
 ${systemPromptBlock(healthStructRef.current)}
@@ -5158,7 +5156,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
 
       const allImages = [...images, ...instagramImages];
       const result = await callClaude(prompt, apiKey, allImages[0], allImages.slice(1));
-      setAssessmentData({ status: 'complete', content: result, ...inputs, socialImages: images, instagramImages, noSocialPresence, noSocialNote, socialAutoEdited: autoEdited, analyzedAt: new Date().toISOString(), perplexityContent: pa.text, grokContent: ga.text });
+      setAssessmentData({ status: 'complete', content: result, ...inputs, socialImages: images, instagramImages, noSocialPresence, noSocialNote, socialAutoEdited: autoEdited, analyzedAt: new Date().toISOString() });
     } catch (err) {
       setError(err.message);
       if (silent) throw err;
@@ -6116,9 +6114,9 @@ ${auditText ? auditText.slice(0, 14000) : 'Not run'}
 
 ADDITIONAL COVERAGE PROVIDED BY THE ASSESSOR (coverage search may not reach):
 ${coveragePaste || 'None'}
-${ga.text ? `
+${ga.latest() ? `
 SOCIAL PICKUP ON X (Grok's X search over the last 90 days, checked by the assessor): which coverage and earned creative travelled on X, who shared it, and the brand's share of the X conversation against competitors. Use it for reach, amplification and third-party validation; it is not more coverage, so do not count its items as coverage items.
-${ga.text.slice(0, 8000)}
+${ga.latest().slice(0, 8000)}
 ` : ''}
 Treat the media audit's coverage list, the Google News counts (last 90 days) and anything you find yourself as one body of coverage: count each item once. Use the audit's longer window to judge whether coverage holds up between announcements. Use the audit's announcement-led versus independent split, sentiment and share of voice, and say where your own search disagrees with them.
 
@@ -6146,7 +6144,7 @@ Provide a comprehensive earned media assessment:
 Write in flowing prose with specific examples. End with priority recommendations.`;
 
       const result = await callClaude(prompt, apiKey);
-      setAssessmentData({ status: 'complete', content: result, coveragePaste, mediaAuditContent: auditText, grokContent: ga.text, analyzedAt: new Date().toISOString(), searchUsedAt: stepSearchBlock(search?.evidence, 'earnedMedia') ? search.gatheredAt : null });
+      setAssessmentData({ status: 'complete', content: result, coveragePaste, mediaAuditContent: auditText, analyzedAt: new Date().toISOString(), searchUsedAt: stepSearchBlock(search?.evidence, 'earnedMedia') ? search.gatheredAt : null });
     } catch (err) {
       setError(err.message);
     } finally {

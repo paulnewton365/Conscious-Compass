@@ -98599,7 +98599,15 @@ init_mediaAudit();
 init_perplexityAudits();
 import { useEffect as useEffect2, useRef as useRef2, useState } from "react";
 function usePerplexityAudit({ kind, data = {}, setData, input }) {
-  const [text, setTextState] = useState(data.perplexityContent || "");
+  const [text, setTextState] = useState(() => data.perplexityContent || (data.perplexityAudit?.audit ? webAuditText(data.perplexityAudit.audit, kind, { ranAt: data.perplexityAudit.ranAt }) : ""));
+  const textRef = useRef2(text);
+  const rebuilt = useRef2(!data.perplexityContent && !!text);
+  useEffect2(() => {
+    if (rebuilt.current) {
+      rebuilt.current = false;
+      setData({ perplexityContent: textRef.current });
+    }
+  }, []);
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState(null);
@@ -98614,6 +98622,7 @@ function usePerplexityAudit({ kind, data = {}, setData, input }) {
     const ranAt = (/* @__PURE__ */ new Date()).toISOString();
     const t = webAuditText(res.audit, kind, { ranAt });
     setTextState(t);
+    textRef.current = t;
     setRef.current({ perplexityContent: t, perplexityAudit: { audit: res.audit, ranAt, cost: res.cost ?? null }, perplexityRun: null });
   };
   const follow = async (id, startedAt) => {
@@ -98662,8 +98671,10 @@ function usePerplexityAudit({ kind, data = {}, setData, input }) {
     text,
     setText: (v) => {
       setTextState(v);
+      textRef.current = v;
       setRef.current({ perplexityContent: v });
     },
+    latest: () => textRef.current || "",
     running,
     elapsed,
     error,
@@ -98677,7 +98688,15 @@ function usePerplexityAudit({ kind, data = {}, setData, input }) {
 init_grokAudits();
 import { useEffect as useEffect3, useRef as useRef3, useState as useState2 } from "react";
 function useGrokAudit({ kind, data = {}, setData, input }) {
-  const [text, setTextState] = useState2(data.grokContent || "");
+  const [text, setTextState] = useState2(() => data.grokContent || (data.grokAudit?.audit ? grokAuditText(data.grokAudit.audit, kind, { ranAt: data.grokAudit.ranAt, postsFetched: data.grokAudit.postsFetched }) : ""));
+  const textRef = useRef3(text);
+  const rebuilt = useRef3(!data.grokContent && !!text);
+  useEffect3(() => {
+    if (rebuilt.current) {
+      rebuilt.current = false;
+      setData({ grokContent: textRef.current });
+    }
+  }, []);
   const [running, setRunning] = useState2(false);
   const [error, setError] = useState2(null);
   const [startedAt, setStartedAt] = useState2(null);
@@ -98709,14 +98728,17 @@ function useGrokAudit({ kind, data = {}, setData, input }) {
     const ranAt = (/* @__PURE__ */ new Date()).toISOString();
     const t = grokAuditText(res.audit, kind, { ranAt, postsFetched: res.postsFetched, brand: inp?.brand });
     setTextState(t);
+    textRef.current = t;
     setRef.current({ grokContent: t, grokAudit: { audit: res.audit, ranAt, citations: res.citations || [], postsFetched: res.postsFetched ?? null, cost: res.cost ?? null } });
   };
   return {
     text,
     setText: (v) => {
       setTextState(v);
+      textRef.current = v;
       setRef.current({ grokContent: v });
     },
+    latest: () => textRef.current || "",
     running,
     error,
     run: run2,
@@ -102591,7 +102613,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.24.9";
+var APP_VERSION = "4.24.10";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -106529,12 +106551,12 @@ ${assessmentData.observations}` : ""}
 
 ${assessmentData.autoAssessContent ? `AUTO-ASSESS WEBSITE ANALYSIS (previously generated - integrate these findings):
 ${assessmentData.autoAssessContent}
-` : ""}${pa.text ? `
+` : ""}${pa.latest() ? `
 PERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor; integrate its findings, cite its examples where they hold, and count each finding once with the auto-assessment):
-${pa.text.slice(0, 16e3)}
-` : ""}${ga.text ? `
+${pa.latest().slice(0, 16e3)}
+` : ""}${ga.latest() ? `
 CLAIMS VERSUS THE X CONVERSATION (Grok's X search, checked by the assessor; a light check of whether what people say on X bears out the site's main claims. Use it where the site's claims are discussed, and count it once):
-${ga.text.slice(0, 6e3)}
+${ga.latest().slice(0, 6e3)}
 ` : ""}
 
 ${seoAssessment ? `SEO VISIBILITY ASSESSMENT (previously generated):
@@ -106676,9 +106698,7 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
         seoAssessment,
         // Preserve SEO assessment
         // When the analysis was written, and from which Perplexity audit (v4.21.0).
-        analyzedAt: (/* @__PURE__ */ new Date()).toISOString(),
-        perplexityContent: pa.text,
-        grokContent: ga.text
+        analyzedAt: (/* @__PURE__ */ new Date()).toISOString()
       });
     } catch (err) {
       setError(err.message);
@@ -107366,13 +107386,13 @@ Treat this as a confirmed finding, not missing data. Do not speculate about acco
 ` : "";
       const prompt2 = `Analyze ${project.brandName}'s social media and reputation presence based on the content provided below.
 
-${noSocialBlock}${pa.text ? `=== PERPLEXITY SOCIAL AUDIT ===
+${noSocialBlock}${pa.latest() ? `=== PERPLEXITY SOCIAL AUDIT ===
 Web research by Perplexity, checked and possibly corrected by the assessor. Integrate its findings and cite its example posts where they hold; count each finding once with the channel data below. Where it and the channel data disagree, prefer the one that cites a specific post or figure.
-${pa.text.slice(0, 16e3)}
+${pa.latest().slice(0, 16e3)}
 
-` : ""}${ga.text ? `=== THE X CONVERSATION (Grok) ===
+` : ""}${ga.latest() ? `=== THE X CONVERSATION (Grok) ===
 What other people say about the brand on X over the last 90 days, read by Grok's X search and checked by the assessor: volume, sentiment, main voices, recurring praise and complaints, and whether the brand replies. Use it for reputation, listening and responsiveness; count each finding once with the channel data below.
-${ga.text.slice(0, 8e3)}
+${ga.latest().slice(0, 8e3)}
 
 ` : ""}${healthStructRef.current?.websiteAndSocial ? `=== WEBSITE AND SOCIAL AS ONE SYSTEM (from the health check) ===
 ${systemPromptBlock(healthStructRef.current)}
@@ -107469,7 +107489,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
 ` : ""}Write in flowing prose with specific observations from the content provided. End with key strengths and priority improvements.`;
       const allImages = [...images, ...instagramImages];
       const result = await callClaude(prompt2, apiKey, allImages[0], allImages.slice(1));
-      setAssessmentData({ status: "complete", content: result, ...inputs, socialImages: images, instagramImages, noSocialPresence, noSocialNote, socialAutoEdited: autoEdited, analyzedAt: (/* @__PURE__ */ new Date()).toISOString(), perplexityContent: pa.text, grokContent: ga.text });
+      setAssessmentData({ status: "complete", content: result, ...inputs, socialImages: images, instagramImages, noSocialPresence, noSocialNote, socialAutoEdited: autoEdited, analyzedAt: (/* @__PURE__ */ new Date()).toISOString() });
     } catch (err) {
       setError(err.message);
       if (silent) throw err;
@@ -108535,9 +108555,9 @@ ${auditText ? auditText.slice(0, 14e3) : "Not run"}
 
 ADDITIONAL COVERAGE PROVIDED BY THE ASSESSOR (coverage search may not reach):
 ${coveragePaste || "None"}
-${ga.text ? `
+${ga.latest() ? `
 SOCIAL PICKUP ON X (Grok's X search over the last 90 days, checked by the assessor): which coverage and earned creative travelled on X, who shared it, and the brand's share of the X conversation against competitors. Use it for reach, amplification and third-party validation; it is not more coverage, so do not count its items as coverage items.
-${ga.text.slice(0, 8e3)}
+${ga.latest().slice(0, 8e3)}
 ` : ""}
 Treat the media audit's coverage list, the Google News counts (last 90 days) and anything you find yourself as one body of coverage: count each item once. Use the audit's longer window to judge whether coverage holds up between announcements. Use the audit's announcement-led versus independent split, sentiment and share of voice, and say where your own search disagrees with them.
 
@@ -108567,7 +108587,7 @@ Provide a comprehensive earned media assessment:
 
 Write in flowing prose with specific examples. End with priority recommendations.`;
       const result = await callClaude(prompt2, apiKey);
-      setAssessmentData({ status: "complete", content: result, coveragePaste, mediaAuditContent: auditText, grokContent: ga.text, analyzedAt: (/* @__PURE__ */ new Date()).toISOString(), searchUsedAt: stepSearchBlock(search?.evidence, "earnedMedia") ? search.gatheredAt : null });
+      setAssessmentData({ status: "complete", content: result, coveragePaste, mediaAuditContent: auditText, analyzedAt: (/* @__PURE__ */ new Date()).toISOString(), searchUsedAt: stepSearchBlock(search?.evidence, "earnedMedia") ? search.gatheredAt : null });
     } catch (err) {
       setError(err.message);
     } finally {
