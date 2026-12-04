@@ -4,7 +4,7 @@
 
 A React-based tool for evaluating brands across eight consciousness attributes using AI-powered analysis.
 
-![Version](https://img.shields.io/badge/version-4.24.6-blue)
+![Version](https://img.shields.io/badge/version-4.24.7-blue)
 ![Framework](https://img.shields.io/badge/framework-v2.18-green)
 ![Status](https://img.shields.io/badge/status-live-brightgreen)
 
@@ -601,6 +601,8 @@ Evidence is gathered automatically and in parallel: website pages, a social scan
 **Perplexity audits collect their results again (v4.24.5).** The website, social and media audits run in the background on Perplexity and are checked until they finish. Perplexity now serves finished runs at `/v1/agent/{id}`; the app was still asking `/v1/responses/{id}`, so audits started but never came back. It now asks the documented path first and falls back to the older one, and logs any failure in Vercel with Perplexity's reason.
 
 **Perplexity rate limits are waited out (v4.24.6).** A rate limit while checking on a running audit no longer ends it: the run carries on at Perplexity, and the app waits longer between checks (doubling up to a minute) until Perplexity answers again. A rate-limited start is tried again after 15, 30 and 45 seconds before it is reported. Checks now come every ten seconds rather than every six.
+
+**Grok's answers are read more forgivingly (v4.24.7).** The audit is read out of Grok's answer even when it comes wrapped in code fences, carries the inline citation markers search adds, or has a trailing comma. Grok gets more room to write (12,000 output tokens). If an answer still cannot be read, Grok is asked once, on the same conversation and with no new searches, to restate the audit as clean JSON. If that fails too, the error says whether the answer was cut short or empty, and quotes how it began.
 
 **Grok joins the AI reputation step (v4.22.0).** Grok (xAI) is a sixth AI engine on the AI reputation step, pasted by hand like the other five: an engine card with a link to grok.com and a paste box. It counts toward the three engines needed for the synthesis, appears in the synthesis readiness line and the quality record's sources, goes into the synthesis and the final scoring alongside the other engines, and is named in the report's methodology ("up to six AI engines"), the evaluated inputs and the shared report summary. No new key and no cost.
 

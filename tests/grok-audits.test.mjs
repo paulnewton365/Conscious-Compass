@@ -311,3 +311,37 @@ test('v4.24.4: the prospect never sees an X handle or a link in the pulse', () =
   assert.equal(p.summary[0], 'one account praised the launch widely.');
   assert.equal(p.complaints[0], 'one account says billing is wrong');
 });
+
+test('v4.24.7: Grok answers with fences, citation markers or trailing commas are read; an unreadable one is restated once', async () => {
+  const json = JSON.stringify(SOCIAL);
+  assert.ok(api.readAuditJson('```json\n' + json + '\n```'));
+  assert.ok(api.readAuditJson('Here is the audit: ' + json.replace('"summary":', '"summary" [[1]](https://x.com/a/status/1):'.replace(' [[1]](https://x.com/a/status/1)', '')) + ' Hope that helps.'));
+  const withMarkers = json.replace('],"scorecard"', '] [[1]](https://x.com/a/status/1),"scorecard"');
+  assert.equal(JSON.parse(JSON.stringify(api.readAuditJson(withMarkers))).volume.postsRead, 96);
+  assert.ok(api.readAuditJson(json.replace(']}', '],}')) || api.readAuditJson(json.slice(0, -1) + ',}'));
+  assert.equal(api.readAuditJson('no json at all'), null);
+  assert.equal(api.answerText({ output: [{ type: 'message', content: [{ type: 'text', text: 'abc' }] }] }), 'abc');
+  const cut = api.shapeGrokResult({ status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output_text: '{"summary": ["half' });
+  assert.match(cut.error, /cut short \(max_output_tokens\)/);
+
+  process.env.SUPABASE_URL = 'https://sb.test';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
+  process.env.XAI_API_KEY = 'xai';
+  const sent = [];
+  const fetchImpl = async (url, opts = {}) => {
+    if (String(url).includes('/auth/v1/user')) return { ok: true, json: async () => ({ id: 'u1' }) };
+    const b = JSON.parse(opts.body);
+    sent.push(b);
+    if (!b.previous_response_id) return { ok: true, status: 200, json: async () => ({ id: 'resp_1', output_text: 'I found a lot of posts but forgot the JSON.', usage: { server_side_tool_usage_details: { x_posts_fetched: 77 } } }) };
+    return { ok: true, status: 200, json: async () => ({ id: 'resp_2', output_text: json }) };
+  };
+  const r = { code: 200, body: null }; r.status = (c) => { r.code = c; return r; }; r.json = (x) => { r.body = x; return r; }; r.end = () => r; r.setHeader = () => r;
+  await api.default({ method: 'POST', headers: { authorization: 'Bearer t' }, body: { kind: 'social', brand: 'Quaise' } }, r, { fetchImpl });
+  assert.equal(r.code, 200);
+  assert.equal(r.body.restated, true);
+  assert.equal(r.body.postsFetched, 77);
+  assert.equal(sent[1].previous_response_id, 'resp_1');
+  assert.equal(sent[1].tools, undefined, 'no new searches');
+  assert.equal(sent[0].max_output_tokens, 12000);
+  delete process.env.XAI_API_KEY;
+});

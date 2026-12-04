@@ -51,23 +51,47 @@ export function buildGrokRequest(input, { now = new Date(), model = DEFAULT_MODE
       { type: 'web_search' },
     ],
     ...(bare ? {} : { max_tool_calls: toolCalls || GROK_LIMITS[kind].toolCalls }),
+    // Room for a full audit after the searches (v4.24.7).
+    max_output_tokens: 12000,
     ...(structured ? { text: { format: { type: 'json_schema', name: `grok_${kind}_audit`, schema: GROK_SCHEMA, strict: true } } } : {}),
   };
 }
 
 // The answer's JSON, its citations, the posts read and the cost.
+// The answer's text, from whichever form xAI returns it in.
+export function answerText(body) {
+  const output = Array.isArray(body?.output) ? body.output : [];
+  if (typeof body?.output_text === 'string' && body.output_text.trim()) return body.output_text;
+  return output
+    .filter(o => o?.type === 'message' || o?.role === 'assistant')
+    .flatMap(o => (Array.isArray(o.content) ? o.content : typeof o.content === 'string' ? [{ text: o.content }] : [])
+      .map(c => (typeof c === 'string' ? c : c?.text || '')))
+    .join('');
+}
+
+// Reads the audit JSON out of Grok's text (v4.24.7): strips code fences and
+// the inline citation markers search adds ([[1]](url)), then takes the
+// outermost object, forgiving trailing commas.
+export function readAuditJson(text) {
+  const t = String(text || '')
+    .replace(/```(?:json)?/gi, '')
+    .replace(/\s*\[\[\d+\]\]\([^)\s]*\)/g, '')
+    .trim();
+  const tryParse = (x) => { try { const v = JSON.parse(x); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch { return null; } };
+  const first = t.indexOf('{');
+  const last = t.lastIndexOf('}');
+  const body = first >= 0 && last > first ? t.slice(first, last + 1) : '';
+  return tryParse(t) || tryParse(body) || tryParse(body.replace(/,\s*([}\]])/g, '$1'));
+}
+
 export function shapeGrokResult(body) {
   const output = Array.isArray(body?.output) ? body.output : [];
-  const text = body?.output_text || output
-    .filter(o => o?.type === 'message')
-    .flatMap(o => (o.content || []).filter(c => c?.type === 'output_text').map(c => c.text || ''))
-    .join('');
-  let audit = null;
-  try { audit = JSON.parse(text); } catch {
-    const m = /\{[\s\S]*\}/.exec(text || '');
-    if (m) { try { audit = JSON.parse(m[0]); } catch { audit = null; } }
+  const text = answerText(body);
+  const audit = readAuditJson(text);
+  if (!audit) {
+    const why = body?.status === 'incomplete' ? ` The answer was cut short (${body?.incomplete_details?.reason || 'incomplete'}).` : !text.trim() ? ' The answer was empty.' : '';
+    return { status: 'failed', error: `Grok answered, but its audit could not be read.${why}`, unreadable: true, preview: text.slice(0, 300) };
   }
-  if (!audit || typeof audit !== 'object') return { status: 'failed', error: 'Grok answered, but its audit could not be read.' };
   const seen = new Set();
   const citations = [];
   const add = (u) => { const url = typeof u === 'string' ? u : u?.url; if (url && !seen.has(url)) { seen.add(url); citations.push(url); } };
@@ -83,6 +107,33 @@ export function shapeGrokResult(body) {
     cost: Number.isFinite(ticks) ? Math.round((ticks / 1e10) * 10000) / 10000 : null,
     model: body?.model || null,
   };
+}
+
+const shapeUsage = (body) => {
+  const posts = Number(body?.usage?.server_side_tool_usage_details?.x_posts_fetched);
+  return { postsFetched: Number.isFinite(posts) ? posts : null };
+};
+
+// One follow-up on the same conversation: the audit again, as JSON only.
+export async function restate(prev, { key, model, fetchImpl = fetch, signal, structured = true }) {
+  const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' };
+  const ask = {
+    model,
+    previous_response_id: prev.id,
+    input: [{ role: 'user', content: 'Return the audit you just wrote as one JSON object that matches the schema exactly, with no other text, no code fences and no citation markers. Do not search again.' }],
+    max_output_tokens: 12000,
+    ...(structured ? { text: { format: { type: 'json_schema', name: 'grok_audit_restated', schema: GROK_SCHEMA, strict: true } } } : {}),
+  };
+  try {
+    const r = await fetchImpl(XAI, { method: 'POST', headers, body: JSON.stringify(ask), signal });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) { console.error('grok restate refused', r.status, JSON.stringify(body).slice(0, 400)); return null; }
+    const out = shapeGrokResult(body);
+    return out.status === 'completed' ? out : null;
+  } catch (e) {
+    if (e.name === 'AbortError') throw e;
+    return null;
+  }
 }
 
 const failMessage = (r, body) => (r.status === 401 || r.status === 403 ? 'xAI rejected the key. Check XAI_API_KEY in Vercel.'
@@ -142,7 +193,8 @@ export async function checkConnection(key, res, fetchImpl = fetch) {
     try {
       const { r, body, attempt, tried } = await callGrok({ kind: 'pulse', brand: 'xAI', url: 'https://x.ai' }, { key, model, fetchImpl, signal: live.signal, toolCalls: 1 });
       if (!r.ok) return res.status(200).json({ configured: true, ok: false, model, keyName: kb.name || null, error: `Key and model are fine, but a test X search failed. ${tried.join(' | ')}` });
-      const out = shapeGrokResult(body);
+      let out = shapeGrokResult(body);
+      if (out.status !== 'completed' && body?.id) out = (await restate(body, { key, model, fetchImpl, signal: live.signal, structured: attempt === 'structured output' })) || out;
       if (out.status !== 'completed') return res.status(200).json({ configured: true, ok: false, model, keyName: kb.name || null, error: `A test X search ran (${attempt}) but its answer could not be read. Send this to Claude: ${JSON.stringify(body).slice(0, 400)}` });
       return res.status(200).json({ configured: true, ok: true, model, keyName: kb.name || null, attempt, fallback: attempt !== ATTEMPTS[0].label, postsFetched: out.postsFetched, cost: out.cost });
     } finally {
@@ -178,9 +230,19 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   try {
     const { r, body, attempt, tried } = await callGrok(b, { key, model, fetchImpl, signal: controller.signal });
     if (!r.ok) return res.status(502).json({ error: tried.length > 1 ? `xAI refused every form of the request. ${tried.join(' | ')}` : (tried[0]?.replace(/^[^:]+: /, '') || failMessage(r, body)) });
-    const out = shapeGrokResult(body);
-    if (out.status !== 'completed') console.error(`grok ${b.kind} unreadable (${attempt}):`, JSON.stringify(body).slice(0, 1500));
-    return res.status(out.status === 'completed' ? 200 : 502).json({ kind: b.kind, attempt, ...out });
+    let out = shapeGrokResult(body);
+    if (out.status !== 'completed') {
+      console.error(`grok ${b.kind} unreadable (${attempt}):`, JSON.stringify(body).slice(0, 1500));
+      // Ask Grok once to restate the answer it just wrote as clean JSON, with
+      // no new searches (v4.24.7). It keeps what it found; only the form changes.
+      if (body?.id) {
+        const again = await restate(body, { key, model, fetchImpl, signal: controller.signal, structured: attempt === 'structured output' });
+        if (again) out = { ...again, citations: out.citations || again.citations, postsFetched: shapeUsage(body).postsFetched, restated: true };
+        else console.error(`grok ${b.kind} restate failed too`);
+      }
+    }
+    if (out.status !== 'completed') return res.status(502).json({ kind: b.kind, attempt, error: `${out.error}${out.preview ? ` It began: "${out.preview.slice(0, 160)}"` : ''}` });
+    return res.status(200).json({ kind: b.kind, attempt, ...out });
   } catch (err) {
     if (err.name === 'AbortError') return res.status(504).json({ error: 'Grok took too long to answer. Try again.' });
     console.error('grok error:', err);
