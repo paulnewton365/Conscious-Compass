@@ -35689,7 +35689,7 @@ __export(teaserExport_exports, {
   cell: () => cell,
   colName: () => colName,
   columnsFor: () => columnsFor,
-  esc: () => esc,
+  esc: () => esc2,
   exportFilename: () => exportFilename,
   sheetName: () => sheetName
 });
@@ -35833,8 +35833,8 @@ async function buildCampaignWorkbook(campaignName, teasers, exportedAt = /* @__P
 </Relationships>`);
   zip.file("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="${esc(sheetName(campaignName))}" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" r:id="rId2"/></sheets>
-${rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${esc(sheetName(campaignName)).replace(/'/g, "''")}'!$A$4:$${colName(cols.length - 1)}$${4 + rows.length}</definedName></definedNames>` : ""}
+<sheets><sheet name="${esc2(sheetName(campaignName))}" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" r:id="rId2"/></sheets>
+${rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${esc2(sheetName(campaignName)).replace(/'/g, "''")}'!$A$4:$${colName(cols.length - 1)}$${4 + rows.length}</definedName></definedNames>` : ""}
 </workbook>`);
   zip.file("xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -35847,7 +35847,7 @@ ${rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSh
   zip.file("xl/worksheets/sheet2.xml", notesSheet());
   return { zip, rows, filename: exportFilename(campaignName, exportedAt) };
 }
-var LENSES, EXPORT_COLUMNS, THESIS_COLUMNS, columnsFor, esc, colName, S, bandStyle, STYLES, cell, NOTES, sheetName, exportFilename;
+var LENSES, EXPORT_COLUMNS, THESIS_COLUMNS, columnsFor, esc2, colName, S, bandStyle, STYLES, cell, NOTES, sheetName, exportFilename;
 var init_teaserExport = __esm({
   "src/lib/teaserExport.js"() {
     init_rubric();
@@ -35883,7 +35883,7 @@ var init_teaserExport = __esm({
       ...THESIS_TENETS.map((t) => ({ key: `tenet_${t.id}`, label: t.name, width: 15 }))
     ];
     columnsFor = ({ thesis = false } = {}) => thesis ? [...EXPORT_COLUMNS, ...THESIS_COLUMNS] : EXPORT_COLUMNS;
-    esc = (v) => String(v ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    esc2 = (v) => String(v ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     colName = (i) => {
       let n3 = i + 1, s2 = "";
       while (n3) {
@@ -35940,7 +35940,7 @@ var init_teaserExport = __esm({
     cell = (ref2, value, style) => {
       if (value === null || value === void 0 || value === "") return `<c r="${ref2}" s="${style}"/>`;
       if (typeof value === "number" && Number.isFinite(value)) return `<c r="${ref2}" s="${style}"><v>${value}</v></c>`;
-      return `<c r="${ref2}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc(value)}</t></is></c>`;
+      return `<c r="${ref2}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc2(value)}</t></is></c>`;
     };
     NOTES = [
       "About these scores",
@@ -36218,7 +36218,7 @@ function ideaRows(record) {
   }));
 }
 async function buildIdeasWorkbook(brand, record, exportedAt = /* @__PURE__ */ new Date()) {
-  const { STYLES: STYLES2, S: S2, cell: cell2, colName: colName2, esc: esc4 } = await Promise.resolve().then(() => (init_teaserExport(), teaserExport_exports));
+  const { STYLES: STYLES2, S: S2, cell: cell2, colName: colName2, esc: esc5 } = await Promise.resolve().then(() => (init_teaserExport(), teaserExport_exports));
   const JSZip2 = await loadJSZip();
   const rows = ideaRows(record);
   const date = exportedAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -36257,7 +36257,7 @@ async function buildIdeasWorkbook(brand, record, exportedAt = /* @__PURE__ */ ne
 </Relationships>`);
   zip.file("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="${esc4("Content ideas")}" sheetId="1" r:id="rId1"/><sheet name="All questions" sheetId="2" r:id="rId2"/></sheets>
+<sheets><sheet name="${esc5("Content ideas")}" sheetId="1" r:id="rId1"/><sheet name="All questions" sheetId="2" r:id="rId2"/></sheets>
 </workbook>`);
   zip.file("xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -99202,6 +99202,71 @@ ${agree.join("\n") || "- Fewer than three engines answered: agreement is not mea
 Score on the findings first: what the engines and the other sources say about the brand. Then treat agreement as evidence in its own right. Engines that converge are reading a strong, consistent signal: credit it in the attributes those questions measure. Engines that diverge are reading a weak or contradictory one: count it against them, and say so in the rationale. A small adjustment for agreement is applied in code after scoring; do not add one yourself.`;
 }
 
+// src/lib/aiEngineChart.js
+var ENGINE_COLORS = { claude: "#257de0", chatgpt: "#f47230", gemini: "#00b894", perplexity: "#f2a600", copilot: "#ee7fac", grok: "#008a17" };
+var AGREE_WORDS = { converge: "Agree", mixed: "Mixed", diverge: "Split" };
+var AI_CHART_CAPTION = "How each AI engine describes the brand, question by question. Each dot is one engine; the band runs from the lowest engine score to the highest, so the wider it is, the more the engines disagree.";
+var AI_CHART_KEY = [
+  ["The score", "1 to 10 for how clear, specific, well evidenced and favorable a picture of the brand each engine gives on that question. 1 is vague, wrong or unfavorable; 10 is clear, accurate and favorable."],
+  ["Agreement", "The gap between the highest and lowest engine score. Agree: 2 points or less. Mixed: 3 to 4. Split: 5 or more."],
+  ["Convergence", "100 means every engine scored every question alike. Where engines agree, it adds up to 2 points to the Compass attributes that question informs, and a split takes off up to 4."]
+];
+var SCALE_ENDS = ["Vague or unfavorable", "Clear and favorable"];
+var informsText = (attrs = []) => attrs.length ? `Informs ${attrs.map((a) => a.charAt(0) + a.slice(1).toLowerCase()).join(", ")}` : "";
+var engineName = (k) => AI_ENGINES.find((e) => e.key === k)?.name || k;
+var esc = (s2) => String(s2 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function aiEngineChartSvg(engineScores) {
+  const conv = convergenceFrom(engineScores);
+  if (!conv.engineKeys.length) return null;
+  const SANS = "'Hanken Grotesk', Arial, Helvetica, sans-serif";
+  const INK = "#15171A", BODY = "#2E3238", MUTED = "#5B6068", FAINT = "#8A8E95", RULE = "#DEDAD2", SEP = "#C9C4BA", POS = "#2F6B55", WARN = "#8C5A0B", PAPER = "#FBFAF7";
+  const W = 1e3, labelW = 270, agreeW = 110, gap = 28;
+  const plotL = labelW + gap, plotR = W - agreeW - gap, plotW = plotR - plotL;
+  const legendH = 40, axisH = 34, rowH = 58, scaleH = 34;
+  const top = legendH + axisH;
+  const H = top + conv.points.length * rowH + scaleH;
+  const x = (v) => plotL + (v - 1) / 9 * plotW;
+  const out = [];
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${SANS}">`);
+  out.push(`<rect width="${W}" height="${H}" fill="${PAPER}"/>`);
+  let lx = 0;
+  conv.engineKeys.forEach((k) => {
+    const name = engineName(k);
+    out.push(`<circle cx="${lx + 6}" cy="16" r="6" fill="${ENGINE_COLORS[k] || MUTED}"/><text x="${lx + 18}" y="21" font-size="15" fill="${BODY}">${esc(name)}</text>`);
+    lx += 44 + name.length * 8.4;
+  });
+  out.push(`<text x="0" y="${legendH + 21}" font-size="12" font-weight="600" letter-spacing="1.4" fill="${MUTED}">QUESTION</text>`);
+  out.push(`<text x="${W}" y="${legendH + 21}" text-anchor="end" font-size="12" font-weight="600" letter-spacing="1.4" fill="${MUTED}">AGREEMENT</text>`);
+  [1, 4, 7, 10].forEach((t) => out.push(`<text x="${x(t)}" y="${legendH + 21}" text-anchor="middle" font-size="13" fill="${FAINT}">${t}</text>`));
+  out.push(`<line x1="0" x2="${W}" y1="${top}" y2="${top}" stroke="${INK}" stroke-width="1.2"/>`);
+  conv.points.forEach((p, i) => {
+    const y0 = top + i * rowH, cy = y0 + rowH / 2;
+    [1, 4, 7, 10].forEach((t) => out.push(`<line x1="${x(t)}" x2="${x(t)}" y1="${y0}" y2="${y0 + rowH}" stroke="${RULE}" stroke-width="1"/>`));
+    const informs = informsText(p.attrs);
+    out.push(`<text x="0" y="${informs ? cy - 3 : cy + 6}" font-size="16" fill="${INK}">${esc(p.label)}</text>`);
+    if (informs) out.push(`<text x="0" y="${cy + 17}" font-size="13" fill="${FAINT}">${esc(informs)}</text>`);
+    if (p.min != null && p.max != null) out.push(`<rect x="${x(p.min)}" y="${cy - 2.5}" width="${Math.max(0, x(p.max) - x(p.min))}" height="5" rx="2.5" fill="${SEP}"/>`);
+    const vals = conv.engineKeys.filter((k) => p.scores[k] != null);
+    vals.forEach((k) => {
+      const same = vals.filter((o) => p.scores[o] === p.scores[k]);
+      const off = (same.indexOf(k) - (same.length - 1) / 2) * 15;
+      out.push(`<circle cx="${(x(p.scores[k]) + off).toFixed(1)}" cy="${cy}" r="6.5" fill="${ENGINE_COLORS[k] || MUTED}" stroke="${PAPER}" stroke-width="2.5"/>`);
+    });
+    const color = p.agreement === "converge" ? POS : p.agreement === "diverge" ? WARN : MUTED;
+    if (p.spread == null) out.push(`<text x="${W}" y="${cy + 5}" text-anchor="end" font-size="13" fill="${MUTED}">n/a</text>`);
+    else {
+      out.push(`<text x="${W}" y="${cy - 3}" text-anchor="end" font-size="13" font-weight="600" letter-spacing="1.3" fill="${color}">${AGREE_WORDS[p.agreement].toUpperCase()}</text>`);
+      out.push(`<text x="${W}" y="${cy + 15}" text-anchor="end" font-size="13" fill="${FAINT}">spread ${p.spread}</text>`);
+    }
+    out.push(`<line x1="0" x2="${W}" y1="${y0 + rowH}" y2="${y0 + rowH}" stroke="${RULE}" stroke-width="1"/>`);
+  });
+  const ys = top + conv.points.length * rowH + 22;
+  out.push(`<text x="${plotL}" y="${ys}" font-size="13" fill="${MUTED}">${SCALE_ENDS[0]}</text>`);
+  out.push(`<text x="${plotR}" y="${ys}" text-anchor="end" font-size="13" fill="${MUTED}">${SCALE_ENDS[1]}</text>`);
+  out.push("</svg>");
+  return { svg: out.join(""), width: W, height: H, conv };
+}
+
 // src/App.jsx
 init_perplexityAudits();
 init_mediaAudit();
@@ -101735,17 +101800,17 @@ var C3 = {
   gradMid: "F0DA1E",
   gradTo: "E04A26"
 };
-var esc2 = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var esc3 = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var num5 = (v) => Number.isFinite(Number(v)) ? String(Math.round(Number(v))) : "\u2014";
 var slideNamePx = (brand) => {
   const n3 = String(brand || "").length;
   return n3 > 24 ? 40 : n3 > 16 ? 54 : n3 > 9 ? 66 : 84;
 };
 var uid = 1;
-var nv = (name) => `<p:nvSpPr><p:cNvPr id="${++uid}" name="${esc2(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>`;
+var nv = (name) => `<p:nvSpPr><p:cNvPr id="${++uid}" name="${esc3(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>`;
 var solidFill = (color, alpha = null) => `<a:solidFill><a:srgbClr val="${color}">${alpha !== null ? `<a:alpha val="${Math.round(alpha * 1e5)}"/>` : ""}</a:srgbClr></a:solidFill>`;
 var xfrm = (x, y, w, h) => `<a:xfrm><a:off x="${emu(x)}" y="${emu(y)}"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/></a:xfrm>`;
-var run = (text, { size, color = C3.ink, bold = true, tracking = 0, font = "Inter" }) => `<a:r><a:rPr lang="en-US" sz="${sz(size)}" b="${bold ? 1 : 0}" dirty="0"${tracking ? ` spc="${spc(tracking, size)}"` : ""}><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:latin typeface="${font}"/><a:cs typeface="${font}"/></a:rPr><a:t>${esc2(text)}</a:t></a:r>`;
+var run = (text, { size, color = C3.ink, bold = true, tracking = 0, font = "Inter" }) => `<a:r><a:rPr lang="en-US" sz="${sz(size)}" b="${bold ? 1 : 0}" dirty="0"${tracking ? ` spc="${spc(tracking, size)}"` : ""}><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:latin typeface="${font}"/><a:cs typeface="${font}"/></a:rPr><a:t>${esc3(text)}</a:t></a:r>`;
 var para = (runs, { lineHeight = 1, align = "l", spaceBefore = 0, size = 26 } = {}) => `<a:p><a:pPr algn="${align}"><a:lnSpc><a:spcPts val="${Math.round(lineHeight * size * 50)}"/></a:lnSpc>` + (spaceBefore ? `<a:spcBef><a:spcPts val="${Math.round(spaceBefore * 50)}"/></a:spcBef>` : "") + `</a:pPr>${runs}</a:p>`;
 var textBox = (name, x, y, w, h, paras, { anchor = "t", wrap = "square" } = {}) => `<p:sp>${nv(name)}<p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0" anchor="${anchor}" wrap="${wrap}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`;
 var rect = (name, x, y, w, h, fill, { line = null, lineW = 1, alpha = null, paras = "", anchor = "ctr", insets = 0, wrap = "square" } = {}) => `<p:sp>${nv(name)}<p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` + (fill ? solidFill(fill, alpha) : "<a:noFill/>") + (line ? `<a:ln w="${emu(lineW)}"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>") + `</p:spPr><p:txBody><a:bodyPr lIns="${emu(insets)}" tIns="0" rIns="${emu(insets)}" bIns="0" anchor="${anchor}" wrap="${wrap}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras || "<a:p/>"}</p:txBody></p:sp>`;
@@ -101761,7 +101826,7 @@ var picture = (name, rId, x, y, w, h, ratio) => {
     t = (1 - keep) / 2;
   }
   const pct5 = (v) => Math.round(v * 1e5);
-  return `<p:pic><p:nvPicPr><p:cNvPr id="${++uid}" name="${esc2(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:srcRect l="${pct5(l)}" r="${pct5(l)}" t="${pct5(t)}" b="${pct5(t)}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+  return `<p:pic><p:nvPicPr><p:cNvPr id="${++uid}" name="${esc3(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:srcRect l="${pct5(l)}" r="${pct5(l)}" t="${pct5(t)}" b="${pct5(t)}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
 };
 function slideLayout(d) {
   const PAD_X = 72, PAD_TOP = 52, PAD_BOTTOM = 86;
@@ -102847,7 +102912,7 @@ function obfuscateFont(bytes, fontKey) {
   for (let i = 0; i < 32 && i < out.length; i++) out[i] ^= key[i % 16];
   return out;
 }
-var esc3 = (s2) => String(s2).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+var esc4 = (s2) => String(s2).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts = REPORT_FONTS2, keyFn = newFontKey } = {}) {
   try {
     const zip = await JSZip2.loadAsync(await blob.arrayBuffer());
@@ -102878,7 +102943,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
         rels = rels.replace("</Relationships>", `<Relationship Id="${id}" Type="${FONT_REL}" Target="${part}"/></Relationships>`);
         return `<w:embed${face} r:id="${id}" w:fontKey="{${key}}"/>`;
       }).join("");
-      return `<w:font w:name="${esc3(f.name)}"><w:charset w:val="00"/><w:family w:val="${f.family}"/><w:pitch w:val="variable"/>${embeds}</w:font>`;
+      return `<w:font w:name="${esc4(f.name)}"><w:charset w:val="00"/><w:family w:val="${f.family}"/><w:pitch w:val="variable"/>${embeds}</w:font>`;
     }).join("");
     table = /<\/w:fonts>/.test(table) ? table.replace("</w:fonts>", `${entries}</w:fonts>`) : table.replace(/<w:fonts([^>]*)\/>/, `<w:fonts$1>${entries}</w:fonts>`);
     zip.file(tablePath, table);
@@ -102900,7 +102965,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.25.5";
+var APP_VERSION = "4.25.6";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -103863,8 +103928,6 @@ async function scoreEngineAnswers(brand, ai, apiKey) {
     return null;
   }
 }
-var ENGINE_COLORS = { claude: "#257de0", chatgpt: "#f47230", gemini: "#00b894", perplexity: "#f2a600", copilot: "#ee7fac", grok: "#008a17" };
-var AGREE_WORDS = { converge: "Agree", mixed: "Mixed", diverge: "Split" };
 function AiEngineChart({ engineScores, compact = false }) {
   const [hover, setHover] = useState3(null);
   const [asTable, setAsTable] = useState3(false);
@@ -103879,7 +103942,7 @@ function AiEngineChart({ engineScores, compact = false }) {
   })();
   return /* @__PURE__ */ jsxs("figure", { className: `dc-ai-chart${compact ? " is-compact" : ""}`, "data-field": "ai-engine-chart", children: [
     /* @__PURE__ */ jsxs("div", { className: "dc-ai-head", children: [
-      /* @__PURE__ */ jsx("p", { className: "dc-ai-cap", children: "How each AI engine describes the brand, question by question. Each dot is one engine; the band runs from the lowest engine score to the highest, so the wider it is, the more the engines disagree." }),
+      /* @__PURE__ */ jsx("p", { className: "dc-ai-cap", children: AI_CHART_CAPTION }),
       conv.index != null && /* @__PURE__ */ jsxs("div", { className: "dc-ai-index", children: [
         /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Convergence" }),
         /* @__PURE__ */ jsxs("strong", { children: [
@@ -103888,20 +103951,10 @@ function AiEngineChart({ engineScores, compact = false }) {
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ jsxs("dl", { className: "dc-ai-key", "data-field": "ai-chart-key", children: [
-      /* @__PURE__ */ jsxs("div", { children: [
-        /* @__PURE__ */ jsx("dt", { className: "dc-kicker", children: "The score" }),
-        /* @__PURE__ */ jsx("dd", { children: "1 to 10 for how clear, specific, well evidenced and favorable a picture of the brand each engine gives on that question. 1 is vague, wrong or unfavorable; 10 is clear, accurate and favorable." })
-      ] }),
-      /* @__PURE__ */ jsxs("div", { children: [
-        /* @__PURE__ */ jsx("dt", { className: "dc-kicker", children: "Agreement" }),
-        /* @__PURE__ */ jsx("dd", { children: "The gap between the highest and lowest engine score. Agree: 2 points or less. Mixed: 3 to 4. Split: 5 or more." })
-      ] }),
-      /* @__PURE__ */ jsxs("div", { children: [
-        /* @__PURE__ */ jsx("dt", { className: "dc-kicker", children: "Convergence" }),
-        /* @__PURE__ */ jsx("dd", { children: "100 means every engine scored every question alike. Where engines agree, it adds up to 2 points to the Compass attributes that question informs, and a split takes off up to 4." })
-      ] })
-    ] }),
+    /* @__PURE__ */ jsx("dl", { className: "dc-ai-key", "data-field": "ai-chart-key", children: AI_CHART_KEY.map(([t, d]) => /* @__PURE__ */ jsxs("div", { children: [
+      /* @__PURE__ */ jsx("dt", { className: "dc-kicker", children: t }),
+      /* @__PURE__ */ jsx("dd", { children: d })
+    ] }, t)) }),
     /* @__PURE__ */ jsx("ul", { className: "dc-ai-legend", "aria-label": "Engines", children: conv.engineKeys.map((k) => /* @__PURE__ */ jsxs("li", { children: [
       /* @__PURE__ */ jsx("i", { style: { background: ENGINE_COLORS[k] } }),
       name(k)
@@ -103918,10 +103971,7 @@ function AiEngineChart({ engineScores, compact = false }) {
           return /* @__PURE__ */ jsxs("div", { className: "dc-ai-row", children: [
             /* @__PURE__ */ jsxs("span", { className: "dc-ai-label", children: [
               p.label,
-              p.attrs?.length > 0 && /* @__PURE__ */ jsxs("small", { className: "dc-ai-informs", children: [
-                "Informs ",
-                p.attrs.map((a) => a.charAt(0) + a.slice(1).toLowerCase()).join(", ")
-              ] })
+              p.attrs?.length > 0 && /* @__PURE__ */ jsx("small", { className: "dc-ai-informs", children: informsText(p.attrs) })
             ] }),
             /* @__PURE__ */ jsxs("div", { className: "dc-ai-plot", children: [
               ticks.map((t) => /* @__PURE__ */ jsx("b", { className: "dc-ai-gridline", style: { left: pos(t) } }, t)),
@@ -103959,8 +104009,8 @@ function AiEngineChart({ engineScores, compact = false }) {
         /* @__PURE__ */ jsxs("div", { className: "dc-ai-row is-scale", "aria-hidden": "true", children: [
           /* @__PURE__ */ jsx("span", {}),
           /* @__PURE__ */ jsxs("div", { className: "dc-ai-plot", children: [
-            /* @__PURE__ */ jsx("span", { className: "dc-ai-end is-low", children: "Vague or unfavorable" }),
-            /* @__PURE__ */ jsx("span", { className: "dc-ai-end is-high", children: "Clear and favorable" })
+            /* @__PURE__ */ jsx("span", { className: "dc-ai-end is-low", children: SCALE_ENDS[0] }),
+            /* @__PURE__ */ jsx("span", { className: "dc-ai-end is-high", children: SCALE_ENDS[1] })
           ] }),
           /* @__PURE__ */ jsx("span", {})
         ] })
@@ -110684,7 +110734,8 @@ ${content.slice(0, 8e3)}`;
           return null;
         }
       };
-      const [logoB64, radarB64, matB64, aiSummary, earnedSummary, bmPositionImg, bmSpreadImg, howlB64] = await Promise.all([
+      const aiChart = aiEngineChartSvg(assessments.aiReputation?.engineScores);
+      const [logoB64, radarB64, matB64, aiSummary, earnedSummary, bmPositionImg, bmSpreadImg, howlB64, aiChartB64] = await Promise.all([
         Promise.resolve(null),
         svgToPng(buildOctagonSvg(), 652, 552),
         svgToPng(buildMaturitySvg(), 800, 80),
@@ -110692,7 +110743,8 @@ ${content.slice(0, 8e3)}`;
         summariseSection(assessments.earnedMedia?.content || assessments.earnedMedia?.autoAssessContent || "", "Earned Media"),
         captureNode(benchmarkPositionRef, 540),
         captureNode(benchmarkSpreadRef, 540),
-        fetchHowl()
+        fetchHowl(),
+        aiChart ? svgToPng(aiChart.svg.replace(`width="${aiChart.width}" height="${aiChart.height}"`, `width="${aiChart.width * 2}" height="${aiChart.height * 2}"`), aiChart.width * 2, aiChart.height * 2).catch(() => null) : Promise.resolve(null)
       ]);
       void logoB64;
       const topRecs = recommendations.slice(0, 6);
@@ -111040,6 +111092,21 @@ ${content.slice(0, 8e3)}`;
                 })
               ];
             })(),
+            // ── HOW THE AI ENGINES SEE THE BRAND (v4.25.6) ────────
+            ...aiChart && aiChartB64 ? [
+              ...secHead(`Convergence ${aiChart.conv.index ?? "n/a"}/100`, "How the AI engines see the brand"),
+              body(AI_CHART_CAPTION, 160),
+              ...AI_CHART_KEY.map(([t, d]) => new Paragraph2({ spacing: { after: 80, ...LINE_SPACING }, children: [
+                new TextRun2({ text: `${t.toUpperCase()}  `, bold: true, size: 16, font: SANS, color: MUTED, characterSpacing: 30 }),
+                new TextRun2({ text: clean5(d), size: 19, font: SANS, color: "2E3238" })
+              ] })),
+              new Paragraph2({ spacing: { before: 160, after: 120 }, children: [new ImageRun2({ data: aiChartB64, transformation: { width: 660, height: Math.round(660 * aiChart.height / aiChart.width) }, type: "png" })] }),
+              ...aiChart.conv.points.filter((p) => p.agreement === "diverge" && p.note).map((p) => new Paragraph2({ spacing: { after: 60, ...LINE_SPACING }, children: [
+                new TextRun2({ text: `${p.label}: `, bold: true, size: 19, font: SANS, color: INK }),
+                new TextRun2({ text: clean5(p.note), size: 19, font: SANS, color: "2E3238" })
+              ] })),
+              ...aiChart.conv.confused.length ? [body(`${aiChart.conv.confused.map((k) => AI_ENGINES.find((e) => e.key === k)?.name || k).join(", ")} confused the brand with another entity.`)] : []
+            ] : [],
             // ── SUSTAINABILITY NARRATIVE (framework 2.10) ─────────
             ...(() => {
               const tr = thesisTextRows(scores.sustainabilityNarrative);

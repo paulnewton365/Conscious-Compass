@@ -78,7 +78,7 @@ test('wiring: scored with the synthesis, backstopped at scoring, applied after t
   assert.ok(app.includes('<AiEngineChart engineScores={assessments.aiReputation.engineScores} />'));
   assert.ok(app.includes('<AiEngineChart engineScores={payload.aiEngines} />'));
   // Engine colours: the reference palette's first six slots, no red.
-  assert.ok(app.includes("const ENGINE_COLORS = { claude: '#257de0', chatgpt: '#f47230', gemini: '#00b894', perplexity: '#f2a600', copilot: '#ee7fac', grok: '#008a17' };"));
+  assert.ok(readFileSync(new URL('../src/lib/aiEngineChart.js', import.meta.url), 'utf8').includes("export const ENGINE_COLORS = { claude: '#257de0', chatgpt: '#f47230', gemini: '#00b894', perplexity: '#f2a600', copilot: '#ee7fac', grok: '#008a17' };"), 'v4.25.6: shared with the Word download');
 });
 
 test('v4.25.5: the engines chart is page markup in the report type scale, not a stretched SVG', () => {
@@ -92,15 +92,30 @@ test('v4.25.5: the engines chart is page markup in the report type scale, not a 
   assert.match(css, /\.dc-ai-index strong \{ font: var\(--cc-w-regular\) var\(--cc-fs-num-m\)\/1 var\(--cc-serif\)/);
 });
 
-test('v4.25.5: the chart says what the scores, agreement and convergence mean', () => {
+test('v4.25.5: the chart says what the scores, agreement and convergence mean', async () => {
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const ch = await import('../src/lib/aiEngineChart.js');
   const start = app.indexOf('function AiEngineChart(');
   const body = app.slice(start, app.indexOf('\n}\n', start));
-  assert.ok(body.includes('data-field="ai-chart-key"'));
-  assert.match(body, /how clear, specific, well evidenced and favorable a picture/);
-  assert.match(body, /Agree: 2 points or less\. Mixed: 3 to 4\. Split: 5 or more\./);
-  assert.match(body, /adds up to 2 points to the Compass attributes that question informs, and a split takes off up to 4/);
-  assert.ok(body.includes('Vague or unfavorable') && body.includes('Clear and favorable'));
+  assert.ok(body.includes('data-field="ai-chart-key"') && body.includes('AI_CHART_KEY.map('));
+  const key = ch.AI_CHART_KEY.map(([, d]) => d).join(' ');
+  assert.match(key, /how clear, specific, well evidenced and favorable a picture/);
+  assert.match(key, /Agree: 2 points or less\. Mixed: 3 to 4\. Split: 5 or more\./);
+  assert.match(key, /adds up to 2 points to the Compass attributes that question informs, and a split takes off up to 4/);
+  assert.deepEqual(ch.SCALE_ENDS, ['Vague or unfavorable', 'Clear and favorable']);
   assert.ok(body.includes('className="dc-ai-informs"'), 'each question names the attribute it informs');
 });
 
+test('v4.25.6: the Word download carries the chart, its key and the split notes', async () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const ch = await import('../src/lib/aiEngineChart.js');
+  const all = (n) => Object.fromEntries(ac.QUERY_POINTS.map(p => [p.id, n]));
+  const out = ch.aiEngineChartSvg({ engines: { claude: { scores: all(8) }, chatgpt: { scores: all(7) }, copilot: { scores: { ...all(7), reputation: 2 } } }, notes: { reputation: 'Copilot reads old coverage.' } });
+  assert.ok(out.svg.startsWith('<svg') && out.svg.includes('Brand understanding') && out.svg.includes('Informs Cogent'));
+  assert.ok(out.svg.includes('SPLIT') && out.svg.includes('Vague or unfavorable'));
+  assert.ok(!/[—–]/.test(out.svg));
+  assert.equal(ch.aiEngineChartSvg(null), null);
+  assert.ok(app.includes("const aiChart = aiEngineChartSvg(assessments.aiReputation?.engineScores);"));
+  assert.ok(app.includes("...secHead(`Convergence ${aiChart.conv.index ?? 'n/a'}/100`, 'How the AI engines see the brand'),"));
+  assert.ok(app.indexOf("'How the AI engines see the brand'),") > app.indexOf("...secHead('Trust, credibility, reputation and authenticity', 'The evidence'),"), 'after The evidence, as on the page');
+});

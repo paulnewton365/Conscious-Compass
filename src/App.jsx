@@ -6,6 +6,7 @@ import { useGrokAudit } from './lib/useGrokAudit.js';
 import { fetchYouTubeDeep, computeYouTubeMetrics, youtubeReadPrompt, normalizeYouTubeRead, youtubeText, youtubePromptBlock, youtubeFigures } from './lib/youtubeInsights.js';
 import { GROK_KINDS, grokPromptBlock, coverageForGrok, teaserXPulse, X_LEVEL_WORDS, X_REPLY_WORDS } from './lib/grokAudits.js';
 import { AI_ENGINES, QUERY_POINTS, engineScoringPrompt, parseEngineScores, convergenceFrom, applyAiConvergence, convergencePromptBlock } from './lib/aiConvergence.js';
+import { ENGINE_COLORS, AGREE_WORDS, AI_CHART_CAPTION, AI_CHART_KEY, SCALE_ENDS, informsText, aiEngineChartSvg } from './lib/aiEngineChart.js';
 import { webAuditPromptBlock, systemPromptBlock, averageScore, glassdoorText } from './lib/perplexityAudits.js';
 import { peersFromContext, mediaAuditText, mediaAuditPromptBlock, startMediaAudit, waitForMediaAudit, normalizeAudit, ratioLine, teaserCoverageSnapshot } from './lib/mediaAudit.js';
 import { TRUST_LENSES, TRUST_FOUNDATION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, hasFootprintData, ATTRIBUTES, BUSINESS_MODELS, getMaturityStage, MATURITY_STAGES, SERVICE_RECOMMENDATIONS, FRAMEWORK_VERSION, CAMPAIGN_LADDER, CAMPAIGN_MODIFIERS, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_EVIDENCE_RULE, getCampaignLevel, applyCampaignModifiers, computeTrustLenses } from './data/rubric';
@@ -17,7 +18,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.25.5';
+const APP_VERSION = '4.25.6';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -1158,8 +1159,6 @@ async function scoreEngineAnswers(brand, ai, apiKey) {
 // a dot per engine, and how far they agree. Drawn in page markup, not a
 // scaled SVG (v4.25.5), so its type and sizes match the rest of the report
 // at any width.
-const ENGINE_COLORS = { claude: '#257de0', chatgpt: '#f47230', gemini: '#00b894', perplexity: '#f2a600', copilot: '#ee7fac', grok: '#008a17' };
-const AGREE_WORDS = { converge: 'Agree', mixed: 'Mixed', diverge: 'Split' };
 function AiEngineChart({ engineScores, compact = false }) {
   const [hover, setHover] = useState(null);
   const [asTable, setAsTable] = useState(false);
@@ -1172,7 +1171,7 @@ function AiEngineChart({ engineScores, compact = false }) {
   return (
     <figure className={`dc-ai-chart${compact ? ' is-compact' : ''}`} data-field="ai-engine-chart">
       <div className="dc-ai-head">
-        <p className="dc-ai-cap">How each AI engine describes the brand, question by question. Each dot is one engine; the band runs from the lowest engine score to the highest, so the wider it is, the more the engines disagree.</p>
+        <p className="dc-ai-cap">{AI_CHART_CAPTION}</p>
         {conv.index != null && (
           <div className="dc-ai-index">
             <span className="dc-kicker">Convergence</span>
@@ -1181,9 +1180,7 @@ function AiEngineChart({ engineScores, compact = false }) {
         )}
       </div>
       <dl className="dc-ai-key" data-field="ai-chart-key">
-        <div><dt className="dc-kicker">The score</dt><dd>1 to 10 for how clear, specific, well evidenced and favorable a picture of the brand each engine gives on that question. 1 is vague, wrong or unfavorable; 10 is clear, accurate and favorable.</dd></div>
-        <div><dt className="dc-kicker">Agreement</dt><dd>The gap between the highest and lowest engine score. Agree: 2 points or less. Mixed: 3 to 4. Split: 5 or more.</dd></div>
-        <div><dt className="dc-kicker">Convergence</dt><dd>100 means every engine scored every question alike. Where engines agree, it adds up to 2 points to the Compass attributes that question informs, and a split takes off up to 4.</dd></div>
+        {AI_CHART_KEY.map(([t, d]) => <div key={t}><dt className="dc-kicker">{t}</dt><dd>{d}</dd></div>)}
       </dl>
       <ul className="dc-ai-legend" aria-label="Engines">
         {conv.engineKeys.map(k => <li key={k}><i style={{ background: ENGINE_COLORS[k] }} />{name(k)}</li>)}
@@ -1200,7 +1197,7 @@ function AiEngineChart({ engineScores, compact = false }) {
               const vals = conv.engineKeys.filter(k => p.scores[k] != null);
               return (
                 <div key={p.id} className="dc-ai-row">
-                  <span className="dc-ai-label">{p.label}{p.attrs?.length > 0 && <small className="dc-ai-informs">Informs {p.attrs.map(a => a.charAt(0) + a.slice(1).toLowerCase()).join(', ')}</small>}</span>
+                  <span className="dc-ai-label">{p.label}{p.attrs?.length > 0 && <small className="dc-ai-informs">{informsText(p.attrs)}</small>}</span>
                   <div className="dc-ai-plot">
                     {ticks.map(t => <b key={t} className="dc-ai-gridline" style={{ left: pos(t) }} />)}
                     {p.min != null && p.max != null && <span className="dc-ai-band" style={{ left: pos(p.min), width: `calc(${((p.max - p.min) / 9) * 100}% + 0px)` }} />}
@@ -1223,7 +1220,7 @@ function AiEngineChart({ engineScores, compact = false }) {
             })}
             <div className="dc-ai-row is-scale" aria-hidden="true">
               <span />
-              <div className="dc-ai-plot"><span className="dc-ai-end is-low">Vague or unfavorable</span><span className="dc-ai-end is-high">Clear and favorable</span></div>
+              <div className="dc-ai-plot"><span className="dc-ai-end is-low">{SCALE_ENDS[0]}</span><span className="dc-ai-end is-high">{SCALE_ENDS[1]}</span></div>
               <span />
             </div>
           </div>
@@ -8032,7 +8029,9 @@ ${content.slice(0, 8000)}`;
       };
 
       // Run summarisation and image generation in parallel
-      const [logoB64, radarB64, matB64, aiSummary, earnedSummary, bmPositionImg, bmSpreadImg, howlB64] = await Promise.all([
+      // The AI engines chart (v4.25.6), drawn at twice its size for a sharp print.
+      const aiChart = aiEngineChartSvg(assessments.aiReputation?.engineScores);
+      const [logoB64, radarB64, matB64, aiSummary, earnedSummary, bmPositionImg, bmSpreadImg, howlB64, aiChartB64] = await Promise.all([
         Promise.resolve(null),
         svgToPng(buildOctagonSvg(), 652, 552),
         svgToPng(buildMaturitySvg(), 800, 80),
@@ -8041,6 +8040,7 @@ ${content.slice(0, 8000)}`;
         captureNode(benchmarkPositionRef, 540),
         captureNode(benchmarkSpreadRef, 540),
         fetchHowl(),
+        aiChart ? svgToPng(aiChart.svg.replace(`width="${aiChart.width}" height="${aiChart.height}"`, `width="${aiChart.width * 2}" height="${aiChart.height * 2}"`), aiChart.width * 2, aiChart.height * 2).catch(() => null) : Promise.resolve(null),
       ]);
       void logoB64;   // no logo block: the running header names Antenna, as the teaser read does
 
@@ -8361,6 +8361,22 @@ ${content.slice(0, 8000)}`;
                 }),
               ];
             })(),
+
+            // ── HOW THE AI ENGINES SEE THE BRAND (v4.25.6) ────────
+            ...(aiChart && aiChartB64 ? [
+              ...secHead(`Convergence ${aiChart.conv.index ?? 'n/a'}/100`, 'How the AI engines see the brand'),
+              body(AI_CHART_CAPTION, 160),
+              ...AI_CHART_KEY.map(([t, d]) => new Paragraph({ spacing: { after: 80, ...LINE_SPACING }, children: [
+                new TextRun({ text: `${t.toUpperCase()}  `, bold: true, size: 16, font: SANS, color: MUTED, characterSpacing: 30 }),
+                new TextRun({ text: clean(d), size: 19, font: SANS, color: '2E3238' }),
+              ] })),
+              new Paragraph({ spacing: { before: 160, after: 120 }, children: [new ImageRun({ data: aiChartB64, transformation: { width: 660, height: Math.round(660 * aiChart.height / aiChart.width) }, type: 'png' })] }),
+              ...aiChart.conv.points.filter(p => p.agreement === 'diverge' && p.note).map(p => new Paragraph({ spacing: { after: 60, ...LINE_SPACING }, children: [
+                new TextRun({ text: `${p.label}: `, bold: true, size: 19, font: SANS, color: INK }),
+                new TextRun({ text: clean(p.note), size: 19, font: SANS, color: '2E3238' }),
+              ] })),
+              ...(aiChart.conv.confused.length ? [body(`${aiChart.conv.confused.map(k => AI_ENGINES.find(e => e.key === k)?.name || k).join(', ')} confused the brand with another entity.`)] : []),
+            ] : []),
 
             // ── SUSTAINABILITY NARRATIVE (framework 2.10) ─────────
             ...(() => {
