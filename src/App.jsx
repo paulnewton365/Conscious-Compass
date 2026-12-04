@@ -17,7 +17,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.25.0';
+const APP_VERSION = '4.25.1';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -5472,7 +5472,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
           </button>
         )}
         <div className="dc-acc-list is-secondary">
-          {channel('reputation', 'Reputation & trust signals', 'reputation', 'Score impact', !!(inputs.glassdoorContent || inputs.wipoContent), <>
+          {channel('reputation', 'Reputation & trust signals', 'reputation', 'Score impact', !!(inputs.glassdoorAuto || inputs.glassdoorContent || inputs.wipoContent), <>
             <div className="dc-field">
               <div className="dc-field-row">
                 <label htmlFor="so-glassdoor">Glassdoor <span className="dc-opt">Feeds Reflective</span></label>

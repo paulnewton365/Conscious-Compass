@@ -102805,7 +102805,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.25.0";
+var APP_VERSION = "4.25.1";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -108002,7 +108002,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
           ] }),
           relevance.secondary.length > 0 && /* @__PURE__ */ jsx("button", { type: "button", className: "dc-more", onClick: () => setShowAllChannels((v) => !v), "aria-expanded": showAllChannels, children: showAllChannels ? "Show priority channels only" : `Show all channels (${relevance.secondary.length} more)` }),
           /* @__PURE__ */ jsxs("div", { className: "dc-acc-list is-secondary", children: [
-            channel("reputation", "Reputation & trust signals", "reputation", "Score impact", !!(inputs.glassdoorContent || inputs.wipoContent), /* @__PURE__ */ jsxs(Fragment, { children: [
+            channel("reputation", "Reputation & trust signals", "reputation", "Score impact", !!(inputs.glassdoorAuto || inputs.glassdoorContent || inputs.wipoContent), /* @__PURE__ */ jsxs(Fragment, { children: [
               /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
                 /* @__PURE__ */ jsxs("div", { className: "dc-field-row", children: [
                   /* @__PURE__ */ jsxs("label", { htmlFor: "so-glassdoor", children: [
