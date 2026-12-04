@@ -75,25 +75,69 @@ export function answerText(body) {
     .join('');
 }
 
-// Reads the audit JSON out of Grok's text (v4.24.7): strips code fences and
-// the inline citation markers search adds ([[1]](url)), then takes the
-// outermost object, forgiving trailing commas.
+// Every top-level JSON object in a text, in order, found by matching braces
+// outside strings (v4.25.4). Grok can return more than one in an answer: an
+// empty draft followed by the real audit, glued together.
+export function jsonObjects(text) {
+  const t = String(text || '');
+  const found = [];
+  let depth = 0, start = -1, inStr = false, esc = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { if (depth > 0) inStr = true; continue; }
+    if (ch === '{') { if (depth === 0) start = i; depth++; }
+    else if (ch === '}' && depth > 0) { depth--; if (depth === 0 && start >= 0) { found.push(t.slice(start, i + 1)); start = -1; } }
+  }
+  return found;
+}
+
+// How much an audit says, to choose the real one over an empty draft.
+export function richness(a) {
+  if (!a || typeof a !== 'object') return -1;
+  const len = (v) => (Array.isArray(v) ? v.filter(x => (typeof x === 'string' ? x.trim() : x)).length : 0);
+  return len(a.summary) + 2 * (Array.isArray(a.scorecard) ? a.scorecard.filter(r => Number(r?.score) > 0).length : 0)
+    + len(a.voices) + len(a.pickup) + len(a.claims) + len(a.praise) + len(a.complaints)
+    + len(a.shareOfConversation?.peers) + (Number(a.volume?.postsRead) > 0 ? 1 : 0) + (a.ownAccount?.handle ? 1 : 0);
+}
+
+// Reads the audit JSON out of Grok's text (v4.24.7, v4.25.4): strips code
+// fences and the inline citation markers search adds ([[1]](url)), finds
+// every object in the text, forgives trailing commas, and keeps the one that
+// says the most.
 export function readAuditJson(text) {
   const t = String(text || '')
     .replace(/```(?:json)?/gi, '')
     .replace(/\s*\[\[\d+\]\]\([^)\s]*\)/g, '')
     .trim();
   const tryParse = (x) => { try { const v = JSON.parse(x); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch { return null; } };
-  const first = t.indexOf('{');
-  const last = t.lastIndexOf('}');
-  const body = first >= 0 && last > first ? t.slice(first, last + 1) : '';
-  return tryParse(t) || tryParse(body) || tryParse(body.replace(/,\s*([}\]])/g, '$1'));
+  const whole = tryParse(t);
+  const candidates = [whole, ...jsonObjects(t).map(x => tryParse(x) || tryParse(x.replace(/,\s*([}\]])/g, '$1')))].filter(Boolean);
+  if (!candidates.length) return null;
+  return candidates.reduce((best, c) => (richness(c) > richness(best) ? c : best), candidates[0]);
+}
+
+// The answer's text from each message on its own, then all of it together,
+// so glued answers are read apart.
+export function answerTexts(body) {
+  const output = Array.isArray(body?.output) ? body.output : [];
+  const parts = output
+    .filter(o => o?.type === 'message' || o?.role === 'assistant')
+    .flatMap(o => (Array.isArray(o.content) ? o.content : typeof o.content === 'string' ? [{ text: o.content }] : [])
+      .map(c => (typeof c === 'string' ? c : c?.text || '')))
+    .filter(x => x.trim());
+  return [...parts, answerText(body)];
 }
 
 export function shapeGrokResult(body) {
   const output = Array.isArray(body?.output) ? body.output : [];
   const text = answerText(body);
-  const audit = readAuditJson(text);
+  const audit = answerTexts(body).map(readAuditJson).filter(Boolean).reduce((best, c) => (richness(c) > richness(best) ? c : best), null);
   if (!audit) {
     const why = body?.status === 'incomplete' ? ` The answer was cut short (${body?.incomplete_details?.reason || 'incomplete'}).` : !text.trim() ? ' The answer was empty.' : '';
     return { status: 'failed', error: `Grok answered, but its audit could not be read.${why}`, unreadable: true, preview: text.slice(0, 300) };

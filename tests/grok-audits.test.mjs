@@ -408,3 +408,19 @@ test('v4.25.3: the earned check runs as two shorter Grok runs side by side, and 
   assert.equal(api.buildGrokRequest({ kind: 'earned', brand: 'Q', part: 'pickup' }, { now: NOW }).max_tool_calls, 5);
 });
 
+
+test('v4.25.4: an empty draft glued to the real audit is read, and the real audit kept', () => {
+  const empty = { summary: [], scorecard: [], volume: { level: 'none', postsRead: 0, note: '' }, sentiment: { positive: 0, neutral: 0, negative: 0, mixed: 0 }, voices: [], praise: [] };
+  const glued = JSON.stringify(empty) + JSON.stringify(SOCIAL);
+  const read = api.readAuditJson(glued);
+  assert.equal(read.volume.postsRead, 96, 'the real audit, not the draft');
+  assert.deepEqual(api.jsonObjects('x {"a":"}{"} y {"b":{"c":1}}').length, 2, 'braces inside strings do not split objects');
+  const body = { output_text: glued, output: [
+    { type: 'message', content: [{ type: 'output_text', text: JSON.stringify(empty) }] },
+    { type: 'message', content: [{ type: 'output_text', text: JSON.stringify(SOCIAL) }] },
+  ] };
+  const r = api.shapeGrokResult(body);
+  assert.equal(r.status, 'completed');
+  assert.equal(r.audit.volume.postsRead, 96);
+  assert.ok(api.richness(SOCIAL) > api.richness(empty));
+});

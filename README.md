@@ -4,7 +4,7 @@
 
 A React-based tool for evaluating brands across eight consciousness attributes using AI-powered analysis.
 
-![Version](https://img.shields.io/badge/version-4.25.3-blue)
+![Version](https://img.shields.io/badge/version-4.25.4-blue)
 ![Framework](https://img.shields.io/badge/framework-v2.18-green)
 ![Status](https://img.shields.io/badge/status-live-brightgreen)
 
@@ -617,6 +617,8 @@ Evidence is gathered automatically and in parallel: website pages, a social scan
 **Glassdoor through Perplexity (v4.25.2).** The Perplexity social audit now reads the brand's Glassdoor page, which the health check often cannot because Glassdoor blocks most automated reading: overall rating, CEO approval, the share who would recommend it, the number of reviews, the culture and values rating, recurring pros and cons, whether employees' experience matches what the brand says about itself, and the page link. It never estimates a rating: with no readable page it says so. The findings appear as a GLASSDOOR section in the audit's editable report, and fill the Glassdoor box in the Reputation and trust signals section when the health check found no rating there (never over the health check's rating or the assessor's notes). Final scoring reads them as evidence for REFLECTIVE, counted once with the Glassdoor notes on the step.
 
 **The earned Grok check runs as two (v4.25.3).** Social pickup asked Grok to trace the coverage on X and to measure share of conversation against each competitor in one run, which could pass the time limit. It now runs as two shorter Grok runs at once: one traces which coverage travelled on X and who shared it (up to eight items, five searches, 80 posts), the other measures share of conversation against up to three competitors (four searches, 60 posts). Their results are combined into the one report. If only one finishes, the report keeps it and says what is missing. xAI does not accept background runs on its Responses API, so splitting the work is the way to stay inside Vercel's five minutes.
+
+**Glued Grok answers are read apart (v4.25.4).** Grok can return more than one JSON object in an answer, an empty draft followed by the real audit, glued together, which could not be read as one. Each message is now read on its own, every object in the text is found by matching braces outside strings, and the one that says the most is kept.
 
 **Grok joins the AI reputation step (v4.22.0).** Grok (xAI) is a sixth AI engine on the AI reputation step, pasted by hand like the other five: an engine card with a link to grok.com and a paste box. It counts toward the three engines needed for the synthesis, appears in the synthesis readiness line and the quality record's sources, goes into the synthesis and the final scoring alongside the other engines, and is named in the report's methodology ("up to six AI engines"), the evaluated inputs and the shared report summary. No new key and no cost.
 
