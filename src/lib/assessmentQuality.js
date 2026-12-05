@@ -7,26 +7,34 @@
 // gives one of three judgements:
 //
 //   Adequate   the default. Most assessments are adequate.
-//   Thorough   the assessor checked, corrected and took their time.
-//   Thin       the assessor accepted the auto-filled content, corrected
-//              nothing AND raced through. Both, never one alone.
+//   Thorough   the assessor opened what was auto-filled, filled in most
+//              optional sources, wrote their own observations and took
+//              their time.
+//   Thin       (v4.26.0) only when the assessor left optional sources blank
+//              AND moved through too quickly, or opened none of the
+//              auto-filled content at all. Correcting automated content is
+//              never required: right content needs no correction.
 //
 // The record lives in assessments.quality (JSONB, no schema change). Nothing
 // here is shown to a client: the client link carries only the assessor's
 // name and the date. Thin is a flag for an admin to look at, never a block.
 
+// Minutes of active time each step should take (shorter since v4.26.0: the
+// automated audits do most of the gathering).
 export const QUALITY_STEPS = [
-  { id: 'website', label: 'Website', min: 40 },
-  { id: 'social', label: 'Social', min: 30 },
-  { id: 'aiReputation', label: 'AI reputation', min: 45 },
-  { id: 'earnedMedia', label: 'Earned media', min: 25 },
+  { id: 'website', label: 'Website', min: 15 },
+  { id: 'social', label: 'Social', min: 12 },
+  { id: 'aiReputation', label: 'AI reputation', min: 15 },
+  { id: 'earnedMedia', label: 'Earned media', min: 10 },
 ];
 
 // A step with no social presence declared has little to check.
-export const NO_SOCIAL_MIN = 10;
+export const NO_SOCIAL_MIN = 5;
 
-export const THOROUGH = { totalMinutes: 150, sourcesShare: 0.9, stepsChecked: 3 };
-export const THIN = { unopenedAuto: 3, totalMinutes: 75, stepShare: 0.5 };
+// Thorough: most auto-filled content opened, most sources in, time taken.
+export const THOROUGH = { totalMinutes: 45, sourcesShare: 0.8, openedShare: 0.75 };
+// Thin: optional sources mostly blank AND too quick; or nothing opened.
+export const THIN = { totalMinutes: 20, stepShare: 0.5, sourcesShare: 0.6 };
 
 // Focus, input, a click or a scroll within this window counts as active time.
 export const ACTIVE_WINDOW_MS = 2 * 60 * 1000;
@@ -204,31 +212,34 @@ export function judgeQuality(rec, assessments = {}) {
   }
 
   const autoTotal = steps.reduce((a, s) => a + s.auto, 0);
-  const unopened = steps.flatMap(s => s.unopened);
-  const editedAny = steps.some(s => s.edited > 0 || s.na);
-  const checkedSteps = steps.filter(s => s.checked).length;
+  const openedTotal = steps.reduce((a, s) => a + s.opened, 0);
   const ownAll = steps.every(s => s.own.ok);
   const src = steps.reduce((a, s) => ({ have: a.have + s.sources.have, total: a.total + s.sources.total }), { have: 0, total: 0 });
   const srcShare = src.total ? src.have / src.total : 1;
+  const blanks = steps.flatMap(s => s.sources.missing || []);
   const shortSteps = steps.filter(s => s.minutes < s.min);
   const rushedSteps = steps.filter(s => s.activeMs < s.min * 60000 * THIN.stepShare);
 
-  // Thin: accepting AND racing.
-  const accepting = unopened.length >= THIN.unopenedAuto || (autoTotal > 0 && !editedAny);
+  // Thin (v4.26.0): optional sources left blank AND moved through too
+  // quickly; or none of the auto-filled content opened at all.
   const racing = totalMinutes < THIN.totalMinutes || rushedSteps.length > 0;
-  if (accepting && racing) {
+  const leftBlank = srcShare < THIN.sourcesShare;
+  const nothingOpened = autoTotal > 0 && openedTotal === 0;
+  if ((leftBlank && racing) || nothingOpened) {
     const reasons = [];
-    if (unopened.length >= THIN.unopenedAuto) reasons.push(`${plural(unopened.length, 'auto-filled field')} ${unopened.length === 1 ? 'was' : 'were'} never opened: ${listNames(unopened.slice(0, 6))}${unopened.length > 6 ? ' and others' : ''}.`);
-    if (autoTotal > 0 && !editedAny) reasons.push('Nothing auto-filled was corrected, and no step says why nothing needed correcting.');
-    if (totalMinutes < THIN.totalMinutes) reasons.push(`The four steps took ${plural(totalMinutes, 'minute')} of active time, under the ${THIN.totalMinutes} expected at the least.`);
-    rushedSteps.forEach(s => reasons.push(`${s.label} took ${plural(s.minutes, 'minute')}, under half its ${s.min}-minute minimum.`));
+    if (nothingOpened) reasons.push(`None of the ${plural(autoTotal, 'auto-filled field')} ${autoTotal === 1 ? 'was' : 'were'} opened to check.`);
+    if (leftBlank && racing) {
+      reasons.push(`Only ${src.have} of ${src.total} sources were filled in${blanks.length ? `; blank: ${listNames(blanks.slice(0, 6))}${blanks.length > 6 ? ' and others' : ''}` : ''}.`);
+      if (totalMinutes < THIN.totalMinutes) reasons.push(`The four steps took ${plural(totalMinutes, 'minute')} of active time, under the ${THIN.totalMinutes} expected at the least.`);
+      rushedSteps.forEach(s => reasons.push(`${s.label} took ${plural(s.minutes, 'minute')}, under half its ${s.min}-minute minimum.`));
+    }
     return { ...base, label: 'thin', reasons };
   }
 
-  // Thorough: every condition.
+  // Thorough: every condition. Corrections are not required.
+  const openedShare = autoTotal ? openedTotal / autoTotal : 1;
   const gaps = [];
-  if (unopened.length) gaps.push(`${plural(unopened.length, 'auto-filled field')} not opened`);
-  if (checkedSteps < THOROUGH.stepsChecked) gaps.push(`corrections or a reason given on ${checkedSteps} of 4 steps, not ${THOROUGH.stepsChecked}`);
+  if (openedShare < THOROUGH.openedShare) gaps.push(`${openedTotal} of ${autoTotal} auto-filled fields opened`);
   if (!ownAll) gaps.push(`own observations missing or too close to the model's on ${listNames(steps.filter(s => !s.own.ok).map(s => s.label))}`);
   if (srcShare < THOROUGH.sourcesShare) gaps.push(`${src.have} of ${src.total} sources in`);
   if (totalMinutes < THOROUGH.totalMinutes) gaps.push(`${plural(totalMinutes, 'minute')} of active time, not ${THOROUGH.totalMinutes}`);
@@ -238,7 +249,7 @@ export function judgeQuality(rec, assessments = {}) {
     return {
       ...base, label: 'thorough',
       reasons: [
-        autoTotal ? `Every auto-filled field was opened, and corrections or a reason were given on ${checkedSteps} of 4 steps.` : `Corrections or a reason were given on ${checkedSteps} of 4 steps.`,
+        autoTotal ? `${openedTotal} of ${autoTotal} auto-filled fields were opened to check.` : 'Nothing was auto-filled.',
         `Own observations on every step, with ${src.have} of ${src.total} sources in.`,
         `${plural(totalMinutes, 'minute')} of active time, with every step at or over its minimum.`,
       ],
@@ -254,8 +265,7 @@ export function stepChecklist(rec, stepId, assessments = {}) {
   const s = stepSummary(rec, step, assessments);
   return [
     { id: 'time', label: 'Time on this step', detail: `${s.minutes} of ${s.min} minutes`, done: s.minutes >= s.min },
-    { id: 'opened', label: 'Auto-filled content opened', detail: s.auto ? `${s.opened} of ${s.auto}` : 'None so far', done: s.auto === s.opened },
-    { id: 'checked', label: 'Corrected, or said why not', detail: s.edited ? `${plural(s.edited, 'correction')}` : s.na ? 'Reason given' : 'Not yet', done: s.checked },
+    { id: 'opened', label: 'Auto-filled content checked', detail: s.auto ? `${s.opened} of ${s.auto} opened` : 'None so far', done: !s.auto || s.opened / s.auto >= THOROUGH.openedShare },
     { id: 'own', label: 'Your own observations', detail: s.own.ok ? 'In your words' : s.own.reason === 'copied' ? 'Too close to the analysis' : s.own.reason === 'short' ? 'Two sentences or more' : 'Not yet', done: s.own.ok },
     { id: 'sources', label: 'Sources in', detail: `${s.sources.have} of ${s.sources.total}`, done: s.sources.total ? s.sources.have / s.sources.total >= THOROUGH.sourcesShare : true },
   ];

@@ -98253,14 +98253,14 @@ import React, { useState as useState3, useEffect as useEffect4, useRef as useRef
 
 // src/lib/assessmentQuality.js
 var QUALITY_STEPS = [
-  { id: "website", label: "Website", min: 40 },
-  { id: "social", label: "Social", min: 30 },
-  { id: "aiReputation", label: "AI reputation", min: 45 },
-  { id: "earnedMedia", label: "Earned media", min: 25 }
+  { id: "website", label: "Website", min: 15 },
+  { id: "social", label: "Social", min: 12 },
+  { id: "aiReputation", label: "AI reputation", min: 15 },
+  { id: "earnedMedia", label: "Earned media", min: 10 }
 ];
-var NO_SOCIAL_MIN = 10;
-var THOROUGH = { totalMinutes: 150, sourcesShare: 0.9, stepsChecked: 3 };
-var THIN = { unopenedAuto: 3, totalMinutes: 75, stepShare: 0.5 };
+var NO_SOCIAL_MIN = 5;
+var THOROUGH = { totalMinutes: 45, sourcesShare: 0.8, openedShare: 0.75 };
+var THIN = { totalMinutes: 20, stepShare: 0.5, sourcesShare: 0.6 };
 var ACTIVE_WINDOW_MS = 2 * 60 * 1e3;
 var NA_REASON_MIN = 12;
 var SIMILAR_LIMIT = 0.5;
@@ -98424,27 +98424,29 @@ function judgeQuality(rec, assessments = {}) {
     return { ...base, label: "adequate", reasons: ["Recording began part way through this assessment, so it is judged Adequate."] };
   }
   const autoTotal = steps.reduce((a, s2) => a + s2.auto, 0);
-  const unopened = steps.flatMap((s2) => s2.unopened);
-  const editedAny = steps.some((s2) => s2.edited > 0 || s2.na);
-  const checkedSteps = steps.filter((s2) => s2.checked).length;
+  const openedTotal = steps.reduce((a, s2) => a + s2.opened, 0);
   const ownAll = steps.every((s2) => s2.own.ok);
   const src = steps.reduce((a, s2) => ({ have: a.have + s2.sources.have, total: a.total + s2.sources.total }), { have: 0, total: 0 });
   const srcShare = src.total ? src.have / src.total : 1;
+  const blanks = steps.flatMap((s2) => s2.sources.missing || []);
   const shortSteps = steps.filter((s2) => s2.minutes < s2.min);
   const rushedSteps = steps.filter((s2) => s2.activeMs < s2.min * 6e4 * THIN.stepShare);
-  const accepting = unopened.length >= THIN.unopenedAuto || autoTotal > 0 && !editedAny;
   const racing = totalMinutes < THIN.totalMinutes || rushedSteps.length > 0;
-  if (accepting && racing) {
+  const leftBlank = srcShare < THIN.sourcesShare;
+  const nothingOpened = autoTotal > 0 && openedTotal === 0;
+  if (leftBlank && racing || nothingOpened) {
     const reasons = [];
-    if (unopened.length >= THIN.unopenedAuto) reasons.push(`${plural(unopened.length, "auto-filled field")} ${unopened.length === 1 ? "was" : "were"} never opened: ${listNames(unopened.slice(0, 6))}${unopened.length > 6 ? " and others" : ""}.`);
-    if (autoTotal > 0 && !editedAny) reasons.push("Nothing auto-filled was corrected, and no step says why nothing needed correcting.");
-    if (totalMinutes < THIN.totalMinutes) reasons.push(`The four steps took ${plural(totalMinutes, "minute")} of active time, under the ${THIN.totalMinutes} expected at the least.`);
-    rushedSteps.forEach((s2) => reasons.push(`${s2.label} took ${plural(s2.minutes, "minute")}, under half its ${s2.min}-minute minimum.`));
+    if (nothingOpened) reasons.push(`None of the ${plural(autoTotal, "auto-filled field")} ${autoTotal === 1 ? "was" : "were"} opened to check.`);
+    if (leftBlank && racing) {
+      reasons.push(`Only ${src.have} of ${src.total} sources were filled in${blanks.length ? `; blank: ${listNames(blanks.slice(0, 6))}${blanks.length > 6 ? " and others" : ""}` : ""}.`);
+      if (totalMinutes < THIN.totalMinutes) reasons.push(`The four steps took ${plural(totalMinutes, "minute")} of active time, under the ${THIN.totalMinutes} expected at the least.`);
+      rushedSteps.forEach((s2) => reasons.push(`${s2.label} took ${plural(s2.minutes, "minute")}, under half its ${s2.min}-minute minimum.`));
+    }
     return { ...base, label: "thin", reasons };
   }
+  const openedShare = autoTotal ? openedTotal / autoTotal : 1;
   const gaps = [];
-  if (unopened.length) gaps.push(`${plural(unopened.length, "auto-filled field")} not opened`);
-  if (checkedSteps < THOROUGH.stepsChecked) gaps.push(`corrections or a reason given on ${checkedSteps} of 4 steps, not ${THOROUGH.stepsChecked}`);
+  if (openedShare < THOROUGH.openedShare) gaps.push(`${openedTotal} of ${autoTotal} auto-filled fields opened`);
   if (!ownAll) gaps.push(`own observations missing or too close to the model's on ${listNames(steps.filter((s2) => !s2.own.ok).map((s2) => s2.label))}`);
   if (srcShare < THOROUGH.sourcesShare) gaps.push(`${src.have} of ${src.total} sources in`);
   if (totalMinutes < THOROUGH.totalMinutes) gaps.push(`${plural(totalMinutes, "minute")} of active time, not ${THOROUGH.totalMinutes}`);
@@ -98454,7 +98456,7 @@ function judgeQuality(rec, assessments = {}) {
       ...base,
       label: "thorough",
       reasons: [
-        autoTotal ? `Every auto-filled field was opened, and corrections or a reason were given on ${checkedSteps} of 4 steps.` : `Corrections or a reason were given on ${checkedSteps} of 4 steps.`,
+        autoTotal ? `${openedTotal} of ${autoTotal} auto-filled fields were opened to check.` : "Nothing was auto-filled.",
         `Own observations on every step, with ${src.have} of ${src.total} sources in.`,
         `${plural(totalMinutes, "minute")} of active time, with every step at or over its minimum.`
       ]
@@ -98468,8 +98470,7 @@ function stepChecklist(rec, stepId, assessments = {}) {
   const s2 = stepSummary(rec, step, assessments);
   return [
     { id: "time", label: "Time on this step", detail: `${s2.minutes} of ${s2.min} minutes`, done: s2.minutes >= s2.min },
-    { id: "opened", label: "Auto-filled content opened", detail: s2.auto ? `${s2.opened} of ${s2.auto}` : "None so far", done: s2.auto === s2.opened },
-    { id: "checked", label: "Corrected, or said why not", detail: s2.edited ? `${plural(s2.edited, "correction")}` : s2.na ? "Reason given" : "Not yet", done: s2.checked },
+    { id: "opened", label: "Auto-filled content checked", detail: s2.auto ? `${s2.opened} of ${s2.auto} opened` : "None so far", done: !s2.auto || s2.opened / s2.auto >= THOROUGH.openedShare },
     { id: "own", label: "Your own observations", detail: s2.own.ok ? "In your words" : s2.own.reason === "copied" ? "Too close to the analysis" : s2.own.reason === "short" ? "Two sentences or more" : "Not yet", done: s2.own.ok },
     { id: "sources", label: "Sources in", detail: `${s2.sources.have} of ${s2.sources.total}`, done: s2.sources.total ? s2.sources.have / s2.sources.total >= THOROUGH.sourcesShare : true }
   ];
@@ -102965,7 +102966,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.25.6";
+var APP_VERSION = "4.26.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -105641,44 +105642,14 @@ var QualityContext = React.createContext(null);
 function QualityStepBox({ store, stepId }) {
   const [, setTick] = useState3(0);
   useEffect4(() => store.subscribe(() => setTick((t) => t + 1)), [store]);
-  const [naOpen, setNaOpen] = useState3(false);
-  const [reason, setReason] = useState3("");
   const rec = store.get();
   const items = stepChecklist(rec, stepId, store.getAssessments());
-  const na = rec?.steps?.[stepId]?.na;
-  const checked = items.find((i) => i.id === "checked")?.done;
   return /* @__PURE__ */ jsxs("div", { className: "dc-quality-box", "data-quality-box": true, "aria-label": "Your record on this step", children: [
     /* @__PURE__ */ jsx("div", { className: "dc-kicker", children: "Your record on this step" }),
     /* @__PURE__ */ jsx("ul", { className: "dc-checklist", children: items.map((it) => /* @__PURE__ */ jsxs("li", { className: it.done ? "is-done" : void 0, children: [
       /* @__PURE__ */ jsx("span", { children: it.label }),
       /* @__PURE__ */ jsx("em", { children: it.detail })
-    ] }, it.id)) }),
-    na && /* @__PURE__ */ jsxs("p", { className: "dc-meta", children: [
-      "Nothing needed correcting: ",
-      na.reason
-    ] }),
-    !checked && !naOpen && /* @__PURE__ */ jsx("button", { type: "button", className: "dc-link-btn", onClick: () => setNaOpen(true), children: "Nothing here needed correcting" }),
-    naOpen && /* @__PURE__ */ jsxs("div", { className: "dc-quality-na", children: [
-      /* @__PURE__ */ jsx("label", { className: "dc-meta", htmlFor: `qa-na-${stepId}`, children: "Say what you checked and why it stands" }),
-      /* @__PURE__ */ jsx("textarea", { id: `qa-na-${stepId}`, className: "dc-textarea is-sm", rows: 3, value: reason, onChange: (e) => setReason(e.target.value) }),
-      /* @__PURE__ */ jsxs("div", { className: "dc-field-row", children: [
-        /* @__PURE__ */ jsx(
-          "button",
-          {
-            type: "button",
-            className: "btn-secondary",
-            disabled: reason.trim().length < NA_REASON_MIN,
-            onClick: () => {
-              store.markNotApplicable(stepId, reason);
-              setNaOpen(false);
-              setReason("");
-            },
-            children: "Save reason"
-          }
-        ),
-        /* @__PURE__ */ jsx("button", { type: "button", className: "dc-link-btn", onClick: () => setNaOpen(false), children: "Cancel" })
-      ] })
-    ] })
+    ] }, it.id)) })
   ] });
 }
 function AssessmentRecordBlock({ record, assessments, onNote = null }) {
@@ -105801,7 +105772,7 @@ function AssessmentQualityAdmin({ currentUser, adminName }) {
   const history = rows.filter((r) => r.rec?.v).slice(0, 30);
   return /* @__PURE__ */ jsxs("section", { className: "card dc-quality-admin", "data-field": "quality-admin", style: { marginBottom: 24 }, children: [
     /* @__PURE__ */ jsx("h2", { className: "dc-h", children: "Assessment quality" }),
-    /* @__PURE__ */ jsx("p", { className: "dc-meta", children: "Thin means the assessor accepted the auto-filled content, corrected nothing and raced through. It is a flag for a second look, not a verdict." }),
+    /* @__PURE__ */ jsx("p", { className: "dc-meta", children: "Thin means the assessor left most optional sources blank and moved through too quickly, or opened none of the auto-filled content. It is a flag for a second look, not a verdict." }),
     flagged.length === 0 ? /* @__PURE__ */ jsx("p", { children: "No assessments are waiting for review." }) : /* @__PURE__ */ jsx("ul", { className: "dc-quality-list", children: flagged.map((r) => /* @__PURE__ */ jsxs("li", { children: [
       /* @__PURE__ */ jsxs("div", { children: [
         /* @__PURE__ */ jsx("strong", { children: r.brand }),

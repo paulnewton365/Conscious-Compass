@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, useContext } from 'react';
-import { QUALITY_STEPS, QUALITY_LABELS, judgeQuality, stepChecklist, needsReview, clientAssessedBy, NA_REASON_MIN } from './lib/assessmentQuality.js';
+import { QUALITY_STEPS, QUALITY_LABELS, judgeQuality, stepChecklist, needsReview, clientAssessedBy } from './lib/assessmentQuality.js';
 import { useQualityTracker } from './lib/qualityTracker.js';
 import { usePerplexityAudit } from './lib/usePerplexityAudit.js';
 import { useGrokAudit } from './lib/useGrokAudit.js';
@@ -18,7 +18,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.25.6';
+const APP_VERSION = '4.26.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -2993,12 +2993,8 @@ const QualityContext = React.createContext(null);
 function QualityStepBox({ store, stepId }) {
   const [, setTick] = useState(0);
   useEffect(() => store.subscribe(() => setTick(t => t + 1)), [store]);
-  const [naOpen, setNaOpen] = useState(false);
-  const [reason, setReason] = useState('');
   const rec = store.get();
   const items = stepChecklist(rec, stepId, store.getAssessments());
-  const na = rec?.steps?.[stepId]?.na;
-  const checked = items.find(i => i.id === 'checked')?.done;
   return (
     <div className="dc-quality-box" data-quality-box aria-label="Your record on this step">
       <div className="dc-kicker">Your record on this step</div>
@@ -3007,21 +3003,6 @@ function QualityStepBox({ store, stepId }) {
           <li key={it.id} className={it.done ? 'is-done' : undefined}><span>{it.label}</span><em>{it.detail}</em></li>
         ))}
       </ul>
-      {na && <p className="dc-meta">Nothing needed correcting: {na.reason}</p>}
-      {!checked && !naOpen && (
-        <button type="button" className="dc-link-btn" onClick={() => setNaOpen(true)}>Nothing here needed correcting</button>
-      )}
-      {naOpen && (
-        <div className="dc-quality-na">
-          <label className="dc-meta" htmlFor={`qa-na-${stepId}`}>Say what you checked and why it stands</label>
-          <textarea id={`qa-na-${stepId}`} className="dc-textarea is-sm" rows={3} value={reason} onChange={e => setReason(e.target.value)} />
-          <div className="dc-field-row">
-            <button type="button" className="btn-secondary" disabled={reason.trim().length < NA_REASON_MIN}
-              onClick={() => { store.markNotApplicable(stepId, reason); setNaOpen(false); setReason(''); }}>Save reason</button>
-            <button type="button" className="dc-link-btn" onClick={() => setNaOpen(false)}>Cancel</button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -3118,7 +3099,7 @@ function AssessmentQualityAdmin({ currentUser, adminName }) {
   return (
     <section className="card dc-quality-admin" data-field="quality-admin" style={{ marginBottom: 24 }}>
       <h2 className="dc-h">Assessment quality</h2>
-      <p className="dc-meta">Thin means the assessor accepted the auto-filled content, corrected nothing and raced through. It is a flag for a second look, not a verdict.</p>
+      <p className="dc-meta">Thin means the assessor left most optional sources blank and moved through too quickly, or opened none of the auto-filled content. It is a flag for a second look, not a verdict.</p>
       {flagged.length === 0 ? <p>No assessments are waiting for review.</p> : (
         <ul className="dc-quality-list">
           {flagged.map(r => (

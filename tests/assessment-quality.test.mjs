@@ -1,5 +1,5 @@
-// Assessment quality record (v4.19.0): Adequate by default, Thorough for
-// checking, correcting and taking time, Thin only for accepting AND racing.
+// Assessment quality record (v4.19.0, rules v4.26.0): Adequate by default;
+// Thin only for blank sources AND moving too quickly, or nothing opened.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ const fullInputs = () => ({
   earnedMedia: { status: 'complete', content: 'Model analysis of coverage.', observations: OBS, autoAssessContent: 'x', coveragePaste: 'x', grokContent: 'x' },
 });
 
-function record({ minutes = { website: 45, social: 35, aiReputation: 50, earnedMedia: 30 }, opened = true, edited = true, autoPerStep = 2 } = {}) {
+function record({ minutes = { website: 16, social: 13, aiReputation: 16, earnedMedia: 11 }, opened = true, edited = false, autoPerStep = 2 } = {}) {
   const rec = q.newQualityRecord({ name: 'Sam Assessor' });
   q.QUALITY_STEPS.forEach(s => {
     q.addActiveTime(rec, s.id, minutes[s.id] * MIN, 'Sam Assessor');
@@ -27,58 +27,69 @@ function record({ minutes = { website: 45, social: 35, aiReputation: 50, earnedM
   return rec;
 }
 
+const blankSources = (inputs) => {
+  ['seoAssessment', 'pagesReviewed', 'websiteContent', 'perplexityContent', 'grokContent'].forEach(k => { inputs.website[k] = ''; });
+  ['glassdoorAuto', 'campaignAuto', 'wipoContent', 'perplexityContent', 'grokContent', 'xAuto'].forEach(k => { inputs.social[k] = ''; });
+  ['trustpilotContent', 'googleNewsContent', 'redditAnswersContent', 'searchSnapshotContent', 'wikipediaContent'].forEach(k => { inputs.aiReputation[k] = ''; });
+  inputs.earnedMedia.coveragePaste = ''; inputs.earnedMedia.grokContent = '';
+  return inputs;
+};
+
 test('older assessments are not recorded, not judged', () => {
   const j = q.judgeQuality(null, fullInputs());
   assert.equal(j.label, 'unrecorded');
   assert.equal(q.QUALITY_LABELS.unrecorded.name, 'Not recorded');
 });
 
-test('checking, correcting and taking time is Thorough', () => {
+test('v4.26.0: opening, filling sources and taking the shorter time is Thorough, with no corrections', () => {
+  assert.deepEqual(q.QUALITY_STEPS.map(s => s.min), [15, 12, 15, 10]);
   const j = q.judgeQuality(record(), fullInputs());
   assert.equal(j.label, 'thorough', j.reasons.join(' '));
-  assert.equal(j.totalMinutes, 160);
+  assert.equal(j.totalMinutes, 56);
   assert.ok(j.reasons.every(r => /[.]$/.test(r)), 'reasons are sentences');
+  assert.ok(!j.reasons.join(' ').match(/correct/i), 'corrections are not asked for');
 });
 
 test('Adequate is the default: a good assessment that misses one Thorough test', () => {
-  const short = record({ minutes: { website: 45, social: 35, aiReputation: 50, earnedMedia: 15 } });
+  const short = record({ minutes: { website: 16, social: 13, aiReputation: 16, earnedMedia: 6 } });
   const j = q.judgeQuality(short, fullInputs());
   assert.equal(j.label, 'adequate');
   assert.match(j.reasons.join(' '), /Earned media under its minimum time/);
-  // Corrections not made, but time taken: still Adequate, never Thin.
-  const unedited = q.judgeQuality(record({ edited: false }), fullInputs());
-  assert.equal(unedited.label, 'adequate');
+  // Auto-filled content mostly unopened, but some opened and time taken: Adequate, never Thin.
+  const rec = record();
+  q.QUALITY_STEPS.forEach(s => [2, 3].forEach(i => q.noteField(rec, s.id, `${s.id}-${i}`, { label: 'x', auto: true, opened: false, edited: false })));
+  const half = q.judgeQuality(rec, fullInputs());
+  assert.equal(half.label, 'adequate');
+  assert.match(half.reasons.join(' '), /8 of 16 auto-filled fields opened/);
 });
 
-test('Thin needs accepting AND racing, never one alone', () => {
-  const fast = { website: 10, social: 8, aiReputation: 12, earnedMedia: 5 };
-  // Accepting and racing.
-  const thin = q.judgeQuality(record({ minutes: fast, opened: false, edited: false }), fullInputs());
+test('Thin: optional sources left blank AND moving too quickly, never one alone', () => {
+  const fast = { website: 4, social: 3, aiReputation: 5, earnedMedia: 2 };
+  const thin = q.judgeQuality(record({ minutes: fast }), blankSources(fullInputs()));
   assert.equal(thin.label, 'thin');
-  assert.match(thin.reasons.join(' '), /never opened/);
-  assert.match(thin.reasons.join(' '), /Nothing auto-filled was corrected/);
-  assert.match(thin.reasons.join(' '), /35 minutes of active time, under the 75/);
-  // Racing but checking and correcting: not Thin.
+  assert.match(thin.reasons.join(' '), /sources were filled in; blank:/);
+  assert.match(thin.reasons.join(' '), /14 minutes of active time, under the 20/);
+  // Quick, but the sources are in: not Thin.
   assert.notEqual(q.judgeQuality(record({ minutes: fast }), fullInputs()).label, 'thin');
-  // Accepting but taking time: not Thin.
-  assert.notEqual(q.judgeQuality(record({ opened: false, edited: false }), fullInputs()).label, 'thin');
+  // Sources blank, but time taken: not Thin.
+  assert.notEqual(q.judgeQuality(record(), blankSources(fullInputs())).label, 'thin');
 });
 
-test('one step under half its minimum counts as racing', () => {
-  const rec = record({ minutes: { website: 60, social: 60, aiReputation: 20, earnedMedia: 30 }, opened: false, edited: false });
-  const j = q.judgeQuality(rec, fullInputs());
+test('Thin: none of the auto-filled content opened at completion', () => {
+  const j = q.judgeQuality(record({ opened: false }), fullInputs());
   assert.equal(j.label, 'thin');
-  assert.match(j.reasons.join(' '), /AI reputation took 20 minutes, under half its 45-minute minimum/);
+  assert.match(j.reasons[0], /None of the 8 auto-filled fields were opened to check\./);
+  // One opened is enough to avoid this flag.
+  const rec = record({ opened: false });
+  q.noteField(rec, 'website', 'website-0', { label: 'x', auto: true, opened: true });
+  assert.notEqual(q.judgeQuality(rec, fullInputs()).label, 'thin');
 });
 
-test('saying why nothing needed correcting counts as a check', () => {
-  const rec = record({ edited: false });
-  q.QUALITY_STEPS.forEach(s => q.setNotApplicable(rec, s.id, 'Checked every claim against the site; all stand.', 'Sam Assessor'));
-  assert.equal(q.judgeQuality(rec, fullInputs()).label, 'thorough');
-  // Too short a reason does not count.
-  const rec2 = record({ edited: false });
-  q.QUALITY_STEPS.forEach(s => q.setNotApplicable(rec2, s.id, 'fine'));
-  assert.equal(q.judgeQuality(rec2, fullInputs()).label, 'adequate');
+test('one step under half its minimum counts as moving too quickly', () => {
+  const rec = record({ minutes: { website: 30, social: 30, aiReputation: 5, earnedMedia: 30 } });
+  const j = q.judgeQuality(rec, blankSources(fullInputs()));
+  assert.equal(j.label, 'thin');
+  assert.match(j.reasons.join(' '), /AI reputation took 5 minutes, under half its 15-minute minimum/);
 });
 
 test('own observations: two sentences, not the model\'s words', () => {
@@ -93,12 +104,12 @@ test('own observations: two sentences, not the model\'s words', () => {
   assert.match(j.reasons.join(' '), /own observations missing or too close to the model's on Social/);
 });
 
-test('sources: 90% or more for Thorough', () => {
+test('sources: 80% or more for Thorough', () => {
   const inputs = fullInputs();
-  ['trustpilotContent', 'googleNewsContent', 'redditAnswersContent'].forEach(k => { inputs.aiReputation[k] = ''; });
+  ['trustpilotContent', 'googleNewsContent', 'redditAnswersContent', 'searchSnapshotContent', 'wikipediaContent', 'geminiManual'].forEach(k => { inputs.aiReputation[k] = ''; });
   const j = q.judgeQuality(record(), inputs);
   assert.equal(j.label, 'adequate');
-  assert.match(j.reasons.join(' '), /25 of 28 sources in/);
+  assert.match(j.reasons.join(' '), /22 of 28 sources in/);
   // No social presence declared: fewer sources and a lower minimum.
   const ns = fullInputs();
   ns.social = { ...ns.social, noSocialPresence: true, noSocialNote: 'No accounts found on any network.' };
@@ -126,10 +137,10 @@ test('contributors are listed by time', () => {
 test('the live checklist shows what was done, not the judgement', () => {
   const rec = record({ minutes: { website: 12, social: 0, aiReputation: 0, earnedMedia: 0 }, opened: false, edited: false });
   const items = q.stepChecklist(rec, 'website', fullInputs());
-  assert.deepEqual(items.map(i => i.id), ['time', 'opened', 'checked', 'own', 'sources']);
-  assert.equal(items[0].detail, '12 of 40 minutes');
+  assert.deepEqual(items.map(i => i.id), ['time', 'opened', 'own', 'sources']);
+  assert.equal(items[0].detail, '12 of 15 minutes');
   assert.equal(items[0].done, false);
-  assert.equal(items[1].detail, '0 of 2');
+  assert.equal(items[1].detail, '0 of 2 opened');
   assert.ok(!items.some(i => /Thin|Thorough|Adequate/.test(`${i.label} ${i.detail}`)));
 });
 
@@ -164,7 +175,7 @@ test('wiring: tracker on the four steps, record saved with its judgement, block 
   assert.ok(app.includes('<AssessmentRecordBlock record={assessments.quality || null} assessments={assessments}'));
   assert.ok(app.includes('<AssessmentQualityAdmin currentUser={currentUser}'));
   assert.ok(app.includes('<option value="thin">Thin only</option>'));
-  assert.ok(app.includes('Nothing here needed correcting'));
+  assert.ok(!app.includes('Nothing here needed correcting'), 'v4.26.0: no longer asked');
   // No hard stop: nothing in the steps or the report checks the label to block.
   assert.ok(!/label === 'thin'[^\n]*(disabled|return false|canProceed)/.test(app));
   // Active time: two minutes of focus, input, click, key or scroll.
