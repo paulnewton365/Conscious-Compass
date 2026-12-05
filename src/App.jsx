@@ -18,7 +18,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.26.0';
+const APP_VERSION = '4.26.1';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -1921,27 +1921,32 @@ function AudienceQuestionsSection({ view, internal = false }) {
       <p className="dc-body">{view.intro}</p>
       <p className="dc-meta">{aqSource(view.location)}{gathered ? ` · ${gathered}` : ''}</p>
       {ideas.length > 0 ? (
-        <ol className="dc-teaser-findings" data-field="aq-ideas">
+        // Cards, like the attribute analysis (v4.26.1): two across, each idea
+        // with its tags, the questions it answers and why it matters.
+        <div className={`dc-aq-grid${ideas.length % 3 === 0 ? ' is-three' : ''}`} data-field="aq-ideas">
           {ideas.map((idea, n) => (
-            <li key={idea.title}>
-              <span className="dc-teaser-n">{String(n + 1).padStart(2, '0')}</span>
-              <div>
-                <h2>{idea.title}</h2>
-                <div className="dc-rec-tags">
-                  <span className="dc-pill" data-gap={idea.gap}>{idea.gapLabel}</span>
-                  <span className="dc-pill">{idea.format}</span>
-                  {idea.channel && <span className="dc-pill">{idea.channel}</span>}
-                  {idea.attribute && <span className="dc-pill">{idea.attribute}</span>}
-                  {idea.earnedCreative && <span className="dc-pill" data-field="aq-howl" title="Could be staged as earned creative. A conversation for HOWL.">Earned creative potential</span>}
-                </div>
+            <article key={idea.title} className="dc-block dc-aq-card">
+              <header>
+                <span className="dc-aq-n">{String(n + 1).padStart(2, '0')}</span>
+                <h3 className="dc-aq-title">{idea.title}</h3>
+              </header>
+              <div className="dc-rec-tags">
+                <span className="dc-pill" data-gap={idea.gap}>{idea.gapLabel}</span>
+                <span className="dc-pill">{idea.format}</span>
+                {idea.channel && <span className="dc-pill">{idea.channel}</span>}
+                {idea.attribute && <span className="dc-pill">{idea.attribute}</span>}
+                {idea.earnedCreative && <span className="dc-pill" data-field="aq-howl" title="Could be staged as earned creative. A conversation for HOWL.">Earned creative potential</span>}
+              </div>
+              <div className="dc-aq-asks">
+                <span className="dc-kicker">People ask</span>
                 <ul className="dc-aq-questions">
                   {idea.questions.map(q => <li key={q}>{q}</li>)}
                 </ul>
-                {idea.why && <p>{idea.why}</p>}
               </div>
-            </li>
+              {idea.why && <p className="dc-aq-why">{idea.why}</p>}
+            </article>
           ))}
-        </ol>
+        </div>
       ) : (
         <p className="dc-note" data-field="aq-status">{AQ_STATUS_TEXT[view.status] || AQ_COPY.none}</p>
       )}

@@ -507,7 +507,7 @@ test('type sweep: the three reports stay on one scale (v3.110.2)', () => {
   assert.ok(card.includes('className="dc-attr-body"'), 'attribute card prose uses the body class, not old 13px text');
   assert.ok(css.includes('.dc-attr-body, .dc-attr-p { margin: 0; font-size: var(--cc-fs-body);'), 'card prose at body size in all three reports');
   assert.ok(/\.dc-kicker-sm \{ font-size: var\(--cc-fs-meta\)/.test(css), 'notes like "Sector average" at the note size');
-  assert.ok(css.includes('.dc-eco-verdict { font: var(--cc-w-regular) var(--cc-fs-card)/1.3 var(--cc-serif);'), 'every section opening line at one size');
+  assert.ok(css.includes('.dc-eco-verdict { font: var(--cc-w-regular) var(--cc-fs-read)/1.45 var(--cc-serif);') && css.includes('.dc-sus-read { font: var(--cc-w-regular) var(--cc-fs-read)/1.45 var(--cc-serif);'), 'every section opening line at one size (v4.26.1)');
   assert.ok(/\.dc-maturity-marker span \{[^}]*var\(--cc-w-semi\)/.test(css), 'one bold weight');
   const client = src.slice(src.indexOf('function ClientReportView('), src.indexOf('function ClientReportView(') + 30000);
   assert.ok(client.includes('<div className="dc-maturity" aria-label='), 'the client maturity scale is the full report\'s');

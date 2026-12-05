@@ -102966,7 +102966,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.26.0";
+var APP_VERSION = "4.26.1";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -104640,10 +104640,14 @@ function AudienceQuestionsSection({ view, internal = false }) {
       aqSource(view.location),
       gathered ? ` \xB7 ${gathered}` : ""
     ] }),
-    ideas.length > 0 ? /* @__PURE__ */ jsx("ol", { className: "dc-teaser-findings", "data-field": "aq-ideas", children: ideas.map((idea, n3) => /* @__PURE__ */ jsxs("li", { children: [
-      /* @__PURE__ */ jsx("span", { className: "dc-teaser-n", children: String(n3 + 1).padStart(2, "0") }),
-      /* @__PURE__ */ jsxs("div", { children: [
-        /* @__PURE__ */ jsx("h2", { children: idea.title }),
+    ideas.length > 0 ? (
+      // Cards, like the attribute analysis (v4.26.1): two across, each idea
+      // with its tags, the questions it answers and why it matters.
+      /* @__PURE__ */ jsx("div", { className: `dc-aq-grid${ideas.length % 3 === 0 ? " is-three" : ""}`, "data-field": "aq-ideas", children: ideas.map((idea, n3) => /* @__PURE__ */ jsxs("article", { className: "dc-block dc-aq-card", children: [
+        /* @__PURE__ */ jsxs("header", { children: [
+          /* @__PURE__ */ jsx("span", { className: "dc-aq-n", children: String(n3 + 1).padStart(2, "0") }),
+          /* @__PURE__ */ jsx("h3", { className: "dc-aq-title", children: idea.title })
+        ] }),
         /* @__PURE__ */ jsxs("div", { className: "dc-rec-tags", children: [
           /* @__PURE__ */ jsx("span", { className: "dc-pill", "data-gap": idea.gap, children: idea.gapLabel }),
           /* @__PURE__ */ jsx("span", { className: "dc-pill", children: idea.format }),
@@ -104651,10 +104655,13 @@ function AudienceQuestionsSection({ view, internal = false }) {
           idea.attribute && /* @__PURE__ */ jsx("span", { className: "dc-pill", children: idea.attribute }),
           idea.earnedCreative && /* @__PURE__ */ jsx("span", { className: "dc-pill", "data-field": "aq-howl", title: "Could be staged as earned creative. A conversation for HOWL.", children: "Earned creative potential" })
         ] }),
-        /* @__PURE__ */ jsx("ul", { className: "dc-aq-questions", children: idea.questions.map((q) => /* @__PURE__ */ jsx("li", { children: q }, q)) }),
-        idea.why && /* @__PURE__ */ jsx("p", { children: idea.why })
-      ] })
-    ] }, idea.title)) }) : /* @__PURE__ */ jsx("p", { className: "dc-note", "data-field": "aq-status", children: AQ_STATUS_TEXT[view.status] || AQ_COPY.none }),
+        /* @__PURE__ */ jsxs("div", { className: "dc-aq-asks", children: [
+          /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "People ask" }),
+          /* @__PURE__ */ jsx("ul", { className: "dc-aq-questions", children: idea.questions.map((q) => /* @__PURE__ */ jsx("li", { children: q }, q)) })
+        ] }),
+        idea.why && /* @__PURE__ */ jsx("p", { className: "dc-aq-why", children: idea.why })
+      ] }, idea.title)) })
+    ) : /* @__PURE__ */ jsx("p", { className: "dc-note", "data-field": "aq-status", children: AQ_STATUS_TEXT[view.status] || AQ_COPY.none }),
     internal && /* @__PURE__ */ jsx(AudienceQuestionsInternal, { view })
   ] });
 }

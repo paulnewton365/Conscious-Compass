@@ -48,6 +48,8 @@
   --cc-sans: 'Hanken Grotesk', system-ui, sans-serif;
   --cc-fs-hero: 68px;   --cc-fs-title: 52px;
   --cc-fs-section: 34px; --cc-fs-card: 26px;
+  /* The opening read of a section (v4.26.1): one size for every report section. */
+  --cc-fs-read: 21px;
   --cc-fs-num-l: 132px; --cc-fs-num-m: 44px;
   --cc-fs-lead: 19px;   --cc-fs-body: 15px;
   --cc-fs-ui: 13.5px;   --cc-fs-meta: 12.5px;
@@ -79,7 +81,7 @@
   :root { --cc-gutter: 20px; --cc-fs-hero: 44px;
     --cc-fs-title: 34px; --cc-fs-section: 26px;
     --cc-fs-num-l: 88px; --cc-fs-num-m: 34px;
-    --cc-fs-lead: 17px; }
+    --cc-fs-lead: 17px; --cc-fs-read: 18px; }
 }
 
 @layer components {
@@ -895,7 +897,7 @@ button { font: inherit; color: inherit; }
 
 /* ---------- Sustainability narrative ---------- */
 .dc-sus { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--cc-s-12); align-items: start; }
-.dc-sus-read { font: var(--cc-w-regular) var(--cc-fs-card)/1.4 var(--cc-serif); margin: 0; color: var(--cc-ink); max-width: 30ch; }
+.dc-sus-read { font: var(--cc-w-regular) var(--cc-fs-read)/1.45 var(--cc-serif); margin: 0; color: var(--cc-ink); max-width: 46ch; }
 .dc-verdict { display: flex; flex-direction: column; gap: var(--cc-s-4); }
 .dc-verdict-name { font: var(--cc-w-regular) var(--cc-fs-num-m)/1 var(--cc-serif); color: var(--cc-rust-dark); }
 .dc-verdict p { font-size: 15px; line-height: 1.5; color: var(--cc-paper); }
@@ -1210,12 +1212,28 @@ button { font: inherit; color: inherit; }
 .dc-teaser-findings h2 { margin: 0 0 var(--cc-s-2); font: var(--cc-w-regular) var(--cc-fs-card)/1.25 var(--cc-serif); color: var(--cc-ink); }
 .dc-teaser-findings p { margin: 0; font-size: var(--cc-fs-body); line-height: var(--cc-lh-body); color: var(--cc-body); max-width: 64ch; }
 /* What your audience is asking (v4.15.0): the real questions under each idea. */
-.dc-aq > .dc-body { margin: 0 0 var(--cc-s-2); max-width: 64ch; }
+.dc-aq > .dc-body { margin: 0 0 var(--cc-s-2); max-width: 46ch; font: var(--cc-w-regular) var(--cc-fs-read)/1.45 var(--cc-serif); color: var(--cc-ink); }
 .dc-aq > .dc-meta { margin: 0 0 var(--cc-s-6); }
 .dc-aq .dc-rec-tags { margin: 0 0 var(--cc-s-3); justify-content: flex-start; flex-wrap: wrap; }
 .dc-teaser-findings .dc-aq-questions { list-style: none; margin: 0 0 var(--cc-s-3); padding: 0 0 0 var(--cc-s-4); border-left: 2px solid var(--cc-rust-text); }
 .dc-teaser-findings .dc-aq-questions li { display: block; padding: 2px 0; border: 0; font: italic var(--cc-w-regular) var(--cc-fs-body)/1.45 var(--cc-serif); color: var(--cc-ink); }
 .dc-aq-internal { margin-top: var(--cc-s-4); }
+/* The audience ideas as cards (v4.26.1). */
+.dc-aq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cc-s-6); }
+/* Three or six ideas sit three across; other counts two across, so no row is left with a gap. */
+.dc-aq-grid.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1080px) { .dc-aq-grid.is-three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dc-aq-card { display: flex; flex-direction: column; gap: var(--cc-s-4); background: var(--cc-paper); border: 1px solid var(--cc-rule); border-radius: var(--cc-r-1); padding: var(--cc-s-6); }
+.dc-aq-card header { display: flex; gap: var(--cc-s-4); align-items: baseline; }
+.dc-aq-n { font: var(--cc-w-regular) var(--cc-fs-num-m)/1 var(--cc-serif); color: var(--cc-muted); font-variant-numeric: tabular-nums; flex: none; }
+.dc-aq-title { margin: 0; font: var(--cc-w-regular) 20px/1.3 var(--cc-serif); color: var(--cc-ink); }
+.dc-aq-card .dc-rec-tags { margin: 0; justify-content: flex-start; }
+.dc-aq-asks { display: flex; flex-direction: column; gap: var(--cc-s-2); padding-top: var(--cc-s-4); border-top: var(--cc-border); }
+.dc-aq-card .dc-aq-questions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dc-aq-card .dc-aq-questions li { font-size: var(--cc-fs-ui); line-height: 1.5; color: var(--cc-ink); padding-left: 14px; position: relative; }
+.dc-aq-card .dc-aq-questions li::before { content: ""; position: absolute; left: 0; top: .6em; width: 5px; height: 5px; background: var(--cc-sep); }
+.dc-aq-why { margin: auto 0 0; font-size: var(--cc-fs-ui); line-height: 1.5; color: var(--cc-body); }
+@media (max-width: 720px) { .dc-aq-grid, .dc-aq-grid.is-three { grid-template-columns: 1fr; } }
 .dc-aq-internal p { margin: var(--cc-s-2) 0 0; }
 #audience-questions .dc-inline { margin-top: var(--cc-s-4); }
 .dc-search-readout { padding: var(--cc-s-4); border-top: var(--cc-border); background: var(--cc-paper); display: flex; flex-direction: column; gap: var(--cc-s-3); }
@@ -1634,8 +1652,8 @@ button { font: inherit; color: inherit; }
    Client-facing blocks: a serif verdict, then kicker-led blocks on the paper,
    and HOWL under an ink rule with its wordmark. The analyst panel reuses the
    dashed internal panel. */
-.dc-eco { display: flex; flex-direction: column; gap: var(--cc-s-6); max-width: 820px; }
-.dc-eco-verdict { font: var(--cc-w-regular) var(--cc-fs-card)/1.3 var(--cc-serif); color: var(--cc-ink); margin: 0; }
+.dc-eco { display: flex; flex-direction: column; gap: var(--cc-s-6); }
+.dc-eco-verdict { font: var(--cc-w-regular) var(--cc-fs-read)/1.45 var(--cc-serif); color: var(--cc-ink); margin: 0; max-width: 46ch; }
 .dc-eco-block { display: flex; flex-direction: column; gap: var(--cc-s-2); }
 .dc-eco-block p, .dc-eco-howl p { margin: 0; font-size: var(--cc-fs-body); line-height: var(--cc-lh-body); color: var(--cc-body); max-width: 68ch; }
 .dc-eco-block ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--cc-s-2); }
@@ -1646,17 +1664,18 @@ button { font: inherit; color: inherit; }
 .dc-eco-lockup span { font-size: var(--cc-fs-meta); font-weight: var(--cc-w-semi); letter-spacing: var(--cc-tracking-label); text-transform: uppercase; color: var(--cc-muted); }
 /* The opportunity ladder (v3.105.0): four ruled steps. Ready now in ink with
    a rust rule, within reach in ink, the rest muted. */
-.dc-eco-opps { list-style: none; margin: 0; padding: 0; border-top: var(--cc-border-strong); }
-.dc-eco-opps > li { display: flex; flex-direction: column; gap: var(--cc-s-2); padding: var(--cc-s-5) 0; border-bottom: var(--cc-border); }
+/* The opportunities as cards, like the attribute analysis (v4.26.1). */
+.dc-eco-opps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cc-s-6); }
+.dc-eco-opps > li { display: flex; flex-direction: column; gap: var(--cc-s-3); padding: var(--cc-s-6); background: var(--cc-paper); border: 1px solid var(--cc-rule); border-radius: var(--cc-r-1); }
 .dc-eco-opp-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--cc-s-4); }
 .dc-eco-opps p { margin: 0; max-width: 68ch; }
-.dc-eco-idea { font: var(--cc-w-regular) 22px/1.3 var(--cc-serif); color: var(--cc-ink); }
+.dc-eco-idea { font: var(--cc-w-regular) 20px/1.3 var(--cc-serif); color: var(--cc-ink); }
 .dc-eco-truth { font-size: var(--cc-fs-ui); line-height: 1.5; color: var(--cc-muted); }
 .dc-eco-truth b { font-weight: var(--cc-w-semi); color: var(--cc-ink); margin-right: 6px; }
 .dc-eco-change { font-size: var(--cc-fs-body); line-height: var(--cc-lh-body); color: var(--cc-body); }
-.dc-eco-opps.is-compact > li { padding: var(--cc-s-4) 0; }
+.dc-eco-opps.is-compact > li { padding: var(--cc-s-5); }
 @media (max-width: 720px) {
-  .dc-eco-verdict { font-size: 23px; }
+  .dc-eco-verdict { font-size: var(--cc-fs-read); }
 }
 
 /* ---------- From packet 14 (v3.106.0): report section 08 ---------- */
