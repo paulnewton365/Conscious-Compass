@@ -170,3 +170,15 @@ test('v4.23.0: below three stories, one more search runs for openly readable sou
   assert.ok(scSrc.includes('chosen = fillStories(chosen, rescue.items);'));
   assert.deepEqual(sc.fillStories([{ headline: 'A', category: 'x' }], [{ headline: 'B', category: 'y' }, { headline: 'C', category: 'y' }]).map(i => i.headline), ['A', 'B', 'C']);
 });
+
+test('v4.26.2: the AI story looks first for what AI engines prioritise when people look up a brand', async () => {
+  const { STAY_CONSCIOUS_PROMPT, widerPrompt } = await import('../api/refresh-stay-conscious.js');
+  assert.match(STAY_CONSCIOUS_PROMPT, /what AI assistants and AI search prioritise when people use them to look up a brand/);
+  assert.match(STAY_CONSCIOUS_PROMPT, /reputation, credibility, relevance, trust and benefits/);
+  assert.match(STAY_CONSCIOUS_PROMPT, /ChatGPT, Gemini, Claude, Perplexity, Copilot, Grok and Google's AI Overviews and AI Mode/);
+  assert.match(STAY_CONSCIOUS_PROMPT, /Include one AI & Search story about how AI engines source and present brands/);
+  assert.match(STAY_CONSCIOUS_PROMPT, /do not stretch a weaker AI story to fit/);
+  assert.match(STAY_CONSCIOUS_PROMPT, /At most one story about AI/, 'still one at most');
+  assert.ok(widerPrompt('', { need: 2 }).includes('what AI assistants and AI search prioritise'), 'backups follow the same brief');
+  assert.ok(!/[—–]/.test(STAY_CONSCIOUS_PROMPT));
+});

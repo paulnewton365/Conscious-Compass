@@ -4,7 +4,7 @@
 
 A React-based tool for evaluating brands across eight consciousness attributes using AI-powered analysis.
 
-![Version](https://img.shields.io/badge/version-4.26.1-blue)
+![Version](https://img.shields.io/badge/version-4.26.2-blue)
 ![Framework](https://img.shields.io/badge/framework-v2.18-green)
 ![Status](https://img.shields.io/badge/status-live-brightgreen)
 
@@ -627,6 +627,8 @@ Evidence is gathered automatically and in parallel: website pages, a social scan
 **A fairer assessment quality record (v4.26.0).** The record no longer expects automated content to be corrected: right content needs no correction, so corrections count for nothing either way, and the "Nothing here needed correcting" step is gone. Step minimums are shorter, since the automated audits now do most of the gathering: website 15 minutes, social 12 (5 with no social presence), AI reputation 15, earned media 10. **Thin** now flags only two things: most optional sources left blank (under 60%) while moving through too quickly (under 20 minutes in all, or a step under half its minimum), or none of the auto-filled content opened at all. **Thorough** needs three quarters of the auto-filled content opened, 80% of sources in, the assessor's own observations on every step, 45 minutes in all and every step at its minimum. Adequate stays the default. The checklist on each step shows time, auto-filled content checked, own observations and sources in.
 
 **Report balance (v4.26.1).** What this brand's audience is asking is now a grid of cards like the attribute analysis: each idea's number and title, its tags, the questions people ask, and why it matters; three or six ideas sit three across, other counts two across, one across on a phone. How earned creative could help shows its three opportunities as cards in a row, and its HOWL rule runs the full width. Every section's opening read (the sustainability read, the earned creative opening and the audience introduction) now shares one size, `--cc-fs-read` (21px serif, 18px on a phone), where the sustainability read was 26px and narrow.
+
+**The newsletter watches how AI engines source brands (v4.26.2).** The weekly story brief now asks the AI & Search story to look first for news about what AI assistants and AI search prioritise when people look a brand up: which sources ChatGPT, Gemini, Claude, Perplexity, Copilot, Grok and Google's AI Overviews and AI Mode cite or favour for a brand's reputation, credibility, relevance, trust and benefits, platform announcements about sourcing and citations, and named studies of what the engines cite, with what it means for how a brand earns its place in those answers. One such story is included whenever a sourced one exists from the last two weeks (or, failing that, the last month); without one the issue uses another topic rather than a weaker AI story. Still at most one AI story an issue, and the backup and rescue searches follow the same brief.
 
 **Grok joins the AI reputation step (v4.22.0).** Grok (xAI) is a sixth AI engine on the AI reputation step, pasted by hand like the other five: an engine card with a link to grok.com and a paste box. It counts toward the three engines needed for the synthesis, appears in the synthesis readiness line and the quality record's sources, goes into the synthesis and the final scoring alongside the other engines, and is named in the report's methodology ("up to six AI engines"), the evaluated inputs and the shared report summary. No new key and no cost.
 
