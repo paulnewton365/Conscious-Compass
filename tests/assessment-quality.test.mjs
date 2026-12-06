@@ -109,7 +109,7 @@ test('sources: 80% or more for Thorough', () => {
   ['trustpilotContent', 'googleNewsContent', 'redditAnswersContent', 'searchSnapshotContent', 'wikipediaContent', 'geminiManual'].forEach(k => { inputs.aiReputation[k] = ''; });
   const j = q.judgeQuality(record(), inputs);
   assert.equal(j.label, 'adequate');
-  assert.match(j.reasons.join(' '), /22 of 28 sources in/);
+  assert.match(j.reasons.join(' '), /20 of 27 sources in/);
   // No social presence declared: fewer sources and a lower minimum.
   const ns = fullInputs();
   ns.social = { ...ns.social, noSocialPresence: true, noSocialNote: 'No accounts found on any network.' };

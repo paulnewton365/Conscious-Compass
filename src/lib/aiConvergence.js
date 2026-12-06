@@ -31,11 +31,24 @@ export const QUERY_POINTS = [
   { id: 'howTheyWork', label: 'How they work', attrs: ['INTENTIONAL'] },
   { id: 'personality', label: 'Personality and voice', attrs: ['SENTIENT'] },
   { id: 'values', label: 'Values', attrs: ['REFLECTIVE'] },
+  { id: 'reputation', label: 'Reputation', attrs: ['INTENTIONAL', 'AWARE'] },
+  { id: 'authenticity', label: 'Authenticity', attrs: ['REFLECTIVE'] },
+  { id: 'relevance', label: 'Relevance', attrs: ['AWARE', 'AWAKE'] },
+  { id: 'findability', label: 'Digital presence and findability', attrs: ['COGENT'] },
+];
+
+// Before framework 2.19 the engines were asked about reputation and
+// credibility apart, with no relevance question. Saved engine scores with a
+// credibility score and no relevance score are read with these.
+export const LEGACY_QUERY_POINTS = [
+  ...QUERY_POINTS.slice(0, 5),
   { id: 'reputation', label: 'Reputation', attrs: ['AWARE'] },
   { id: 'authenticity', label: 'Authenticity', attrs: ['REFLECTIVE'] },
   { id: 'credibility', label: 'Credibility', attrs: ['INTENTIONAL'] },
-  { id: 'findability', label: 'Digital presence and findability', attrs: ['COGENT'] },
+  QUERY_POINTS[8],
 ];
+const hasScore = (engineScores, id) => Object.values(engineScores?.engines || {}).some(e => e?.scores?.[id] != null);
+export const queryPointsFor = (engineScores) => (hasScore(engineScores, 'credibility') && !hasScore(engineScores, 'relevance') ? LEGACY_QUERY_POINTS : QUERY_POINTS);
 
 // Points per question by how far apart the engines' scores are (highest
 // minus lowest). Convergence earns up to 2; divergence costs up to 4.
@@ -58,7 +71,7 @@ const clampScore = (v) => {
 // The prompt that scores each engine's answer, question by question.
 export function engineScoringPrompt(brand, answers) {
   const blocks = answers.map(a => `=== ${a.name.toUpperCase()} ===\n${String(a.text || '').slice(0, 9000)}`).join('\n\n');
-  return `Below are answers from ${answers.length} AI engines, each asked the same nine questions about ${brand}: 1 Brand understanding, 2 Purpose and mission, 3 How they work, 4 Personality and voice, 5 Values, 6 Reputation, 7 Authenticity, 8 Credibility, 9 Digital presence and findability.
+  return `Below are answers from ${answers.length} AI engines, each asked the same nine questions about ${brand}: 1 Brand understanding, 2 Purpose and mission, 3 How they work, 4 Personality and voice, 5 Values, 6 Reputation (including credibility), 7 Authenticity, 8 Relevance, 9 Digital presence and findability.
 
 Score each engine's answer to each question from 1 to 10 for how clear, specific, well-evidenced and favourable a picture of the brand that engine gives on that question:
 - 9 to 10: a clear, specific picture backed by named evidence, and favourable.
@@ -71,7 +84,7 @@ Also give, for each engine: its own AI Discoverability Score if it stated one (e
 Then, for each question, one sentence on where the engines agree or differ.
 
 Return ONLY JSON:
-{"engines":{"<engine name>":{"scores":{"understanding":n,"purpose":n,"howTheyWork":n,"personality":n,"values":n,"reputation":n,"authenticity":n,"credibility":n,"findability":n},"discoverability":n|null,"confused":false,"headline":"..."}},"notes":{"understanding":"...","purpose":"...","howTheyWork":"...","personality":"...","values":"...","reputation":"...","authenticity":"...","credibility":"...","findability":"..."}}
+{"engines":{"<engine name>":{"scores":{"understanding":n,"purpose":n,"howTheyWork":n,"personality":n,"values":n,"reputation":n,"authenticity":n,"relevance":n,"findability":n},"discoverability":n|null,"confused":false,"headline":"..."}},"notes":{"understanding":"...","purpose":"...","howTheyWork":"...","personality":"...","values":"...","reputation":"...","authenticity":"...","relevance":"...","findability":"..."}}
 
 ${blocks}`;
 }
@@ -106,7 +119,7 @@ export function parseEngineScores(text, keys = AI_ENGINES.map(e => e.key)) {
 export function convergenceFrom(engineScores) {
   const engines = engineScores?.engines || {};
   const keys = AI_ENGINES.map(e => e.key).filter(k => engines[k]);
-  const points = QUERY_POINTS.map(p => {
+  const points = queryPointsFor(engineScores).map(p => {
     const scores = Object.fromEntries(keys.map(k => [k, engines[k].scores?.[p.id] ?? null]));
     const vals = Object.values(scores).filter(v => v != null);
     const enough = vals.length >= MIN_ENGINES;
@@ -171,7 +184,7 @@ export function convergencePromptBlock(engineScores) {
   const name = (k) => AI_ENGINES.find(e => e.key === k)?.name || k;
   const rows = conv.engineKeys.map(k => {
     const e = engineScores.engines[k];
-    return `- ${name(k)}: ${QUERY_POINTS.map(p => `${p.label} ${e.scores[p.id] ?? '-'}`).join(', ')}.${e.confused ? ' Confused the brand with another entity.' : ''} ${e.headline}`;
+    return `- ${name(k)}: ${queryPointsFor(engineScores).map(p => `${p.label} ${e.scores[p.id] ?? '-'}`).join(', ')}.${e.confused ? ' Confused the brand with another entity.' : ''} ${e.headline}`;
   });
   const agree = conv.points.filter(p => p.spread != null).map(p => `- ${p.label}: spread ${p.spread} (${p.agreement})${p.note ? `. ${p.note}` : ''}`);
   return `AI ENGINES, QUESTION BY QUESTION (each engine's answer scored 1 to 10 per question; every engine below must be considered):

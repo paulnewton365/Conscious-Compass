@@ -222,7 +222,7 @@ test('parse tolerates fences, clamps to scale, normalizes confidence and filters
   assert.deepEqual(p.AWAKE.basis, ['website', 'earned']);
   assert.equal(p.fullAssessmentWouldResolve.length, 3);
   assert.equal(p.trustFindings.length, 2, 'finding with no valid lens tag is dropped');
-  assert.deepEqual(p.trustFindings[0].tags, ['credibility']);
+  assert.deepEqual(p.trustFindings[0].tags, ['reputation'], 'a credibility tag reads as the merged Reputation lens (2.19)');
 });
 
 // ── Code does the maths ──
@@ -242,7 +242,8 @@ test('overall, stage and lenses are computed in code from the scores exactly as 
   // Teasers are scored on the current framework, so they read the current weights.
   const lenses = computeTrustLenses(parsed, parsed.trustFindings, { frameworkVersion: r.frameworkVersion });
   assert.equal(r.lensScores.trust, lenses.rows.find(x => x.id === 'trust').score);
-  assert.equal(r.lensScores.credibility, lenses.rows.find(x => x.id === 'credibility').score);
+  assert.equal(r.lensScores.relevance, lenses.rows.find(x => x.id === 'relevance').score);
+  assert.equal(r.lensScores.credibility, undefined, '2.19 folds credibility into reputation');
   assert.equal(r.lensScores.reputation, lenses.rows.find(x => x.id === 'reputation').score);
   assert.equal(r.lensScores.authenticity, lenses.foundation.score);
 });
@@ -258,7 +259,7 @@ test('a campaign read returned by the model never moves a score, at any level', 
 
 test('results carry the method version; earlier results are recognised as outdated', () => {
   const r = finaliseTeaser(parseTeaserScoring(modelJson()));
-  assert.equal(TEASER_VERSION, '2.12', 'v4.28.0: channels beyond the main four');
+  assert.equal(TEASER_VERSION, '2.13', 'v4.29.0: reputation and relevance lenses');
   assert.equal(r.teaserVersion, TEASER_VERSION);
   assert.equal(isCurrentMethod(r), true);
   assert.equal(isCurrentMethod({ ...r, teaserVersion: '1.0' }), false);
@@ -599,7 +600,7 @@ test('a finding is either something seen or something missing, and defaults to s
 test('a lens low with nothing observed against it is marked as such, not left to imply a problem', () => {
   const low = modelJson({ AWAKE: { score: 30 }, AWARE: { score: 30 }, REFLECTIVE: { score: 30 }, ATTENTIVE: { score: 30 }, COGENT: { score: 30 }, SENTIENT: { score: 30 }, VISIONARY: { score: 30 }, INTENTIONAL: { score: 30 } });
   const quiet = finaliseTeaser(parseTeaserScoring(low));
-  ['credibility', 'trust', 'reputation', 'authenticity'].forEach(l => {
+  ['reputation', 'trust', 'relevance', 'authenticity'].forEach(l => {
     assert.equal(quiet.lensEvidence[l].issues, 0);
     assert.equal(quiet.lensEvidence[l].lowOnAbsenceAlone, true, `${l} flagged as low on absence alone`);
   });
@@ -615,7 +616,7 @@ test('a lens low with nothing observed against it is marked as such, not left to
 
 test('a healthy lens is never flagged, and the flag tracks the score, not the mood', () => {
   const strong = finaliseTeaser(parseTeaserScoring(modelJson({ AWAKE: { score: 72 }, AWARE: { score: 70 }, REFLECTIVE: { score: 71 }, ATTENTIVE: { score: 70 }, COGENT: { score: 70 }, SENTIENT: { score: 70 }, VISIONARY: { score: 70 }, INTENTIONAL: { score: 70 } })));
-  ['credibility', 'trust', 'reputation', 'authenticity'].forEach(l => assert.equal(strong.lensEvidence[l].lowOnAbsenceAlone, false));
+  ['reputation', 'trust', 'relevance', 'authenticity'].forEach(l => assert.equal(strong.lensEvidence[l].lowOnAbsenceAlone, false));
 });
 
 test('the distinction reaches the prospect payload', () => {

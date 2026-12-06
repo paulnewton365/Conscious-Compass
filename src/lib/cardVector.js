@@ -205,7 +205,7 @@ export function drawCardFront(pdf, d, assets = {}) {
   const tileTop = imageTop + imageH + TILES_TOP_GAP;
   const gap = TILE_GAP;
   const tileW = (W - gap * 3) / 4;
-  [['credibility', 'CREDIBILITY'], ['trust', 'TRUST'], ['reputation', 'REPUTATION'], ['authenticity', 'AUTHENTICITY']]
+  (d.lensKeys || [['credibility'], ['trust'], ['reputation'], ['authenticity']]).map(([key]) => [key, key.toUpperCase()])
     .forEach(([key, label], i) => {
       const x = L + i * (tileW + gap);
       pdf.setFillColor(C.panel);

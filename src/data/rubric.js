@@ -7,7 +7,7 @@
 // answer is scored per question; convergence lifts the attributes those
 // questions measure (up to 2 points), divergence lowers them (up to 4),
 // applied in code after scoring. See src/lib/aiConvergence.js.
-export const FRAMEWORK_VERSION = '2.18';   // 2.17: Wikipedia verified against Wikipedia and Wikidata, read by scoring in place of any guess, and recommendations gated by it; 2.16: search evidence gathered at setup and fed into the website, AI reputation and earned media analyses; measured search snapshot and Google News replace the model-written ones; 2.15: evidence routed to the attributes whose rubric signals it measures; consistency and brand architecture each scored once; promise-kept signals in Visionary, Reflective, Aware and Intentional; earned creative lift to Sentient and Awake; Reputation lens rebalanced (weights versioned); 2.14: search evidence (AI Overview citations, brand search page, autocomplete, Google News, niche ranking) measured from Google and read by scoring (src/lib/searchEvidence.js); 2.13: sector lens (real estate, health, energy) in full scoring; 2.12: scores are the median of three scoring passes (src/lib/consensus.js); 2.11: earned creative lift
+export const FRAMEWORK_VERSION = '2.19';   // 2.19: Credibility and Reputation fold into one Reputation lens and a Relevance lens joins (earlier scores keep the legacy lenses until rescored); AI engines asked about reputation and relevance in place of reputation and credibility; 2.17: Wikipedia verified against Wikipedia and Wikidata, read by scoring in place of any guess, and recommendations gated by it; 2.16: search evidence gathered at setup and fed into the website, AI reputation and earned media analyses; measured search snapshot and Google News replace the model-written ones; 2.15: evidence routed to the attributes whose rubric signals it measures; consistency and brand architecture each scored once; promise-kept signals in Visionary, Reflective, Aware and Intentional; earned creative lift to Sentient and Awake; Reputation lens rebalanced (weights versioned); 2.14: search evidence (AI Overview citations, brand search page, autocomplete, Google News, niche ranking) measured from Google and read by scoring (src/lib/searchEvidence.js); 2.13: sector lens (real estate, health, energy) in full scoring; 2.12: scores are the median of three scoring passes (src/lib/consensus.js); 2.11: earned creative lift
 
 export const MATURITY_STAGES = [
   { id: 'pre-foundational', name: 'Pre-Foundational', min: 0, max: 25, color: '#94A3B8', description: 'Requires fundamental development across most attributes. Significant gaps exist in basic brand presence and identity. The brand is largely invisible or incoherent to its audiences.' },
@@ -480,24 +480,35 @@ export const ATTRIBUTE_CODES = {
   COGENT: 'COG', SENTIENT: 'SNT', VISIONARY: 'VIS', INTENTIONAL: 'INT',
 };
 
+// Framework 2.19: credibility and reputation fold into one Reputation lens,
+// and Relevance joins: whether the brand tells the stories its audiences are
+// looking for and points its products and solutions at the challenges people
+// recognize today. Scores before 2.19 keep the legacy three (credibility,
+// trust, reputation) until rescored, so nothing already shared moves.
+export const LENS_SET_VERSION = '2.19';
 export const TRUST_LENSES = [
-  // Cogent carries real weight in credibility: evidence and data fluency are
-  // what make a promise believable. Attentive contributes lightly, since a
-  // broken experience quietly undermines the claim.
-  { id: 'credibility', name: 'Credibility', def: 'Whether the promise is believable',
-    weights: { INTENTIONAL: 35, AWAKE: 20, COGENT: 15, AWARE: 15, SENTIENT: 10, ATTENTIVE: 5 } },
-  // Aware still leads, but Cogent now carries real weight: audiences decide
-  // whether to believe on evidence, not only on being understood.
+  // A blend of the old Credibility and Reputation weights: is the promise
+  // believable (standing, evidence, recognition) and is it kept (claims match
+  // conduct, progress against the purpose).
+  { id: 'reputation', name: 'Reputation', def: 'Whether the promise is believable and kept',
+    weights: { INTENTIONAL: 25, REFLECTIVE: 20, AWAKE: 15, VISIONARY: 15, COGENT: 10, AWARE: 10, ATTENTIVE: 5 } },
+  // Unchanged from 2.15.
   { id: 'trust', name: 'Trust', def: 'Whether audiences believe in you',
     weights: { AWARE: 35, INTENTIONAL: 20, COGENT: 15, ATTENTIVE: 15, REFLECTIVE: 10, AWAKE: 5 } },
-  // Awake still leads. Cogent, Sentient and Reflective contribute lightly:
-  // keeping a promise well is judged partly on evidence, on how the work
-  // lands, and on whether the brand is honest about itself.
-  // 2.15: "promise kept" draws on the attributes that hold the evidence of
-  // delivery: Reflective (claims match conduct), Visionary (the promise and
-  // progress against it), then standing, track record and trust. Attentive
-  // measures quality and carries little of it. Reports scored before 2.15
-  // keep LEGACY_REPUTATION_WEIGHTS until rescored (lensWeightsFor).
+  // Aware leads (knowing what audiences are looking for), then Awake (being
+  // part of the current conversation), Visionary (solutions pointed at
+  // recognized challenges), Sentient (stories that land), Cogent (findable
+  // when people ask) and Attentive (the experience delivers on it).
+  { id: 'relevance', name: 'Relevance', def: 'Whether the brand tells the stories its audiences are looking for, about the challenges they face now',
+    weights: { AWARE: 25, AWAKE: 20, VISIONARY: 15, SENTIENT: 15, COGENT: 15, ATTENTIVE: 10 } },
+];
+
+// The lenses before 2.19, read for any scores made under an earlier framework.
+export const LEGACY_TRUST_LENSES = [
+  { id: 'credibility', name: 'Credibility', def: 'Whether the promise is believable',
+    weights: { INTENTIONAL: 35, AWAKE: 20, COGENT: 15, AWARE: 15, SENTIENT: 10, ATTENTIVE: 5 } },
+  { id: 'trust', name: 'Trust', def: 'Whether audiences believe in you',
+    weights: { AWARE: 35, INTENTIONAL: 20, COGENT: 15, ATTENTIVE: 15, REFLECTIVE: 10, AWAKE: 5 } },
   { id: 'reputation', name: 'Reputation', def: 'Whether the promise is kept',
     weights: { REFLECTIVE: 30, VISIONARY: 25, AWAKE: 15, INTENTIONAL: 15, AWARE: 10, ATTENTIVE: 5 } },
 ];
@@ -521,10 +532,28 @@ export function versionAtLeast(v, min) {
 export const scoresFrameworkVersion = (scores) =>
   scores?.frameworkVersion || scores?.earnedCreative?.frameworkVersion || scores?.campaignCoherence?.frameworkVersion || null;
 
-// The Reputation weights a set of scores is read with. Unknown or earlier
-// than 2.15 keeps the old weights, so no saved report moves until rescored.
+// The three lenses a set of scores is read with.
+export const lensesFor = (frameworkVersion) => (versionAtLeast(frameworkVersion, LENS_SET_VERSION) ? TRUST_LENSES : LEGACY_TRUST_LENSES);
+
+// The weights a lens is read with. Unknown or earlier than 2.15 keeps the
+// oldest Reputation weights, so no saved report moves until rescored.
 export const lensWeightsFor = (lens, frameworkVersion) =>
   (lens.id === 'reputation' && !versionAtLeast(frameworkVersion, '2.15') ? LEGACY_REPUTATION_WEIGHTS : lens.weights);
+
+// Every lens id, the foundation last, for a framework version.
+export const lensIdsFor = (frameworkVersion) => [...lensesFor(frameworkVersion).map(l => l.id), 'authenticity'];
+export const LENS_LABELS = { credibility: 'Credibility', trust: 'Trust', reputation: 'Reputation', relevance: 'Relevance', authenticity: 'Authenticity' };
+// Saved lens scores (teasers, scorecards, exports) carry their own set: one
+// with a relevance score is 2.19 or later, anything else is the legacy four.
+export const lensListFor = (lensScores) => {
+  const ids = lensScores && Object.prototype.hasOwnProperty.call(lensScores, 'relevance') ? lensIdsFor(LENS_SET_VERSION) : lensIdsFor('2.18');
+  return ids.map(id => [id, LENS_LABELS[id]]);
+};
+// The lens ids present on a set of scores, as a lookup for the helpers below.
+export const lensKeysOf = (scores, frameworkVersion = null) => Object.fromEntries(lensIdsFor(frameworkVersion || scoresFrameworkVersion(scores)).map(id => [id, true]));
+// How the four are named together in headings.
+export const lensHeadingFor = (lensScores) => (lensScores && Object.prototype.hasOwnProperty.call(lensScores, 'relevance')
+  ? 'Trust, reputation, relevance and authenticity' : 'Trust, credibility, reputation and authenticity');
 
 export const TRUST_FOUNDATION = {
   id: 'authenticity', name: 'Authenticity', def: 'Internal culture, externally expressed',
@@ -571,7 +600,7 @@ export function computeTrustLenses(scores, findings = [], { frameworkVersion = n
     };
   };
 
-  const rows = TRUST_LENSES.map(build);
+  const rows = lensesFor(version).map(build);
   const foundation = build(TRUST_FOUNDATION);
 
   // How many lenses each attribute carries. Some carry every lens, some none,

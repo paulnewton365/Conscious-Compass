@@ -18,7 +18,9 @@ import { THESIS_TENETS, levelLabel } from '../data/thesis.js';
 import { findStage } from '../data/stages.js';
 import { loadJSZip } from './lazyZip.js';
 
-const LENSES = [['credibility', 'Credibility'], ['trust', 'Trust'], ['reputation', 'Reputation'], ['authenticity', 'Authenticity']];
+// Framework 2.19: Reputation, Trust, Relevance and Authenticity. Teasers
+// scored earlier keep a Credibility score, so that column stays for them.
+const LENSES = [['reputation', 'Reputation'], ['trust', 'Trust'], ['relevance', 'Relevance'], ['authenticity', 'Authenticity'], ['credibility', 'Credibility (before 2.19)']];
 
 export const EXPORT_COLUMNS = [
   { key: 'brand', label: 'Brand', width: 26 },
@@ -225,7 +227,7 @@ const NOTES = [
   'About these scores',
   'Each row is an indicative Conscious Compass read, built from publicly observable evidence gathered in a single automated pass: website, social, AI perception, review and search signals, and earned media.',
   'Scores use the same rubric and the same calculations as the full Conscious Compass assessment. The full assessment goes much deeper and can move these numbers.',
-  'Overall is the average of the eight attribute scores. Credibility, Trust, Reputation and Authenticity are fixed weightings of the attribute scores, not separate judgments.',
+  'Overall is the average of the eight attribute scores. Reputation, Trust, Relevance and Authenticity are fixed weightings of the attribute scores, not separate judgments. Teasers scored before framework 2.19 show Credibility in place of Relevance, with Reputation on its older definition, until rescored.',
   'Sector baseline is the average overall score of full Conscious Compass assessments in the brand\'s sector, recalculated on the export date so every row uses the same figures. The brand\'s own full assessment, if it has one, is never counted in its baseline. Only assessments on the current framework are included.',
   'Where a sector has fewer than 5 full assessments, the baseline falls back to the average across all full assessments, and Baseline basis says so. Teaser scores are never part of any baseline. Vs baseline is the brand\'s overall minus the baseline.',
   'Teaser scores are indicative and baselines come from full assessments, so read Vs baseline as a directional signal, not a like-for-like ranking.',

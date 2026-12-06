@@ -61,7 +61,7 @@ test('19: campaign groups and rows take the packet structure', async () => {
   assert.deepEqual([...row.children].map(c => c.className), ['dc-tz-score', 'dc-tz-who', 'dc-tz-lenses', 'dc-tz-status']);
   const overall = Number(row.querySelector('.dc-stat-n').textContent);
   assert.equal(row.querySelector('.dc-pill').textContent, rubric.getMaturityStage(overall).name, 'the band comes from the rubric');
-  assert.deepEqual([...row.querySelectorAll('.dc-tz-lenses dt')].map(d => d.textContent), ['CRD', 'TRS', 'REP', 'AUT']);
+  assert.deepEqual([...row.querySelectorAll('.dc-tz-lenses dt')].map(d => d.textContent), ['REP', 'TRS', 'RLV', 'AUT']);
   assert.equal(row.querySelector('.dc-tz-status').textContent, 'Converted');
   const unscored = rows.find(r => r.classList.contains('is-unscored'));
   assert.equal(unscored.querySelector('.dc-stat-n').textContent, '—');

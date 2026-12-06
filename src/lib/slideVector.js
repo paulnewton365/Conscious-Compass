@@ -164,7 +164,7 @@ export function buildSlideShapes(d, rels = {}) {
   s.push(textBox('Measured by', L.leftX, L.footY, L.leftW, L.footH + 6,
     para(run(d?.source === 'full' ? 'SCORES MEASURED BY THE CONSCIOUS COMPASS FULL ASSESSMENT' : 'INDICATIVE SCORES MEASURED BY THE CONSCIOUS COMPASS TEASER ASSESSMENT', { size: 15, color: C.dim, tracking: 0.18 }), { size: 15, lineHeight: 1.2 })));
 
-  [['credibility', 'CREDIBILITY'], ['trust', 'TRUST'], ['reputation', 'REPUTATION'], ['authenticity', 'AUTHENTICITY']]
+  (d.lensKeys || [['credibility'], ['trust'], ['reputation'], ['authenticity']]).map(([key]) => [key, key.toUpperCase()])
     .forEach(([key, label], i) => {
       const x = L.leftX + i * (L.tileW + L.tileGap);
       s.push(rect(`Tile ${label}`, x, L.tileY, L.tileW, L.tileH, C.panel, { line: C.keyline, lineW: 1 }));
@@ -194,7 +194,7 @@ export function buildSlideShapes(d, rels = {}) {
   const bodySize = 23, bodyLine = 35.2 / bodySize;
   const bodyParas = [
     'Antenna Group\u2019s proprietary brand diagnostic assesses how well brands with purpose meet the world.',
-    'It scores your credibility, trust, reputation, and influence, and pinpoints the marketing opportunities that will sharpen your impact.',
+    'It scores your reputation, trust, relevance and influence, and pinpoints the marketing opportunities that will sharpen your impact.',
     d?.source === 'full' ? 'The scores shown here come from our full Conscious Compass assessment.' : 'The scores shown here come from our teaser assessment.',
     'Contact us for a deeper dive into your brand.',
   ];

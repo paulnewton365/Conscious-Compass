@@ -1350,7 +1350,7 @@ function computeTrustLenses(scores, findings = [], { frameworkVersion = null } =
       findingsCount: findings.filter((f) => Array.isArray(f.tags) && f.tags.includes(lens.id)).length
     };
   };
-  const rows = TRUST_LENSES.map(build);
+  const rows = lensesFor(version).map(build);
   const foundation = build(TRUST_FOUNDATION);
   const all = [...rows, foundation];
   const reach = ATTRIBUTES.map((a) => ({
@@ -1373,10 +1373,10 @@ function computeTrustLenses(scores, findings = [], { frameworkVersion = null } =
 function getMaturityStage(score) {
   return MATURITY_STAGES.find((s4) => score >= s4.min && score <= s4.max) || MATURITY_STAGES[0];
 }
-var FRAMEWORK_VERSION, MATURITY_STAGES, BUSINESS_MODELS, ATTRIBUTES, CAMPAIGN_LADDER, CAMPAIGN_EVIDENCE_RULE, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_MODIFIERS, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, ATTRIBUTE_CODES, TRUST_LENSES, LEGACY_REPUTATION_WEIGHTS, scoresFrameworkVersion, lensWeightsFor, TRUST_FOUNDATION, lensScore, SERVICE_RECOMMENDATIONS;
+var FRAMEWORK_VERSION, MATURITY_STAGES, BUSINESS_MODELS, ATTRIBUTES, CAMPAIGN_LADDER, CAMPAIGN_EVIDENCE_RULE, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_MODIFIERS, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, ATTRIBUTE_CODES, LENS_SET_VERSION, TRUST_LENSES, LEGACY_TRUST_LENSES, LEGACY_REPUTATION_WEIGHTS, scoresFrameworkVersion, lensesFor, lensWeightsFor, lensIdsFor, LENS_LABELS, lensListFor, lensKeysOf, lensHeadingFor, TRUST_FOUNDATION, lensScore, SERVICE_RECOMMENDATIONS;
 var init_rubric = __esm({
   "src/data/rubric.js"() {
-    FRAMEWORK_VERSION = "2.18";
+    FRAMEWORK_VERSION = "2.19";
     MATURITY_STAGES = [
       { id: "pre-foundational", name: "Pre-Foundational", min: 0, max: 25, color: "#94A3B8", description: "Requires fundamental development across most attributes. Significant gaps exist in basic brand presence and identity. The brand is largely invisible or incoherent to its audiences." },
       { id: "foundational", name: "Foundational", min: 26, max: 39, color: "#F59E0B", description: "Building basic presence with significant gaps. Some brand elements are in place, but execution is inconsistent and many fundamentals are missing." },
@@ -1744,32 +1744,48 @@ var init_rubric = __esm({
       VISIONARY: "VIS",
       INTENTIONAL: "INT"
     };
+    LENS_SET_VERSION = "2.19";
     TRUST_LENSES = [
-      // Cogent carries real weight in credibility: evidence and data fluency are
-      // what make a promise believable. Attentive contributes lightly, since a
-      // broken experience quietly undermines the claim.
+      // A blend of the old Credibility and Reputation weights: is the promise
+      // believable (standing, evidence, recognition) and is it kept (claims match
+      // conduct, progress against the purpose).
       {
-        id: "credibility",
-        name: "Credibility",
-        def: "Whether the promise is believable",
-        weights: { INTENTIONAL: 35, AWAKE: 20, COGENT: 15, AWARE: 15, SENTIENT: 10, ATTENTIVE: 5 }
+        id: "reputation",
+        name: "Reputation",
+        def: "Whether the promise is believable and kept",
+        weights: { INTENTIONAL: 25, REFLECTIVE: 20, AWAKE: 15, VISIONARY: 15, COGENT: 10, AWARE: 10, ATTENTIVE: 5 }
       },
-      // Aware still leads, but Cogent now carries real weight: audiences decide
-      // whether to believe on evidence, not only on being understood.
+      // Unchanged from 2.15.
       {
         id: "trust",
         name: "Trust",
         def: "Whether audiences believe in you",
         weights: { AWARE: 35, INTENTIONAL: 20, COGENT: 15, ATTENTIVE: 15, REFLECTIVE: 10, AWAKE: 5 }
       },
-      // Awake still leads. Cogent, Sentient and Reflective contribute lightly:
-      // keeping a promise well is judged partly on evidence, on how the work
-      // lands, and on whether the brand is honest about itself.
-      // 2.15: "promise kept" draws on the attributes that hold the evidence of
-      // delivery: Reflective (claims match conduct), Visionary (the promise and
-      // progress against it), then standing, track record and trust. Attentive
-      // measures quality and carries little of it. Reports scored before 2.15
-      // keep LEGACY_REPUTATION_WEIGHTS until rescored (lensWeightsFor).
+      // Aware leads (knowing what audiences are looking for), then Awake (being
+      // part of the current conversation), Visionary (solutions pointed at
+      // recognized challenges), Sentient (stories that land), Cogent (findable
+      // when people ask) and Attentive (the experience delivers on it).
+      {
+        id: "relevance",
+        name: "Relevance",
+        def: "Whether the brand tells the stories its audiences are looking for, about the challenges they face now",
+        weights: { AWARE: 25, AWAKE: 20, VISIONARY: 15, SENTIENT: 15, COGENT: 15, ATTENTIVE: 10 }
+      }
+    ];
+    LEGACY_TRUST_LENSES = [
+      {
+        id: "credibility",
+        name: "Credibility",
+        def: "Whether the promise is believable",
+        weights: { INTENTIONAL: 35, AWAKE: 20, COGENT: 15, AWARE: 15, SENTIENT: 10, ATTENTIVE: 5 }
+      },
+      {
+        id: "trust",
+        name: "Trust",
+        def: "Whether audiences believe in you",
+        weights: { AWARE: 35, INTENTIONAL: 20, COGENT: 15, ATTENTIVE: 15, REFLECTIVE: 10, AWAKE: 5 }
+      },
       {
         id: "reputation",
         name: "Reputation",
@@ -1779,7 +1795,16 @@ var init_rubric = __esm({
     ];
     LEGACY_REPUTATION_WEIGHTS = { AWAKE: 35, INTENTIONAL: 20, ATTENTIVE: 15, AWARE: 15, COGENT: 5, SENTIENT: 5, REFLECTIVE: 5 };
     scoresFrameworkVersion = (scores) => scores?.frameworkVersion || scores?.earnedCreative?.frameworkVersion || scores?.campaignCoherence?.frameworkVersion || null;
+    lensesFor = (frameworkVersion) => versionAtLeast2(frameworkVersion, LENS_SET_VERSION) ? TRUST_LENSES : LEGACY_TRUST_LENSES;
     lensWeightsFor = (lens, frameworkVersion) => lens.id === "reputation" && !versionAtLeast2(frameworkVersion, "2.15") ? LEGACY_REPUTATION_WEIGHTS : lens.weights;
+    lensIdsFor = (frameworkVersion) => [...lensesFor(frameworkVersion).map((l) => l.id), "authenticity"];
+    LENS_LABELS = { credibility: "Credibility", trust: "Trust", reputation: "Reputation", relevance: "Relevance", authenticity: "Authenticity" };
+    lensListFor = (lensScores) => {
+      const ids = lensScores && Object.prototype.hasOwnProperty.call(lensScores, "relevance") ? lensIdsFor(LENS_SET_VERSION) : lensIdsFor("2.18");
+      return ids.map((id) => [id, LENS_LABELS[id]]);
+    };
+    lensKeysOf = (scores, frameworkVersion = null) => Object.fromEntries(lensIdsFor(frameworkVersion || scoresFrameworkVersion(scores)).map((id) => [id, true]));
+    lensHeadingFor = (lensScores) => lensScores && Object.prototype.hasOwnProperty.call(lensScores, "relevance") ? "Trust, reputation, relevance and authenticity" : "Trust, credibility, reputation and authenticity";
     TRUST_FOUNDATION = {
       id: "authenticity",
       name: "Authenticity",
@@ -36359,7 +36384,7 @@ var init_teaserExport = __esm({
     init_thesis();
     init_stages();
     init_lazyZip();
-    LENSES = [["credibility", "Credibility"], ["trust", "Trust"], ["reputation", "Reputation"], ["authenticity", "Authenticity"]];
+    LENSES = [["reputation", "Reputation"], ["trust", "Trust"], ["relevance", "Relevance"], ["authenticity", "Authenticity"], ["credibility", "Credibility (before 2.19)"]];
     EXPORT_COLUMNS = [
       { key: "brand", label: "Brand", width: 26 },
       { key: "website", label: "Website", width: 30 },
@@ -36450,7 +36475,7 @@ var init_teaserExport = __esm({
       "About these scores",
       "Each row is an indicative Conscious Compass read, built from publicly observable evidence gathered in a single automated pass: website, social, AI perception, review and search signals, and earned media.",
       "Scores use the same rubric and the same calculations as the full Conscious Compass assessment. The full assessment goes much deeper and can move these numbers.",
-      "Overall is the average of the eight attribute scores. Credibility, Trust, Reputation and Authenticity are fixed weightings of the attribute scores, not separate judgments.",
+      "Overall is the average of the eight attribute scores. Reputation, Trust, Relevance and Authenticity are fixed weightings of the attribute scores, not separate judgments. Teasers scored before framework 2.19 show Credibility in place of Relevance, with Reputation on its older definition, until rescored.",
       "Sector baseline is the average overall score of full Conscious Compass assessments in the brand's sector, recalculated on the export date so every row uses the same figures. The brand's own full assessment, if it has one, is never counted in its baseline. Only assessments on the current framework are included.",
       "Where a sector has fewer than 5 full assessments, the baseline falls back to the average across all full assessments, and Baseline basis says so. Teaser scores are never part of any baseline. Vs baseline is the brand's overall minus the baseline.",
       "Teaser scores are indicative and baselines come from full assessments, so read Vs baseline as a directional signal, not a like-for-like ranking.",
@@ -37576,7 +37601,7 @@ SCORING NOTES:
 - Business model ${String(input.businessModel).toUpperCase()}: ${input.businessModel === "b2b" ? "LinkedIn weighs most. Trade press over mainstream. Low TikTok weight." : input.businessModel === "b2c" ? "Consumer social and reviews are critical. Mainstream media over trade press." : "Weight LinkedIn for the business audience and consumer channels for the end user. Both trade and mainstream press matter."}
 - Weight the last three months more heavily.
 
-TRUST, CREDIBILITY, REPUTATION AND AUTHENTICITY. These are calculated in code from the attribute scores, so DO NOT score them. In "trustFindings" give 5 to 8 publicly observable findings that explain them, each tagged to every lens it bears on, each marked supports true or false. Include both. Name the source. Max 12 words each. Mark each finding "kind": "evidence" when you observed the thing itself, or "gap" when the finding is that something could not be found.
+TRUST, REPUTATION, RELEVANCE AND AUTHENTICITY. These are calculated in code from the attribute scores, so DO NOT score them. Reputation is whether the promise is believable and kept (credibility, standing, track record). Relevance is whether the brand tells the stories its audiences are looking for and points its products and solutions at challenges people recognize today; the audience questions and category visibility evidence bear on it most. In "trustFindings" give 5 to 8 publicly observable findings that explain them, each tagged to every lens it bears on, each marked supports true or false. Include both. Name the source. Max 12 words each. Mark each finding "kind": "evidence" when you observed the thing itself, or "gap" when the finding is that something could not be found.
 
 MISSING EVIDENCE IS NOT THE SAME AS EVIDENCE OF A PROBLEM. This governs every score that feeds those four lenses:
 - An observed problem is a negative trigger: poor or falling reviews, complaints that repeat, a contradiction between claim and conduct, greenwashing or misleading-claim accusations, litigation or regulatory action, hostile or sceptical coverage, employee sentiment that contradicts the external story, a security or privacy incident, a broken promise the brand has not addressed. These are what a low score is for. Weigh them fully.
@@ -37612,8 +37637,8 @@ Return valid JSON only, no prose before or after, no markdown fences:
   "services": [ { "title": "exact catalogue title, or a plain name for one service beyond it", "why": "under 30 words, tied to this brand's evidence", "beyondCatalogue": false, "attributes": ["only when beyondCatalogue is true: the attributes it lifts"] } ],
   "fullAssessmentWouldResolve": ["max 3, each under 25 words"],${isCso(input) ? `
   ${THESIS_SCHEMA},` : ""}
-  "trustFindings": [ { "text": "max 12 words, name the source", "tags": ["trust|credibility|reputation|authenticity"], "supports": true, "kind": "evidence|gap" } ],
-  "negativeTriggers": [ { "text": "what was observed, under 20 words", "lens": "trust|credibility|reputation|authenticity", "source": "where it was seen", "severity": "low|moderate|high" } ],
+  "trustFindings": [ { "text": "max 12 words, name the source", "tags": ["trust|reputation|relevance|authenticity"], "supports": true, "kind": "evidence|gap" } ],
+  "negativeTriggers": [ { "text": "what was observed, under 20 words", "lens": "trust|reputation|relevance|authenticity", "source": "where it was seen", "severity": "low|moderate|high" } ],
 ${ATTRIBUTES.map((a) => `  "${a.id}": { "score": 0-100, "confidence": "low|medium|high", "rationale": "What drives this score, citing evidence. Under 45 words.", "unobserved": "Signals for this attribute this pass could not reach. Under 20 words, or empty.", "basis": ["website|social|ai|reviews|earned"] }`).join(",\n")}
 }`;
 }
@@ -37663,15 +37688,15 @@ function parseTeaserScoring(raw) {
     fullAssessmentWouldResolve: (Array.isArray(parsed.fullAssessmentWouldResolve) ? parsed.fullAssessmentWouldResolve : []).map((v) => String(v || "").trim()).filter(Boolean).slice(0, 3),
     trustFindings: (Array.isArray(parsed.trustFindings) ? parsed.trustFindings : []).filter((f) => f && f.text).map((f) => ({
       text: String(f.text).trim(),
-      tags: (Array.isArray(f.tags) ? f.tags : []).filter((t) => LENS_TAGS.includes(t)),
+      tags: [...new Set((Array.isArray(f.tags) ? f.tags : []).map(lensTag).filter((t) => LENS_TAGS.includes(t)))],
       supports: f.supports !== false,
       // A finding is either something observed or something missing. The
       // difference decides how it reads and how it is counted.
       kind: f.kind === "gap" ? "gap" : "evidence"
     })).filter((f) => f.tags.length).slice(0, 9),
     // Observed problems, kept apart from gaps: only these justify a low score
-    // on trust, credibility or reputation.
-    negativeTriggers: (Array.isArray(parsed.negativeTriggers) ? parsed.negativeTriggers : []).filter((t) => t && t.text && LENS_TAGS.includes(t.lens)).map((t) => ({
+    // on trust, reputation or relevance.
+    negativeTriggers: (Array.isArray(parsed.negativeTriggers) ? parsed.negativeTriggers : []).map((t) => t ? { ...t, lens: lensTag(t.lens) } : t).filter((t) => t && t.text && LENS_TAGS.includes(t.lens)).map((t) => ({
       text: String(t.text).trim().slice(0, 200),
       lens: t.lens,
       source: String(t.source || "").trim().slice(0, 120),
@@ -37704,7 +37729,7 @@ function finaliseTeaser(parsed, { audience = "general", companyStage = null } = 
   const triggers = scores.negativeTriggers || [];
   const findings = scores.trustFindings || [];
   const lensEvidence = {};
-  ["credibility", "trust", "reputation", "authenticity"].forEach((lens) => {
+  lensIdsFor(FRAMEWORK_VERSION).forEach((lens) => {
     const issues = triggers.filter((t) => t.lens === lens);
     const gaps = findings.filter((f) => f.kind === "gap" && f.tags.includes(lens));
     const score = lens === "authenticity" ? lenses.foundation.score : lenses.rows.find((r) => r.id === lens)?.score;
@@ -37721,12 +37746,8 @@ function finaliseTeaser(parsed, { audience = "general", companyStage = null } = 
     lensEvidence,
     overall,
     stage: stage ? stage.name : null,
-    lensScores: {
-      credibility: lenses.rows.find((r) => r.id === "credibility")?.score ?? null,
-      trust: lenses.rows.find((r) => r.id === "trust")?.score ?? null,
-      reputation: lenses.rows.find((r) => r.id === "reputation")?.score ?? null,
-      authenticity: lenses.foundation.score
-    },
+    // 2.19: reputation, trust and relevance, then authenticity.
+    lensScores: { ...Object.fromEntries(lenses.rows.map((r) => [r.id, r.score ?? null])), authenticity: lenses.foundation.score },
     lowConfidenceCount: lowCount,
     // Deterministic, not a model judgment: three or more low-confidence
     // attributes means the public record itself is thin.
@@ -37797,7 +37818,7 @@ function makeTeaserClientPayload(record) {
     frameworkVersion: r.frameworkVersion
   };
 }
-var TEASER_VERSION, isCurrentMethod, TEASER_SOURCES, SUSTAINABILITY_SOURCE, isCso, MIN_SOURCES_TO_SCORE, SECONDARY_PATHS, PAGE_CHARS, SEARCH_CHARS, NO_INVENTION, brandLine2, trimTo, samePage, KEPT_WHOLE, EXTRA_TEASER_SOURCES, siteTextOf, SERVICE_CATALOGUE, findService, serviceMenu, sourceBlock, CONFIDENCE, LENS_TAGS;
+var TEASER_VERSION, isCurrentMethod, TEASER_SOURCES, SUSTAINABILITY_SOURCE, isCso, MIN_SOURCES_TO_SCORE, SECONDARY_PATHS, PAGE_CHARS, SEARCH_CHARS, NO_INVENTION, brandLine2, trimTo, samePage, KEPT_WHOLE, EXTRA_TEASER_SOURCES, siteTextOf, SERVICE_CATALOGUE, findService, serviceMenu, sourceBlock, CONFIDENCE, LENS_TAGS, lensTag;
 var init_teaser = __esm({
   "src/lib/teaser.js"() {
     init_aboutContent();
@@ -37811,7 +37832,7 @@ var init_teaser = __esm({
     init_grokAudits();
     init_outsideIn();
     init_channels();
-    TEASER_VERSION = "2.12";
+    TEASER_VERSION = "2.13";
     isCurrentMethod = (result) => !!result && result.teaserVersion === TEASER_VERSION;
     TEASER_SOURCES = [
       { id: "website", label: "Website", required: true },
@@ -37861,7 +37882,8 @@ UNAVAILABLE. This source could not be gathered in this pass. Treat it as unknown
 ${src.text}`;
     };
     CONFIDENCE = ["low", "medium", "high"];
-    LENS_TAGS = ["trust", "credibility", "reputation", "authenticity"];
+    LENS_TAGS = ["trust", "reputation", "relevance", "authenticity"];
+    lensTag = (t) => t === "credibility" ? "reputation" : t;
   }
 });
 
@@ -98807,9 +98829,7 @@ var filled = (data, keys) => keys.some((k) => String(data?.[k] ?? "").trim());
 function stepSources(stepId, data = {}) {
   if (stepId === "website") return [
     ["Auto-assess", ["autoAssessContent"]],
-    ["Search visibility check", ["seoAssessment"]],
-    ["Pages reviewed", ["pagesReviewed"]],
-    ["Website content", ["websiteContent"]],
+    ["Site text", ["websiteContent"]],
     ["Perplexity website audit", ["perplexityContent"]],
     ["Grok X check", ["grokContent"]]
   ];
@@ -98820,6 +98840,7 @@ function stepSources(stepId, data = {}) {
     ["Health check", ["socialHealthCheck"]],
     ["LinkedIn", ["linkedinAuto", "linkedinAbout", "linkedinPosts"]],
     ["Other platforms", ["xAuto", "instagramAuto", "youtubeAuto", "otherPlatformsAuto", "xContent", "instagramContent", "youtubeContent"]],
+    ["Channels beyond the main four", ["channelsContent"]],
     ["Glassdoor", ["glassdoorAuto", "glassdoorContent"]],
     ["Campaigns", ["campaignAuto", "campaignContent"]],
     ["WIPO", ["wipoContent"]],
@@ -99919,11 +99940,20 @@ var QUERY_POINTS = [
   { id: "howTheyWork", label: "How they work", attrs: ["INTENTIONAL"] },
   { id: "personality", label: "Personality and voice", attrs: ["SENTIENT"] },
   { id: "values", label: "Values", attrs: ["REFLECTIVE"] },
+  { id: "reputation", label: "Reputation", attrs: ["INTENTIONAL", "AWARE"] },
+  { id: "authenticity", label: "Authenticity", attrs: ["REFLECTIVE"] },
+  { id: "relevance", label: "Relevance", attrs: ["AWARE", "AWAKE"] },
+  { id: "findability", label: "Digital presence and findability", attrs: ["COGENT"] }
+];
+var LEGACY_QUERY_POINTS = [
+  ...QUERY_POINTS.slice(0, 5),
   { id: "reputation", label: "Reputation", attrs: ["AWARE"] },
   { id: "authenticity", label: "Authenticity", attrs: ["REFLECTIVE"] },
   { id: "credibility", label: "Credibility", attrs: ["INTENTIONAL"] },
-  { id: "findability", label: "Digital presence and findability", attrs: ["COGENT"] }
+  QUERY_POINTS[8]
 ];
+var hasScore = (engineScores, id) => Object.values(engineScores?.engines || {}).some((e) => e?.scores?.[id] != null);
+var queryPointsFor = (engineScores) => hasScore(engineScores, "credibility") && !hasScore(engineScores, "relevance") ? LEGACY_QUERY_POINTS : QUERY_POINTS;
 function modifierForSpread(spread) {
   if (spread == null) return 0;
   if (spread <= 1) return 2;
@@ -99941,7 +99971,7 @@ var clampScore = (v) => {
 function engineScoringPrompt(brand, answers) {
   const blocks = answers.map((a) => `=== ${a.name.toUpperCase()} ===
 ${String(a.text || "").slice(0, 9e3)}`).join("\n\n");
-  return `Below are answers from ${answers.length} AI engines, each asked the same nine questions about ${brand}: 1 Brand understanding, 2 Purpose and mission, 3 How they work, 4 Personality and voice, 5 Values, 6 Reputation, 7 Authenticity, 8 Credibility, 9 Digital presence and findability.
+  return `Below are answers from ${answers.length} AI engines, each asked the same nine questions about ${brand}: 1 Brand understanding, 2 Purpose and mission, 3 How they work, 4 Personality and voice, 5 Values, 6 Reputation (including credibility), 7 Authenticity, 8 Relevance, 9 Digital presence and findability.
 
 Score each engine's answer to each question from 1 to 10 for how clear, specific, well-evidenced and favourable a picture of the brand that engine gives on that question:
 - 9 to 10: a clear, specific picture backed by named evidence, and favourable.
@@ -99954,7 +99984,7 @@ Also give, for each engine: its own AI Discoverability Score if it stated one (e
 Then, for each question, one sentence on where the engines agree or differ.
 
 Return ONLY JSON:
-{"engines":{"<engine name>":{"scores":{"understanding":n,"purpose":n,"howTheyWork":n,"personality":n,"values":n,"reputation":n,"authenticity":n,"credibility":n,"findability":n},"discoverability":n|null,"confused":false,"headline":"..."}},"notes":{"understanding":"...","purpose":"...","howTheyWork":"...","personality":"...","values":"...","reputation":"...","authenticity":"...","credibility":"...","findability":"..."}}
+{"engines":{"<engine name>":{"scores":{"understanding":n,"purpose":n,"howTheyWork":n,"personality":n,"values":n,"reputation":n,"authenticity":n,"relevance":n,"findability":n},"discoverability":n|null,"confused":false,"headline":"..."}},"notes":{"understanding":"...","purpose":"...","howTheyWork":"...","personality":"...","values":"...","reputation":"...","authenticity":"...","relevance":"...","findability":"..."}}
 
 ${blocks}`;
 }
@@ -99988,7 +100018,7 @@ function parseEngineScores(text, keys = AI_ENGINES.map((e) => e.key)) {
 function convergenceFrom(engineScores) {
   const engines = engineScores?.engines || {};
   const keys = AI_ENGINES.map((e) => e.key).filter((k) => engines[k]);
-  const points = QUERY_POINTS.map((p) => {
+  const points = queryPointsFor(engineScores).map((p) => {
     const scores = Object.fromEntries(keys.map((k) => [k, engines[k].scores?.[p.id] ?? null]));
     const vals = Object.values(scores).filter((v) => v != null);
     const enough = vals.length >= MIN_ENGINES;
@@ -100055,7 +100085,7 @@ function convergencePromptBlock(engineScores) {
   const name = (k) => AI_ENGINES.find((e) => e.key === k)?.name || k;
   const rows = conv.engineKeys.map((k) => {
     const e = engineScores.engines[k];
-    return `- ${name(k)}: ${QUERY_POINTS.map((p) => `${p.label} ${e.scores[p.id] ?? "-"}`).join(", ")}.${e.confused ? " Confused the brand with another entity." : ""} ${e.headline}`;
+    return `- ${name(k)}: ${queryPointsFor(engineScores).map((p) => `${p.label} ${e.scores[p.id] ?? "-"}`).join(", ")}.${e.confused ? " Confused the brand with another entity." : ""} ${e.headline}`;
   });
   const agree = conv.points.filter((p) => p.spread != null).map((p) => `- ${p.label}: spread ${p.spread} (${p.agreement})${p.note ? `. ${p.note}` : ""}`);
   return `AI ENGINES, QUESTION BY QUESTION (each engine's answer scored 1 to 10 per question; every engine below must be considered):
@@ -101738,7 +101768,7 @@ var SCORING_SECTIONS = [
   { key: "earnedCreativeOpportunity", group: "earned", weight: 0.08 }
 ];
 var SCORING_STAGES = [
-  { id: "trust", name: "Trust lens", detail: "Credibility, trust, reputation and authenticity", doing: "Checking trust and credibility" },
+  { id: "trust", name: "Trust lens", detail: "Trust, reputation, relevance and authenticity", doing: "Checking trust, reputation and relevance" },
   { id: "principles", name: "Six principles", detail: "How sustainability shows up, against the thesis", doing: "Reading the six principles" },
   { id: "footprint", name: "Footprint", detail: "Where the brand shows up, and where it does not", doing: "Mapping the footprint" },
   { id: "coherence", name: "Campaign coherence", detail: "Campaigns and earned activations found across channels", doing: "Judging campaign coherence" },
@@ -102375,7 +102405,12 @@ function trustLensView(scores, findings = [], overall) {
       label: `${c.name}: ${c.weight}% weight`
     }))
   });
+  const isNew = data.rows.some((r) => r.id === "relevance");
   return {
+    // 2.19: the merged Reputation lens and Relevance; earlier scores keep the
+    // legacy names until rescored.
+    heading: lensHeadingFor(Object.fromEntries(data.rows.map((r) => [r.id, true]))),
+    kicker: isNew ? "Trust lenses" : "Trust & Credibility Lens",
     reachNote: data.reachNote,
     reach,
     rows: data.rows.map(lens),
@@ -102424,6 +102459,9 @@ import {
   setCampaignAudience,
   fetchCampaignScores
 } from "/home/claude/conscious-compass/tests/support/supabase.stub.mjs";
+
+// src/lib/scorecard.js
+init_rubric();
 
 // src/lib/cardVector.js
 var PX = 1 / 96;
@@ -102599,7 +102637,7 @@ function drawCardFront(pdf, d, assets = {}) {
   const tileTop = imageTop + imageH + TILES_TOP_GAP;
   const gap = TILE_GAP;
   const tileW = (W - gap * 3) / 4;
-  [["credibility", "CREDIBILITY"], ["trust", "TRUST"], ["reputation", "REPUTATION"], ["authenticity", "AUTHENTICITY"]].forEach(([key, label], i) => {
+  (d.lensKeys || [["credibility"], ["trust"], ["reputation"], ["authenticity"]]).map(([key]) => [key, key.toUpperCase()]).forEach(([key, label], i) => {
     const x = L + i * (tileW + gap);
     pdf.setFillColor(C2.panel);
     pdf.rect(x, tileTop, tileW, tileH, "F");
@@ -102806,7 +102844,7 @@ function buildSlideShapes(d, rels = {}) {
     L.footH + 6,
     para(run(d?.source === "full" ? "SCORES MEASURED BY THE CONSCIOUS COMPASS FULL ASSESSMENT" : "INDICATIVE SCORES MEASURED BY THE CONSCIOUS COMPASS TEASER ASSESSMENT", { size: 15, color: C3.dim, tracking: 0.18 }), { size: 15, lineHeight: 1.2 })
   ));
-  [["credibility", "CREDIBILITY"], ["trust", "TRUST"], ["reputation", "REPUTATION"], ["authenticity", "AUTHENTICITY"]].forEach(([key, label], i) => {
+  (d.lensKeys || [["credibility"], ["trust"], ["reputation"], ["authenticity"]]).map(([key]) => [key, key.toUpperCase()]).forEach(([key, label], i) => {
     const x = L.leftX + i * (L.tileW + L.tileGap);
     s4.push(rect(`Tile ${label}`, x, L.tileY, L.tileW, L.tileH, C3.panel, { line: C3.keyline, lineW: 1 }));
     s4.push(textBox(`${label} value`, x, L.tileY + 30.1, L.tileW, 60, para(run(num6(d[key]), { size: 66 }), { align: "ctr", lineHeight: 54 / 66, size: 66 })));
@@ -102840,7 +102878,7 @@ function buildSlideShapes(d, rels = {}) {
   const bodySize = 23, bodyLine = 35.2 / bodySize;
   const bodyParas = [
     "Antenna Group\u2019s proprietary brand diagnostic assesses how well brands with purpose meet the world.",
-    "It scores your credibility, trust, reputation, and influence, and pinpoints the marketing opportunities that will sharpen your impact.",
+    "It scores your reputation, trust, relevance and influence, and pinpoints the marketing opportunities that will sharpen your impact.",
     d?.source === "full" ? "The scores shown here come from our full Conscious Compass assessment." : "The scores shown here come from our teaser assessment.",
     "Contact us for a deeper dive into your brand."
   ];
@@ -103164,7 +103202,7 @@ function pageAttributes(d, data, pageNo, from, to) {
 function pageEvidence(d, data) {
   const a = pageShell(d, data, 4, data.totalPages || 5);
   let y = a.top + 28;
-  eyebrow2(d, "Trust, credibility, reputation and authenticity", a.left, y + 10);
+  eyebrow2(d, data.lensHeading || "Trust, credibility, reputation and authenticity", a.left, y + 10);
   d.text("The evidence", a.left, y + 52, { family: "display", size: 40, color: C4.ink });
   y += 84;
   const colW = (a.width - 28) / 2;
@@ -103411,12 +103449,9 @@ function reportData(payload) {
     date: payload.scoredAt ? new Date(payload.scoredAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "",
     framework: `Conscious Compass v${payload.frameworkVersion}`,
     overall: { score: payload.overall, band: payload.stage },
-    pillars: [
-      { name: "Credibility", score: payload.lensScores?.credibility },
-      { name: "Trust", score: payload.lensScores?.trust },
-      { name: "Reputation", score: payload.lensScores?.reputation },
-      { name: "Authenticity", score: payload.lensScores?.authenticity }
-    ],
+    // The four in the set the teaser was scored with (2.19).
+    pillars: lensListFor(payload.lensScores).map(([id, name]) => ({ name, score: payload.lensScores?.[id] })),
+    lensHeading: lensHeadingFor(payload.lensScores),
     limitedEvidence: !!payload.thinRecord,
     headline: payload.headline,
     narrative: payload.summary,
@@ -103467,7 +103502,10 @@ function scorecardData(record, baseline, sectorName) {
     credibility: r.lensScores?.credibility,
     trust: r.lensScores?.trust,
     reputation: r.lensScores?.reputation,
+    relevance: r.lensScores?.relevance,
     authenticity: r.lensScores?.authenticity,
+    // The four tiles, in the set the scores were made with (2.19).
+    lensKeys: lensListFor(r.lensScores),
     img: record?.hero_image || ""
   };
 }
@@ -103727,7 +103765,9 @@ function assessmentCardData({ brand, sectorName, baselineAvg, overall, lenses = 
     credibility: lenses.credibility,
     trust: lenses.trust,
     reputation: lenses.reputation,
+    relevance: lenses.relevance,
     authenticity: lenses.authenticity,
+    lensKeys: lensListFor(lenses),
     img: heroImage || "",
     source: "full"
   };
@@ -103828,7 +103868,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.28.0";
+var APP_VERSION = "5.0.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -105722,8 +105762,8 @@ function TrustLensPanel({ scores, findings = [], overall, showFindings = true, v
   ] });
   return /* @__PURE__ */ jsxs(Fragment, { children: [
     /* @__PURE__ */ jsxs("div", { className: "dc-lens-intro", children: [
-      /* @__PURE__ */ jsx("div", { className: "dc-kicker is-accent", children: "Trust & Credibility Lens" }),
-      /* @__PURE__ */ jsx("h2", { className: "dc-h", children: "Trust, credibility, reputation, and authenticity" }),
+      /* @__PURE__ */ jsx("div", { className: "dc-kicker is-accent", children: v.kicker }),
+      /* @__PURE__ */ jsx("h2", { className: "dc-h", children: v.heading }),
       /* @__PURE__ */ jsxs("p", { children: [
         "Each lens below reweights the same eight attribute scores already on this ",
         isTeaser ? "read" : "report",
@@ -107827,8 +107867,31 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
   const [websiteContent, setWebsiteContent] = useState5(assessmentData.websiteContent || "");
   const [credentialsContent, setCredentialsContent] = useState5(assessmentData.credentialsContent || "");
   const fileInputRef = useRef6(null);
-  const [seoAssessment, setSeoAssessment] = useState5(assessmentData.seoAssessment || "");
-  const [isAssessingSeo, setIsAssessingSeo] = useState5(false);
+  const seoAssessment = assessmentData.seoAssessment || "";
+  const [isReadingSite, setIsReadingSite] = useState5(false);
+  const [editingSite, setEditingSite] = useState5(false);
+  const readSite = async ({ quiet = false } = {}) => {
+    if (!project.websiteUrl) return;
+    if (!quiet && assessmentData.websiteContentEdited && !window.confirm("You have corrected the site text. Reading the site again will replace your corrections. Continue?")) return;
+    setIsReadingSite(true);
+    try {
+      const w = await gatherWebsite({ websiteUrl: project.websiteUrl }, (url, opts) => fetch(url, opts));
+      const pages = (w.pages || []).filter((pg) => pg.text);
+      if (!pages.length) throw new Error("No page could be read.");
+      const text = `[Read from the site: ${pages.length} page${pages.length === 1 ? "" : "s"}, ${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}. Correct anything that is wrong.]
+
+${pages.map((pg) => `[${pg.url}]
+${pg.text}`).join("\n\n")}`;
+      const list2 = pages.map((pg) => pg.url).join(", ");
+      setWebsiteContent(text);
+      setPagesReviewed(list2);
+      setAssessmentData({ websiteContent: text, pagesReviewed: list2, websiteContentEdited: false });
+    } catch (e) {
+      if (!quiet) setError(`The site could not be read: ${e.message}. Paste the key copy into the site text instead.`);
+    } finally {
+      setIsReadingSite(false);
+    }
+  };
   const [isAssessingCredentials, setIsAssessingCredentials] = useState5(false);
   const industryName = INDUSTRIES.find((i) => i.id === project.industry)?.name || "their industry";
   const runCredentialsAssess = async () => {
@@ -107862,6 +107925,7 @@ Format your response as a concise bulleted list grouped by category. Include dat
   const runAutoAssess = async () => {
     setIsAutoAssessing(true);
     setError(null);
+    if (!websiteContent.trim()) readSite({ quiet: true });
     try {
       const prompt2 = `You are a senior brand strategist and UX analyst with deep expertise in digital brand presence, content strategy, and audience experience design. Your task is to conduct a comprehensive website assessment for ${project.brandName}, operating in the ${industryName} sector. The website URL is ${project.websiteUrl}.
 
@@ -107952,73 +108016,6 @@ Conclude with an Overall Website Brand Score (1 to 10), a 2 to 3 sentence execut
       setError(err.message);
     } finally {
       setIsAutoAssessing(false);
-    }
-  };
-  const runSeoAssessment = async () => {
-    if (!apiKey) {
-      setError("API key required for SEO assessment");
-      return;
-    }
-    setIsAssessingSeo(true);
-    setError(null);
-    try {
-      const prompt2 = `You are an SEO expert assessing ${project.brandName}'s likely search visibility.
-
-${stepSearchBlock(search?.evidence, "website")}
-
-BRAND: ${project.brandName}
-WEBSITE: ${project.websiteUrl}
-INDUSTRY: ${INDUSTRIES.find((i) => i.id === project.industry)?.name || "Unknown"}
-
-${websiteContent ? `WEBSITE CONTENT PROVIDED:
-${websiteContent}
-` : ""}
-${pagesReviewed ? `PAGES REVIEWED: ${pagesReviewed}
-` : ""}
-${credentialsContent ? `RECOGNITION & CREDENTIALS: ${credentialsContent}
-` : ""}
-
-Provide a comprehensive SEO visibility assessment:
-
-1. TARGET KEYWORDS (identify 5-6 keywords this brand should rank for):
-   - List specific keywords based on their industry, services, and positioning
-   - Include a mix of branded, service-based, and industry terms
-   - Note the likely competitiveness of each keyword
-
-2. BRAND SEARCHABILITY ASSESSMENT:
-   - Is the brand name unique/distinctive or generic/common?
-   - Are there likely naming conflicts with other companies?
-   - Would someone searching the brand name easily find them?
-
-3. CONTENT & TECHNICAL SEO SIGNALS:
-   - Based on the website content, assess keyword optimization
-   - Note content depth and topical authority signals
-   - Identify any obvious SEO gaps or opportunities
-
-4. COMPETITIVE LANDSCAPE:
-   - How competitive is SEO in their industry?
-   - What challenges might they face ranking for key terms?
-
-5. SEO VISIBILITY RATING:
-   Provide an estimated SEO visibility score (0-100) based on:
-   - Brand name searchability (unique vs generic)
-   - Content quality and depth signals
-   - Industry competitiveness
-   - Likely keyword ranking potential
-
-Format: "SEO VISIBILITY SCORE: XX/100"
-
-6. KEY RECOMMENDATIONS:
-   - 2-3 specific, actionable SEO improvements
-
-Keep the assessment concise but insightful. Focus on qualitative analysis since you cannot access live search rankings.`;
-      const result = await callClaude(prompt2, apiKey);
-      setSeoAssessment(result);
-      setAssessmentData({ seoAssessment: result });
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setIsAssessingSeo(false);
     }
   };
   const handleImageUpload = (e) => {
@@ -108205,7 +108202,7 @@ Based on the screenshots and content provided, deliver a comprehensive website a
    - How well could AI systems understand and represent this brand?
 ${seoAssessment ? `   - INTEGRATE the SEO Visibility Assessment findings above into your analysis
    - Reference the target keywords identified and assess if the website content supports ranking for them
-   - Consider the brand searchability assessment in your evaluation` : "   - Note: No SEO visibility assessment was run - provide general observations only"}
+   - Consider the brand searchability assessment in your evaluation` : "   - Use the measured search evidence and the AI readiness check above where they were run; otherwise give general observations only"}
 
 ${images.length > 0 ? `MANDATORY: Begin your response with a section headed exactly "VISUAL ASSESSMENT". This section is required whenever screenshots are provided. Walk through the ${images.length} screenshot(s) one by one. For each, describe what is actually on screen and judge it on design consistency and brand presentation: logo usage, color palette, typography, layout and spacing, imagery and creative quality. Then compare across screenshots and call out where the brand holds together and where it breaks. Be concrete. Do not skip this section, do not fold it into general commentary, and do not pad it if a screen is unremarkable. State plainly what you see.
 
@@ -108244,34 +108241,24 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
     { label: "Auto-assess", done: !!assessmentData.autoAssessContent },
     { label: "Perplexity audit", done: !!pa.text.trim(), optional: true },
     { label: "Grok X check", done: !!ga.text.trim(), optional: true },
-    { label: "SEO check", done: !!seoAssessment },
     { label: "Screenshots", done: screenshotsDone },
-    { label: "Pages listed", done: !!pagesReviewed },
-    { label: "Content", done: !!websiteContent.trim() },
+    { label: "Site text", done: !!websiteContent.trim() },
     { label: "Analysis", done: isComplete }
   ];
   const blocker = stillNeeded(completionItems);
-  const canProceed = isComplete && !!assessmentData.autoAssessContent && !!seoAssessment && screenshotsDone && !!pagesReviewed && !!websiteContent.trim();
+  const canProceed = isComplete && !!assessmentData.autoAssessContent && screenshotsDone && !!websiteContent.trim();
   const [proceedError, setProceedError] = useState5(null);
   const handleProceed = () => {
     if (!assessmentData.autoAssessContent) {
       setProceedError("Please complete the Auto-Assess Website check before proceeding.");
       return;
     }
-    if (!seoAssessment) {
-      setProceedError("Please complete the SEO Visibility Assessment before proceeding.");
-      return;
-    }
     if (!screenshotsDone) {
       setProceedError("Please upload at least one screenshot of the website before proceeding.");
       return;
     }
-    if (!pagesReviewed) {
-      setProceedError("Please list the pages you reviewed before proceeding.");
-      return;
-    }
     if (!websiteContent.trim()) {
-      setProceedError("Please paste the website content before proceeding. The Scrape with Jina button pulls clean text from the site.");
+      setProceedError("Please read the site (or paste its key copy) before proceeding.");
       return;
     }
     if (!isComplete) {
@@ -108281,7 +108268,6 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
     setProceedError(null);
     onNext();
   };
-  const jinaUrl = project.websiteUrl ? `https://r.jina.ai/${project.websiteUrl.startsWith("http") ? project.websiteUrl : "https://" + project.websiteUrl}` : null;
   return /* @__PURE__ */ jsxs(
     AssessPage,
     {
@@ -108295,8 +108281,15 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
         /* @__PURE__ */ jsxs("section", { className: "dc-panel-dark dc-action is-stacked", "data-field": "website-automated", children: [
           /* @__PURE__ */ jsxs("div", { children: [
             /* @__PURE__ */ jsx("div", { className: "dc-kicker", children: "Automated" }),
-            /* @__PURE__ */ jsx("h2", { className: "dc-h is-card", children: "Auto-assess, Perplexity audit and Grok check" }),
-            /* @__PURE__ */ jsx("p", { children: "Three automated reads of the site that feed the analysis with your observations." })
+            /* @__PURE__ */ jsx("h2", { className: "dc-h is-card", children: "Automated reads of the site" }),
+            /* @__PURE__ */ jsx("p", { children: "Each feeds the analysis alongside your observations. Start the Perplexity audit first: it takes a few minutes and keeps running while you work." })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
+            /* @__PURE__ */ jsxs("p", { children: [
+              /* @__PURE__ */ jsx("strong", { children: "Read the site." }),
+              " The homepage and up to two about or company pages, as text, for the analysis. Seconds. Auto-assess runs it too."
+            ] }),
+            /* @__PURE__ */ jsx("button", { type: "button", onClick: () => readSite(), disabled: isReadingSite, "aria-busy": isReadingSite || void 0, className: "btn-primary is-on-dark", "data-field": "ws-read-site", children: isReadingSite ? "Reading..." : websiteContent.trim() ? "Read the site again" : "Read the site" })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
@@ -108308,7 +108301,7 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Website audit, through Perplexity." }),
-              ` A senior strategist's audit of journey, conversion, trust, authenticity, reputation, consistency, storytelling, engagement and competitors, with a scorecard, conversion killers, trust gaps and rewrites. Takes a few minutes and keeps running while you work. Audiences, goals, competitors and markets come from labelled lines in Setup's context (for example "Primary audiences: ..."); anything missing is inferred.`
+              " A senior strategist's audit of journey, conversion, trust, authenticity, reputation, consistency, storytelling, engagement and competitors, with a scorecard, conversion killers, trust gaps and rewrites. A few minutes. Uses the audiences, goals and competitors in Setup's context."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: pa.run, disabled: pa.running, "aria-busy": pa.running || void 0, className: "btn-primary is-on-dark", children: pa.running ? "Researching..." : pa.text ? "Run audit again" : "Run website audit" })
           ] }),
@@ -108340,20 +108333,6 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
         assessmentData.autoAssessContent && /* @__PURE__ */ jsx(AssessBlock, { title: "Website auto-assessment", status: "Complete", children: /* @__PURE__ */ jsx(AssessOutput, { children: assessmentData.autoAssessContent }) }),
         /* @__PURE__ */ jsx(PerplexityAuditBlock, { kind: "website", pa, analysisAt: assessmentData.analyzedAt || null }),
         /* @__PURE__ */ jsx(GrokAuditBlock, { kind: "website", ga, analysisAt: assessmentData.analyzedAt || null }),
-        /* @__PURE__ */ jsx(AssessBlock, { title: "Pages reviewed", labelFor: "ws-pages", desc: "List the pages you reviewed (e.g., Homepage, About, Services, Contact, Blog)", children: /* @__PURE__ */ jsx(
-          "input",
-          {
-            className: "dc-input",
-            id: "ws-pages",
-            type: "text",
-            value: pagesReviewed,
-            onChange: (e) => {
-              setPagesReviewed(e.target.value);
-              setAssessmentData({ pagesReviewed: e.target.value });
-            },
-            placeholder: "e.g., Homepage, About Us, Services, Case Studies, Contact"
-          }
-        ) }),
         /* @__PURE__ */ jsxs(
           AssessBlock,
           {
@@ -108407,41 +108386,37 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
         /* @__PURE__ */ jsx(
           AssessBlock,
           {
-            title: "Website content",
-            labelFor: "ws-content",
+            title: "Site text",
             tag: "Required",
-            desc: [
-              "Paste key content from the website: headlines, taglines, about text, value propositions, etc. Required to proceed.",
-              /* @__PURE__ */ jsxs(Fragment, { children: [
-                "To pull clean text from any page, put ",
-                /* @__PURE__ */ jsx("a", { href: "https://r.jina.ai/", target: "_blank", rel: "noopener noreferrer", children: "https://r.jina.ai/" }),
-                " in front of its URL. The button does this for the primary site homepage only."
-              ] })
-            ],
-            actions: jinaUrl && /* @__PURE__ */ jsx("a", { href: jinaUrl, target: "_blank", rel: "noopener noreferrer", className: "btn-secondary btn-sm", children: "Scrape with Jina \u2197" }),
-            children: /* @__PURE__ */ jsx(
+            status: websiteContent.trim() ? "Read" : null,
+            "data-field": "ws-site-text",
+            desc: websiteContent.trim() ? pagesReviewed ? `Pages read: ${pagesReviewed}` : null : "Read the site from the panel above. If it cannot be read, paste the key copy here: headlines, taglines, about text and value propositions.",
+            children: websiteContent.trim() ? /* @__PURE__ */ jsx(
+              SocialAutoPanel,
+              {
+                content: websiteContent,
+                isEditing: editingSite,
+                isEdited: !!assessmentData.websiteContentEdited,
+                onStartEdit: () => setEditingSite(true),
+                onDoneEdit: () => setEditingSite(false),
+                onChange: (v) => {
+                  setWebsiteContent(v);
+                  setAssessmentData({ websiteContent: v, websiteContentEdited: true });
+                }
+              }
+            ) : /* @__PURE__ */ jsx(
               "textarea",
               {
-                className: "dc-textarea is-tall",
+                className: "dc-textarea",
                 id: "ws-content",
                 value: websiteContent,
                 onChange: (e) => {
                   setWebsiteContent(e.target.value);
-                  setAssessmentData({ websiteContent: e.target.value });
+                  setAssessmentData({ websiteContent: e.target.value, websiteContentEdited: true });
                 },
-                placeholder: "Paste key website copy here...\n\nExample:\nHOMEPAGE HEADLINE: 'Transform Your Business with AI'\nTAGLINE: 'Enterprise solutions for the modern era'\nABOUT: 'Founded in 2015, we help companies...'\nVALUE PROP: 'Reduce costs by 40% while improving...'\n..."
+                placeholder: "Paste key website copy here if the site cannot be read..."
               }
             )
-          }
-        ),
-        /* @__PURE__ */ jsx(
-          AssessBlock,
-          {
-            title: "SEO visibility assessment",
-            status: seoAssessment ? "Complete" : null,
-            desc: seoAssessment ? "AI-powered analysis of search visibility potential. Influences the Cogent score. Included in the website analysis." : `Claude will analyze ${project.brandName}'s likely SEO visibility based on brand name uniqueness, industry competitiveness, content signals, and identify target keywords they should rank for. Run this before the website analysis for best results.`,
-            actions: /* @__PURE__ */ jsx("button", { type: "button", onClick: runSeoAssessment, disabled: isAssessingSeo || !seoAssessment && !apiKey, "aria-busy": isAssessingSeo || void 0, className: "btn-secondary btn-sm", children: isAssessingSeo ? "Analyzing..." : seoAssessment ? "Regenerate" : "Run SEO check" }),
-            children: seoAssessment && /* @__PURE__ */ jsx(AssessOutput, { small: true, children: seoAssessment })
           }
         ),
         /* @__PURE__ */ jsx(PropertyConsistencyPanel, { project, assessmentData, setAssessmentData }),
@@ -108955,9 +108930,9 @@ ${instagramImages.length} Instagram screenshot(s) provided for visual reference.
 ${inputs.hasYouTube ? merged(inputs.youtubeAuto, inputs.youtubeContent) : "[Brand does not have a YouTube channel]"}
 ${inputs.youtubeAuto?.includes("[API Data]") ? "\nNote: YouTube data above includes verified API data (subscriber count, video count, views, third-party coverage)." : ""}
 
-=== OTHER PLATFORMS (Facebook, TikTok, Bluesky, Substack) ===
+${ch.latest() ? "" : `=== OTHER PLATFORMS (Facebook, TikTok, Bluesky, Substack) ===
 ${inputs.otherPlatformsAuto || "[Not assessed]"}
-
+`}
 ${ch.latest() ? `=== CHANNELS BEYOND THE MAIN FOUR ===
 Bluesky, podcasts, the newsletter or blog, Hacker News, review sites, TikTok, Facebook, Threads and the leaders' own voices, read automatically and checked by the assessor. TikTok, Facebook and Threads come from search and are lighter evidence. Weigh each channel by whether this brand's audience is there; count each finding once.
 ${ch.latest().slice(0, 9e3)}
@@ -109238,8 +109213,8 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
         /* @__PURE__ */ jsxs("section", { className: "dc-panel-dark dc-action is-stacked", "data-field": "social-automated", children: [
           /* @__PURE__ */ jsxs("div", { children: [
             /* @__PURE__ */ jsx("div", { className: "dc-kicker", children: "Automated" }),
-            /* @__PURE__ */ jsx("h2", { className: "dc-h is-card", children: "Run everything, and the Perplexity and Grok audits" }),
-            /* @__PURE__ */ jsx("p", { children: "Review and edit the results below rather than sourcing them by hand. Start the Perplexity and Grok audits first: they take a few minutes, and the analysis reads them if they have finished." }),
+            /* @__PURE__ */ jsx("h2", { className: "dc-h is-card", children: "Automated reads of the channels" }),
+            /* @__PURE__ */ jsx("p", { children: "Each feeds the analysis alongside your observations. Start the Perplexity, Grok and channel reads first: they take a few minutes and keep running while you work. Review and correct the results below rather than sourcing them by hand." }),
             isRunningAll && /* @__PURE__ */ jsxs("div", { className: "dc-action-run", role: "status", "aria-live": "polite", children: [
               /* @__PURE__ */ jsx("div", { className: "dc-lens-bar is-overall", children: /* @__PURE__ */ jsx("i", { style: { width: `${runAllProgress}%` } }) }),
               /* @__PURE__ */ jsx("p", { children: runAllStage })
@@ -109363,7 +109338,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
         /* @__PURE__ */ jsxs(
           AssessBlock,
           {
-            title: "Social media screenshots",
+            title: "Screenshots",
             tag: noSocialDeclared ? "Optional" : "Required",
             desc: noSocialDeclared ? "Not required. No social presence has been declared for this brand. Upload anything you did find, such as a dormant or unofficial account, if it helps evidence the finding." : `Upload screenshots of key social profiles for visual analysis. Up to ${SOCIAL_SCREENSHOT_MAX}. Required to proceed.`,
             children: [
@@ -109392,7 +109367,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
             ]
           }
         ),
-        /* @__PURE__ */ jsxs(AssessBlock, { className: "is-list", title: "Channels", desc: "Paste what each profile shows. The health check fills these where it can.", children: [
+        /* @__PURE__ */ jsxs(AssessBlock, { className: "is-list", title: "Channels", desc: "The health check and the audits fill these. Add anything they missed or got wrong.", children: [
           /* @__PURE__ */ jsxs("div", { className: "dc-acc-list", children: [
             isChannelVisible("linkedin") && channel(
               "linkedin",
@@ -109403,8 +109378,8 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
               /* @__PURE__ */ jsxs(Fragment, { children: [
                 autoPanel("linkedinAuto"),
                 urlField("so-li-url", "linkedinUrl", "https://linkedin.com/company/..."),
-                notesField("so-li-about", "linkedinAbout", "Company profile & about section", "Paste the company description from the 'About' tab: overview, mission, employee count, specialties..."),
-                notesField("so-li-posts", "linkedinPosts", "Recent posts & engagement", "Paste 5-10 recent posts with engagement: post text, likes, comments, reposts. Include any notable articles.")
+                notesField("so-li-about", "linkedinAbout"),
+                inputs.linkedinPosts && notesField("so-li-posts", "linkedinPosts", "Earlier notes on posts")
               ] })
             ),
             isChannelVisible("x") && channel(
@@ -109535,9 +109510,9 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
             ] }))
           ] })
         ] }),
-        inputs.otherPlatformsAuto && /* @__PURE__ */ jsx(AssessBlock, { title: "Facebook, TikTok, Bluesky, Substack", children: autoPanel("otherPlatformsAuto") }),
+        inputs.otherPlatformsAuto && !ch.text && /* @__PURE__ */ jsx(AssessBlock, { title: "Facebook, TikTok, Bluesky, Substack", children: autoPanel("otherPlatformsAuto") }),
         inputs.thirdPartyAuto && /* @__PURE__ */ jsx(AssessBlock, { title: "Third-party conversation", children: autoPanel("thirdPartyAuto") }),
-        /* @__PURE__ */ jsx(AssessBlock, { title: "Assessor notes", labelFor: "so-notes", children: /* @__PURE__ */ jsx(
+        /* @__PURE__ */ jsx(AssessBlock, { title: "Assessor observations", labelFor: "so-notes", desc: "Your observations will be included in the analysis.", children: /* @__PURE__ */ jsx(
           "textarea",
           {
             className: "dc-textarea",
@@ -109639,13 +109614,13 @@ Based on their website, social media, content, and any coverage you find, how wo
 What values does this brand appear to hold or actively promote? Are these values demonstrated through observable actions and decisions, or do they appear to exist primarily as stated claims? Where you find evidence of values in action, describe it.
 
 6. Reputation
-What is this brand's reputation based on what you can find online? Consider reviews, testimonials, press coverage, social media sentiment, employee reviews (Glassdoor), and industry commentary. Is the reputation broadly consistent, or are there tensions or contradictions? Report what you find \u2014 positive, negative, or mixed.
+What is this brand's reputation, and how credible is it in its field? Consider reviews, testimonials, press coverage, social media sentiment, employee reviews (Glassdoor), industry commentary, and credibility signals such as awards, certifications, client logos, case studies, peer recognition and track record. Does it deliver on what it promises? Is the reputation broadly consistent, or are there tensions or contradictions? Report what you find: positive, negative, or mixed.
 
 7. Authenticity
-Based on everything you've found, does this brand come across as authentic \u2014 meaning that its stated identity, values, and purpose appear to be consistent with how it actually behaves and is perceived externally? Where you see alignment, describe it. Where you see gaps between claim and reality, name them plainly.
+Based on everything you've found, does this brand come across as authentic, meaning that its stated identity, values, and purpose appear to be consistent with how it actually behaves and is perceived externally? Where you see alignment, describe it. Where you see gaps between claim and reality, name them plainly.
 
-8. Credibility
-How credible is this brand in its field? Is it regarded as knowledgeable, trustworthy, and authoritative? Look for credibility signals \u2014 awards, certifications, client logos, case studies, thought leadership, media coverage, peer recognition, track record \u2014 and describe what you find.
+8. Relevance
+Does this brand tell the stories its audiences are looking for? Are its products and solutions pointed at challenges and needs people recognize today, and which ones? Does it show up in the conversations and questions its audiences are having now, or does it talk about itself in ways disconnected from them? Name the current challenges it addresses, and any it should be addressing but does not.
 
 9. Digital Presence & Findability
 How easy was it to find information about this brand? Is their digital footprint strong or weak? Are they present across multiple channels (website, LinkedIn, news, reviews) or hard to research? This reflects what a prospect would experience when doing due diligence.
@@ -109962,12 +109937,12 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
             labelFor: "cv-questions",
             status: assessmentData.categoryVisibility ? "Complete" : void 0,
             desc: `Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(", ")})` : ': add a "Key competitors:" line there to compare'}.`,
+            actions: /* @__PURE__ */ jsxs(Fragment, { children: [
+              /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: suggestCv, disabled: !!cvBusy, children: cvBusy === "suggest" ? "Writing questions..." : "Suggest questions" }),
+              /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: runCv, disabled: !!cvBusy, "data-field": "cv-run", children: cvBusy?.startsWith("run") ? `Asking... ${cvBusy.split(":")[1] || ""}` : assessmentData.categoryVisibility ? "Run again" : "Run category check" })
+            ] }),
             children: [
               /* @__PURE__ */ jsx("textarea", { id: "cv-questions", className: "dc-textarea", rows: 6, value: cvQuestions, onChange: (e) => setCvQuestions(e.target.value), placeholder: "One question per line, as a buyer would ask it, without naming any company.", "data-field": "cv-questions" }),
-              /* @__PURE__ */ jsxs("div", { className: "dc-block-actions", children: [
-                /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: suggestCv, disabled: !!cvBusy, children: cvBusy === "suggest" ? "Writing questions..." : "Suggest questions" }),
-                /* @__PURE__ */ jsx("button", { type: "button", className: "btn-primary btn-sm", onClick: runCv, disabled: !!cvBusy, "data-field": "cv-run", children: cvBusy?.startsWith("run") ? `Asking... ${cvBusy.split(":")[1] || ""}` : assessmentData.categoryVisibility ? "Run again" : "Run category check" })
-              ] }),
               cvError && /* @__PURE__ */ jsx("p", { className: "dc-note is-warn", children: cvError }),
               assessmentData.categoryVisibility && /* @__PURE__ */ jsx(CategoryPanel, { cv: assessmentData.categoryVisibility })
             ]
@@ -110345,8 +110320,8 @@ Write in flowing prose with specific examples. End with priority recommendations
         /* @__PURE__ */ jsxs("section", { className: "dc-panel-dark dc-action is-stacked", "data-field": "media-audit", children: [
           /* @__PURE__ */ jsxs("div", { children: [
             /* @__PURE__ */ jsx("div", { className: "dc-kicker", children: "Automated" }),
-            /* @__PURE__ */ jsx("h2", { className: "dc-h is-card", children: "Media audit, auto-assess and social pickup" }),
-            /* @__PURE__ */ jsx("p", { children: "Three automated reads that feed the analysis with your observations." })
+            /* @__PURE__ */ jsx("h2", { className: "dc-h is-card", children: "Automated reads of the coverage" }),
+            /* @__PURE__ */ jsx("p", { children: "Each feeds the analysis alongside your observations. Start the media audit first: it takes a few minutes and keeps running while you work." })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
@@ -110449,7 +110424,7 @@ Write in flowing prose with specific examples. End with priority recommendations
           }
         ),
         /* @__PURE__ */ jsx(GrokAuditBlock, { kind: "earned", ga, analysisAt: assessmentData.analyzedAt || null }),
-        assessmentData.autoAssessContent && /* @__PURE__ */ jsx(AssessBlock, { title: "Performance assessment", status: "Complete", children: /* @__PURE__ */ jsx(AssessOutput, { children: assessmentData.autoAssessContent }) }),
+        assessmentData.autoAssessContent && /* @__PURE__ */ jsx(AssessBlock, { title: "Earned auto-assessment", status: "Complete", children: /* @__PURE__ */ jsx(AssessOutput, { children: assessmentData.autoAssessContent }) }),
         /* @__PURE__ */ jsx(
           AssessBlock,
           {
@@ -111375,13 +111350,13 @@ RULES, and the first matters most:
 - "sentiment" runs -100 to 100, only where others are speaking about the brand. Use null for owned and paid.
 - Be skeptical. Most channels for most brands land in the 1-5 range. Anything at 7 or above should be rare and earned, and 9-10 exceptional.
 
-TRUST, CREDIBILITY, REPUTATION AND AUTHENTICITY:
+TRUST, REPUTATION, RELEVANCE AND AUTHENTICITY:
 
-The report re-reads the attribute scores through four lenses. Those scores are calculated in code from fixed weights, so DO NOT score the lenses. Supply only the evidence.
+The report re-reads the attribute scores through four lenses. Reputation is whether the promise is believable and kept (credibility, standing, track record, claims matching conduct). Relevance is whether the brand tells the stories its audiences are looking for and points its products and solutions at challenges and needs people recognize today; the audience questions, category visibility and the engines' relevance answers bear on it most. Those scores are calculated in code from fixed weights, so DO NOT score the lenses. Supply only the evidence.
 
 In "trustFindings", list 6 to 9 publicly observable findings bearing on those four ideas. They explain the scores; they never change them.
 
-- Tag each to every lens it bears on: trust, credibility, reputation, authenticity.
+- Tag each to every lens it bears on: trust, reputation, relevance, authenticity.
 - "supports": true where the finding strengthens the reading, false where it works against it. Include both. A list of only faults is a worse explanation than a balanced one.
 - Each must be independently verifiable by someone looking at the same public sources. Name the outlet, platform or document.
 - Max 12 words each. No hedging, no recommendations.
@@ -111439,7 +111414,7 @@ Return valid JSON only \u2014 no prose before or after. For every attribute, "fi
   "conclusion": "2-3 sentences naming the specific transformation available. Reference actual findings. No generic phrases.",
   "justification": "Under 150 words. Why the overall score is what it is. Call out notably high/low scores with evidence.",
   "trustFindings": [
-    { "text": "One publicly observable finding bearing on trust, credibility, reputation or authenticity. Max 12 words. Name the source.", "tags": ["trust|credibility|reputation|authenticity"], "supports": true }
+    { "text": "One publicly observable finding bearing on trust, reputation, relevance or authenticity. Max 12 words. Name the source.", "tags": ["trust|reputation|relevance|authenticity"], "supports": true }
   ],
   ${THESIS_SCHEMA},
   "footprint": {
@@ -112430,7 +112405,7 @@ ${content.slice(0, 8e3)}`;
                 ]) : [new Paragraph2({ children: [new TextRun2({ text: "None found.", size: 19, font: SANS, color: MUTED })] })]
               ];
               return [
-                ...secHead("Trust, credibility, reputation and authenticity", "The evidence"),
+                ...secHead(lensHeadingFor(lensKeysOf(scores)), "The evidence"),
                 new Table2({
                   width: { size: CW, type: WidthType2.DXA },
                   columnWidths: [CW / 2, CW / 2],
@@ -112748,7 +112723,7 @@ ${content.slice(0, 8e3)}`;
   const packLenses = (() => {
     try {
       const l = computeTrustLenses(scores);
-      return { credibility: l.rows.find((r) => r.id === "credibility")?.score, trust: l.rows.find((r) => r.id === "trust")?.score, reputation: l.rows.find((r) => r.id === "reputation")?.score, authenticity: l.foundation?.score };
+      return { ...Object.fromEntries(l.rows.map((r) => [r.id, r.score])), authenticity: l.foundation?.score };
     } catch {
       return {};
     }
@@ -112799,7 +112774,7 @@ ${content.slice(0, 8e3)}`;
     "Attribute analysis",
     "Brand footprint",
     "Campaign coherence",
-    "Trust and credibility",
+    "Trust, reputation and relevance",
     ...assessments.aiReputation?.engineScores ? ["How the AI engines see the brand"] : [],
     ...hasOutsideIn(assessments) ? ["The view from outside"] : [],
     ...channelsFrom(assessments) ? ["Beyond the main channels"] : [],
@@ -113002,7 +112977,7 @@ ${content.slice(0, 8e3)}`;
         SectionHeading,
         {
           order: sectionOrder,
-          label: "Trust and credibility",
+          label: "Trust, reputation and relevance",
           open: expandedSections.trust,
           onToggle: () => toggleSection("trust")
         }
@@ -115563,7 +115538,7 @@ var CLIENT_REPORT_SECTIONS = [
   "attribute analysis",
   "brand footprint",
   "campaign coherence",
-  "trust and credibility",
+  "trust, reputation and relevance",
   "how the AI engines see the brand",
   "the view from outside",
   "beyond the main channels",
@@ -116658,7 +116633,7 @@ function ClientReportView({ payload }) {
     "Attribute analysis",
     ...hasFootprintData(payload.footprint) ? ["Brand footprint"] : [],
     ...campaignStage ? ["Campaign coherence"] : [],
-    "Trust and credibility",
+    "Trust, reputation and relevance",
     ...payload.aiEngines ? ["How the AI engines see the brand"] : [],
     ...payload.outsideIn ? ["The view from outside"] : [],
     ...payload.channels ? ["Beyond the main channels"] : [],
@@ -116769,7 +116744,7 @@ function ClientReportView({ payload }) {
         /* @__PURE__ */ jsx(CampaignCoherencePanel, { coherence: campaign, audience: "client" })
       ] }),
       /* @__PURE__ */ jsxs("section", { className: "dc-section dc-reveal", id: "trust-lens", children: [
-        /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: "Trust and credibility" }),
+        /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: "Trust, reputation and relevance" }),
         /* @__PURE__ */ jsx(TrustLensPanel, { scores, overall, showFindings: false })
       ] }),
       payload.aiEngines && /* @__PURE__ */ jsxs("section", { className: "dc-section dc-reveal", id: "ai-engines", children: [
@@ -118518,16 +118493,11 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
   const bandKey = String(band?.name || "").toLowerCase().replace(/\s+/g, "-");
   const pct5 = (v) => `${Math.max(0, Math.min(100, Number(v) || 0))}%`;
   const num7 = (v) => Number.isFinite(Number(v)) ? v : "\u2014";
-  const lensStats = [
-    ["Credibility", payload.lensScores?.credibility],
-    ["Trust", payload.lensScores?.trust],
-    ["Reputation", payload.lensScores?.reputation],
-    ["Authenticity", payload.lensScores?.authenticity]
-  ];
+  const lensStats = lensListFor(payload.lensScores).map(([id, label]) => [label, payload.lensScores?.[id]]);
   const conf = (c) => c ? `${c.charAt(0).toUpperCase()}${c.slice(1)} confidence` : null;
   const lensEvidence = payload.lensEvidence && /* @__PURE__ */ jsxs("div", { className: "dc-lens-evidence", "data-field": "lens-evidence", children: [
     /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "What these four rest on" }),
-    /* @__PURE__ */ jsx("ul", { children: [["credibility", "Credibility"], ["trust", "Trust"], ["reputation", "Reputation"], ["authenticity", "Authenticity"]].map(([id, label]) => {
+    /* @__PURE__ */ jsx("ul", { children: lensListFor(payload.lensScores).map(([id, label]) => {
       const e = payload.lensEvidence[id] || {};
       const notes = [
         e.gaps > 0 ? `${e.gaps} gap${e.gaps === 1 ? "" : "s"} in the public record` : null,
@@ -119453,7 +119423,8 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
   const teaserRow = (t) => {
     const r = t.result;
     const stage = r ? bandOf(r.overall) : null;
-    const lenses = [["CRD", r?.lensScores?.credibility], ["TRS", r?.lensScores?.trust], ["REP", r?.lensScores?.reputation], ["AUT", r?.lensScores?.authenticity]];
+    const LENS_CODES = { credibility: "CRD", trust: "TRS", reputation: "REP", relevance: "RLV", authenticity: "AUT" };
+    const lenses = lensListFor(r?.lensScores).map(([id]) => [LENS_CODES[id], r?.lensScores?.[id]]);
     const open3 = (e) => {
       e.preventDefault();
       if (!busy) openRecord(t.id);
@@ -119826,9 +119797,9 @@ function UIKitPage() {
     ] }) }),
     /* @__PURE__ */ jsxs(KitSection, { title: "Scores", children: [
       /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 2, flexWrap: "wrap", marginBottom: 2 }, children: [
-        /* @__PURE__ */ jsx(StatBlock, { value: 71, label: "Credibility" }),
+        /* @__PURE__ */ jsx(StatBlock, { value: 71, label: "Reputation" }),
         /* @__PURE__ */ jsx(StatBlock, { value: 54, label: "Trust" }),
-        /* @__PURE__ */ jsx(StatBlock, { value: 48, label: "Reputation" }),
+        /* @__PURE__ */ jsx(StatBlock, { value: 48, label: "Relevance" }),
         /* @__PURE__ */ jsx(StatBlock, { value: 66, label: "Authenticity" })
       ] }),
       /* @__PURE__ */ jsx("div", { className: "dc-block", children: [["Strong", 78], ["Middling", 54], ["Weak", 28]].map(([label, v]) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 16, padding: "10px 0" }, children: [

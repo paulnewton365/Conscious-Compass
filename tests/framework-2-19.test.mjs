@@ -1,0 +1,54 @@
+// Framework 2.19 (v4.29.0): Credibility and Reputation fold into one
+// Reputation lens, Relevance joins, and the AI engines are asked about
+// reputation and relevance. Saved work keeps the legacy set until rescored.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as rubric from '../src/data/rubric.js';
+import * as ac from '../src/lib/aiConvergence.js';
+
+const sc = Object.fromEntries(rubric.ATTRIBUTES.map((a, i) => [a.id, { score: 40 + i * 5 }]));
+
+test('the new lenses: Reputation, Trust and Relevance, each weighted to 100', () => {
+  assert.equal(rubric.FRAMEWORK_VERSION, '2.19');
+  assert.deepEqual(rubric.TRUST_LENSES.map(l => l.id), ['reputation', 'trust', 'relevance']);
+  rubric.TRUST_LENSES.forEach(l => assert.equal(Object.values(l.weights).reduce((a, b) => a + b, 0), 100, l.id));
+  assert.deepEqual(rubric.TRUST_LENSES.find(l => l.id === 'relevance').weights, { AWARE: 25, AWAKE: 20, VISIONARY: 15, SENTIENT: 15, COGENT: 15, ATTENTIVE: 10 });
+  assert.deepEqual(rubric.TRUST_LENSES.find(l => l.id === 'reputation').weights, { INTENTIONAL: 25, REFLECTIVE: 20, AWAKE: 15, VISIONARY: 15, COGENT: 10, AWARE: 10, ATTENTIVE: 5 });
+});
+
+test('scores made before 2.19 keep credibility; 2.19 scores read the new set', () => {
+  const ids = (s) => rubric.computeTrustLenses(s).rows.map(r => r.id);
+  assert.deepEqual(ids({ ...sc, frameworkVersion: '2.18' }), ['credibility', 'trust', 'reputation']);
+  assert.deepEqual(ids(sc), ['credibility', 'trust', 'reputation'], 'no version stamped: legacy');
+  assert.deepEqual(ids({ ...sc, frameworkVersion: '2.19' }), ['reputation', 'trust', 'relevance']);
+  // The legacy reputation number does not move.
+  const rep = (s) => rubric.computeTrustLenses(s).rows.find(r => r.id === 'reputation').score;
+  assert.equal(rep({ ...sc, frameworkVersion: '2.18' }), rep({ ...sc, frameworkVersion: '2.15' }));
+  assert.deepEqual(rubric.lensListFor({ credibility: 1, trust: 2, reputation: 3, authenticity: 4 }).map(([k]) => k), ['credibility', 'trust', 'reputation', 'authenticity']);
+  assert.deepEqual(rubric.lensListFor({ reputation: 1, trust: 2, relevance: 3, authenticity: 4 }).map(([k]) => k), ['reputation', 'trust', 'relevance', 'authenticity']);
+  assert.equal(rubric.lensHeadingFor({ relevance: 1 }), 'Trust, reputation, relevance and authenticity');
+});
+
+test('AI engines: reputation and relevance questions; saved credibility answers still read', () => {
+  assert.deepEqual(ac.QUERY_POINTS.map(p => p.id), ['understanding', 'purpose', 'howTheyWork', 'personality', 'values', 'reputation', 'authenticity', 'relevance', 'findability']);
+  const prompt = ac.engineScoringPrompt('Acme', [{ name: 'Claude', text: 'x' }]);
+  assert.match(prompt, /8 Relevance/);
+  assert.ok(!/"credibility":n/.test(prompt));
+  const old = { engines: { claude: { scores: { credibility: 7, reputation: 6 } }, gemini: { scores: { credibility: 7 } }, grok: { scores: { credibility: 6 } } } };
+  assert.ok(ac.convergenceFrom(old).points.some(p => p.id === 'credibility'), 'old scores keep their credibility row');
+  const fresh = { engines: { claude: { scores: { relevance: 7 } }, gemini: { scores: { relevance: 7 } }, grok: { scores: { relevance: 6 } } } };
+  const r = ac.convergenceFrom(fresh).points.find(p => p.id === 'relevance');
+  assert.equal(r.spread, 1);
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.match(app, /8\. Relevance\nDoes this brand tell the stories its audiences are looking for\?/);
+  assert.ok(!/8\. Credibility\n/.test(app));
+});
+
+test('v5.0.0: the site is read automatically; pasted pages and the SEO guess are gone', () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.match(app, /data-field="ws-read-site"/);
+  assert.ok(!app.includes('id="ws-pages"'), 'no Pages reviewed box');
+  assert.ok(!app.includes('const runSeoAssessment'), 'no SEO guess');
+  assert.ok(!app.includes("'Company profile & about section'"), 'one LinkedIn notes field');
+});

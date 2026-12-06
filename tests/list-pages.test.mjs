@@ -931,7 +931,7 @@ test('the full report: Word export without forced page breaks, in the teaser rea
   const src = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   const docx = src.slice(src.indexOf('const generateDocx = async'), src.indexOf('// ── Assessment Pack (v3.119.0)'));
   assert.ok(!docx.includes('pageBreakBefore') && !docx.includes(', true),'), 'no forced page breaks');
-  for (const part of ["eyebrow('Brand under review')", "secHead('Trust, credibility, reputation and authenticity', 'The evidence')", "secHead('Earned creative', 'How earned creative could help')", 'headers: { default: new DocxHeader', 'clientEcoSection(scores, project.brandName)'])
+  for (const part of ["eyebrow('Brand under review')", "secHead(lensHeadingFor(lensKeysOf(scores)), 'The evidence')", "secHead('Earned creative', 'How earned creative could help')", 'headers: { default: new DocxHeader', 'clientEcoSection(scores, project.brandName)'])
     assert.ok(docx.includes(part), part);
   assert.ok(!docx.includes('#F59E0B') && !docx.includes('s.color'), 'the rainbow stage colors are gone from the maturity bar');
   const payload = App.makeClientPayload({ project: { brandName: 'Acme', industry: 'energy', heroImage: 'data:image/jpeg;base64,SENTINEL_IMG', savedId: 'SENTINEL_ID' }, scores: { headline: 'H', consistencyCheck: { at: 'SENTINEL_CHECK' } }, benchmark: null });

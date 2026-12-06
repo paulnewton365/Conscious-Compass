@@ -26,7 +26,7 @@
 
 import { pickAboutLinks, looksNotFound, homepageHasAbout, aboutNote } from './aboutContent.js';
 import {
-  ATTRIBUTES, FRAMEWORK_VERSION, SERVICE_RECOMMENDATIONS, computeTrustLenses, getMaturityStage,
+  ATTRIBUTES, FRAMEWORK_VERSION, SERVICE_RECOMMENDATIONS, computeTrustLenses, lensIdsFor, getMaturityStage,
 } from '../data/rubric.js';
 import { thesisPromptBlock, THESIS_SCHEMA, parseThesis } from '../data/thesis.js';
 import { stagePromptBlock, findStage, STAGE_IDS } from '../data/stages.js';
@@ -66,7 +66,7 @@ import { channelsPromptBlock, clientChannels } from './channels.js';
 // 2.11 (v4.27.0): the view from outside: AI readiness, a five-question
 // category visibility check and purpose three years ago against today. All
 // optional, like the X pulse.
-export const TEASER_VERSION = '2.12';
+export const TEASER_VERSION = '2.13';
 export const isCurrentMethod = (result) => !!result && result.teaserVersion === TEASER_VERSION;
 
 // Sources in the order they are shown while a teaser runs. `required` sources
@@ -508,7 +508,7 @@ SCORING NOTES:
 - Business model ${String(input.businessModel).toUpperCase()}: ${input.businessModel === 'b2b' ? 'LinkedIn weighs most. Trade press over mainstream. Low TikTok weight.' : input.businessModel === 'b2c' ? 'Consumer social and reviews are critical. Mainstream media over trade press.' : 'Weight LinkedIn for the business audience and consumer channels for the end user. Both trade and mainstream press matter.'}
 - Weight the last three months more heavily.
 
-TRUST, CREDIBILITY, REPUTATION AND AUTHENTICITY. These are calculated in code from the attribute scores, so DO NOT score them. In "trustFindings" give 5 to 8 publicly observable findings that explain them, each tagged to every lens it bears on, each marked supports true or false. Include both. Name the source. Max 12 words each. Mark each finding "kind": "evidence" when you observed the thing itself, or "gap" when the finding is that something could not be found.
+TRUST, REPUTATION, RELEVANCE AND AUTHENTICITY. These are calculated in code from the attribute scores, so DO NOT score them. Reputation is whether the promise is believable and kept (credibility, standing, track record). Relevance is whether the brand tells the stories its audiences are looking for and points its products and solutions at challenges people recognize today; the audience questions and category visibility evidence bear on it most. In "trustFindings" give 5 to 8 publicly observable findings that explain them, each tagged to every lens it bears on, each marked supports true or false. Include both. Name the source. Max 12 words each. Mark each finding "kind": "evidence" when you observed the thing itself, or "gap" when the finding is that something could not be found.
 
 MISSING EVIDENCE IS NOT THE SAME AS EVIDENCE OF A PROBLEM. This governs every score that feeds those four lenses:
 - An observed problem is a negative trigger: poor or falling reviews, complaints that repeat, a contradiction between claim and conduct, greenwashing or misleading-claim accusations, litigation or regulatory action, hostile or sceptical coverage, employee sentiment that contradicts the external story, a security or privacy incident, a broken promise the brand has not addressed. These are what a low score is for. Weigh them fully.
@@ -543,14 +543,16 @@ Return valid JSON only, no prose before or after, no markdown fences:
   "opportunity": "Two or three sentences. The commercial read.",
   "services": [ { "title": "exact catalogue title, or a plain name for one service beyond it", "why": "under 30 words, tied to this brand's evidence", "beyondCatalogue": false, "attributes": ["only when beyondCatalogue is true: the attributes it lifts"] } ],
   "fullAssessmentWouldResolve": ["max 3, each under 25 words"],${isCso(input) ? `\n  ${THESIS_SCHEMA},` : ''}
-  "trustFindings": [ { "text": "max 12 words, name the source", "tags": ["trust|credibility|reputation|authenticity"], "supports": true, "kind": "evidence|gap" } ],
-  "negativeTriggers": [ { "text": "what was observed, under 20 words", "lens": "trust|credibility|reputation|authenticity", "source": "where it was seen", "severity": "low|moderate|high" } ],
+  "trustFindings": [ { "text": "max 12 words, name the source", "tags": ["trust|reputation|relevance|authenticity"], "supports": true, "kind": "evidence|gap" } ],
+  "negativeTriggers": [ { "text": "what was observed, under 20 words", "lens": "trust|reputation|relevance|authenticity", "source": "where it was seen", "severity": "low|moderate|high" } ],
 ${ATTRIBUTES.map(a => `  "${a.id}": { "score": 0-100, "confidence": "low|medium|high", "rationale": "What drives this score, citing evidence. Under 45 words.", "unobserved": "Signals for this attribute this pass could not reach. Under 20 words, or empty.", "basis": ["website|social|ai|reviews|earned"] }`).join(',\n')}
 }`;
 }
 
 const CONFIDENCE = ['low', 'medium', 'high'];
-const LENS_TAGS = ['trust', 'credibility', 'reputation', 'authenticity'];
+const LENS_TAGS = ['trust', 'reputation', 'relevance', 'authenticity'];
+// A model that still says credibility means the merged Reputation lens (2.19).
+const lensTag = (t) => (t === 'credibility' ? 'reputation' : t);
 
 // Parses and validates the scoring response. Throws rather than repairing: a
 // teaser with an invented score is worse than a teaser that failed loudly.
@@ -610,7 +612,7 @@ export function parseTeaserScoring(raw) {
       .filter(f => f && f.text)
       .map(f => ({
         text: String(f.text).trim(),
-        tags: (Array.isArray(f.tags) ? f.tags : []).filter(t => LENS_TAGS.includes(t)),
+        tags: [...new Set((Array.isArray(f.tags) ? f.tags : []).map(lensTag).filter(t => LENS_TAGS.includes(t)))],
         supports: f.supports !== false,
         // A finding is either something observed or something missing. The
         // difference decides how it reads and how it is counted.
@@ -619,8 +621,9 @@ export function parseTeaserScoring(raw) {
       .filter(f => f.tags.length)
       .slice(0, 9),
     // Observed problems, kept apart from gaps: only these justify a low score
-    // on trust, credibility or reputation.
+    // on trust, reputation or relevance.
     negativeTriggers: (Array.isArray(parsed.negativeTriggers) ? parsed.negativeTriggers : [])
+      .map(t => (t ? { ...t, lens: lensTag(t.lens) } : t))
       .filter(t => t && t.text && LENS_TAGS.includes(t.lens))
       .map(t => ({
         text: String(t.text).trim().slice(0, 200),
@@ -667,7 +670,7 @@ export function finaliseTeaser(parsed, { audience = 'general', companyStage = nu
   const triggers = scores.negativeTriggers || [];
   const findings = scores.trustFindings || [];
   const lensEvidence = {};
-  ['credibility', 'trust', 'reputation', 'authenticity'].forEach(lens => {
+  lensIdsFor(FRAMEWORK_VERSION).forEach(lens => {
     const issues = triggers.filter(t => t.lens === lens);
     const gaps = findings.filter(f => f.kind === 'gap' && f.tags.includes(lens));
     const score = lens === 'authenticity'
@@ -686,12 +689,8 @@ export function finaliseTeaser(parsed, { audience = 'general', companyStage = nu
     lensEvidence,
     overall,
     stage: stage ? stage.name : null,
-    lensScores: {
-      credibility: lenses.rows.find(r => r.id === 'credibility')?.score ?? null,
-      trust: lenses.rows.find(r => r.id === 'trust')?.score ?? null,
-      reputation: lenses.rows.find(r => r.id === 'reputation')?.score ?? null,
-      authenticity: lenses.foundation.score,
-    },
+    // 2.19: reputation, trust and relevance, then authenticity.
+    lensScores: { ...Object.fromEntries(lenses.rows.map(r => [r.id, r.score ?? null])), authenticity: lenses.foundation.score },
     lowConfidenceCount: lowCount,
     // Deterministic, not a model judgment: three or more low-confidence
     // attributes means the public record itself is thin.

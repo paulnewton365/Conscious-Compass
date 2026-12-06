@@ -2169,3 +2169,12 @@ button { font: inherit; color: inherit; }
   .dc-ch-fig.is-empty { display: none; }
 }
 .dc-oi-stack.dc-ch > .dc-oi[data-field="ch-reviews"]:nth-child(3):last-child { grid-column: auto; align-self: start; }
+
+/* v5.0.0: the step footer on phones. The reason Continue is waiting sits on
+   its own line above the buttons, and the buttons keep their arrows inline. */
+.dc-assess-foot .btn-primary, .dc-assess-foot .btn-secondary { white-space: nowrap; }
+@media (max-width: 600px) {
+  .dc-assess-foot { flex-wrap: wrap; }
+  .dc-assess-foot > div { flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; }
+  .dc-assess-foot [data-field="blocker"] { order: -1; flex-basis: 100%; text-align: right; }
+}

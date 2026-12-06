@@ -905,7 +905,7 @@ test('the read leads with the brand, the thesis and the score, then the image an
   assert.ok(score.textContent.includes(`${rec.result.overall}`) && score.textContent.includes('/ 100'));
   assert.ok(view.querySelector('[data-field="hero"] img'), 'the brand image is shown');
   const lenses = [...view.querySelectorAll('.dc-teaser-lenses li')];
-  assert.deepEqual(lenses.map(l => l.querySelector('.dc-kicker').textContent), ['Credibility', 'Trust', 'Reputation', 'Authenticity']);
+  assert.deepEqual(lenses.map(l => l.querySelector('.dc-kicker').textContent), ['Reputation', 'Trust', 'Relevance', 'Authenticity']);
   assert.equal(view.querySelectorAll('.dc-attr-grid .dc-attr-card').length, 8);
   ATTRS.forEach(name => assert.ok(view.textContent.includes(name), name));
   assert.equal(view.querySelector('.dc-radar'), null, 'the radar chart is dropped, as agreed');
@@ -988,7 +988,7 @@ test('the report says whether a low lens reflects a problem found or a gap in th
   const rec = { ...base, id: 'a', brand_name: 'Acme', industry: 'energy', campaign_id: 'c-1',
     result: { ...base.result,
       lensEvidence: {
-        credibility: { issues: 0, gaps: 2, worst: null, lowOnAbsenceAlone: true },
+        relevance: { issues: 0, gaps: 2, worst: null, lowOnAbsenceAlone: true },
         trust: { issues: 1, gaps: 0, worst: 'high', lowOnAbsenceAlone: false },
         reputation: { issues: 0, gaps: 0, worst: null, lowOnAbsenceAlone: false },
         authenticity: { issues: 0, gaps: 1, worst: null, lowOnAbsenceAlone: false },

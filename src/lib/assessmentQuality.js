@@ -61,9 +61,7 @@ const filled = (data, keys) => keys.some(k => String(data?.[k] ?? '').trim());
 export function stepSources(stepId, data = {}) {
   if (stepId === 'website') return [
     ['Auto-assess', ['autoAssessContent']],
-    ['Search visibility check', ['seoAssessment']],
-    ['Pages reviewed', ['pagesReviewed']],
-    ['Website content', ['websiteContent']],
+    ['Site text', ['websiteContent']],
     ['Perplexity website audit', ['perplexityContent']],
     ['Grok X check', ['grokContent']],
   ];
@@ -74,6 +72,7 @@ export function stepSources(stepId, data = {}) {
     ['Health check', ['socialHealthCheck']],
     ['LinkedIn', ['linkedinAuto', 'linkedinAbout', 'linkedinPosts']],
     ['Other platforms', ['xAuto', 'instagramAuto', 'youtubeAuto', 'otherPlatformsAuto', 'xContent', 'instagramContent', 'youtubeContent']],
+    ['Channels beyond the main four', ['channelsContent']],
     ['Glassdoor', ['glassdoorAuto', 'glassdoorContent']],
     ['Campaigns', ['campaignAuto', 'campaignContent']],
     ['WIPO', ['wipoContent']],

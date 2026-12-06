@@ -59,7 +59,7 @@ test('each step’s analysis carries only its own signals', () => {
   assert.ok(em.includes('never state a different number'));
   // Wired into the right prompts.
   const n = (needle) => app.split(needle).length - 1;
-  assert.equal(n("stepSearchBlock(search?.evidence, 'website')}"), 2, 'SEO visibility and the full website analysis');
+  assert.equal(n("stepSearchBlock(search?.evidence, 'website')}"), 1, 'the full website analysis (the SEO guess it also fed was retired in v5.0.0)');
   assert.equal(n("stepSearchBlock(search?.evidence, 'earnedMedia')}"), 2, 'auto-assess and the full earned media analysis');
   assert.ok(app.includes("searchUsedAt: stepSearchBlock(search?.evidence, 'website') ? search.gatheredAt : null"));
   assert.ok(app.includes("searchUsedAt: stepSearchBlock(search?.evidence, 'earnedMedia') ? search.gatheredAt : null"));

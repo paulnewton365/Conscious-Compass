@@ -14,7 +14,7 @@ import { AI_ENGINES, QUERY_POINTS, engineScoringPrompt, parseEngineScores, conve
 import { ENGINE_COLORS, AGREE_WORDS, AI_CHART_CAPTION, AI_CHART_KEY, SCALE_ENDS, informsText, aiEngineChartSvg } from './lib/aiEngineChart.js';
 import { webAuditPromptBlock, systemPromptBlock, averageScore, glassdoorText } from './lib/perplexityAudits.js';
 import { peersFromContext, mediaAuditText, mediaAuditPromptBlock, startMediaAudit, waitForMediaAudit, normalizeAudit, ratioLine, teaserCoverageSnapshot } from './lib/mediaAudit.js';
-import { TRUST_LENSES, TRUST_FOUNDATION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, hasFootprintData, ATTRIBUTES, BUSINESS_MODELS, getMaturityStage, MATURITY_STAGES, SERVICE_RECOMMENDATIONS, FRAMEWORK_VERSION, CAMPAIGN_LADDER, CAMPAIGN_MODIFIERS, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_EVIDENCE_RULE, getCampaignLevel, applyCampaignModifiers, computeTrustLenses } from './data/rubric';
+import { lensListFor, lensHeadingFor, lensKeysOf, TRUST_LENSES, TRUST_FOUNDATION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, hasFootprintData, ATTRIBUTES, BUSINESS_MODELS, getMaturityStage, MATURITY_STAGES, SERVICE_RECOMMENDATIONS, FRAMEWORK_VERSION, CAMPAIGN_LADDER, CAMPAIGN_MODIFIERS, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_EVIDENCE_RULE, getCampaignLevel, applyCampaignModifiers, computeTrustLenses } from './data/rubric';
 import { attributesMentioned } from './data/attributeGlossary.js';
 import { ecStatusNote, nextIssueAt, NEWSLETTER_HOUSE_IMAGES, houseImageFor, noDashes, NEWSLETTER_EC_COPY, followUpText, newsletterDocument, newsletterDocxName, plural as countOf, readMinutes, SIGNALS_AUTHOR, SIGNALS_SERIES, SIGNALS_CLOSE, signalsLayout, signalsRuns, signalsHtml, signalsDocument, signalsDocxName } from './lib/newsletter.js';
 import { getAllRecommendations, getForceIncludeServicesFromAIReputation } from './data/serviceMapping';
@@ -23,7 +23,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.28.0';
+const APP_VERSION = '5.0.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -2137,7 +2137,7 @@ function ThesisPanel({ thesis, onRegenerate = null }) {
   );
 }
 
-// ── Trust & Credibility lens, report section 06 ─────────────
+// ── Trust lenses, report section 06 ─────────────
 // Renders everything after the section toggle, to the design export's DOM:
 // the intro, then one wrapper holding the reach row, the three lenses, the
 // Authenticity foundation on the dark panel, and what sits behind them.
@@ -2192,8 +2192,8 @@ function TrustLensPanel({ scores, findings = [], overall, showFindings = true, v
   return (
     <>
       <div className="dc-lens-intro">
-        <div className="dc-kicker is-accent">Trust &amp; Credibility Lens</div>
-        <h2 className="dc-h">Trust, credibility, reputation, and authenticity</h2>
+        <div className="dc-kicker is-accent">{v.kicker}</div>
+        <h2 className="dc-h">{v.heading}</h2>
         <p>Each lens below reweights the same eight attribute scores already on this {isTeaser ? 'read' : 'report'}. None is a new measurement. Some attributes carry every lens; some carry none. Authenticity is set apart at the base because the model treats it as the foundation the other three rest on, not a peer to compare against them.</p>
       </div>
       <div data-spot={spot || undefined}>
@@ -4259,11 +4259,30 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
   const [websiteContent, setWebsiteContent] = useState(assessmentData.websiteContent || '');
   const [credentialsContent, setCredentialsContent] = useState(assessmentData.credentialsContent || '');
   const fileInputRef = useRef(null);
-  
-  // SEO Visibility State (simplified)
-  const [seoAssessment, setSeoAssessment] = useState(assessmentData.seoAssessment || '');
-
-  const [isAssessingSeo, setIsAssessingSeo] = useState(false);
+  // The SEO check (a model's guess) gave way to the measured search evidence
+  // at the top of this step (v5.0.0). An earlier check is still read.
+  const seoAssessment = assessmentData.seoAssessment || '';
+  // The site's own text, read through the scraper (v5.0.0): the homepage and
+  // up to two about or company pages. It fills the site text and the pages
+  // reviewed, which used to be pasted and typed by hand.
+  const [isReadingSite, setIsReadingSite] = useState(false);
+  const [editingSite, setEditingSite] = useState(false);
+  const readSite = async ({ quiet = false } = {}) => {
+    if (!project.websiteUrl) return;
+    if (!quiet && assessmentData.websiteContentEdited && !window.confirm('You have corrected the site text. Reading the site again will replace your corrections. Continue?')) return;
+    setIsReadingSite(true);
+    try {
+      const w = await gatherWebsite({ websiteUrl: project.websiteUrl }, (url, opts) => fetch(url, opts));
+      const pages = (w.pages || []).filter(pg => pg.text);
+      if (!pages.length) throw new Error('No page could be read.');
+      const text = `[Read from the site: ${pages.length} page${pages.length === 1 ? '' : 's'}, ${new Date().toISOString().slice(0, 10)}. Correct anything that is wrong.]\n\n${pages.map(pg => `[${pg.url}]\n${pg.text}`).join('\n\n')}`;
+      const list = pages.map(pg => pg.url).join(', ');
+      setWebsiteContent(text); setPagesReviewed(list);
+      setAssessmentData({ websiteContent: text, pagesReviewed: list, websiteContentEdited: false });
+    } catch (e) {
+      if (!quiet) setError(`The site could not be read: ${e.message}. Paste the key copy into the site text instead.`);
+    } finally { setIsReadingSite(false); }
+  };
   const [isAssessingCredentials, setIsAssessingCredentials] = useState(false);
 
   const industryName = INDUSTRIES.find(i => i.id === project.industry)?.name || 'their industry';
@@ -4302,6 +4321,7 @@ Format your response as a concise bulleted list grouped by category. Include dat
   const runAutoAssess = async () => {
     setIsAutoAssessing(true);
     setError(null);
+    if (!websiteContent.trim()) readSite({ quiet: true });
     try {
       const prompt = `You are a senior brand strategist and UX analyst with deep expertise in digital brand presence, content strategy, and audience experience design. Your task is to conduct a comprehensive website assessment for ${project.brandName}, operating in the ${industryName} sector. The website URL is ${project.websiteUrl}.
 
@@ -4398,70 +4418,7 @@ Conclude with an Overall Website Brand Score (1 to 10), a 2 to 3 sentence execut
     }
   };
 
-  const runSeoAssessment = async () => {
-    if (!apiKey) {
-      setError('API key required for SEO assessment');
-      return;
-    }
-    setIsAssessingSeo(true);
-    setError(null);
-    try {
-      const prompt = `You are an SEO expert assessing ${project.brandName}'s likely search visibility.
 
-${stepSearchBlock(search?.evidence, 'website')}
-
-BRAND: ${project.brandName}
-WEBSITE: ${project.websiteUrl}
-INDUSTRY: ${INDUSTRIES.find(i => i.id === project.industry)?.name || 'Unknown'}
-
-${websiteContent ? `WEBSITE CONTENT PROVIDED:\n${websiteContent}\n` : ''}
-${pagesReviewed ? `PAGES REVIEWED: ${pagesReviewed}\n` : ''}
-${credentialsContent ? `RECOGNITION & CREDENTIALS: ${credentialsContent}\n` : ''}
-
-Provide a comprehensive SEO visibility assessment:
-
-1. TARGET KEYWORDS (identify 5-6 keywords this brand should rank for):
-   - List specific keywords based on their industry, services, and positioning
-   - Include a mix of branded, service-based, and industry terms
-   - Note the likely competitiveness of each keyword
-
-2. BRAND SEARCHABILITY ASSESSMENT:
-   - Is the brand name unique/distinctive or generic/common?
-   - Are there likely naming conflicts with other companies?
-   - Would someone searching the brand name easily find them?
-
-3. CONTENT & TECHNICAL SEO SIGNALS:
-   - Based on the website content, assess keyword optimization
-   - Note content depth and topical authority signals
-   - Identify any obvious SEO gaps or opportunities
-
-4. COMPETITIVE LANDSCAPE:
-   - How competitive is SEO in their industry?
-   - What challenges might they face ranking for key terms?
-
-5. SEO VISIBILITY RATING:
-   Provide an estimated SEO visibility score (0-100) based on:
-   - Brand name searchability (unique vs generic)
-   - Content quality and depth signals
-   - Industry competitiveness
-   - Likely keyword ranking potential
-
-Format: "SEO VISIBILITY SCORE: XX/100"
-
-6. KEY RECOMMENDATIONS:
-   - 2-3 specific, actionable SEO improvements
-
-Keep the assessment concise but insightful. Focus on qualitative analysis since you cannot access live search rankings.`;
-
-      const result = await callClaude(prompt, apiKey);
-      setSeoAssessment(result);
-      setAssessmentData({ seoAssessment: result });
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setIsAssessingSeo(false);
-    }
-  };
 
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files);
@@ -4635,7 +4592,7 @@ Based on the screenshots and content provided, deliver a comprehensive website a
    - How well could AI systems understand and represent this brand?
 ${seoAssessment ? `   - INTEGRATE the SEO Visibility Assessment findings above into your analysis
    - Reference the target keywords identified and assess if the website content supports ranking for them
-   - Consider the brand searchability assessment in your evaluation` : '   - Note: No SEO visibility assessment was run - provide general observations only'}
+   - Consider the brand searchability assessment in your evaluation` : '   - Use the measured search evidence and the AI readiness check above where they were run; otherwise give general observations only'}
 
 ${images.length > 0 ? `MANDATORY: Begin your response with a section headed exactly "VISUAL ASSESSMENT". This section is required whenever screenshots are provided. Walk through the ${images.length} screenshot(s) one by one. For each, describe what is actually on screen and judge it on design consistency and brand presentation: logo usage, color palette, typography, layout and spacing, imagery and creative quality. Then compare across screenshots and call out where the brand holds together and where it breaks. Be concrete. Do not skip this section, do not fold it into general commentary, and do not pad it if a screen is unremarkable. State plainly what you see.
 
@@ -4681,16 +4638,14 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
     { label: 'Auto-assess', done: !!assessmentData.autoAssessContent },
     { label: 'Perplexity audit', done: !!pa.text.trim(), optional: true },
     { label: 'Grok X check', done: !!ga.text.trim(), optional: true },
-    { label: 'SEO check', done: !!seoAssessment },
     { label: 'Screenshots', done: screenshotsDone },
-    { label: 'Pages listed', done: !!pagesReviewed },
-    { label: 'Content', done: !!websiteContent.trim() },
+    { label: 'Site text', done: !!websiteContent.trim() },
     { label: 'Analysis', done: isComplete },
   ];
   const blocker = stillNeeded(completionItems);
 
   // Required checks before proceeding - ALL items mandatory
-  const canProceed = isComplete && !!assessmentData.autoAssessContent && !!seoAssessment && screenshotsDone && !!pagesReviewed && !!websiteContent.trim();
+  const canProceed = isComplete && !!assessmentData.autoAssessContent && screenshotsDone && !!websiteContent.trim();
   const [proceedError, setProceedError] = useState(null);
 
   const handleProceed = () => {
@@ -4698,20 +4653,12 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
       setProceedError('Please complete the Auto-Assess Website check before proceeding.');
       return;
     }
-    if (!seoAssessment) {
-      setProceedError('Please complete the SEO Visibility Assessment before proceeding.');
-      return;
-    }
     if (!screenshotsDone) {
       setProceedError('Please upload at least one screenshot of the website before proceeding.');
       return;
     }
-    if (!pagesReviewed) {
-      setProceedError('Please list the pages you reviewed before proceeding.');
-      return;
-    }
     if (!websiteContent.trim()) {
-      setProceedError('Please paste the website content before proceeding. The Scrape with Jina button pulls clean text from the site.');
+      setProceedError('Please read the site (or paste its key copy) before proceeding.');
       return;
     }
     if (!isComplete) {
@@ -4722,7 +4669,6 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
     onNext();
   };
 
-  const jinaUrl = project.websiteUrl ? `https://r.jina.ai/${project.websiteUrl.startsWith('http') ? project.websiteUrl : 'https://' + project.websiteUrl}` : null;
   return (
     <AssessPage step={2} name="Website" title="Website assessment" project={project}
       rail={<AssessRail items={completionItems} next="Social" canProceed={canProceed} onProceed={handleProceed} onSaveExit={onSaveExit} saving={savingExit} />}>
@@ -4732,8 +4678,14 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
       <section className="dc-panel-dark dc-action is-stacked" data-field="website-automated">
         <div>
           <div className="dc-kicker">Automated</div>
-          <h2 className="dc-h is-card">Auto-assess, Perplexity audit and Grok check</h2>
-          <p>Three automated reads of the site that feed the analysis with your observations.</p>
+          <h2 className="dc-h is-card">Automated reads of the site</h2>
+          <p>Each feeds the analysis alongside your observations. Start the Perplexity audit first: it takes a few minutes and keeps running while you work.</p>
+        </div>
+        <div className="dc-action-foot">
+          <p><strong>Read the site.</strong> The homepage and up to two about or company pages, as text, for the analysis. Seconds. Auto-assess runs it too.</p>
+          <button type="button" onClick={() => readSite()} disabled={isReadingSite} aria-busy={isReadingSite || undefined} className="btn-primary is-on-dark" data-field="ws-read-site">
+            {isReadingSite ? 'Reading...' : websiteContent.trim() ? 'Read the site again' : 'Read the site'}
+          </button>
         </div>
         <div className="dc-action-foot">
           <p><strong>Auto-assess website.</strong> Analysis across 8 dimensions: Information Architecture, Design System, Layout, Content Strategy, UX, Data Visualization, Imagery, and Audience Optimization, then how the website and social presence work as one system.</p>
@@ -4742,7 +4694,7 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Website audit, through Perplexity.</strong> A senior strategist's audit of journey, conversion, trust, authenticity, reputation, consistency, storytelling, engagement and competitors, with a scorecard, conversion killers, trust gaps and rewrites. Takes a few minutes and keeps running while you work. Audiences, goals, competitors and markets come from labelled lines in Setup's context (for example "Primary audiences: ..."); anything missing is inferred.</p>
+          <p><strong>Website audit, through Perplexity.</strong> A senior strategist's audit of journey, conversion, trust, authenticity, reputation, consistency, storytelling, engagement and competitors, with a scorecard, conversion killers, trust gaps and rewrites. A few minutes. Uses the audiences, goals and competitors in Setup's context.</p>
           <button type="button" onClick={pa.run} disabled={pa.running} aria-busy={pa.running || undefined} className="btn-primary is-on-dark">
             {pa.running ? 'Researching...' : pa.text ? 'Run audit again' : 'Run website audit'}
           </button>
@@ -4777,12 +4729,6 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
       <PerplexityAuditBlock kind="website" pa={pa} analysisAt={assessmentData.analyzedAt || null} />
       <GrokAuditBlock kind="website" ga={ga} analysisAt={assessmentData.analyzedAt || null} />
 
-      <AssessBlock title="Pages reviewed" labelFor="ws-pages" desc="List the pages you reviewed (e.g., Homepage, About, Services, Contact, Blog)">
-        <input className="dc-input" id="ws-pages" type="text" value={pagesReviewed}
-          onChange={(e) => { setPagesReviewed(e.target.value); setAssessmentData({ pagesReviewed: e.target.value }); }}
-          placeholder="e.g., Homepage, About Us, Services, Case Studies, Contact" />
-      </AssessBlock>
-
       <AssessBlock title="Recognition & credentials" labelFor="ws-recog" tag="Optional"
         desc="Awards, certifications, memberships, speaking engagements, or industry recognition."
         actions={<button type="button" onClick={runCredentialsAssess} disabled={isAssessingCredentials || !project.brandName} aria-busy={isAssessingCredentials || undefined} className="btn-secondary btn-sm">
@@ -4815,23 +4761,19 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
         {images.length === 0 && isComplete && <p className="dc-hint" data-field="shots-not-kept">The analysis already ran on the screenshots. Saving does not keep them, so add them again only to rerun the analysis.</p>}
       </AssessBlock>
 
-      <AssessBlock title="Website content" labelFor="ws-content" tag="Required"
-        desc={['Paste key content from the website: headlines, taglines, about text, value propositions, etc. Required to proceed.',
-          <>To pull clean text from any page, put <a href="https://r.jina.ai/" target="_blank" rel="noopener noreferrer">https://r.jina.ai/</a> in front of its URL. The button does this for the primary site homepage only.</>]}
-        actions={jinaUrl && <a href={jinaUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-sm">Scrape with Jina ↗</a>}>
-        <textarea className="dc-textarea is-tall" id="ws-content" value={websiteContent}
-          onChange={(e) => { setWebsiteContent(e.target.value); setAssessmentData({ websiteContent: e.target.value }); }}
-          placeholder={"Paste key website copy here...\n\nExample:\nHOMEPAGE HEADLINE: 'Transform Your Business with AI'\nTAGLINE: 'Enterprise solutions for the modern era'\nABOUT: 'Founded in 2015, we help companies...'\nVALUE PROP: 'Reduce costs by 40% while improving...'\n..."} />
-      </AssessBlock>
-
-      <AssessBlock title="SEO visibility assessment" status={seoAssessment ? 'Complete' : null}
-        desc={seoAssessment
-          ? 'AI-powered analysis of search visibility potential. Influences the Cogent score. Included in the website analysis.'
-          : `Claude will analyze ${project.brandName}'s likely SEO visibility based on brand name uniqueness, industry competitiveness, content signals, and identify target keywords they should rank for. Run this before the website analysis for best results.`}
-        actions={<button type="button" onClick={runSeoAssessment} disabled={isAssessingSeo || (!seoAssessment && !apiKey)} aria-busy={isAssessingSeo || undefined} className="btn-secondary btn-sm">
-          {isAssessingSeo ? 'Analyzing...' : seoAssessment ? 'Regenerate' : 'Run SEO check'}
-        </button>}>
-        {seoAssessment && <AssessOutput small>{seoAssessment}</AssessOutput>}
+      <AssessBlock title="Site text" tag="Required" status={websiteContent.trim() ? 'Read' : null} data-field="ws-site-text"
+        desc={websiteContent.trim()
+          ? (pagesReviewed ? `Pages read: ${pagesReviewed}` : null)
+          : 'Read the site from the panel above. If it cannot be read, paste the key copy here: headlines, taglines, about text and value propositions.'}>
+        {websiteContent.trim() ? (
+          <SocialAutoPanel content={websiteContent} isEditing={editingSite} isEdited={!!assessmentData.websiteContentEdited}
+            onStartEdit={() => setEditingSite(true)} onDoneEdit={() => setEditingSite(false)}
+            onChange={(v) => { setWebsiteContent(v); setAssessmentData({ websiteContent: v, websiteContentEdited: true }); }} />
+        ) : (
+          <textarea className="dc-textarea" id="ws-content" value={websiteContent}
+            onChange={(e) => { setWebsiteContent(e.target.value); setAssessmentData({ websiteContent: e.target.value, websiteContentEdited: true }); }}
+            placeholder="Paste key website copy here if the site cannot be read..." />
+        )}
       </AssessBlock>
 
       {/* Only shown when additional properties are registered */}
@@ -5363,9 +5305,9 @@ ${instagramImages.length > 0 ? `\n${instagramImages.length} Instagram screenshot
 ${inputs.hasYouTube ? merged(inputs.youtubeAuto, inputs.youtubeContent) : '[Brand does not have a YouTube channel]'}
 ${inputs.youtubeAuto?.includes('[API Data]') ? '\nNote: YouTube data above includes verified API data (subscriber count, video count, views, third-party coverage).' : ''}
 
-=== OTHER PLATFORMS (Facebook, TikTok, Bluesky, Substack) ===
+${ch.latest() ? '' : `=== OTHER PLATFORMS (Facebook, TikTok, Bluesky, Substack) ===
 ${inputs.otherPlatformsAuto || '[Not assessed]'}
-
+`}
 ${ch.latest() ? `=== CHANNELS BEYOND THE MAIN FOUR ===
 Bluesky, podcasts, the newsletter or blog, Hacker News, review sites, TikTok, Facebook, Threads and the leaders' own voices, read automatically and checked by the assessor. TikTok, Facebook and Threads come from search and are lighter evidence. Weigh each channel by whether this brand's audience is there; count each finding once.
 ${ch.latest().slice(0, 9000)}
@@ -5651,8 +5593,8 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
       <section className="dc-panel-dark dc-action is-stacked" data-field="social-automated">
         <div>
           <div className="dc-kicker">Automated</div>
-          <h2 className="dc-h is-card">Run everything, and the Perplexity and Grok audits</h2>
-          <p>Review and edit the results below rather than sourcing them by hand. Start the Perplexity and Grok audits first: they take a few minutes, and the analysis reads them if they have finished.</p>
+          <h2 className="dc-h is-card">Automated reads of the channels</h2>
+          <p>Each feeds the analysis alongside your observations. Start the Perplexity, Grok and channel reads first: they take a few minutes and keep running while you work. Review and correct the results below rather than sourcing them by hand.</p>
           {isRunningAll && (
             <div className="dc-action-run" role="status" aria-live="polite">
               <div className="dc-lens-bar is-overall"><i style={{ width: `${runAllProgress}%` }}></i></div>
@@ -5731,7 +5673,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
         {socialHealthCheck && <AssessOutput small>{socialHealthCheck}</AssessOutput>}
       </AssessBlock>
 
-      <AssessBlock title="Social media screenshots" tag={noSocialDeclared ? 'Optional' : 'Required'}
+      <AssessBlock title="Screenshots" tag={noSocialDeclared ? 'Optional' : 'Required'}
         desc={noSocialDeclared
           ? 'Not required. No social presence has been declared for this brand. Upload anything you did find, such as a dormant or unofficial account, if it helps evidence the finding.'
           : `Upload screenshots of key social profiles for visual analysis. Up to ${SOCIAL_SCREENSHOT_MAX}. Required to proceed.`}>
@@ -5755,14 +5697,17 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
         {images.length === 0 && isComplete && <p className="dc-hint" data-field="shots-not-kept">The analysis already ran on the screenshots. Saving does not keep them, so add them again only to rerun the analysis.</p>}
       </AssessBlock>
 
-      <AssessBlock className="is-list" title="Channels" desc="Paste what each profile shows. The health check fills these where it can.">
+      <AssessBlock className="is-list" title="Channels" desc="The health check and the audits fill these. Add anything they missed or got wrong.">
         <div className="dc-acc-list">
           {isChannelVisible('linkedin') && channel('linkedin', 'LinkedIn', 'linkedin', relevance.lead.includes('linkedin') ? 'Priority' : null,
             !!(inputs.linkedinAuto || inputs.linkedinAbout || inputs.linkedinPosts), <>
               {autoPanel('linkedinAuto')}
               {urlField('so-li-url', 'linkedinUrl', 'https://linkedin.com/company/...')}
-              {notesField('so-li-about', 'linkedinAbout', 'Company profile & about section', "Paste the company description from the 'About' tab: overview, mission, employee count, specialties...")}
-              {notesField('so-li-posts', 'linkedinPosts', 'Recent posts & engagement', 'Paste 5-10 recent posts with engagement: post text, likes, comments, reposts. Include any notable articles.')}
+              {/* The health check and the Perplexity audit read the profile and
+                  recent posts (v5.0.0), so one notes field replaces the two
+                  paste boxes. Earlier pasted posts still show. */}
+              {notesField('so-li-about', 'linkedinAbout')}
+              {inputs.linkedinPosts && notesField('so-li-posts', 'linkedinPosts', 'Earlier notes on posts')}
             </>)}
           {isChannelVisible('x') && channel('x', 'X (Twitter)', 'x', relevance.lead.includes('x') ? 'Priority' : null,
             !!(inputs.xAuto || inputs.xContent || ga.text), <>
@@ -5863,14 +5808,16 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
         </div>
       </AssessBlock>
 
-      {inputs.otherPlatformsAuto && (
+      {/* Beyond the main four reads these in depth (v4.28.0); the health
+          check's one-line read shows only until it has run. */}
+      {inputs.otherPlatformsAuto && !ch.text && (
         <AssessBlock title="Facebook, TikTok, Bluesky, Substack">{autoPanel('otherPlatformsAuto')}</AssessBlock>
       )}
       {inputs.thirdPartyAuto && (
         <AssessBlock title="Third-party conversation">{autoPanel('thirdPartyAuto')}</AssessBlock>
       )}
 
-      <AssessBlock title="Assessor notes" labelFor="so-notes">
+      <AssessBlock title="Assessor observations" labelFor="so-notes" desc="Your observations will be included in the analysis.">
         <textarea className="dc-textarea" id="so-notes" value={assessmentData.observations || ''} onChange={(e) => setAssessmentData({ observations: e.target.value })}
           placeholder="Your observations about their social presence..." />
       </AssessBlock>
@@ -5961,13 +5908,13 @@ Based on their website, social media, content, and any coverage you find, how wo
 What values does this brand appear to hold or actively promote? Are these values demonstrated through observable actions and decisions, or do they appear to exist primarily as stated claims? Where you find evidence of values in action, describe it.
 
 6. Reputation
-What is this brand's reputation based on what you can find online? Consider reviews, testimonials, press coverage, social media sentiment, employee reviews (Glassdoor), and industry commentary. Is the reputation broadly consistent, or are there tensions or contradictions? Report what you find — positive, negative, or mixed.
+What is this brand's reputation, and how credible is it in its field? Consider reviews, testimonials, press coverage, social media sentiment, employee reviews (Glassdoor), industry commentary, and credibility signals such as awards, certifications, client logos, case studies, peer recognition and track record. Does it deliver on what it promises? Is the reputation broadly consistent, or are there tensions or contradictions? Report what you find: positive, negative, or mixed.
 
 7. Authenticity
-Based on everything you've found, does this brand come across as authentic — meaning that its stated identity, values, and purpose appear to be consistent with how it actually behaves and is perceived externally? Where you see alignment, describe it. Where you see gaps between claim and reality, name them plainly.
+Based on everything you've found, does this brand come across as authentic, meaning that its stated identity, values, and purpose appear to be consistent with how it actually behaves and is perceived externally? Where you see alignment, describe it. Where you see gaps between claim and reality, name them plainly.
 
-8. Credibility
-How credible is this brand in its field? Is it regarded as knowledgeable, trustworthy, and authoritative? Look for credibility signals — awards, certifications, client logos, case studies, thought leadership, media coverage, peer recognition, track record — and describe what you find.
+8. Relevance
+Does this brand tell the stories its audiences are looking for? Are its products and solutions pointed at challenges and needs people recognize today, and which ones? Does it show up in the conversations and questions its audiences are having now, or does it talk about itself in ways disconnected from them? Name the current challenges it addresses, and any it should be addressing but does not.
 
 9. Digital Presence & Findability
 How easy was it to find information about this brand? Is their digital footprint strong or weak? Are they present across multiple channels (website, LinkedIn, news, reviews) or hard to research? This reflects what a prospect would experience when doing due diligence.
@@ -6248,12 +6195,12 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
       </AssessBlock>
 
       <AssessBlock title="Category visibility" labelFor="cv-questions" status={assessmentData.categoryVisibility ? 'Complete' : undefined}
-        desc={`Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(', ')})` : ': add a "Key competitors:" line there to compare'}.`}>
-        <textarea id="cv-questions" className="dc-textarea" rows={6} value={cvQuestions} onChange={(e) => setCvQuestions(e.target.value)} placeholder="One question per line, as a buyer would ask it, without naming any company." data-field="cv-questions" />
-        <div className="dc-block-actions">
+        desc={`Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(', ')})` : ': add a "Key competitors:" line there to compare'}.`}
+        actions={<>
           <button type="button" className="btn-secondary btn-sm" onClick={suggestCv} disabled={!!cvBusy}>{cvBusy === 'suggest' ? 'Writing questions...' : 'Suggest questions'}</button>
-          <button type="button" className="btn-primary btn-sm" onClick={runCv} disabled={!!cvBusy} data-field="cv-run">{cvBusy?.startsWith('run') ? `Asking... ${cvBusy.split(':')[1] || ''}` : assessmentData.categoryVisibility ? 'Run again' : 'Run category check'}</button>
-        </div>
+          <button type="button" className="btn-secondary btn-sm" onClick={runCv} disabled={!!cvBusy} data-field="cv-run">{cvBusy?.startsWith('run') ? `Asking... ${cvBusy.split(':')[1] || ''}` : assessmentData.categoryVisibility ? 'Run again' : 'Run category check'}</button>
+        </>}>
+        <textarea id="cv-questions" className="dc-textarea" rows={6} value={cvQuestions} onChange={(e) => setCvQuestions(e.target.value)} placeholder="One question per line, as a buyer would ask it, without naming any company." data-field="cv-questions" />
         {cvError && <p className="dc-note is-warn">{cvError}</p>}
         {assessmentData.categoryVisibility && <CategoryPanel cv={assessmentData.categoryVisibility} />}
       </AssessBlock>
@@ -6588,8 +6535,8 @@ Write in flowing prose with specific examples. End with priority recommendations
       <section className="dc-panel-dark dc-action is-stacked" data-field="media-audit">
         <div>
           <div className="dc-kicker">Automated</div>
-          <h2 className="dc-h is-card">Media audit, auto-assess and social pickup</h2>
-          <p>Three automated reads that feed the analysis with your observations.</p>
+          <h2 className="dc-h is-card">Automated reads of the coverage</h2>
+          <p>Each feeds the analysis alongside your observations. Start the media audit first: it takes a few minutes and keeps running while you work.</p>
         </div>
         <div className="dc-action-foot">
           <p><strong>Media audit, through Perplexity.</strong> The last six months of coverage: every item with its link, sentiment by outlet, announcement-led versus independent coverage, and share of voice against {peers.length ? `the competitors named in Setup (${peers.join(', ')})` : 'peers it identifies. To choose the peers, add a line such as "Key competitors: A, B, C" to the context in Setup'}. It takes a few minutes and keeps running if you carry on with the step.</p>
@@ -6639,7 +6586,7 @@ Write in flowing prose with specific examples. End with priority recommendations
       <GrokAuditBlock kind="earned" ga={ga} analysisAt={assessmentData.analyzedAt || null} />
 
       {assessmentData.autoAssessContent && (
-        <AssessBlock title="Performance assessment" status="Complete">
+        <AssessBlock title="Earned auto-assessment" status="Complete">
           <AssessOutput>{assessmentData.autoAssessContent}</AssessOutput>
         </AssessBlock>
       )}
@@ -7562,13 +7509,13 @@ RULES, and the first matters most:
 - "sentiment" runs -100 to 100, only where others are speaking about the brand. Use null for owned and paid.
 - Be skeptical. Most channels for most brands land in the 1-5 range. Anything at 7 or above should be rare and earned, and 9-10 exceptional.
 
-TRUST, CREDIBILITY, REPUTATION AND AUTHENTICITY:
+TRUST, REPUTATION, RELEVANCE AND AUTHENTICITY:
 
-The report re-reads the attribute scores through four lenses. Those scores are calculated in code from fixed weights, so DO NOT score the lenses. Supply only the evidence.
+The report re-reads the attribute scores through four lenses. Reputation is whether the promise is believable and kept (credibility, standing, track record, claims matching conduct). Relevance is whether the brand tells the stories its audiences are looking for and points its products and solutions at challenges and needs people recognize today; the audience questions, category visibility and the engines' relevance answers bear on it most. Those scores are calculated in code from fixed weights, so DO NOT score the lenses. Supply only the evidence.
 
 In "trustFindings", list 6 to 9 publicly observable findings bearing on those four ideas. They explain the scores; they never change them.
 
-- Tag each to every lens it bears on: trust, credibility, reputation, authenticity.
+- Tag each to every lens it bears on: trust, reputation, relevance, authenticity.
 - "supports": true where the finding strengthens the reading, false where it works against it. Include both. A list of only faults is a worse explanation than a balanced one.
 - Each must be independently verifiable by someone looking at the same public sources. Name the outlet, platform or document.
 - Max 12 words each. No hedging, no recommendations.
@@ -7626,7 +7573,7 @@ Return valid JSON only — no prose before or after. For every attribute, "findi
   "conclusion": "2-3 sentences naming the specific transformation available. Reference actual findings. No generic phrases.",
   "justification": "Under 150 words. Why the overall score is what it is. Call out notably high/low scores with evidence.",
   "trustFindings": [
-    { "text": "One publicly observable finding bearing on trust, credibility, reputation or authenticity. Max 12 words. Name the source.", "tags": ["trust|credibility|reputation|authenticity"], "supports": true }
+    { "text": "One publicly observable finding bearing on trust, reputation, relevance or authenticity. Max 12 words. Name the source.", "tags": ["trust|reputation|relevance|authenticity"], "supports": true }
   ],
   ${THESIS_SCHEMA},
   "footprint": {
@@ -8712,7 +8659,7 @@ ${content.slice(0, 8000)}`;
                 ]) : [new Paragraph({ children: [new TextRun({ text: 'None found.', size: 19, font: SANS, color: MUTED })] })]),
               ];
               return [
-                ...secHead('Trust, credibility, reputation and authenticity', 'The evidence'),
+                ...secHead(lensHeadingFor(lensKeysOf(scores)), 'The evidence'),
                 new Table({
                   width: { size: CW, type: WidthType.DXA }, columnWidths: [CW / 2, CW / 2], borders: noBorders,
                   rows: [new TableRow({ children: [
@@ -9047,7 +8994,7 @@ ${content.slice(0, 8000)}`;
   const packLenses = (() => {
     try {
       const l = computeTrustLenses(scores);
-      return { credibility: l.rows.find(r => r.id === 'credibility')?.score, trust: l.rows.find(r => r.id === 'trust')?.score, reputation: l.rows.find(r => r.id === 'reputation')?.score, authenticity: l.foundation?.score };
+      return { ...Object.fromEntries(l.rows.map(r => [r.id, r.score])), authenticity: l.foundation?.score };
     } catch { return {}; }
   })();
   const pickHero = async (file) => {
@@ -9095,7 +9042,7 @@ ${content.slice(0, 8000)}`;
   // components execute in document order, and a counter would renumber itself
   // the moment a section was toggled.
   // The report's numbered sections, in this order. Sustainability narrative
-  // (framework 2.10) follows Trust and credibility.
+  // (framework 2.10) follows Trust, reputation and relevance.
   // Brand maturity is 02 and carries a number of its own.
   const sectionOrder = [
     'Results at a glance',
@@ -9103,7 +9050,7 @@ ${content.slice(0, 8000)}`;
     'Attribute analysis',
     'Brand footprint',
     'Campaign coherence',
-    'Trust and credibility',
+    'Trust, reputation and relevance',
     ...(assessments.aiReputation?.engineScores ? ['How the AI engines see the brand'] : []),
     ...(hasOutsideIn(assessments) ? ['The view from outside'] : []),
     ...(channelsFrom(assessments) ? ['Beyond the main channels'] : []),
@@ -9278,9 +9225,9 @@ ${content.slice(0, 8000)}`;
         )}
       </section>
 
-      {/* ── 06 Trust and credibility ──────────────────────── */}
+      {/* ── 06 Trust and reputation ──────────────────────── */}
       <section className="dc-section dc-reveal" id="trust-lens">
-        <SectionHeading order={sectionOrder} label="Trust and credibility" open={expandedSections.trust}
+        <SectionHeading order={sectionOrder} label="Trust, reputation and relevance" open={expandedSections.trust}
           onToggle={() => toggleSection('trust')} />
         {expandedSections.trust && (
           <TrustLensPanel scores={scores} findings={scores.trustFindings || []} overall={overall} />
@@ -11902,7 +11849,7 @@ function ElapsedTime({ since }) {
 // heads ClientReportView actually renders, so the two cannot drift.
 const CLIENT_REPORT_SECTIONS = [
   'results at a glance', 'brand maturity', 'attribute analysis', 'brand footprint',
-  'campaign coherence', 'trust and credibility', 'how the AI engines see the brand', 'the view from outside', 'beyond the main channels', 'the sustainability narrative',
+  'campaign coherence', 'trust, reputation and relevance', 'how the AI engines see the brand', 'the view from outside', 'beyond the main channels', 'the sustainability narrative',
   'how earned creative could help', "what this brand's audience is asking", 'the benchmark comparison', 'the conclusions',
 ];
 const CLIENT_REPORT_SECTIONS_TEXT = `${CLIENT_REPORT_SECTIONS.slice(0, -1).join(', ')} and ${CLIENT_REPORT_SECTIONS.at(-1)}`;
@@ -13050,7 +12997,7 @@ function ClientReportView({ payload }) {
     'Attribute analysis',
     ...(hasFootprintData(payload.footprint) ? ['Brand footprint'] : []),
     ...(campaignStage ? ['Campaign coherence'] : []),
-    'Trust and credibility',
+    'Trust, reputation and relevance',
     ...(payload.aiEngines ? ['How the AI engines see the brand'] : []),
     ...(payload.outsideIn ? ['The view from outside'] : []),
     ...(payload.channels ? ['Beyond the main channels'] : []),
@@ -13182,9 +13129,9 @@ function ClientReportView({ payload }) {
           </section>
         )}
 
-        {/* ── Trust and credibility ───────────────────────────── */}
+        {/* ── Trust and reputation ───────────────────────────── */}
         <section className="dc-section dc-reveal" id="trust-lens">
-          <SectionHeading order={clientSections} label="Trust and credibility" />
+          <SectionHeading order={clientSections} label="Trust, reputation and relevance" />
           <TrustLensPanel scores={scores} overall={overall} showFindings={false} />
         </section>
 
@@ -14933,19 +14880,14 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
   const bandKey = String(band?.name || '').toLowerCase().replace(/\s+/g, '-');
   const pct = (v) => `${Math.max(0, Math.min(100, Number(v) || 0))}%`;
   const num = (v) => (Number.isFinite(Number(v)) ? v : '—');
-  const lensStats = [
-    ['Credibility', payload.lensScores?.credibility],
-    ['Trust', payload.lensScores?.trust],
-    ['Reputation', payload.lensScores?.reputation],
-    ['Authenticity', payload.lensScores?.authenticity],
-  ];
+  const lensStats = lensListFor(payload.lensScores).map(([id, label]) => [label, payload.lensScores?.[id]]);
   const conf = (c) => (c ? `${c.charAt(0).toUpperCase()}${c.slice(1)} confidence` : null);
 
   const lensEvidence = payload.lensEvidence && (
     <div className="dc-lens-evidence" data-field="lens-evidence">
       <span className="dc-kicker">What these four rest on</span>
       <ul>
-        {[['credibility', 'Credibility'], ['trust', 'Trust'], ['reputation', 'Reputation'], ['authenticity', 'Authenticity']].map(([id, label]) => {
+        {lensListFor(payload.lensScores).map(([id, label]) => {
           const e = payload.lensEvidence[id] || {};
           const notes = [
             e.gaps > 0 ? `${e.gaps} gap${e.gaps === 1 ? '' : 's'} in the public record` : null,
@@ -15829,7 +15771,8 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
   const teaserRow = (t) => {
     const r = t.result;
     const stage = r ? bandOf(r.overall) : null;
-    const lenses = [['CRD', r?.lensScores?.credibility], ['TRS', r?.lensScores?.trust], ['REP', r?.lensScores?.reputation], ['AUT', r?.lensScores?.authenticity]];
+    const LENS_CODES = { credibility: 'CRD', trust: 'TRS', reputation: 'REP', relevance: 'RLV', authenticity: 'AUT' };
+    const lenses = lensListFor(r?.lensScores).map(([id]) => [LENS_CODES[id], r?.lensScores?.[id]]);
     const open = (e) => { e.preventDefault(); if (!busy) openRecord(t.id); };
     return (
       <li key={t.id}>
@@ -16172,9 +16115,9 @@ function UIKitPage() {
 
       <KitSection title="Scores">
         <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap', marginBottom: 2 }}>
-          <StatBlock value={71} label="Credibility" />
+          <StatBlock value={71} label="Reputation" />
           <StatBlock value={54} label="Trust" />
-          <StatBlock value={48} label="Reputation" />
+          <StatBlock value={48} label="Relevance" />
           <StatBlock value={66} label="Authenticity" />
         </div>
         <div className="dc-block">

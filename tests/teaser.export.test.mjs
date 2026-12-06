@@ -61,8 +61,8 @@ test('colour bands match the app exactly at every boundary', () => {
 test('columns cover everything asked for, in order', () => {
   const labels = EXPORT_COLUMNS.map(c => c.label);
   assert.deepEqual(labels.slice(0, 6), ['Brand', 'Website', 'Overall', 'Maturity', 'Stage', 'Sector']);
-  const c = labels.indexOf('Credibility');
-  assert.deepEqual(labels.slice(c, c + 4), ['Credibility', 'Trust', 'Reputation', 'Authenticity']);
+  const c = labels.indexOf('Reputation');
+  assert.deepEqual(labels.slice(c, c + 5), ['Reputation', 'Trust', 'Relevance', 'Authenticity', 'Credibility (before 2.19)']);
   ATTRIBUTES.forEach(a => assert.ok(labels.includes(a.name), a.name));
   for (const l of ['Headline', 'Scored', 'Limited evidence', 'Scoring method']) assert.ok(labels.includes(l));
   assert.ok(!labels.includes('Thin public record'));

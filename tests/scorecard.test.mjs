@@ -35,7 +35,10 @@ test('scorecard data comes from the teaser and the full-assessment baseline', ()
   const d = scorecardData(
     { brand_name: 'Acme', hero_image: 'data:x', result: { overall: 65, lensScores: { credibility: 69, trust: 65, reputation: 66, authenticity: 62 } } },
     { avgScore: 51, sectorName: 'Energy & Utilities' }, 'Energy & Utilities');
-  assert.deepEqual(d, { brand: 'Acme', sector: 'Energy & Utilities', baseline: 51, overall: 65, credibility: 69, trust: 65, reputation: 66, authenticity: 62, img: 'data:x' });
+  assert.deepEqual(d, { brand: 'Acme', sector: 'Energy & Utilities', baseline: 51, overall: 65, credibility: 69, trust: 65, reputation: 66, relevance: undefined, authenticity: 62, lensKeys: [['credibility', 'Credibility'], ['trust', 'Trust'], ['reputation', 'Reputation'], ['authenticity', 'Authenticity']], img: 'data:x' });
+  // 2.19 teasers carry reputation, trust, relevance and authenticity.
+  const n = scorecardData({ brand_name: 'A', result: { overall: 60, lensScores: { reputation: 61, trust: 62, relevance: 63, authenticity: 64 } } }, { avgScore: 50 }, 'E');
+  assert.deepEqual(n.lensKeys.map(([k]) => k), ['reputation', 'trust', 'relevance', 'authenticity']);
 });
 
 // ── Print card PDF ──

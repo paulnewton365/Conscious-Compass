@@ -10,7 +10,7 @@
 // a px is a px; font sizes convert to points (px * 0.75).
 // ─────────────────────────────────────────────────────────────
 
-import { ATTRIBUTES } from '../data/rubric.js';
+import { ATTRIBUTES, lensListFor, lensHeadingFor } from '../data/rubric.js';
 
 // Visible space between an evidence item and the rule after it, and the rule
 // and the next item, on page 4.
@@ -326,7 +326,7 @@ function pageAttributes(d, data, pageNo, from, to) {
 function pageEvidence(d, data) {
   const a = pageShell(d, data, 4, data.totalPages || 5);
   let y = a.top + 28;
-  eyebrow(d, 'Trust, credibility, reputation and authenticity', a.left, y + 10);
+  eyebrow(d, data.lensHeading || 'Trust, credibility, reputation and authenticity', a.left, y + 10);
   d.text('The evidence', a.left, y + 52, { family: 'display', size: 40, color: C.ink });
   y += 84;
 
@@ -603,12 +603,9 @@ export function reportData(payload) {
     date: payload.scoredAt ? new Date(payload.scoredAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '',
     framework: `Conscious Compass v${payload.frameworkVersion}`,
     overall: { score: payload.overall, band: payload.stage },
-    pillars: [
-      { name: 'Credibility', score: payload.lensScores?.credibility },
-      { name: 'Trust', score: payload.lensScores?.trust },
-      { name: 'Reputation', score: payload.lensScores?.reputation },
-      { name: 'Authenticity', score: payload.lensScores?.authenticity },
-    ],
+    // The four in the set the teaser was scored with (2.19).
+    pillars: lensListFor(payload.lensScores).map(([id, name]) => ({ name, score: payload.lensScores?.[id] })),
+    lensHeading: lensHeadingFor(payload.lensScores),
     limitedEvidence: !!payload.thinRecord,
     headline: payload.headline,
     narrative: payload.summary,

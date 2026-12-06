@@ -271,7 +271,7 @@ export const SCORING_SECTIONS = [
 
 // The rows of the waiting screen's stage list (packet 18 layout), now real.
 export const SCORING_STAGES = [
-  { id: 'trust', name: 'Trust lens', detail: 'Credibility, trust, reputation and authenticity', doing: 'Checking trust and credibility' },
+  { id: 'trust', name: 'Trust lens', detail: 'Trust, reputation, relevance and authenticity', doing: 'Checking trust, reputation and relevance' },
   { id: 'principles', name: 'Six principles', detail: 'How sustainability shows up, against the thesis', doing: 'Reading the six principles' },
   { id: 'footprint', name: 'Footprint', detail: 'Where the brand shows up, and where it does not', doing: 'Mapping the footprint' },
   { id: 'coherence', name: 'Campaign coherence', detail: 'Campaigns and earned activations found across channels', doing: 'Judging campaign coherence' },

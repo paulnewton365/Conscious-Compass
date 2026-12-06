@@ -211,7 +211,7 @@ test('the full report renders section 05 between footprint and trust, collapsibl
   assert.equal(toggle.querySelector('.dc-sec-n').textContent, '05');
   assert.equal(toggle.getAttribute('aria-expanded'), 'true');
   const heads = [...container.querySelectorAll('.dc-sec-toggle .dc-h')].map(e => e.textContent);
-  assert.equal(heads[heads.indexOf('Campaign coherence') + 1], 'Trust and credibility', 'trust follows it');
+  assert.equal(heads[heads.indexOf('Campaign coherence') + 1], 'Trust, reputation and relevance', 'trust follows it');
   assert.equal(sec.querySelectorAll('.dc-cc-card').length, 3, 'the internal report lists campaigns');
   assert.ok(sec.querySelector('.dc-cc-notes').textContent.includes('Based on 3 campaigns'));
   await act(async () => { toggle.click(); });
