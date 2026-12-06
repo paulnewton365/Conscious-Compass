@@ -33,6 +33,9 @@
     "api/wikipedia.js": {
       "maxDuration": 60
     },
+    "api/outside-in.js": {
+      "maxDuration": 300
+    },
     "api/youtube.js": {
       "maxDuration": 60
     },

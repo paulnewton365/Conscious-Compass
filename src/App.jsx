@@ -3,6 +3,9 @@ import { QUALITY_STEPS, QUALITY_LABELS, judgeQuality, stepChecklist, needsReview
 import { useQualityTracker } from './lib/qualityTracker.js';
 import { usePerplexityAudit } from './lib/usePerplexityAudit.js';
 import { useGrokAudit } from './lib/useGrokAudit.js';
+import { readinessText, readinessPromptBlock, timelineText, timelinePromptBlock, proofPromptBlock, normalizeProof, categoryText, categoryPromptBlock, clientOutsideIn, CV_SOURCES, STABILITY_WORDS, PROOF_STATUS_WORDS, CHALLENGE_WORDS, proofCounts } from './lib/outsideIn.js';
+import { runReadiness, runTimeline, suggestQuestions, runCategory, teaserCategory, teaserReadiness, teaserTimeline } from './lib/outsideInClient.js';
+import { useProofAudit } from './lib/useProofAudit.js';
 import { fetchYouTubeDeep, computeYouTubeMetrics, youtubeReadPrompt, normalizeYouTubeRead, youtubeText, youtubePromptBlock, youtubeFigures } from './lib/youtubeInsights.js';
 import { GROK_KINDS, grokPromptBlock, coverageForGrok, teaserXPulse, X_LEVEL_WORDS, X_REPLY_WORDS } from './lib/grokAudits.js';
 import { AI_ENGINES, QUERY_POINTS, engineScoringPrompt, parseEngineScores, convergenceFrom, applyAiConvergence, convergencePromptBlock } from './lib/aiConvergence.js';
@@ -18,7 +21,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.26.2';
+const APP_VERSION = '4.27.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -2960,6 +2963,145 @@ function PerplexityAuditBlock({ kind, pa, analysisAt = null }) {
   );
 }
 
+// ── Outside-in evidence visuals (v4.27.0) ──
+// Shared by the steps, the internal report, the client report and the
+// teaser read. Each takes the saved (or client-whitelisted) data.
+const STATUS_WORDS = { pass: 'Pass', warn: 'Check', fail: 'Fail' };
+function ReadinessPanel({ r, compact = false }) {
+  if (!r) return null;
+  const search = r.crawlers.filter(c => c.use === 'search');
+  const training = r.crawlers.filter(c => c.use === 'training');
+  const chip = (c) => <li key={c.agent} className={`dc-oi-chip is-${c.status}`} title={`${c.agent}: ${c.engine}`}><b>{c.engine}</b><span>{c.status === 'blocked' ? 'Blocked' : c.status === 'limited' ? 'Partly blocked' : c.status === 'unknown' ? 'Not confirmed' : 'Allowed'}</span></li>;
+  return (
+    <div className="dc-oi" data-field="oi-readiness">
+      <div className="dc-oi-head">
+        <div className="dc-oi-score"><strong>{r.score}<small>/100</small></strong><span className="dc-kicker">AI readiness</span></div>
+        <p className="dc-oi-lede">Whether the site lets AI engines read it and tells them clearly who the brand is.</p>
+      </div>
+      <div className="dc-oi-crawlers">
+        <div><span className="dc-kicker">AI search crawlers</span><ul>{search.map(chip)}</ul></div>
+        {!compact && <div><span className="dc-kicker">Training crawlers</span><ul>{training.map(chip)}</ul></div>}
+      </div>
+      <ul className="dc-oi-checks">
+        {r.items.map(i => <li key={i.id} className={`is-${i.status}`}><span className="dc-oi-mark">{STATUS_WORDS[i.status]}</span><div><b>{i.label}</b>{!compact && <p>{i.detail}</p>}</div></li>)}
+      </ul>
+    </div>
+  );
+}
+
+function TimelinePanel({ t }) {
+  if (!t) return null;
+  return (
+    <div className="dc-oi" data-field="oi-timeline">
+      <div className="dc-oi-head">
+        <div className="dc-oi-score"><strong className={`is-${t.stability}`}>{STABILITY_WORDS[t.stability]}</strong><span className="dc-kicker">Purpose over three years</span></div>
+        <p className="dc-oi-lede">{t.summary}</p>
+      </div>
+      <ol className="dc-oi-timeline">
+        {t.points.map(p => (
+          <li key={p.label} className={p.found ? undefined : 'is-missing'}>
+            <span className="dc-oi-dot" aria-hidden="true" />
+            <span className="dc-kicker">{p.label}{p.date ? ` · ${p.date.slice(0, 4)}` : ''}</span>
+            <p className="dc-oi-quote">{p.found ? p.purpose : 'No archived copy'}</p>
+            {p.themes?.length > 0 && <div className="dc-rec-tags">{p.themes.map(x => <span key={x} className="dc-pill">{x}</span>)}</div>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function ProofPanel({ p }) {
+  if (!p) return null;
+  const c = proofCounts(p);
+  const regs = (p.registries || []).filter(r => r.status !== 'not_relevant');
+  return (
+    <div className="dc-oi" data-field="oi-proof">
+      <div className="dc-oi-head">
+        <div className="dc-oi-figures">
+          <div><strong>{c.proven}</strong><span>independently verified</span></div>
+          <div><strong>{c.committed}</strong><span>committed, not yet validated</span></div>
+          <div><strong>{c.challenges}</strong><span>challenge{c.challenges === 1 ? '' : 's'} found</span></div>
+        </div>
+        {p.verdict && <p className="dc-oi-lede">{p.verdict}</p>}
+      </div>
+      <ul className="dc-oi-ledger">
+        {regs.map(r => <li key={r.registry} className={`is-${r.status}`}><span className="dc-oi-mark">{PROOF_STATUS_WORDS[r.status]}</span><b>{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer">{r.registry}</a> : r.registry}</b><span>{r.detail}</span></li>)}
+        {(p.certifications || []).map(x => <li key={x.name} className="is-verified"><span className="dc-oi-mark">Certified</span><b><a href={x.url} target="_blank" rel="noopener noreferrer">{x.name}</a></b><span>{x.detail}</span></li>)}
+      </ul>
+      {(p.challenges || []).length > 0 && (
+        <div className="dc-oi-challenges"><span className="dc-kicker">Challenges</span>
+          <ul>{p.challenges.map((x, i) => <li key={i}><span className="dc-pill">{CHALLENGE_WORDS[x.type]}{x.date ? ` · ${x.date}` : ''}</span> <a href={x.url} target="_blank" rel="noopener noreferrer">{x.summary}</a></li>)}</ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CategoryPanel({ cv, compact = false }) {
+  const share = cv?.share || cv?.results?.share;
+  if (!share) return null;
+  const rows = cv.rows || cv.results?.rows || [];
+  const bySource = cv.bySource || cv.results?.bySource || {};
+  const entities = [...cv.entities].sort((a, b) => (share[b.id]?.pct || 0) - (share[a.id]?.pct || 0));
+  const used = CV_SOURCES.filter(src => bySource[src.id]?.answered > 0);
+  const max = Math.max(1, ...entities.map(e => share[e.id]?.pct || 0));
+  const ids = (cell) => (cell?.ids || cell?.found?.map(f => f.id) || []);
+  return (
+    <div className="dc-oi" data-field="oi-category">
+      <div className="dc-oi-head">
+        <div className="dc-oi-score"><strong>{share.brand?.pct ?? 0}%</strong><span className="dc-kicker">Share of category answers</span></div>
+        <p className="dc-oi-lede">How often the brand is named when people ask {rows.length} questions about its market without naming any company, across {used.map(s => s.label).join(', ')}.</p>
+      </div>
+      <ul className="dc-oi-bars" aria-label="Share of category answers">
+        {entities.map(e => (
+          <li key={e.id} className={e.id === 'brand' ? 'is-brand' : undefined}>
+            <span>{e.name}</span>
+            <div className="dc-oi-bar"><i style={{ width: `${((share[e.id]?.pct || 0) / max) * 100}%` }} /></div>
+            <b>{share[e.id]?.pct || 0}%</b>
+          </li>
+        ))}
+      </ul>
+      {!compact && rows.length > 0 && (
+        <div className="dc-table-wrap">
+          <table className="dc-oi-matrix">
+            <thead><tr><th>Question</th>{used.map(s => <th key={s.id}>{s.label}</th>)}</tr></thead>
+            <tbody>
+              {rows.map(r => (
+                <tr key={r.question}>
+                  <td>{r.question}</td>
+                  {used.map(s => {
+                    const c = r.sources[s.id];
+                    const list = ids(c);
+                    const brandIn = list.includes('brand');
+                    return <td key={s.id} className={!c?.ok ? 'is-na' : brandIn ? 'is-in' : 'is-out'} title={!c?.ok ? 'No answer' : list.length ? list.map(id => cv.entities.find(e => e.id === id)?.name).join(', ') : 'No company from the list named'}>
+                      <span className="dc-oi-cell" aria-label={!c?.ok ? 'no answer' : brandIn ? 'brand named' : 'brand not named'} />{c?.ok && list.filter(x => x !== 'brand').length > 0 && <small>+{list.filter(x => x !== 'brand').length}</small>}
+                    </td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="dc-meta">Filled: the brand is named. Hollow: it is not. A dash: that source gave no answer. "+2" counts the competitors named.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// The report section that gathers them (v4.27.0).
+function OutsideInSection({ data, compact = false }) {
+  if (!data) return null;
+  return (
+    <div className="dc-oi-stack">
+      {data.category && <CategoryPanel cv={data.category} compact={compact} />}
+      {data.timeline && <TimelinePanel t={data.timeline} />}
+      {data.readiness && <ReadinessPanel r={data.readiness} compact={compact} />}
+      {data.proof && <ProofPanel p={data.proof} />}
+    </div>
+  );
+}
+
 // A Grok X audit on the website, social and earned steps (v4.24.0): its
 // figures and the editable report the analysis and scoring read.
 function GrokAuditBlock({ kind, ga, analysisAt = null }) {
@@ -3992,6 +4134,20 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
   // The light Grok check: does the X conversation bear out the site's claims (v4.24.0).
   const ga = useGrokAudit({ kind: 'website', data: assessmentData, setData: setAssessmentData,
     input: { brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || '' } });
+  // AI readiness and purpose over time (v4.27.0).
+  const [oiBusy, setOiBusy] = useState({});
+  const [oiError, setOiError] = useState({});
+  const runOi = async (kind) => {
+    setOiBusy(b => ({ ...b, [kind]: true }));
+    setOiError(e => ({ ...e, [kind]: null }));
+    const out = kind === 'readiness'
+      ? await runReadiness(project.websiteUrl)
+      : await runTimeline({ brand: project.brandName, url: project.websiteUrl }, { callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 2500) });
+    setOiBusy(b => ({ ...b, [kind]: false }));
+    if (out.error) { setOiError(e => ({ ...e, [kind]: out.error })); return; }
+    if (kind === 'readiness') setAssessmentData({ aiReadiness: out, aiReadinessContent: readinessText(out, { url: project.websiteUrl }) });
+    else setAssessmentData({ purposeTimeline: out, purposeTimelineContent: timelineText(out) });
+  };
   const [error, setError] = useState(null);
   const [images, setImages] = useState(assessmentData.images || []);
   const [pagesReviewed, setPagesReviewed] = useState(assessmentData.pagesReviewed || '');
@@ -4262,7 +4418,7 @@ SCREENSHOTS PROVIDED: ${images.length} image(s) showing key pages
 
 ${assessmentData.observations ? `ASSESSOR OBSERVATIONS:\n${assessmentData.observations}` : ''}
 
-${assessmentData.autoAssessContent ? `AUTO-ASSESS WEBSITE ANALYSIS (previously generated - integrate these findings):\n${assessmentData.autoAssessContent}\n` : ''}${pa.latest() ? `\nPERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor; integrate its findings, cite its examples where they hold, and count each finding once with the auto-assessment):\n${pa.latest().slice(0, 16000)}\n` : ''}${ga.latest() ? `\nCLAIMS VERSUS THE X CONVERSATION (Grok's X search, checked by the assessor; a light check of whether what people say on X bears out the site's main claims. Use it where the site's claims are discussed, and count it once):\n${ga.latest().slice(0, 6000)}\n` : ''}
+${assessmentData.autoAssessContent ? `AUTO-ASSESS WEBSITE ANALYSIS (previously generated - integrate these findings):\n${assessmentData.autoAssessContent}\n` : ''}${pa.latest() ? `\nPERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor; integrate its findings, cite its examples where they hold, and count each finding once with the auto-assessment):\n${pa.latest().slice(0, 16000)}\n` : ''}${ga.latest() ? `\nCLAIMS VERSUS THE X CONVERSATION (Grok's X search, checked by the assessor; a light check of whether what people say on X bears out the site's main claims. Use it where the site's claims are discussed, and count it once):\n${ga.latest().slice(0, 6000)}\n` : ''}${assessmentData.aiReadiness ? `\n${readinessPromptBlock(assessmentData.aiReadiness)}\n` : ''}${assessmentData.purposeTimeline ? `\n${timelinePromptBlock(assessmentData.purposeTimeline)}\n` : ''}
 
 ${seoAssessment ? `SEO VISIBILITY ASSESSMENT (previously generated):\n${seoAssessment}\n` : ''}
 
@@ -4492,7 +4648,22 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
             {ga.running ? 'Reading X...' : ga.text ? 'Run check again' : 'Run X check'}
           </button>
         </div>
+        <div className="dc-action-foot">
+          <p><strong>AI readiness.</strong> Whether the site lets AI search engines in (robots.txt), offers llms.txt, says who the brand is in structured data, and keeps a fresh sitemap. A few seconds.</p>
+          <button type="button" onClick={() => runOi('readiness')} disabled={oiBusy.readiness} aria-busy={oiBusy.readiness || undefined} className="btn-primary is-on-dark" data-field="oi-run-readiness">
+            {oiBusy.readiness ? 'Checking...' : assessmentData.aiReadiness ? 'Check again' : 'Check AI readiness'}
+          </button>
+        </div>
+        <div className="dc-action-foot">
+          <p><strong>Purpose over time.</strong> The homepage and about page from the Internet Archive one, two and three years ago, read for what the brand said it exists to do. About a minute.</p>
+          <button type="button" onClick={() => runOi('timeline')} disabled={oiBusy.timeline} aria-busy={oiBusy.timeline || undefined} className="btn-primary is-on-dark" data-field="oi-run-timeline">
+            {oiBusy.timeline ? 'Reading the archive...' : assessmentData.purposeTimeline ? 'Read again' : 'Read purpose over time'}
+          </button>
+        </div>
       </section>
+      {(oiError.readiness || oiError.timeline) && <div className="dc-alert is-error" role="alert">{[oiError.readiness && `AI readiness: ${oiError.readiness}`, oiError.timeline && `Purpose over time: ${oiError.timeline}`].filter(Boolean).join(' ')}</div>}
+      {assessmentData.aiReadiness && <AssessBlock title="AI readiness" status="Complete" desc="Measured from the site's own files."><ReadinessPanel r={assessmentData.aiReadiness} /></AssessBlock>}
+      {assessmentData.purposeTimeline && <AssessBlock title="Purpose over time" status="Complete" desc="The Internet Archive's copies of the site, read by Claude. Check the reading against the archived pages."><TimelinePanel t={assessmentData.purposeTimeline} /></AssessBlock>}
       {assessmentData.autoAssessContent && (
         <AssessBlock title="Website auto-assessment" status="Complete">
           <AssessOutput>{assessmentData.autoAssessContent}</AssessOutput>
@@ -5670,6 +5841,31 @@ ${reputationFlags}` : ''}`;
   ];
 
   const filledCount = engines.filter(e => !!manualInput[e.key]).length;
+
+  // Category visibility (v4.27.0): unbranded questions through Google and
+  // AI engines, the brand against the Setup competitors.
+  const [cvQuestions, setCvQuestions] = useState((assessmentData.categoryVisibility?.questions || []).join('\n'));
+  const [cvBusy, setCvBusy] = useState(null);
+  const [cvError, setCvError] = useState(null);
+  const askClaude = (prompt, opts) => callClaude(prompt, apiKey, null, [], 0, false, 2500, opts?.webSearch ? { webSearch: true, searchUses: 3 } : null);
+  const suggestCv = async () => {
+    setCvBusy('suggest'); setCvError(null);
+    const qs = await suggestQuestions({ brand: project.brandName, industry: industryName, context: project.assessorContext || '', site: '' }, { callClaude: askClaude });
+    setCvBusy(null);
+    if (!qs.length) { setCvError('No questions came back. Try again, or write your own, one per line.'); return; }
+    setCvQuestions(qs.join('\n'));
+  };
+  const runCv = async () => {
+    const questions = cvQuestions.split('\n').map(q => q.trim()).filter(q => q.length > 8).slice(0, 12);
+    if (questions.length < 3) { setCvError('Add at least three questions, one per line, or suggest some.'); return; }
+    const entities = [{ id: 'brand', name: project.brandName, domain: project.websiteUrl }, ...peersFromContext(project.assessorContext).slice(0, 5).map((n, i) => ({ id: `peer${i}`, name: n }))];
+    setCvBusy('run'); setCvError(null);
+    const out = await runCategory({ questions, entities }, { callClaude: askClaude, onProgress: (d, t) => setCvBusy(`run:${d}/${t}`) });
+    setCvBusy(null);
+    if (!out.results?.answered) { setCvError('No source answered. Check the SerpApi, Perplexity and xAI keys on the admin page.'); return; }
+    setAssessmentData({ categoryVisibility: out, categoryVisibilityContent: categoryText(out) });
+    if (out.failed) setCvError(`${out.failed} of ${questions.length * out.sources.length} answers failed and are left out of the shares.`);
+  };
   const canSynthesize = filledCount >= 3;
   const isComplete = assessmentData.status === 'complete';
 
@@ -5758,7 +5954,7 @@ ${reputationFlags}` : ''}`;
 AI ENGINE RESPONSES:
 
 ${engineSections}
-
+${assessmentData.categoryVisibility ? `\n${categoryPromptBlock(assessmentData.categoryVisibility)}\n` : ''}
 ${reputationFlags ? `REPUTATION FLAGS — CRITICAL CONTEXT:\nThe following issues were identified before running AI queries. These flags must be addressed directly in your analysis — do not omit or minimize them:\n${reputationFlags}\n` : ''}
 ${wikipediaContent ? (isVerifiedText(wikipediaContent) && wikipediaCheck?.status === 'ok' ? `${wikipediaPromptLine(wikipediaCheck)}\n` : `WIKIPEDIA PRESENCE:\n${wikipediaContent}\n`) : ''}
 ${redditContent ? `REDDIT COMMUNITY PERCEPTION:\n${redditContent}\n` : ''}
@@ -5897,6 +6093,17 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
         </div>
       </AssessBlock>
 
+      <AssessBlock title="Category visibility" labelFor="cv-questions" status={assessmentData.categoryVisibility ? 'Complete' : undefined}
+        desc={`Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(', ')})` : ': add a "Key competitors:" line there to compare'}.`}>
+        <textarea id="cv-questions" className="dc-textarea" rows={6} value={cvQuestions} onChange={(e) => setCvQuestions(e.target.value)} placeholder="One question per line, as a buyer would ask it, without naming any company." data-field="cv-questions" />
+        <div className="dc-block-actions">
+          <button type="button" className="btn-secondary btn-sm" onClick={suggestCv} disabled={!!cvBusy}>{cvBusy === 'suggest' ? 'Writing questions...' : 'Suggest questions'}</button>
+          <button type="button" className="btn-primary btn-sm" onClick={runCv} disabled={!!cvBusy} data-field="cv-run">{cvBusy?.startsWith('run') ? `Asking... ${cvBusy.split(':')[1] || ''}` : assessmentData.categoryVisibility ? 'Run again' : 'Run category check'}</button>
+        </div>
+        {cvError && <p className="dc-note is-warn">{cvError}</p>}
+        {assessmentData.categoryVisibility && <CategoryPanel cv={assessmentData.categoryVisibility} />}
+      </AssessBlock>
+
       <AssessBlock title="AI training sources" desc="Wikipedia and Reddit shape how AI models understand and describe a brand. Check both and record what you find.">
         <div className="dc-field">
           <div className="dc-field-row">
@@ -5987,6 +6194,9 @@ function EarnedMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
   // It checks the coverage the media audit found, when there is one.
   const ga = useGrokAudit({ kind: 'earned', data: assessmentData, setData: setAssessmentData,
     input: () => ({ brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || '', coverage: coverageForGrok(assessmentData.mediaAudit?.audit) }) });
+  // Third-party proof of purpose through Perplexity (v4.27.0).
+  const proof = useProofAudit({ data: assessmentData, setData: setAssessmentData,
+    input: { brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || '' } });
   const auditFigures = normalizeAudit(assessmentData.mediaAudit?.audit);
 
   const keepAudit = (res) => {
@@ -6145,7 +6355,7 @@ ${coveragePaste || 'None'}
 ${ga.latest() ? `
 SOCIAL PICKUP ON X (Grok's X search over the last 90 days, checked by the assessor): which coverage and earned creative travelled on X, who shared it, and the brand's share of the X conversation against competitors. Use it for reach, amplification and third-party validation; it is not more coverage, so do not count its items as coverage items.
 ${ga.latest().slice(0, 8000)}
-` : ''}
+` : ''}${proof.audit ? `\n${proofPromptBlock(proof.audit)}\n` : ''}
 Treat the media audit's coverage list, the Google News counts (last 90 days) and anything you find yourself as one body of coverage: count each item once. Use the audit's longer window to judge whether coverage holds up between announcements. Use the audit's announcement-led versus independent split, sentiment and share of voice, and say where your own search disagrees with them.
 
 ${assessmentData.observations ? `ASSESSOR OBSERVATIONS TO CONSIDER:\n${assessmentData.observations}` : ''}
@@ -6245,7 +6455,15 @@ Write in flowing prose with specific examples. End with priority recommendations
             {ga.running ? 'Reading X...' : ga.text ? 'Run pickup again' : 'Run social pickup'}
           </button>
         </div>
+        <div className="dc-action-foot">
+          <p><strong>Third-party proof, through Perplexity.</strong> Whether public registries back the brand's purpose and sustainability claims (SBTi, CDP, B Corp, UN Global Compact, RE100 and others), its third-party certifications, and any regulator actions, lawsuits or NGO criticism. A few minutes; it keeps running if you leave the step.</p>
+          <button type="button" onClick={proof.run} disabled={proof.running} aria-busy={proof.running || undefined} className="btn-primary is-on-dark" data-field="oi-run-proof">
+            {proof.running ? `Checking... ${Math.floor(proof.elapsed / 60000)}:${String(Math.floor(proof.elapsed / 1000) % 60).padStart(2, '0')}` : proof.audit ? 'Check again' : 'Check third-party proof'}
+          </button>
+        </div>
       </section>
+      {proof.error && <div className="dc-alert is-error" role="alert">{proof.error}</div>}
+      {proof.audit && <AssessBlock title="Third-party proof" status="Complete" desc="Found by Perplexity on the registries' own pages. Open the links to check anything that matters."><ProofPanel p={proof.audit} /></AssessBlock>}
       {auditRunning && <p className="dc-meta" role="status">Researching coverage: {elapsedLabel} so far.</p>}
       {auditError && <div className="dc-alert is-error" role="alert">{auditError}</div>}
       {(auditText || auditFigures) && (
@@ -6749,6 +6967,7 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
     challenges: false,
     trust: true,
     aiEngines: true,
+    outsideIn: true,
     footprint: true,
     campaign: true,
     benchmark: true,
@@ -7051,7 +7270,7 @@ ${(() => {
   const risk = pd.consistencyAnalysis?.match(/OVERALL RISK RATING:\s*(Low|Medium|High)/i)?.[1] || 'Not assessed';
   return `\nDIGITAL ESTATE (${props.length + 1} properties — consistency risk: ${risk}):\n${table}\n${pd.consistencyAnalysis ? `Consistency analysis:\n${cap(pd.consistencyAnalysis, 800)}` : 'No consistency analysis run.'}`;
 })()}
-${scoringInputs.website?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.website.perplexityAudit.audit, 'website', scoringInputs.website.perplexityContent)}\n` : ''}${scoringInputs.website?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.website.grokAudit.audit, 'website', scoringInputs.website.grokContent)}\n` : ''}
+${scoringInputs.website?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.website.perplexityAudit.audit, 'website', scoringInputs.website.perplexityContent)}\n` : ''}${scoringInputs.website?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.website.grokAudit.audit, 'website', scoringInputs.website.grokContent)}\n` : ''}${scoringInputs.website?.aiReadiness ? `\n${readinessPromptBlock(scoringInputs.website.aiReadiness)}\n` : ''}${scoringInputs.website?.purposeTimeline ? `\n${timelinePromptBlock(scoringInputs.website.purposeTimeline)}\n` : ''}
 SOCIAL MEDIA:
 ${scoringInputs.social.noSocialPresence ? `CONFIRMED: This brand has NO social media presence. The assessor verified this. What they checked: ${cap(scoringInputs.social.noSocialNote, 400) || 'no detail recorded'}
 This is established fact, not missing data. Score the absence on its consequences rather than withholding judgment or defaulting to a mid-range score. A total absence from social is a material gap in AWARE (no audience relationship or listening) and SENTIENT (no emotional connection being built), and it weakens AWAKE where the category conversation happens on social. If absence is a defensible strategic choice for this business model and sector, credit it in COGENT, whose rubric rewards deliberate channel choices, rather than excusing the gap elsewhere.
@@ -7071,6 +7290,7 @@ ${(() => {
     ['Grok', ai?.grokManual],
   ].filter(([, v]) => v);
   const parts = [];
+  if (ai?.categoryVisibility) parts.push(categoryPromptBlock(ai.categoryVisibility));
   if (ai?.reputationFlags) parts.push(`FLAGS (known reputation risks — must be weighted against REFLECTIVE (conduct against claims) and AWARE (trust); against INTENTIONAL only where a flag undermines a credential): ${cap(ai.reputationFlags, 400)}`);
   if (engines.length) parts.push(engines.map(([name, val]) => `[${name}] ${cap(val, 700)}`).join('\n\n'));
   // Every engine, question by question, and where they agree (framework 2.18).
@@ -7088,7 +7308,7 @@ ${(() => {
 EARNED MEDIA:
 ${cap(scoringInputs.earnedMedia.content)}
 ${field('Notes', scoringInputs.earnedMedia.observations) || ''}
-${scoringInputs.earnedMedia.mediaAudit?.audit ? `${mediaAuditPromptBlock(scoringInputs.earnedMedia.mediaAudit.audit)}\nWhere the earned media analysis reports figures the assessor corrected, use those.\n` : ''}${scoringInputs.earnedMedia.grokAudit?.audit ? `${grokPromptBlock(scoringInputs.earnedMedia.grokAudit.audit, 'earned', scoringInputs.earnedMedia.grokContent)}\n` : ''}
+${scoringInputs.earnedMedia.mediaAudit?.audit ? `${mediaAuditPromptBlock(scoringInputs.earnedMedia.mediaAudit.audit)}\nWhere the earned media analysis reports figures the assessor corrected, use those.\n` : ''}${scoringInputs.earnedMedia.grokAudit?.audit ? `${grokPromptBlock(scoringInputs.earnedMedia.grokAudit.audit, 'earned', scoringInputs.earnedMedia.grokContent)}\n` : ''}${scoringInputs.earnedMedia.proofAudit?.audit ? `${proofPromptBlock(normalizeProof(scoringInputs.earnedMedia.proofAudit.audit))}\n` : ''}
 ${scoringInputs.search?.evidence ? searchPromptBlock(scoringInputs.search.evidence, { reflected: [['website', scoringInputs.website], ['AI reputation', scoringInputs.aiReputation], ['earned media', scoringInputs.earnedMedia]].filter(([, d]) => d?.searchUsedAt && d.searchUsedAt === scoringInputs.search.gatheredAt).map(([n]) => n) }) : 'SEARCH EVIDENCE: not gathered for this assessment. Treat these signals as unknown, not absent.'}
 ${scoringInputs.wikipediaCheck?.status === 'ok' ? `\n${wikipediaPromptLine(scoringInputs.wikipediaCheck)}\n` : ''}
 SCORING RUBRIC v2.8 — Score each attribute 0-100:
@@ -7853,7 +8073,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
     });
   };
 
-  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null });
+  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments) });
 
 
 
@@ -8730,6 +8950,7 @@ ${content.slice(0, 8000)}`;
     'Campaign coherence',
     'Trust and credibility',
     ...(assessments.aiReputation?.engineScores ? ['How the AI engines see the brand'] : []),
+    ...(hasOutsideIn(assessments) ? ['The view from outside'] : []),
     'Sustainability narrative',
     'Benchmark comparison',
     'How earned creative could help',
@@ -8921,6 +9142,20 @@ ${content.slice(0, 8000)}`;
               {scores.aiConvergence?.applies && Object.keys(scores.aiConvergence.modifiers || {}).length > 0 && (
                 <p className="dc-meta" data-field="ai-convergence-effect">Effect on the scores: {Object.entries(scores.aiConvergence.modifiers).filter(([, v]) => v).map(([a, v]) => `${ATTRIBUTES.find(x => x.id === a)?.name || a} ${v > 0 ? '+' : ''}${v}`).join(', ') || 'none'}, applied after scoring for how far the engines agree.</p>
               )}
+            </>
+          )}
+        </section>
+      )}
+
+      {/* The view from outside (v4.27.0) */}
+      {hasOutsideIn(assessments) && (
+        <section className="dc-section dc-reveal" id="outside-in">
+          <SectionHeading order={sectionOrder} label="The view from outside" open={expandedSections.outsideIn}
+            onToggle={() => toggleSection('outsideIn')} />
+          {expandedSections.outsideIn && (
+            <>
+              <p className="dc-oi-intro">How the brand shows up beyond its own channels: in answers about its market, to the AI engines that read its site, in public records of its commitments, and in what it has said about itself over time.</p>
+              <OutsideInSection data={clientOutsideIn(outsideInFrom(assessments))} />
             </>
           )}
         </section>
@@ -11497,7 +11732,7 @@ function ElapsedTime({ since }) {
 // heads ClientReportView actually renders, so the two cannot drift.
 const CLIENT_REPORT_SECTIONS = [
   'results at a glance', 'brand maturity', 'attribute analysis', 'brand footprint',
-  'campaign coherence', 'trust and credibility', 'how the AI engines see the brand', 'the sustainability narrative',
+  'campaign coherence', 'trust and credibility', 'how the AI engines see the brand', 'the view from outside', 'the sustainability narrative',
   'how earned creative could help', "what this brand's audience is asking", 'the benchmark comparison', 'the conclusions',
 ];
 const CLIENT_REPORT_SECTIONS_TEXT = `${CLIENT_REPORT_SECTIONS.slice(0, -1).join(', ')} and ${CLIENT_REPORT_SECTIONS.at(-1)}`;
@@ -11629,6 +11864,7 @@ function ClientLinksModal({ assessments, profile, onClose }) {
       assessorNote: src.project?.clientNote || null,
       assessedBy: clientAssessedBy(src.assessments?.quality, null, src.project?.date),
       engineScores: src.assessments?.aiReputation?.engineScores || null,
+      outsideIn: outsideInFrom(src.assessments || {}),
     });
     const { error: err } = await resetClientReportPassword({ token: link.token, payload, password: newPassword });
     if (err) setError('Reset failed: ' + err.message);
@@ -12363,8 +12599,19 @@ function ClientAssessorNote({ note, compact = false }) {
   );
 }
 
-function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null }) {
+// The outside-in evidence saved across the steps (v4.27.0).
+const outsideInFrom = (a = {}) => ({
+  readiness: a.website?.aiReadiness || null,
+  timeline: a.website?.purposeTimeline || null,
+  proof: normalizeProof(a.earnedMedia?.proofAudit?.audit),
+  category: a.aiReputation?.categoryVisibility || null,
+});
+const hasOutsideIn = (a = {}) => { const o = outsideInFrom(a); return !!(o.readiness || o.timeline || o.proof || o.category?.results); };
+
+function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null }) {
   return {
+    // The view from outside (v4.27.0), whitelisted in src/lib/outsideIn.js.
+    outsideIn: outsideIn ? clientOutsideIn(outsideIn) : null,
     // Who assessed it and when (v4.19.0). Only the name and the date: the
     // quality judgement never leaves the internal report.
     assessedBy: assessedBy?.name ? { name: String(assessedBy.name), date: assessedBy.date || null } : null,
@@ -12627,6 +12874,7 @@ function ClientReportView({ payload }) {
     ...(campaignStage ? ['Campaign coherence'] : []),
     'Trust and credibility',
     ...(payload.aiEngines ? ['How the AI engines see the brand'] : []),
+    ...(payload.outsideIn ? ['The view from outside'] : []),
     ...(scores?.sustainabilityNarrative ? ['Sustainability narrative'] : []),
     ...(payload.eco?.opportunities?.length ? ['How earned creative could help'] : []),
     ...(payload.audienceQuestions ? ["What this brand's audience is asking"] : []),
@@ -12766,6 +13014,15 @@ function ClientReportView({ payload }) {
           <section className="dc-section dc-reveal" id="ai-engines">
             <SectionHeading order={clientSections} label="How the AI engines see the brand" />
             <AiEngineChart engineScores={payload.aiEngines} />
+          </section>
+        )}
+
+        {/* ── The view from outside (v4.27.0) ── */}
+        {payload.outsideIn && (
+          <section className="dc-section dc-reveal" id="outside-in">
+            <SectionHeading order={clientSections} label="The view from outside" />
+            <p className="dc-oi-intro">How the brand shows up beyond its own channels: in answers about its market, to the AI engines that read its site, in public records of its commitments, and in what it has said about itself over time.</p>
+            <OutsideInSection data={payload.outsideIn} />
           </section>
         )}
 
@@ -14656,6 +14913,13 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
         );
       })()}
 
+      {payload.outsideIn && (
+        <section className="dc-tz-sec" data-field="tz-outside-in">
+          <h2 className="dc-h">The view from outside</h2>
+          <OutsideInSection data={payload.outsideIn} compact />
+        </section>
+      )}
+
       {payload.xPulse && (
         <section className="dc-tz-sec" data-field="x-pulse">
           <h2 className="dc-h">The conversation on X</h2>
@@ -15108,6 +15372,10 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
       // without a key or on failure the teaser goes on without them.
       runXPulse: (inp) => teaserXPulse({ ...inp, context: inp.context || '' }),
       runCoverage: (inp) => teaserCoverageSnapshot(inp),
+      // The view from outside (v4.27.0, teaser method 2.11). Optional.
+      runReadiness: (inp) => teaserReadiness(inp),
+      runCategory: (inp) => teaserCategory(inp, { callClaude: (prompt, opts) => callClaude(prompt, apiKey, null, [], 0, false, 2500, opts?.webSearch ? { webSearch: true, searchUses: 3 } : null) }),
+      runTimeline: (inp) => teaserTimeline(inp, { callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 2000) }),
       onProgress: (id, st) => setStatuses(prev => ({ ...prev, [id]: st })),
     });
   };

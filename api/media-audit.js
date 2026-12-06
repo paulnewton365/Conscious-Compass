@@ -18,6 +18,7 @@
 // must be signed in (api/_auth.js).
 
 import { requireUser } from './_auth.js';
+import { proofPrompt, PROOF_SCHEMA } from '../src/lib/outsideIn.js';
 import { websiteAuditPrompt, socialAuditPrompt, WEB_AUDIT_SCHEMA } from '../src/lib/perplexityAudits.js';
 
 const PPLX = 'https://api.perplexity.ai';
@@ -92,9 +93,20 @@ Be honest. If coverage is thin, mostly syndicated, or absent between announcemen
 
 // The website and social audits (v4.21.0): Antenna's own audit prompts,
 // the same background run, a scorecard and a report.
-export const KINDS = ['media', 'website', 'social'];
+export const KINDS = ['media', 'website', 'social', 'proof'];
 export function buildRequest(input, now = new Date()) {
   const kind = KINDS.includes(input?.kind) ? input.kind : 'media';
+  if (kind === 'proof') {
+    // Third-party proof of purpose (v4.27.0): registries, certifications, challenges.
+    return {
+      effort: EFFORT,
+      background: true,
+      input: proofPrompt({ brand: clip(input.brand, 120), url: clip(input.url, 200), context: String(input.context || '').slice(0, 1500) }),
+      instructions: 'You are a sustainability and reputation analyst at a communications agency. Check each registry on its own site before you judge. Never mark anything verified without a page that shows it.',
+      tools: [{ type: 'web_search' }, { type: 'fetch_url' }],
+      response_format: { type: 'json_schema', json_schema: { name: 'proof_audit', schema: PROOF_SCHEMA, strict: true } },
+    };
+  }
   if (kind !== 'media') {
     const a = { brand: clip(input.brand, 120), url: clip(input.url, 200), businessModel: input.businessModel, context: String(input.context || '').slice(0, 4000), social: input.social || {} };
     return {

@@ -85,7 +85,7 @@ test('the scoring is told how pages were chosen and not to read a missing addres
   assert.match(prompt, /ABOUT CONTENT: not found among the pages read; it may sit under a name or page this pass did not reach\./);
   assert.match(prompt, /by following the links the site itself shows, not by guessing addresses/);
   assert.match(prompt, /Do not infer a broken link, a missing page or a functional failure from an address that is not listed here\./);
-  assert.ok(['2.9', '2.10'].includes(TEASER_VERSION) || Number(TEASER_VERSION.split('.')[1]) >= 9);
+  assert.ok(Number(TEASER_VERSION.split('.')[1]) >= 9);
   // The full assessment's website auto-assess carries the same rule.
   assert.ok(app.includes('Never report an address you guessed, such as /about, as a broken link or a missing page'));
   // The scraper returns links and flags error pages.

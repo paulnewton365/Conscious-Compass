@@ -35,6 +35,7 @@ import { clientAudienceQuestions } from './audienceQuestions.js';
 import { searchPromptBlock } from './searchEvidence.js';
 import { fetchWikipediaCheck, wikipediaPromptLine } from './wikipediaCheck.js';
 import { grokPromptBlock, clientXPulse } from './grokAudits.js';
+import { categoryPromptBlock, readinessPromptBlock, timelinePromptBlock, clientOutsideIn } from './outsideIn.js';
 
 // 2.0 (v3.32): scoring calibrated to what a teaser can observe, and no
 // campaign modifier. Results carry the version so teasers scored with 1.0
@@ -61,7 +62,10 @@ import { grokPromptBlock, clientXPulse } from './grokAudits.js';
 // 2.10 (v4.24.0): a quick pulse of the X conversation through Grok, and a
 // cited coverage and reputation snapshot through Perplexity. Both optional:
 // without a key, or when a run fails, the teaser goes on without them.
-export const TEASER_VERSION = '2.10';
+// 2.11 (v4.27.0): the view from outside: AI readiness, a five-question
+// category visibility check and purpose three years ago against today. All
+// optional, like the X pulse.
+export const TEASER_VERSION = '2.11';
 export const isCurrentMethod = (result) => !!result && result.teaserVersion === TEASER_VERSION;
 
 // Sources in the order they are shown while a teaser runs. `required` sources
@@ -305,7 +309,7 @@ export async function gatherKnowledgeGraph(input, fetchImpl) {
 // brand search page and autocomplete, in the markets the audience run named.
 // It never counts toward the sources needed to score; the scoring prompt
 // reads it when it succeeded.
-export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, onProgress = () => {} }) {
+export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness = null, runCategory = null, runTimeline = null, onProgress = () => {} }) {
   const website = gatherWebsite(input, fetchImpl);
   website.catch(() => {});
   const audience = runAudience ? website.then(w => siteTextOf(w), () => '').then(text => runAudience(text)) : null;
@@ -327,6 +331,9 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
     // status and never counts toward the minimum.
     ...(runXPulse ? { xPulse: () => runXPulse(input) } : {}),
     ...(runCoverage ? { coverageSnapshot: () => runCoverage(input) } : {}),
+    ...(runReadiness ? { aiReadiness: () => runReadiness(input) } : {}),
+    ...(runCategory ? { categoryVisibility: () => runCategory(input) } : {}),
+    ...(runTimeline ? { purposeTimeline: () => runTimeline(input) } : {}),
   };
 
   const sources = {};
@@ -355,10 +362,13 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
 }
 
 // Sources that report their own status and are kept whole.
-const KEPT_WHOLE = ['audienceQuestions', 'searchSignals', 'wikipedia', 'xPulse', 'coverageSnapshot'];
+const KEPT_WHOLE = ['audienceQuestions', 'searchSignals', 'wikipedia', 'xPulse', 'coverageSnapshot', 'aiReadiness', 'categoryVisibility', 'purposeTimeline'];
 export const EXTRA_TEASER_SOURCES = [
   { id: 'xPulse', label: 'X conversation (Grok)' },
   { id: 'coverageSnapshot', label: 'Coverage snapshot (Perplexity)' },
+  { id: 'aiReadiness', label: 'AI readiness of the site' },
+  { id: 'categoryVisibility', label: 'Category visibility' },
+  { id: 'purposeTimeline', label: 'Purpose over time (Internet Archive)' },
 ];
 
 // The website pages as one block of text, for the audience questions pass.
@@ -456,6 +466,12 @@ COVERAGE AND REPUTATION SNAPSHOT (Perplexity search with citations, last six mon
 ${trimTo(s.coverageSnapshot.text, 4000)}
 ` : ''}${s.xPulse?.status === 'ok' && s.xPulse.audit ? `
 ${grokPromptBlock(s.xPulse.audit, 'pulse')}
+` : ''}${s.categoryVisibility?.status === 'ok' ? `
+${categoryPromptBlock(s.categoryVisibility)}
+` : ''}${s.aiReadiness?.status === 'ok' ? `
+${readinessPromptBlock(s.aiReadiness)}
+` : ''}${s.purposeTimeline?.status === 'ok' ? `
+${timelinePromptBlock(s.purposeTimeline)}
 ` : ''}${s.searchSignals?.status === 'ok' ? `
 ${searchPromptBlock(s.searchSignals, { label: 'SEARCH EVIDENCE: BRAND SEARCH PAGE AND AUTOCOMPLETE' })}
 ` : ''}
@@ -738,6 +754,12 @@ export function makeTeaserClientPayload(record) {
     audienceQuestions: clientAudienceQuestions(record.evidence?.sources?.audienceQuestions),
     // The X pulse (v4.24.0), whitelisted in its own module. Null without one.
     xPulse: clientXPulse(record.evidence?.sources?.xPulse),
+    // The view from outside (v4.27.0), whitelisted in its own module.
+    outsideIn: (() => {
+      const src = record.evidence?.sources || {};
+      const ok = (x) => (x?.status === 'ok' ? x : null);
+      return clientOutsideIn({ readiness: ok(src.aiReadiness), timeline: ok(src.purposeTimeline), category: ok(src.categoryVisibility) });
+    })(),
     frameworkVersion: r.frameworkVersion,
   };
 }

@@ -268,7 +268,7 @@ function normalizeWebAudit(raw, kind) {
     glassdoor: kind === "social" ? normalizeGlassdoor(raw.glassdoor) : null,
     report
   };
-  return out.scorecard.some((s2) => s2.score != null) || out.report ? out : null;
+  return out.scorecard.some((s3) => s3.score != null) || out.report ? out : null;
 }
 function webAuditText(audit, kind, { ranAt = null } = {}) {
   const a = normalizeWebAudit(audit, kind);
@@ -375,7 +375,7 @@ var init_perplexityAudits = __esm({
         ]
       }
     };
-    clip = (s2, n3) => String(s2 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
+    clip = (s3, n3) => String(s3 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
     str = { type: "string" };
     obj = (properties) => ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties });
     WEB_AUDIT_SCHEMA = obj({
@@ -401,8 +401,8 @@ var init_perplexityAudits = __esm({
     });
     tidy = (v, n3) => String(v ?? "").replace(/[—–]/g, "-").replace(/[ \t]+/g, " ").trim().slice(0, n3);
     averageScore = (audit) => {
-      const s2 = (audit?.scorecard || []).filter((r) => r.score != null && r.dimension !== "Competitive Benchmark");
-      return s2.length ? Math.round(s2.reduce((a, r) => a + r.score, 0) / s2.length * 10) / 10 : null;
+      const s3 = (audit?.scorecard || []).filter((r) => r.score != null && r.dimension !== "Competitive Benchmark");
+      return s3.length ? Math.round(s3.reduce((a, r) => a + r.score, 0) / s3.length * 10) / 10 : null;
     };
   }
 });
@@ -417,13 +417,13 @@ function normalizeGrokAudit(raw, kind) {
     const sc = Number(r.score);
     return { dimension: name, score: Number.isFinite(sc) && sc > 0 ? Math.max(1, Math.min(10, Math.round(sc))) : null, justification: tidy2(r.justification, 400), example: link(r.example) || tidy2(r.example, 300) };
   });
-  const s2 = raw.sentiment || {};
+  const s3 = raw.sentiment || {};
   const sv = raw.shareOfConversation || {};
   const out = {
     summary: list(raw.summary, 5, 400),
     scorecard,
     volume: { level: oneOf(raw.volume?.level, VOLUME, "none"), postsRead: Math.max(0, Math.round(Number(raw.volume?.postsRead) || 0)), note: tidy2(raw.volume?.note, 300) },
-    sentiment: { positive: pct2(s2.positive), neutral: pct2(s2.neutral), negative: pct2(s2.negative), mixed: pct2(s2.mixed) },
+    sentiment: { positive: pct2(s3.positive), neutral: pct2(s3.neutral), negative: pct2(s3.negative), mixed: pct2(s3.mixed) },
     voices: (Array.isArray(raw.voices) ? raw.voices : []).map((v) => ({
       handle: tidy2(v?.handle, 60),
       role: tidy2(v?.role, 60),
@@ -590,13 +590,13 @@ function mergeEarnedParts(pickup, share2) {
   };
 }
 async function runEarnedGrok(input, fetchImpl = fetch, opts = {}) {
-  const [p, s2] = await Promise.all(EARNED_PARTS.map((part) => runGrokAudit({ ...input, kind: "earned", part }, fetchImpl, { ...opts, raw: true })));
+  const [p, s3] = await Promise.all(EARNED_PARTS.map((part) => runGrokAudit({ ...input, kind: "earned", part }, fetchImpl, { ...opts, raw: true })));
   const ok = (r) => r.status === "completed";
-  if (!ok(p) && !ok(s2)) return { status: "failed", error: p.error || s2.error, notConfigured: p.notConfigured || s2.notConfigured };
-  const audit = normalizeGrokAudit(mergeEarnedParts(ok(p) ? p.audit : null, ok(s2) ? s2.audit : null), "earned");
+  if (!ok(p) && !ok(s3)) return { status: "failed", error: p.error || s3.error, notConfigured: p.notConfigured || s3.notConfigured };
+  const audit = normalizeGrokAudit(mergeEarnedParts(ok(p) ? p.audit : null, ok(s3) ? s3.audit : null), "earned");
   if (!audit) return { status: "failed", error: "Grok answered, but found nothing it could report." };
-  const sum = (k) => [p, s2].filter(ok).reduce((t, r) => r[k] == null ? t : (t ?? 0) + r[k], null);
-  return { status: "completed", audit, citations: [...p.citations || [], ...s2.citations || []].slice(0, 100), postsFetched: sum("postsFetched"), cost: sum("cost"), partial: !(ok(p) && ok(s2)) };
+  const sum = (k) => [p, s3].filter(ok).reduce((t, r) => r[k] == null ? t : (t ?? 0) + r[k], null);
+  return { status: "completed", audit, citations: [...p.citations || [], ...s3.citations || []].slice(0, 100), postsFetched: sum("postsFetched"), cost: sum("cost"), partial: !(ok(p) && ok(s3)) };
 }
 async function runGrokAudit(input, fetchImpl = fetch, { timeoutMs = CLIENT_TIMEOUT_MS, raw = false } = {}) {
   if (input.kind === "earned" && !input.part && !raw) return runEarnedGrok(input, fetchImpl, { timeoutMs });
@@ -678,7 +678,7 @@ var init_grokAudits = __esm({
       pulse: { label: "X conversation pulse", dimensions: [] }
     };
     isGrokKind = (k) => Object.prototype.hasOwnProperty.call(GROK_KINDS, k);
-    clip2 = (s2, n3) => String(s2 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
+    clip2 = (s3, n3) => String(s3 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
     tidy2 = (v, n3) => String(v ?? "").replace(/[—–]/g, "-").replace(/[ \t]+/g, " ").trim().slice(0, n3);
     str2 = { type: "string" };
     num = { type: "number" };
@@ -709,7 +709,7 @@ var init_grokAudits = __esm({
     oneOf = (v, list2, d) => list2.includes(v) ? v : d;
     list = (v, n3, len = 300) => (Array.isArray(v) ? v : []).map((x) => tidy2(x, len)).filter(Boolean).slice(0, n3);
     link = (u) => /^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim().slice(0, 300) : "";
-    sentimentLine = (s2) => `${s2.positive}% positive, ${s2.neutral}% neutral, ${s2.negative}% negative, ${s2.mixed}% mixed`;
+    sentimentLine = (s3) => `${s3.positive}% positive, ${s3.neutral}% neutral, ${s3.negative}% negative, ${s3.mixed}% mixed`;
     REPLY_WORDS = { none: "does not reply", rarely: "rarely replies", sometimes: "sometimes replies", often: "often replies", noAccount: "has no X account" };
     VERDICT_WORDS = { supported: "Supported", mixed: "Mixed", contradicted: "Contradicted", noEvidence: "No evidence" };
     HEADINGS = {
@@ -722,6 +722,274 @@ var init_grokAudits = __esm({
     anonymous = (t) => String(t || "").replace(/https?:\/\/\S+/g, "").replace(/@[A-Za-z0-9_]{1,15}\b/g, "one account").replace(/\s{2,}/g, " ").trim();
     X_LEVEL_WORDS = { none: "Almost no conversation", low: "A light conversation", moderate: "A steady conversation", high: "A busy conversation" };
     X_REPLY_WORDS = REPLY_WORDS;
+  }
+});
+
+// src/lib/outsideIn.js
+function readinessText(r, { url = "" } = {}) {
+  if (!r) return "";
+  const mark = { pass: "Pass", warn: "Check", fail: "Fail" };
+  return [
+    `[API Data] AI readiness, read from ${hostOf(url) || "the site"}'s robots.txt, llms.txt, homepage and sitemap. Score ${r.score}/100.`,
+    "",
+    ...r.items.map((i) => `- ${mark[i.status]}: ${i.label}. ${i.detail}`),
+    "",
+    "CRAWLERS",
+    ...r.crawlers.map((c) => `- ${c.agent} (${c.engine}, ${c.use}): ${c.status}`)
+  ].join("\n");
+}
+function readinessPromptBlock(r) {
+  if (!r) return "";
+  const fails = r.items.filter((i) => i.status !== "pass");
+  return `AI READINESS (measured from the site's own files): ${r.score}/100. ${fails.length ? `Gaps: ${fails.map((i) => `${i.label.toLowerCase()} (${i.status === "fail" ? "fail" : "check"}): ${clip3(i.detail, 160)}`).join(" ")}` : "No gaps found."}
+Use it for COGENT (does the brand understand how people now find it?) and ATTENTIVE (care in the details that decide whether AI engines can read and describe it). A blocked AI search crawler is a significant finding: the brand cannot appear in that engine's answers from its own site. Count it once with the website analysis.`;
+}
+function timelinePrompt({ brand, points }) {
+  const blocks = points.map((p) => `=== ${p.label.toUpperCase()} (${p.date || "no snapshot"}) ===
+${p.text ? clip3(p.text, 3500) : "No archived copy was found."}`).join("\n\n");
+  return `You are reading ${tidy3(brand, 120)}'s own website at four moments, from the Internet Archive and today, to see whether its stated purpose has held steady.
+
+${blocks}
+
+For each moment, find what the brand said it exists to do: its purpose, mission or reason for being, in its own words where possible (quote a short phrase), and the two or three themes it led with.
+Then judge the whole: is the purpose steady (the same reason for being, perhaps reworded), evolving (a natural deepening or sharpening), shifting (a different reason for being, or chasing trends), or unclear (too little text to tell)?
+
+Answer with one JSON object only:
+{
+  "points": [{ "label": "as given above", "purpose": "a short quote or close paraphrase", "themes": ["..."] }],
+  "stability": "steady | evolving | shifting | unclear",
+  "summary": "two sentences on what held and what changed",
+  "changes": ["specific changes over the period, up to three"]
+}
+Base everything on the text above; where a moment has no text, say so in its purpose. Write in US English and do not use em dashes.`;
+}
+function readJsonLoose(raw) {
+  if (raw && typeof raw === "object") return raw;
+  const t = String(raw || "").replace(/```(?:json)?/gi, "");
+  const a = t.indexOf("{");
+  const b = t.lastIndexOf("}");
+  try {
+    return JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
+  } catch {
+    return null;
+  }
+}
+function normalizeTimeline(raw, points = []) {
+  const r = readJsonLoose(raw);
+  if (!r) return null;
+  const read = Array.isArray(r.points) ? r.points : [];
+  const out = {
+    points: points.map((p, i) => {
+      const x = read.find((q) => String(q?.label || "").toLowerCase() === p.label.toLowerCase()) || read[i] || {};
+      return { label: p.label, date: p.date || null, archived: p.archived || null, found: !!p.text, purpose: tidy3(x.purpose, 240), themes: (Array.isArray(x.themes) ? x.themes : []).map((t) => tidy3(t, 60)).filter(Boolean).slice(0, 3) };
+    }),
+    stability: STABILITY.includes(r.stability) ? r.stability : "unclear",
+    summary: tidy3(r.summary, 400),
+    changes: (Array.isArray(r.changes) ? r.changes : []).map((c) => tidy3(c, 200)).filter(Boolean).slice(0, 3)
+  };
+  return out.points.some((p) => p.found) ? out : null;
+}
+function timelineText(t) {
+  if (!t) return "";
+  return [
+    `[API Data] Purpose over time, from the Internet Archive. Stability: ${STABILITY_WORDS[t.stability]}. The reading of each moment is Claude's; check it.`,
+    "",
+    ...t.points.map((p) => `- ${p.label}${p.date ? ` (${p.date})` : ""}: ${p.found ? `${p.purpose}${p.themes.length ? ` Themes: ${p.themes.join(", ")}.` : ""}` : "no archived copy found."}`),
+    "",
+    t.summary,
+    ...t.changes.map((c) => `- ${c}`)
+  ].join("\n").trim();
+}
+function timelinePromptBlock(t) {
+  if (!t) return "";
+  return `PURPOSE OVER TIME (the brand's own site from the Internet Archive, three years to today): ${STABILITY_WORDS[t.stability]}. ${t.summary}
+${t.points.filter((p) => p.found).map((p) => `- ${p.label}: ${clip3(p.purpose, 160)}`).join("\n")}
+Use it for VISIONARY (a purpose that holds over time is a real one) and REFLECTIVE (consistency between what the brand says now and what it has said). A purpose that shifts with each trend is a finding; a natural evolution is not a fault. Count it once with the website analysis.`;
+}
+function normalizeProof(raw) {
+  const r = readJsonLoose(raw);
+  if (!r) return null;
+  const out = {
+    registries: (Array.isArray(r.registries) ? r.registries : []).map((x) => ({ registry: tidy3(x?.registry, 100), status: PROOF_STATUS.includes(x?.status) ? x.status : "not_found", detail: tidy3(x?.detail, 240), url: link2(x?.url) })).filter((x) => x.registry).map((x) => (x.status === "verified" || x.status === "committed") && !x.url ? { ...x, status: "not_found", detail: `${x.detail}${x.detail ? " " : ""}(No page was given, so it is not counted.)`.trim() } : x).slice(0, 12),
+    certifications: (Array.isArray(r.certifications) ? r.certifications : []).map((x) => ({ name: tidy3(x?.name, 80), detail: tidy3(x?.detail, 200), url: link2(x?.url) })).filter((x) => x.name && x.url).slice(0, 8),
+    challenges: (Array.isArray(r.challenges) ? r.challenges : []).map((x) => ({ type: CHALLENGE.includes(x?.type) ? x.type : "journalism", summary: tidy3(x?.summary, 280), date: tidy3(x?.date, 20), url: link2(x?.url) })).filter((x) => x.summary && x.url).slice(0, 8),
+    summary: tidy3(r.summary, 500),
+    verdict: tidy3(r.verdict, 240)
+  };
+  return out.registries.length || out.certifications.length || out.challenges.length || out.summary ? out : null;
+}
+function proofText(p, { ranAt = null } = {}) {
+  if (!p) return "";
+  return [
+    `[Perplexity audit: third-party proof${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ""}. Check it and correct anything that is wrong.]`,
+    "",
+    p.verdict,
+    p.summary,
+    "",
+    "REGISTRIES",
+    ...p.registries.filter((r) => r.status !== "not_relevant").map((r) => `- ${r.registry}: ${PROOF_STATUS_WORDS[r.status]}.${r.detail ? ` ${r.detail}` : ""}${r.url ? ` ${r.url}` : ""}`),
+    ...p.certifications.length ? ["", "CERTIFICATIONS", ...p.certifications.map((c) => `- ${c.name}: ${c.detail} ${c.url}`)] : [],
+    "",
+    "CHALLENGES",
+    ...p.challenges.length ? p.challenges.map((c) => `- ${CHALLENGE_WORDS[c.type]}${c.date ? `, ${c.date}` : ""}: ${c.summary} ${c.url}`) : ["- None found."]
+  ].join("\n").trim();
+}
+function proofPromptBlock(p) {
+  if (!p) return "";
+  const c = proofCounts(p);
+  return `THIRD-PARTY PROOF (Perplexity search of public registries, certifications and challenges, checked by the assessor): ${p.verdict}
+Registries: ${p.registries.filter((r) => r.status !== "not_relevant").map((r) => `${r.registry} ${PROOF_STATUS_WORDS[r.status].toLowerCase()}`).join("; ") || "none relevant"}. Certifications: ${p.certifications.map((x) => x.name).join(", ") || "none found"}. Challenges: ${p.challenges.length ? p.challenges.map((x) => `${CHALLENGE_WORDS[x.type]}${x.date ? ` (${x.date})` : ""}: ${clip3(x.summary, 120)}`).join("; ") : "none found"}.
+${c.proven} independently verified, ${c.committed} committed, ${c.challenges} challenge${c.challenges === 1 ? "" : "s"}.
+Use it for VISIONARY (is the purpose backed by commitments others hold the brand to?), REFLECTIVE (do outside records match the claims?) and INTENTIONAL (credibility). A registry the brand does not appear on is not proof of anything bad, only an absence of outside proof; a regulator action or lawsuit about claims is serious. Count it once with the earned media analysis.`;
+}
+function categoryQuestionsPrompt({ brand, industry = "", context = "", site = "" }) {
+  return `Write 10 questions that a buyer, partner or journalist in ${tidy3(brand, 120)}'s market would type into Google or ask an AI assistant when looking for a company like it, WITHOUT naming ${tidy3(brand, 120)} or any company.
+${industry ? `Sector: ${tidy3(industry, 80)}.
+` : ""}${context ? `About the brand and its market: ${tidy3(context, 1200)}
+` : ""}${site ? `From its website: ${tidy3(site, 1200)}
+` : ""}
+Mix them: about four that ask who the leading or best providers are ("best ... companies", "top ... providers for ..."), about three that ask how to solve the problem the brand solves, and about three that compare approaches or ask for alternatives. Write them as real people would, short and specific to this market, in US English.
+Answer with a JSON array of 10 strings only.`;
+}
+function parseQuestions(raw) {
+  const t = String(raw || "").replace(/```(?:json)?/gi, "");
+  const a = t.indexOf("[");
+  const b = t.lastIndexOf("]");
+  let arr = null;
+  try {
+    arr = JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
+  } catch {
+    arr = null;
+  }
+  const list2 = Array.isArray(arr) ? arr : t.split("\n").map((l) => l.replace(/^\s*[-*\d.)]+\s*/, ""));
+  return [...new Set(list2.map((q) => tidy3(q, 160)).filter((q) => q.length > 8))].slice(0, 12);
+}
+function entityPatterns({ name = "", domain = "" }) {
+  const base = String(name || "").trim();
+  const bare = base.replace(/\b(inc|llc|ltd|limited|corp|corporation|co|plc|gmbh|group|holdings)\.?$/i, "").trim();
+  const label = hostOf(domain).split(".")[0] || "";
+  return [...new Set([base, bare, label.length >= 4 ? label : ""].filter((x) => x && x.length >= 3))];
+}
+function mentionsIn(text, entity) {
+  const t = String(text || "");
+  let first = -1;
+  entityPatterns(entity).forEach((p) => {
+    const m = new RegExp(`(^|[^A-Za-z0-9])${esc(p)}(?=$|[^A-Za-z0-9])`, "i").exec(t);
+    if (m && (first < 0 || m.index < first)) first = m.index;
+  });
+  return first;
+}
+function matchCell(text, links = [], entities = []) {
+  const found = entities.map((e) => {
+    let at = mentionsIn(text, e);
+    const dom = hostOf(e.domain);
+    if (at < 0 && dom && links.some((l) => hostOf(l) === dom || hostOf(l).endsWith(`.${dom}`))) at = String(text || "").length;
+    return { id: e.id, at };
+  }).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at);
+  return found.map((x, i) => ({ id: x.id, rank: i + 1 }));
+}
+function categoryResults({ questions = [], cells = {}, entities = [] }) {
+  const rows = questions.map((q, qi) => ({
+    question: q,
+    sources: Object.fromEntries(CV_SOURCES.map((src) => {
+      const c = cells[`${qi}:${src.id}`];
+      return [src.id, c && c.ok ? { ok: true, found: matchCell(c.text, c.links, entities) } : { ok: false, error: c?.error || null }];
+    }))
+  }));
+  const answered = rows.flatMap((r) => CV_SOURCES.filter((s3) => r.sources[s3.id].ok).map((s3) => r.sources[s3.id]));
+  const share2 = Object.fromEntries(entities.map((e) => {
+    const hits = answered.filter((c) => c.found.some((f) => f.id === e.id));
+    const top = answered.filter((c) => c.found[0]?.id === e.id);
+    return [e.id, { appears: hits.length, first: top.length, pct: answered.length ? Math.round(hits.length / answered.length * 100) : 0 }];
+  }));
+  const bySource = Object.fromEntries(CV_SOURCES.map((src) => {
+    const cs = rows.map((r) => r.sources[src.id]).filter((c) => c.ok);
+    return [src.id, { answered: cs.length, brand: cs.filter((c) => c.found.some((f) => f.id === "brand")).length }];
+  }));
+  return { rows, share: share2, bySource, answered: answered.length };
+}
+function categoryText(cv) {
+  if (!cv?.results) return "";
+  const { results: r, entities } = cv;
+  const name = (id) => entities.find((e) => e.id === id)?.name || id;
+  const order = [...entities].sort((a, b) => (r.share[b.id]?.pct || 0) - (r.share[a.id]?.pct || 0));
+  return [
+    `[API Data] Category visibility: ${cv.questions.length} unbranded questions through Google (SerpApi) and AI engines, ${r.answered} answers read.`,
+    "",
+    "SHARE OF CATEGORY ANSWERS",
+    ...order.map((e) => `- ${e.name}${e.id === "brand" ? " (the brand)" : ""}: in ${r.share[e.id].pct}% of answers, named first in ${r.share[e.id].first}.`),
+    "",
+    "BY SOURCE",
+    ...CV_SOURCES.map((s3) => `- ${s3.label}: the brand appears in ${r.bySource[s3.id].brand} of ${r.bySource[s3.id].answered} answered.`),
+    "",
+    "QUESTIONS",
+    ...r.rows.map((row) => `- ${row.question}: ${CV_SOURCES.map((s3) => {
+      const c = row.sources[s3.id];
+      return `${s3.label} ${!c.ok ? "n/a" : c.found.length ? c.found.map((f) => name(f.id)).join(", ") : "none"}`;
+    }).join("; ")}`)
+  ].join("\n");
+}
+function categoryPromptBlock(cv) {
+  if (!cv?.results) return "";
+  const { results: r, entities } = cv;
+  const b = r.share.brand || { pct: 0, first: 0 };
+  const peers = entities.filter((e) => e.id !== "brand").map((e) => `${e.name} ${r.share[e.id]?.pct ?? 0}%`).join(", ");
+  return `CATEGORY VISIBILITY (measured: ${cv.questions.length} questions a buyer would ask without naming any company, through Google page one, Google's AI Overview, Perplexity, Grok and Claude): the brand appears in ${b.pct}% of ${r.answered} answers and is named first in ${b.first}${peers ? `; competitors: ${peers}` : ""}.
+By source: ${CV_SOURCES.map((s3) => `${s3.label} ${r.bySource[s3.id].brand}/${r.bySource[s3.id].answered}`).join(", ")}.
+Use it for AWAKE (does the brand lead its category conversation, or is it absent from it?) and COGENT (does it understand and win how people now find providers?). Weigh it against the competitors: the share relative to theirs matters more than the absolute figure. Count it once with the AI reputation analysis.`;
+}
+function clientOutsideIn({ readiness = null, timeline = null, proof = null, category = null } = {}) {
+  const out = {};
+  if (readiness) out.readiness = { score: readiness.score, items: readiness.items.map((i) => ({ id: i.id, label: i.label, status: i.status, detail: i.detail })), crawlers: readiness.crawlers.map((c) => ({ agent: c.agent, engine: c.engine, use: c.use, status: c.status })) };
+  if (timeline) out.timeline = { stability: timeline.stability, summary: timeline.summary, points: timeline.points.map((p) => ({ label: p.label, date: p.date, found: p.found, purpose: p.purpose, themes: p.themes })) };
+  if (proof) out.proof = { verdict: proof.verdict, registries: proof.registries.filter((r) => r.status !== "not_relevant").map((r) => ({ registry: r.registry, status: r.status, detail: r.detail, url: r.url })), certifications: proof.certifications, challenges: proof.challenges };
+  if (category?.results) out.category = { questions: category.questions, entities: category.entities.map((e) => ({ id: e.id, name: e.name })), share: category.results.share, bySource: category.results.bySource, answered: category.results.answered, rows: category.results.rows.map((r) => ({ question: r.question, sources: Object.fromEntries(Object.entries(r.sources).map(([k, v]) => [k, v.ok ? { ok: true, ids: v.found.map((f) => f.id) } : { ok: false }])) })) };
+  return Object.keys(out).length ? out : null;
+}
+var clip3, tidy3, hostOf, STABILITY, STABILITY_WORDS, s2, ob, PROOF_STATUS, CHALLENGE, PROOF_SCHEMA, link2, PROOF_STATUS_WORDS, CHALLENGE_WORDS, proofCounts, CV_SOURCES, AI_ANSWER_PROMPT, esc;
+var init_outsideIn = __esm({
+  "src/lib/outsideIn.js"() {
+    clip3 = (s3, n3) => String(s3 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
+    tidy3 = (s3, n3) => clip3(String(s3 ?? "").replace(/[—–]/g, "-"), n3);
+    hostOf = (url) => {
+      try {
+        return new URL(/^https?:/i.test(url) ? url : `https://${url}`).hostname.replace(/^www\./, "").toLowerCase();
+      } catch {
+        return "";
+      }
+    };
+    STABILITY = ["steady", "evolving", "shifting", "unclear"];
+    STABILITY_WORDS = { steady: "Steady", evolving: "Evolving", shifting: "Shifting", unclear: "Unclear" };
+    s2 = { type: "string" };
+    ob = (properties) => ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties });
+    PROOF_STATUS = ["verified", "committed", "lapsed", "not_found", "not_relevant"];
+    CHALLENGE = ["regulator", "lawsuit", "ngo", "journalism"];
+    PROOF_SCHEMA = ob({
+      registries: { type: "array", items: ob({ registry: s2, status: { type: "string", enum: PROOF_STATUS }, detail: s2, url: s2 }) },
+      certifications: { type: "array", items: ob({ name: s2, detail: s2, url: s2 }) },
+      challenges: { type: "array", items: ob({ type: { type: "string", enum: CHALLENGE }, summary: s2, date: s2, url: s2 }) },
+      summary: s2,
+      verdict: s2
+    });
+    link2 = (u) => /^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim().slice(0, 300) : "";
+    PROOF_STATUS_WORDS = { verified: "Verified", committed: "Committed", lapsed: "Lapsed", not_found: "Not found", not_relevant: "Not relevant" };
+    CHALLENGE_WORDS = { regulator: "Regulator", lawsuit: "Lawsuit", ngo: "NGO", journalism: "Journalism" };
+    proofCounts = (p) => ({
+      proven: (p?.registries || []).filter((r) => r.status === "verified").length + (p?.certifications || []).length,
+      committed: (p?.registries || []).filter((r) => r.status === "committed").length,
+      challenges: (p?.challenges || []).length
+    });
+    CV_SOURCES = [
+      { id: "google", label: "Google page one" },
+      { id: "overview", label: "Google AI Overview" },
+      { id: "perplexity", label: "Perplexity" },
+      { id: "grok", label: "Grok" },
+      { id: "claude", label: "Claude" }
+    ];
+    AI_ANSWER_PROMPT = (q) => `${q}
+
+Answer as you would for anyone asking: name the specific companies or organizations you would point them to, with a sentence on each, and cite your sources.`;
+    esc = (s3) => s3.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 });
 
@@ -867,7 +1135,7 @@ function computeTrustLenses(scores, findings = [], { frameworkVersion = null } =
   return { rows, foundation, reach, reachNote, findings };
 }
 function getMaturityStage(score) {
-  return MATURITY_STAGES.find((s2) => score >= s2.min && score <= s2.max) || MATURITY_STAGES[0];
+  return MATURITY_STAGES.find((s3) => score >= s3.min && score <= s3.max) || MATURITY_STAGES[0];
 }
 var FRAMEWORK_VERSION, MATURITY_STAGES, BUSINESS_MODELS, ATTRIBUTES, CAMPAIGN_LADDER, CAMPAIGN_EVIDENCE_RULE, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_MODIFIERS, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, ATTRIBUTE_CODES, TRUST_LENSES, LEGACY_REPUTATION_WEIGHTS, scoresFrameworkVersion, lensWeightsFor, TRUST_FOUNDATION, lensScore, SERVICE_RECOMMENDATIONS;
 var init_rubric = __esm({
@@ -25497,17 +25765,17 @@ var require_FileSaver_min = __commonJS({
 
 // src/data/stages.js
 function stagePromptBlock(stageId) {
-  const s2 = findStage(stageId);
-  if (!s2) return "";
-  return `COMPANY STAGE: ${s2.name.toUpperCase()} (${s2.subtitle}).
-${s2.what} ${s2.reality} Key indicator: ${s2.indicator}
+  const s3 = findStage(stageId);
+  if (!s3) return "";
+  return `COMPANY STAGE: ${s3.name.toUpperCase()} (${s3.subtitle}).
+${s3.what} ${s3.reality} Key indicator: ${s3.indicator}
 
 How stage governs this read:
-${s2.notExpected.length ? `- A company at this stage would not normally have: ${s2.notExpected.join("; ")}. Their absence counts NEITHER FOR NOR AGAINST. Do not describe them as gaps, and do not recommend fixing them.` : "- A company at this stage is expected to show the full range of evidence the rubric describes, so absence here is a genuine finding."}
+${s3.notExpected.length ? `- A company at this stage would not normally have: ${s3.notExpected.join("; ")}. Their absence counts NEITHER FOR NOR AGAINST. Do not describe them as gaps, and do not recommend fixing them.` : "- A company at this stage is expected to show the full range of evidence the rubric describes, so absence here is a genuine finding."}
 - Judge instead:
-${s2.instead.map((i) => `  - ${i}`).join("\n")}
+${s3.instead.map((i) => `  - ${i}`).join("\n")}
 - Hold the same scoring anchors. Stage changes which evidence is fair to look for, never the standard applied to the evidence you find.
-- Services: ${s2.services}`;
+- Services: ${s3.services}`;
 }
 var STAGES, findStage, STAGE_IDS;
 var init_stages = __esm({
@@ -25628,8 +25896,8 @@ var init_stages = __esm({
         services: "Services at the level of cultural leadership: narrative and category definition, reputation resilience, purpose that survives scrutiny, and consistency across an enormous surface area."
       }
     ];
-    findStage = (id) => STAGES.find((s2) => s2.id === id) || null;
-    STAGE_IDS = STAGES.map((s2) => s2.id);
+    findStage = (id) => STAGES.find((s3) => s3.id === id) || null;
+    STAGE_IDS = STAGES.map((s3) => s3.id);
   }
 });
 
@@ -26206,12 +26474,12 @@ var require_BufferList = __commonJS({
         this.head = this.tail = null;
         this.length = 0;
       };
-      BufferList.prototype.join = function join(s2) {
+      BufferList.prototype.join = function join(s3) {
         if (this.length === 0) return "";
         var p = this.head;
         var ret = "" + p.data;
         while (p = p.next) {
-          ret += s2 + p.data;
+          ret += s3 + p.data;
         }
         return ret;
       };
@@ -30060,24 +30328,24 @@ var require_trees = __commonJS({
     function d_code(dist) {
       return dist < 256 ? _dist_code[dist] : _dist_code[256 + (dist >>> 7)];
     }
-    function put_short(s2, w) {
-      s2.pending_buf[s2.pending++] = w & 255;
-      s2.pending_buf[s2.pending++] = w >>> 8 & 255;
+    function put_short(s3, w) {
+      s3.pending_buf[s3.pending++] = w & 255;
+      s3.pending_buf[s3.pending++] = w >>> 8 & 255;
     }
-    function send_bits(s2, value, length) {
-      if (s2.bi_valid > Buf_size - length) {
-        s2.bi_buf |= value << s2.bi_valid & 65535;
-        put_short(s2, s2.bi_buf);
-        s2.bi_buf = value >> Buf_size - s2.bi_valid;
-        s2.bi_valid += length - Buf_size;
+    function send_bits(s3, value, length) {
+      if (s3.bi_valid > Buf_size - length) {
+        s3.bi_buf |= value << s3.bi_valid & 65535;
+        put_short(s3, s3.bi_buf);
+        s3.bi_buf = value >> Buf_size - s3.bi_valid;
+        s3.bi_valid += length - Buf_size;
       } else {
-        s2.bi_buf |= value << s2.bi_valid & 65535;
-        s2.bi_valid += length;
+        s3.bi_buf |= value << s3.bi_valid & 65535;
+        s3.bi_valid += length;
       }
     }
-    function send_code(s2, c, tree) {
+    function send_code(s3, c, tree) {
       send_bits(
-        s2,
+        s3,
         tree[c * 2],
         tree[c * 2 + 1]
         /*.Len*/
@@ -30092,18 +30360,18 @@ var require_trees = __commonJS({
       } while (--len > 0);
       return res >>> 1;
     }
-    function bi_flush(s2) {
-      if (s2.bi_valid === 16) {
-        put_short(s2, s2.bi_buf);
-        s2.bi_buf = 0;
-        s2.bi_valid = 0;
-      } else if (s2.bi_valid >= 8) {
-        s2.pending_buf[s2.pending++] = s2.bi_buf & 255;
-        s2.bi_buf >>= 8;
-        s2.bi_valid -= 8;
+    function bi_flush(s3) {
+      if (s3.bi_valid === 16) {
+        put_short(s3, s3.bi_buf);
+        s3.bi_buf = 0;
+        s3.bi_valid = 0;
+      } else if (s3.bi_valid >= 8) {
+        s3.pending_buf[s3.pending++] = s3.bi_buf & 255;
+        s3.bi_buf >>= 8;
+        s3.bi_valid -= 8;
       }
     }
-    function gen_bitlen(s2, desc) {
+    function gen_bitlen(s3, desc) {
       var tree = desc.dyn_tree;
       var max_code = desc.max_code;
       var stree = desc.stat_desc.static_tree;
@@ -30118,11 +30386,11 @@ var require_trees = __commonJS({
       var f;
       var overflow = 0;
       for (bits = 0; bits <= MAX_BITS; bits++) {
-        s2.bl_count[bits] = 0;
+        s3.bl_count[bits] = 0;
       }
-      tree[s2.heap[s2.heap_max] * 2 + 1] = 0;
-      for (h = s2.heap_max + 1; h < HEAP_SIZE; h++) {
-        n3 = s2.heap[h];
+      tree[s3.heap[s3.heap_max] * 2 + 1] = 0;
+      for (h = s3.heap_max + 1; h < HEAP_SIZE; h++) {
+        n3 = s3.heap[h];
         bits = tree[tree[n3 * 2 + 1] * 2 + 1] + 1;
         if (bits > max_length) {
           bits = max_length;
@@ -30132,15 +30400,15 @@ var require_trees = __commonJS({
         if (n3 > max_code) {
           continue;
         }
-        s2.bl_count[bits]++;
+        s3.bl_count[bits]++;
         xbits = 0;
         if (n3 >= base) {
           xbits = extra[n3 - base];
         }
         f = tree[n3 * 2];
-        s2.opt_len += f * (bits + xbits);
+        s3.opt_len += f * (bits + xbits);
         if (has_stree) {
-          s2.static_len += f * (stree[n3 * 2 + 1] + xbits);
+          s3.static_len += f * (stree[n3 * 2 + 1] + xbits);
         }
       }
       if (overflow === 0) {
@@ -30148,23 +30416,23 @@ var require_trees = __commonJS({
       }
       do {
         bits = max_length - 1;
-        while (s2.bl_count[bits] === 0) {
+        while (s3.bl_count[bits] === 0) {
           bits--;
         }
-        s2.bl_count[bits]--;
-        s2.bl_count[bits + 1] += 2;
-        s2.bl_count[max_length]--;
+        s3.bl_count[bits]--;
+        s3.bl_count[bits + 1] += 2;
+        s3.bl_count[max_length]--;
         overflow -= 2;
       } while (overflow > 0);
       for (bits = max_length; bits !== 0; bits--) {
-        n3 = s2.bl_count[bits];
+        n3 = s3.bl_count[bits];
         while (n3 !== 0) {
-          m = s2.heap[--h];
+          m = s3.heap[--h];
           if (m > max_code) {
             continue;
           }
           if (tree[m * 2 + 1] !== bits) {
-            s2.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
+            s3.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
             tree[m * 2 + 1] = bits;
           }
           n3--;
@@ -30249,95 +30517,95 @@ var require_trees = __commonJS({
       static_d_desc = new StaticTreeDesc(static_dtree, extra_dbits, 0, D_CODES, MAX_BITS);
       static_bl_desc = new StaticTreeDesc(new Array(0), extra_blbits, 0, BL_CODES, MAX_BL_BITS);
     }
-    function init_block(s2) {
+    function init_block(s3) {
       var n3;
       for (n3 = 0; n3 < L_CODES; n3++) {
-        s2.dyn_ltree[n3 * 2] = 0;
+        s3.dyn_ltree[n3 * 2] = 0;
       }
       for (n3 = 0; n3 < D_CODES; n3++) {
-        s2.dyn_dtree[n3 * 2] = 0;
+        s3.dyn_dtree[n3 * 2] = 0;
       }
       for (n3 = 0; n3 < BL_CODES; n3++) {
-        s2.bl_tree[n3 * 2] = 0;
+        s3.bl_tree[n3 * 2] = 0;
       }
-      s2.dyn_ltree[END_BLOCK * 2] = 1;
-      s2.opt_len = s2.static_len = 0;
-      s2.last_lit = s2.matches = 0;
+      s3.dyn_ltree[END_BLOCK * 2] = 1;
+      s3.opt_len = s3.static_len = 0;
+      s3.last_lit = s3.matches = 0;
     }
-    function bi_windup(s2) {
-      if (s2.bi_valid > 8) {
-        put_short(s2, s2.bi_buf);
-      } else if (s2.bi_valid > 0) {
-        s2.pending_buf[s2.pending++] = s2.bi_buf;
+    function bi_windup(s3) {
+      if (s3.bi_valid > 8) {
+        put_short(s3, s3.bi_buf);
+      } else if (s3.bi_valid > 0) {
+        s3.pending_buf[s3.pending++] = s3.bi_buf;
       }
-      s2.bi_buf = 0;
-      s2.bi_valid = 0;
+      s3.bi_buf = 0;
+      s3.bi_valid = 0;
     }
-    function copy_block(s2, buf, len, header) {
-      bi_windup(s2);
+    function copy_block(s3, buf, len, header) {
+      bi_windup(s3);
       if (header) {
-        put_short(s2, len);
-        put_short(s2, ~len);
+        put_short(s3, len);
+        put_short(s3, ~len);
       }
-      utils2.arraySet(s2.pending_buf, s2.window, buf, len, s2.pending);
-      s2.pending += len;
+      utils2.arraySet(s3.pending_buf, s3.window, buf, len, s3.pending);
+      s3.pending += len;
     }
     function smaller(tree, n3, m, depth) {
       var _n2 = n3 * 2;
       var _m2 = m * 2;
       return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n3] <= depth[m];
     }
-    function pqdownheap(s2, tree, k) {
-      var v = s2.heap[k];
+    function pqdownheap(s3, tree, k) {
+      var v = s3.heap[k];
       var j = k << 1;
-      while (j <= s2.heap_len) {
-        if (j < s2.heap_len && smaller(tree, s2.heap[j + 1], s2.heap[j], s2.depth)) {
+      while (j <= s3.heap_len) {
+        if (j < s3.heap_len && smaller(tree, s3.heap[j + 1], s3.heap[j], s3.depth)) {
           j++;
         }
-        if (smaller(tree, v, s2.heap[j], s2.depth)) {
+        if (smaller(tree, v, s3.heap[j], s3.depth)) {
           break;
         }
-        s2.heap[k] = s2.heap[j];
+        s3.heap[k] = s3.heap[j];
         k = j;
         j <<= 1;
       }
-      s2.heap[k] = v;
+      s3.heap[k] = v;
     }
-    function compress_block(s2, ltree, dtree) {
+    function compress_block(s3, ltree, dtree) {
       var dist;
       var lc;
       var lx = 0;
       var code;
       var extra;
-      if (s2.last_lit !== 0) {
+      if (s3.last_lit !== 0) {
         do {
-          dist = s2.pending_buf[s2.d_buf + lx * 2] << 8 | s2.pending_buf[s2.d_buf + lx * 2 + 1];
-          lc = s2.pending_buf[s2.l_buf + lx];
+          dist = s3.pending_buf[s3.d_buf + lx * 2] << 8 | s3.pending_buf[s3.d_buf + lx * 2 + 1];
+          lc = s3.pending_buf[s3.l_buf + lx];
           lx++;
           if (dist === 0) {
-            send_code(s2, lc, ltree);
+            send_code(s3, lc, ltree);
           } else {
             code = _length_code[lc];
-            send_code(s2, code + LITERALS + 1, ltree);
+            send_code(s3, code + LITERALS + 1, ltree);
             extra = extra_lbits[code];
             if (extra !== 0) {
               lc -= base_length[code];
-              send_bits(s2, lc, extra);
+              send_bits(s3, lc, extra);
             }
             dist--;
             code = d_code(dist);
-            send_code(s2, code, dtree);
+            send_code(s3, code, dtree);
             extra = extra_dbits[code];
             if (extra !== 0) {
               dist -= base_dist[code];
-              send_bits(s2, dist, extra);
+              send_bits(s3, dist, extra);
             }
           }
-        } while (lx < s2.last_lit);
+        } while (lx < s3.last_lit);
       }
-      send_code(s2, END_BLOCK, ltree);
+      send_code(s3, END_BLOCK, ltree);
     }
-    function build_tree(s2, desc) {
+    function build_tree(s3, desc) {
       var tree = desc.dyn_tree;
       var stree = desc.stat_desc.static_tree;
       var has_stree = desc.stat_desc.has_stree;
@@ -30345,73 +30613,73 @@ var require_trees = __commonJS({
       var n3, m;
       var max_code = -1;
       var node;
-      s2.heap_len = 0;
-      s2.heap_max = HEAP_SIZE;
+      s3.heap_len = 0;
+      s3.heap_max = HEAP_SIZE;
       for (n3 = 0; n3 < elems; n3++) {
         if (tree[n3 * 2] !== 0) {
-          s2.heap[++s2.heap_len] = max_code = n3;
-          s2.depth[n3] = 0;
+          s3.heap[++s3.heap_len] = max_code = n3;
+          s3.depth[n3] = 0;
         } else {
           tree[n3 * 2 + 1] = 0;
         }
       }
-      while (s2.heap_len < 2) {
-        node = s2.heap[++s2.heap_len] = max_code < 2 ? ++max_code : 0;
+      while (s3.heap_len < 2) {
+        node = s3.heap[++s3.heap_len] = max_code < 2 ? ++max_code : 0;
         tree[node * 2] = 1;
-        s2.depth[node] = 0;
-        s2.opt_len--;
+        s3.depth[node] = 0;
+        s3.opt_len--;
         if (has_stree) {
-          s2.static_len -= stree[node * 2 + 1];
+          s3.static_len -= stree[node * 2 + 1];
         }
       }
       desc.max_code = max_code;
-      for (n3 = s2.heap_len >> 1; n3 >= 1; n3--) {
-        pqdownheap(s2, tree, n3);
+      for (n3 = s3.heap_len >> 1; n3 >= 1; n3--) {
+        pqdownheap(s3, tree, n3);
       }
       node = elems;
       do {
-        n3 = s2.heap[
+        n3 = s3.heap[
           1
           /*SMALLEST*/
         ];
-        s2.heap[
+        s3.heap[
           1
           /*SMALLEST*/
-        ] = s2.heap[s2.heap_len--];
+        ] = s3.heap[s3.heap_len--];
         pqdownheap(
-          s2,
+          s3,
           tree,
           1
           /*SMALLEST*/
         );
-        m = s2.heap[
+        m = s3.heap[
           1
           /*SMALLEST*/
         ];
-        s2.heap[--s2.heap_max] = n3;
-        s2.heap[--s2.heap_max] = m;
+        s3.heap[--s3.heap_max] = n3;
+        s3.heap[--s3.heap_max] = m;
         tree[node * 2] = tree[n3 * 2] + tree[m * 2];
-        s2.depth[node] = (s2.depth[n3] >= s2.depth[m] ? s2.depth[n3] : s2.depth[m]) + 1;
+        s3.depth[node] = (s3.depth[n3] >= s3.depth[m] ? s3.depth[n3] : s3.depth[m]) + 1;
         tree[n3 * 2 + 1] = tree[m * 2 + 1] = node;
-        s2.heap[
+        s3.heap[
           1
           /*SMALLEST*/
         ] = node++;
         pqdownheap(
-          s2,
+          s3,
           tree,
           1
           /*SMALLEST*/
         );
-      } while (s2.heap_len >= 2);
-      s2.heap[--s2.heap_max] = s2.heap[
+      } while (s3.heap_len >= 2);
+      s3.heap[--s3.heap_max] = s3.heap[
         1
         /*SMALLEST*/
       ];
-      gen_bitlen(s2, desc);
-      gen_codes(tree, max_code, s2.bl_count);
+      gen_bitlen(s3, desc);
+      gen_codes(tree, max_code, s3.bl_count);
     }
-    function scan_tree(s2, tree, max_code) {
+    function scan_tree(s3, tree, max_code) {
       var n3;
       var prevlen = -1;
       var curlen;
@@ -30430,16 +30698,16 @@ var require_trees = __commonJS({
         if (++count < max_count && curlen === nextlen) {
           continue;
         } else if (count < min_count) {
-          s2.bl_tree[curlen * 2] += count;
+          s3.bl_tree[curlen * 2] += count;
         } else if (curlen !== 0) {
           if (curlen !== prevlen) {
-            s2.bl_tree[curlen * 2]++;
+            s3.bl_tree[curlen * 2]++;
           }
-          s2.bl_tree[REP_3_6 * 2]++;
+          s3.bl_tree[REP_3_6 * 2]++;
         } else if (count <= 10) {
-          s2.bl_tree[REPZ_3_10 * 2]++;
+          s3.bl_tree[REPZ_3_10 * 2]++;
         } else {
-          s2.bl_tree[REPZ_11_138 * 2]++;
+          s3.bl_tree[REPZ_11_138 * 2]++;
         }
         count = 0;
         prevlen = curlen;
@@ -30455,7 +30723,7 @@ var require_trees = __commonJS({
         }
       }
     }
-    function send_tree(s2, tree, max_code) {
+    function send_tree(s3, tree, max_code) {
       var n3;
       var prevlen = -1;
       var curlen;
@@ -30474,21 +30742,21 @@ var require_trees = __commonJS({
           continue;
         } else if (count < min_count) {
           do {
-            send_code(s2, curlen, s2.bl_tree);
+            send_code(s3, curlen, s3.bl_tree);
           } while (--count !== 0);
         } else if (curlen !== 0) {
           if (curlen !== prevlen) {
-            send_code(s2, curlen, s2.bl_tree);
+            send_code(s3, curlen, s3.bl_tree);
             count--;
           }
-          send_code(s2, REP_3_6, s2.bl_tree);
-          send_bits(s2, count - 3, 2);
+          send_code(s3, REP_3_6, s3.bl_tree);
+          send_bits(s3, count - 3, 2);
         } else if (count <= 10) {
-          send_code(s2, REPZ_3_10, s2.bl_tree);
-          send_bits(s2, count - 3, 3);
+          send_code(s3, REPZ_3_10, s3.bl_tree);
+          send_bits(s3, count - 3, 3);
         } else {
-          send_code(s2, REPZ_11_138, s2.bl_tree);
-          send_bits(s2, count - 11, 7);
+          send_code(s3, REPZ_11_138, s3.bl_tree);
+          send_bits(s3, count - 11, 7);
         }
         count = 0;
         prevlen = curlen;
@@ -30504,82 +30772,82 @@ var require_trees = __commonJS({
         }
       }
     }
-    function build_bl_tree(s2) {
+    function build_bl_tree(s3) {
       var max_blindex;
-      scan_tree(s2, s2.dyn_ltree, s2.l_desc.max_code);
-      scan_tree(s2, s2.dyn_dtree, s2.d_desc.max_code);
-      build_tree(s2, s2.bl_desc);
+      scan_tree(s3, s3.dyn_ltree, s3.l_desc.max_code);
+      scan_tree(s3, s3.dyn_dtree, s3.d_desc.max_code);
+      build_tree(s3, s3.bl_desc);
       for (max_blindex = BL_CODES - 1; max_blindex >= 3; max_blindex--) {
-        if (s2.bl_tree[bl_order[max_blindex] * 2 + 1] !== 0) {
+        if (s3.bl_tree[bl_order[max_blindex] * 2 + 1] !== 0) {
           break;
         }
       }
-      s2.opt_len += 3 * (max_blindex + 1) + 5 + 5 + 4;
+      s3.opt_len += 3 * (max_blindex + 1) + 5 + 5 + 4;
       return max_blindex;
     }
-    function send_all_trees(s2, lcodes, dcodes, blcodes) {
+    function send_all_trees(s3, lcodes, dcodes, blcodes) {
       var rank;
-      send_bits(s2, lcodes - 257, 5);
-      send_bits(s2, dcodes - 1, 5);
-      send_bits(s2, blcodes - 4, 4);
+      send_bits(s3, lcodes - 257, 5);
+      send_bits(s3, dcodes - 1, 5);
+      send_bits(s3, blcodes - 4, 4);
       for (rank = 0; rank < blcodes; rank++) {
-        send_bits(s2, s2.bl_tree[bl_order[rank] * 2 + 1], 3);
+        send_bits(s3, s3.bl_tree[bl_order[rank] * 2 + 1], 3);
       }
-      send_tree(s2, s2.dyn_ltree, lcodes - 1);
-      send_tree(s2, s2.dyn_dtree, dcodes - 1);
+      send_tree(s3, s3.dyn_ltree, lcodes - 1);
+      send_tree(s3, s3.dyn_dtree, dcodes - 1);
     }
-    function detect_data_type(s2) {
+    function detect_data_type(s3) {
       var black_mask = 4093624447;
       var n3;
       for (n3 = 0; n3 <= 31; n3++, black_mask >>>= 1) {
-        if (black_mask & 1 && s2.dyn_ltree[n3 * 2] !== 0) {
+        if (black_mask & 1 && s3.dyn_ltree[n3 * 2] !== 0) {
           return Z_BINARY;
         }
       }
-      if (s2.dyn_ltree[9 * 2] !== 0 || s2.dyn_ltree[10 * 2] !== 0 || s2.dyn_ltree[13 * 2] !== 0) {
+      if (s3.dyn_ltree[9 * 2] !== 0 || s3.dyn_ltree[10 * 2] !== 0 || s3.dyn_ltree[13 * 2] !== 0) {
         return Z_TEXT;
       }
       for (n3 = 32; n3 < LITERALS; n3++) {
-        if (s2.dyn_ltree[n3 * 2] !== 0) {
+        if (s3.dyn_ltree[n3 * 2] !== 0) {
           return Z_TEXT;
         }
       }
       return Z_BINARY;
     }
     var static_init_done = false;
-    function _tr_init(s2) {
+    function _tr_init(s3) {
       if (!static_init_done) {
         tr_static_init();
         static_init_done = true;
       }
-      s2.l_desc = new TreeDesc(s2.dyn_ltree, static_l_desc);
-      s2.d_desc = new TreeDesc(s2.dyn_dtree, static_d_desc);
-      s2.bl_desc = new TreeDesc(s2.bl_tree, static_bl_desc);
-      s2.bi_buf = 0;
-      s2.bi_valid = 0;
-      init_block(s2);
+      s3.l_desc = new TreeDesc(s3.dyn_ltree, static_l_desc);
+      s3.d_desc = new TreeDesc(s3.dyn_dtree, static_d_desc);
+      s3.bl_desc = new TreeDesc(s3.bl_tree, static_bl_desc);
+      s3.bi_buf = 0;
+      s3.bi_valid = 0;
+      init_block(s3);
     }
-    function _tr_stored_block(s2, buf, stored_len, last) {
-      send_bits(s2, (STORED_BLOCK << 1) + (last ? 1 : 0), 3);
-      copy_block(s2, buf, stored_len, true);
+    function _tr_stored_block(s3, buf, stored_len, last) {
+      send_bits(s3, (STORED_BLOCK << 1) + (last ? 1 : 0), 3);
+      copy_block(s3, buf, stored_len, true);
     }
-    function _tr_align(s2) {
-      send_bits(s2, STATIC_TREES << 1, 3);
-      send_code(s2, END_BLOCK, static_ltree);
-      bi_flush(s2);
+    function _tr_align(s3) {
+      send_bits(s3, STATIC_TREES << 1, 3);
+      send_code(s3, END_BLOCK, static_ltree);
+      bi_flush(s3);
     }
-    function _tr_flush_block(s2, buf, stored_len, last) {
+    function _tr_flush_block(s3, buf, stored_len, last) {
       var opt_lenb, static_lenb;
       var max_blindex = 0;
-      if (s2.level > 0) {
-        if (s2.strm.data_type === Z_UNKNOWN) {
-          s2.strm.data_type = detect_data_type(s2);
+      if (s3.level > 0) {
+        if (s3.strm.data_type === Z_UNKNOWN) {
+          s3.strm.data_type = detect_data_type(s3);
         }
-        build_tree(s2, s2.l_desc);
-        build_tree(s2, s2.d_desc);
-        max_blindex = build_bl_tree(s2);
-        opt_lenb = s2.opt_len + 3 + 7 >>> 3;
-        static_lenb = s2.static_len + 3 + 7 >>> 3;
+        build_tree(s3, s3.l_desc);
+        build_tree(s3, s3.d_desc);
+        max_blindex = build_bl_tree(s3);
+        opt_lenb = s3.opt_len + 3 + 7 >>> 3;
+        static_lenb = s3.static_len + 3 + 7 >>> 3;
         if (static_lenb <= opt_lenb) {
           opt_lenb = static_lenb;
         }
@@ -30587,34 +30855,34 @@ var require_trees = __commonJS({
         opt_lenb = static_lenb = stored_len + 5;
       }
       if (stored_len + 4 <= opt_lenb && buf !== -1) {
-        _tr_stored_block(s2, buf, stored_len, last);
-      } else if (s2.strategy === Z_FIXED || static_lenb === opt_lenb) {
-        send_bits(s2, (STATIC_TREES << 1) + (last ? 1 : 0), 3);
-        compress_block(s2, static_ltree, static_dtree);
+        _tr_stored_block(s3, buf, stored_len, last);
+      } else if (s3.strategy === Z_FIXED || static_lenb === opt_lenb) {
+        send_bits(s3, (STATIC_TREES << 1) + (last ? 1 : 0), 3);
+        compress_block(s3, static_ltree, static_dtree);
       } else {
-        send_bits(s2, (DYN_TREES << 1) + (last ? 1 : 0), 3);
-        send_all_trees(s2, s2.l_desc.max_code + 1, s2.d_desc.max_code + 1, max_blindex + 1);
-        compress_block(s2, s2.dyn_ltree, s2.dyn_dtree);
+        send_bits(s3, (DYN_TREES << 1) + (last ? 1 : 0), 3);
+        send_all_trees(s3, s3.l_desc.max_code + 1, s3.d_desc.max_code + 1, max_blindex + 1);
+        compress_block(s3, s3.dyn_ltree, s3.dyn_dtree);
       }
-      init_block(s2);
+      init_block(s3);
       if (last) {
-        bi_windup(s2);
+        bi_windup(s3);
       }
     }
-    function _tr_tally(s2, dist, lc) {
-      s2.pending_buf[s2.d_buf + s2.last_lit * 2] = dist >>> 8 & 255;
-      s2.pending_buf[s2.d_buf + s2.last_lit * 2 + 1] = dist & 255;
-      s2.pending_buf[s2.l_buf + s2.last_lit] = lc & 255;
-      s2.last_lit++;
+    function _tr_tally(s3, dist, lc) {
+      s3.pending_buf[s3.d_buf + s3.last_lit * 2] = dist >>> 8 & 255;
+      s3.pending_buf[s3.d_buf + s3.last_lit * 2 + 1] = dist & 255;
+      s3.pending_buf[s3.l_buf + s3.last_lit] = lc & 255;
+      s3.last_lit++;
       if (dist === 0) {
-        s2.dyn_ltree[lc * 2]++;
+        s3.dyn_ltree[lc * 2]++;
       } else {
-        s2.matches++;
+        s3.matches++;
         dist--;
-        s2.dyn_ltree[(_length_code[lc] + LITERALS + 1) * 2]++;
-        s2.dyn_dtree[d_code(dist) * 2]++;
+        s3.dyn_ltree[(_length_code[lc] + LITERALS + 1) * 2]++;
+        s3.dyn_dtree[d_code(dist) * 2]++;
       }
-      return s2.last_lit === s2.lit_bufsize - 1;
+      return s3.last_lit === s3.lit_bufsize - 1;
     }
     exports._tr_init = _tr_init;
     exports._tr_stored_block = _tr_stored_block;
@@ -30629,18 +30897,18 @@ var require_adler32 = __commonJS({
   "node_modules/jszip/node_modules/pako/lib/zlib/adler32.js"(exports, module) {
     "use strict";
     function adler32(adler, buf, len, pos) {
-      var s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n3 = 0;
+      var s1 = adler & 65535 | 0, s22 = adler >>> 16 & 65535 | 0, n3 = 0;
       while (len !== 0) {
         n3 = len > 2e3 ? 2e3 : len;
         len -= n3;
         do {
           s1 = s1 + buf[pos++] | 0;
-          s2 = s2 + s1 | 0;
+          s22 = s22 + s1 | 0;
         } while (--n3);
         s1 %= 65521;
-        s2 %= 65521;
+        s22 %= 65521;
       }
-      return s1 | s2 << 16 | 0;
+      return s1 | s22 << 16 | 0;
     }
     module.exports = adler32;
   }
@@ -30768,35 +31036,35 @@ var require_deflate = __commonJS({
       }
     }
     function flush_pending(strm) {
-      var s2 = strm.state;
-      var len = s2.pending;
+      var s3 = strm.state;
+      var len = s3.pending;
       if (len > strm.avail_out) {
         len = strm.avail_out;
       }
       if (len === 0) {
         return;
       }
-      utils2.arraySet(strm.output, s2.pending_buf, s2.pending_out, len, strm.next_out);
+      utils2.arraySet(strm.output, s3.pending_buf, s3.pending_out, len, strm.next_out);
       strm.next_out += len;
-      s2.pending_out += len;
+      s3.pending_out += len;
       strm.total_out += len;
       strm.avail_out -= len;
-      s2.pending -= len;
-      if (s2.pending === 0) {
-        s2.pending_out = 0;
+      s3.pending -= len;
+      if (s3.pending === 0) {
+        s3.pending_out = 0;
       }
     }
-    function flush_block_only(s2, last) {
-      trees._tr_flush_block(s2, s2.block_start >= 0 ? s2.block_start : -1, s2.strstart - s2.block_start, last);
-      s2.block_start = s2.strstart;
-      flush_pending(s2.strm);
+    function flush_block_only(s3, last) {
+      trees._tr_flush_block(s3, s3.block_start >= 0 ? s3.block_start : -1, s3.strstart - s3.block_start, last);
+      s3.block_start = s3.strstart;
+      flush_pending(s3.strm);
     }
-    function put_byte(s2, b) {
-      s2.pending_buf[s2.pending++] = b;
+    function put_byte(s3, b) {
+      s3.pending_buf[s3.pending++] = b;
     }
-    function putShortMSB(s2, b) {
-      s2.pending_buf[s2.pending++] = b >>> 8 & 255;
-      s2.pending_buf[s2.pending++] = b & 255;
+    function putShortMSB(s3, b) {
+      s3.pending_buf[s3.pending++] = b >>> 8 & 255;
+      s3.pending_buf[s3.pending++] = b & 255;
     }
     function read_buf(strm, buf, start, size) {
       var len = strm.avail_in;
@@ -30817,25 +31085,25 @@ var require_deflate = __commonJS({
       strm.total_in += len;
       return len;
     }
-    function longest_match(s2, cur_match) {
-      var chain_length = s2.max_chain_length;
-      var scan = s2.strstart;
+    function longest_match(s3, cur_match) {
+      var chain_length = s3.max_chain_length;
+      var scan = s3.strstart;
       var match;
       var len;
-      var best_len = s2.prev_length;
-      var nice_match = s2.nice_match;
-      var limit = s2.strstart > s2.w_size - MIN_LOOKAHEAD ? s2.strstart - (s2.w_size - MIN_LOOKAHEAD) : 0;
-      var _win = s2.window;
-      var wmask = s2.w_mask;
-      var prev = s2.prev;
-      var strend = s2.strstart + MAX_MATCH;
+      var best_len = s3.prev_length;
+      var nice_match = s3.nice_match;
+      var limit = s3.strstart > s3.w_size - MIN_LOOKAHEAD ? s3.strstart - (s3.w_size - MIN_LOOKAHEAD) : 0;
+      var _win = s3.window;
+      var wmask = s3.w_mask;
+      var prev = s3.prev;
+      var strend = s3.strstart + MAX_MATCH;
       var scan_end1 = _win[scan + best_len - 1];
       var scan_end = _win[scan + best_len];
-      if (s2.prev_length >= s2.good_match) {
+      if (s3.prev_length >= s3.good_match) {
         chain_length >>= 2;
       }
-      if (nice_match > s2.lookahead) {
-        nice_match = s2.lookahead;
+      if (nice_match > s3.lookahead) {
+        nice_match = s3.lookahead;
       }
       do {
         match = cur_match;
@@ -30849,7 +31117,7 @@ var require_deflate = __commonJS({
         len = MAX_MATCH - (strend - scan);
         scan = strend - MAX_MATCH;
         if (len > best_len) {
-          s2.match_start = cur_match;
+          s3.match_start = cur_match;
           best_len = len;
           if (len >= nice_match) {
             break;
@@ -30858,356 +31126,356 @@ var require_deflate = __commonJS({
           scan_end = _win[scan + best_len];
         }
       } while ((cur_match = prev[cur_match & wmask]) > limit && --chain_length !== 0);
-      if (best_len <= s2.lookahead) {
+      if (best_len <= s3.lookahead) {
         return best_len;
       }
-      return s2.lookahead;
+      return s3.lookahead;
     }
-    function fill_window(s2) {
-      var _w_size = s2.w_size;
+    function fill_window(s3) {
+      var _w_size = s3.w_size;
       var p, n3, m, more, str3;
       do {
-        more = s2.window_size - s2.lookahead - s2.strstart;
-        if (s2.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD)) {
-          utils2.arraySet(s2.window, s2.window, _w_size, _w_size, 0);
-          s2.match_start -= _w_size;
-          s2.strstart -= _w_size;
-          s2.block_start -= _w_size;
-          n3 = s2.hash_size;
+        more = s3.window_size - s3.lookahead - s3.strstart;
+        if (s3.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD)) {
+          utils2.arraySet(s3.window, s3.window, _w_size, _w_size, 0);
+          s3.match_start -= _w_size;
+          s3.strstart -= _w_size;
+          s3.block_start -= _w_size;
+          n3 = s3.hash_size;
           p = n3;
           do {
-            m = s2.head[--p];
-            s2.head[p] = m >= _w_size ? m - _w_size : 0;
+            m = s3.head[--p];
+            s3.head[p] = m >= _w_size ? m - _w_size : 0;
           } while (--n3);
           n3 = _w_size;
           p = n3;
           do {
-            m = s2.prev[--p];
-            s2.prev[p] = m >= _w_size ? m - _w_size : 0;
+            m = s3.prev[--p];
+            s3.prev[p] = m >= _w_size ? m - _w_size : 0;
           } while (--n3);
           more += _w_size;
         }
-        if (s2.strm.avail_in === 0) {
+        if (s3.strm.avail_in === 0) {
           break;
         }
-        n3 = read_buf(s2.strm, s2.window, s2.strstart + s2.lookahead, more);
-        s2.lookahead += n3;
-        if (s2.lookahead + s2.insert >= MIN_MATCH) {
-          str3 = s2.strstart - s2.insert;
-          s2.ins_h = s2.window[str3];
-          s2.ins_h = (s2.ins_h << s2.hash_shift ^ s2.window[str3 + 1]) & s2.hash_mask;
-          while (s2.insert) {
-            s2.ins_h = (s2.ins_h << s2.hash_shift ^ s2.window[str3 + MIN_MATCH - 1]) & s2.hash_mask;
-            s2.prev[str3 & s2.w_mask] = s2.head[s2.ins_h];
-            s2.head[s2.ins_h] = str3;
+        n3 = read_buf(s3.strm, s3.window, s3.strstart + s3.lookahead, more);
+        s3.lookahead += n3;
+        if (s3.lookahead + s3.insert >= MIN_MATCH) {
+          str3 = s3.strstart - s3.insert;
+          s3.ins_h = s3.window[str3];
+          s3.ins_h = (s3.ins_h << s3.hash_shift ^ s3.window[str3 + 1]) & s3.hash_mask;
+          while (s3.insert) {
+            s3.ins_h = (s3.ins_h << s3.hash_shift ^ s3.window[str3 + MIN_MATCH - 1]) & s3.hash_mask;
+            s3.prev[str3 & s3.w_mask] = s3.head[s3.ins_h];
+            s3.head[s3.ins_h] = str3;
             str3++;
-            s2.insert--;
-            if (s2.lookahead + s2.insert < MIN_MATCH) {
+            s3.insert--;
+            if (s3.lookahead + s3.insert < MIN_MATCH) {
               break;
             }
           }
         }
-      } while (s2.lookahead < MIN_LOOKAHEAD && s2.strm.avail_in !== 0);
+      } while (s3.lookahead < MIN_LOOKAHEAD && s3.strm.avail_in !== 0);
     }
-    function deflate_stored(s2, flush) {
+    function deflate_stored(s3, flush) {
       var max_block_size = 65535;
-      if (max_block_size > s2.pending_buf_size - 5) {
-        max_block_size = s2.pending_buf_size - 5;
+      if (max_block_size > s3.pending_buf_size - 5) {
+        max_block_size = s3.pending_buf_size - 5;
       }
       for (; ; ) {
-        if (s2.lookahead <= 1) {
-          fill_window(s2);
-          if (s2.lookahead === 0 && flush === Z_NO_FLUSH) {
+        if (s3.lookahead <= 1) {
+          fill_window(s3);
+          if (s3.lookahead === 0 && flush === Z_NO_FLUSH) {
             return BS_NEED_MORE;
           }
-          if (s2.lookahead === 0) {
+          if (s3.lookahead === 0) {
             break;
           }
         }
-        s2.strstart += s2.lookahead;
-        s2.lookahead = 0;
-        var max_start = s2.block_start + max_block_size;
-        if (s2.strstart === 0 || s2.strstart >= max_start) {
-          s2.lookahead = s2.strstart - max_start;
-          s2.strstart = max_start;
-          flush_block_only(s2, false);
-          if (s2.strm.avail_out === 0) {
+        s3.strstart += s3.lookahead;
+        s3.lookahead = 0;
+        var max_start = s3.block_start + max_block_size;
+        if (s3.strstart === 0 || s3.strstart >= max_start) {
+          s3.lookahead = s3.strstart - max_start;
+          s3.strstart = max_start;
+          flush_block_only(s3, false);
+          if (s3.strm.avail_out === 0) {
             return BS_NEED_MORE;
           }
         }
-        if (s2.strstart - s2.block_start >= s2.w_size - MIN_LOOKAHEAD) {
-          flush_block_only(s2, false);
-          if (s2.strm.avail_out === 0) {
+        if (s3.strstart - s3.block_start >= s3.w_size - MIN_LOOKAHEAD) {
+          flush_block_only(s3, false);
+          if (s3.strm.avail_out === 0) {
             return BS_NEED_MORE;
           }
         }
       }
-      s2.insert = 0;
+      s3.insert = 0;
       if (flush === Z_FINISH) {
-        flush_block_only(s2, true);
-        if (s2.strm.avail_out === 0) {
+        flush_block_only(s3, true);
+        if (s3.strm.avail_out === 0) {
           return BS_FINISH_STARTED;
         }
         return BS_FINISH_DONE;
       }
-      if (s2.strstart > s2.block_start) {
-        flush_block_only(s2, false);
-        if (s2.strm.avail_out === 0) {
+      if (s3.strstart > s3.block_start) {
+        flush_block_only(s3, false);
+        if (s3.strm.avail_out === 0) {
           return BS_NEED_MORE;
         }
       }
       return BS_NEED_MORE;
     }
-    function deflate_fast(s2, flush) {
+    function deflate_fast(s3, flush) {
       var hash_head;
       var bflush;
       for (; ; ) {
-        if (s2.lookahead < MIN_LOOKAHEAD) {
-          fill_window(s2);
-          if (s2.lookahead < MIN_LOOKAHEAD && flush === Z_NO_FLUSH) {
+        if (s3.lookahead < MIN_LOOKAHEAD) {
+          fill_window(s3);
+          if (s3.lookahead < MIN_LOOKAHEAD && flush === Z_NO_FLUSH) {
             return BS_NEED_MORE;
           }
-          if (s2.lookahead === 0) {
+          if (s3.lookahead === 0) {
             break;
           }
         }
         hash_head = 0;
-        if (s2.lookahead >= MIN_MATCH) {
-          s2.ins_h = (s2.ins_h << s2.hash_shift ^ s2.window[s2.strstart + MIN_MATCH - 1]) & s2.hash_mask;
-          hash_head = s2.prev[s2.strstart & s2.w_mask] = s2.head[s2.ins_h];
-          s2.head[s2.ins_h] = s2.strstart;
+        if (s3.lookahead >= MIN_MATCH) {
+          s3.ins_h = (s3.ins_h << s3.hash_shift ^ s3.window[s3.strstart + MIN_MATCH - 1]) & s3.hash_mask;
+          hash_head = s3.prev[s3.strstart & s3.w_mask] = s3.head[s3.ins_h];
+          s3.head[s3.ins_h] = s3.strstart;
         }
-        if (hash_head !== 0 && s2.strstart - hash_head <= s2.w_size - MIN_LOOKAHEAD) {
-          s2.match_length = longest_match(s2, hash_head);
+        if (hash_head !== 0 && s3.strstart - hash_head <= s3.w_size - MIN_LOOKAHEAD) {
+          s3.match_length = longest_match(s3, hash_head);
         }
-        if (s2.match_length >= MIN_MATCH) {
-          bflush = trees._tr_tally(s2, s2.strstart - s2.match_start, s2.match_length - MIN_MATCH);
-          s2.lookahead -= s2.match_length;
-          if (s2.match_length <= s2.max_lazy_match && s2.lookahead >= MIN_MATCH) {
-            s2.match_length--;
+        if (s3.match_length >= MIN_MATCH) {
+          bflush = trees._tr_tally(s3, s3.strstart - s3.match_start, s3.match_length - MIN_MATCH);
+          s3.lookahead -= s3.match_length;
+          if (s3.match_length <= s3.max_lazy_match && s3.lookahead >= MIN_MATCH) {
+            s3.match_length--;
             do {
-              s2.strstart++;
-              s2.ins_h = (s2.ins_h << s2.hash_shift ^ s2.window[s2.strstart + MIN_MATCH - 1]) & s2.hash_mask;
-              hash_head = s2.prev[s2.strstart & s2.w_mask] = s2.head[s2.ins_h];
-              s2.head[s2.ins_h] = s2.strstart;
-            } while (--s2.match_length !== 0);
-            s2.strstart++;
+              s3.strstart++;
+              s3.ins_h = (s3.ins_h << s3.hash_shift ^ s3.window[s3.strstart + MIN_MATCH - 1]) & s3.hash_mask;
+              hash_head = s3.prev[s3.strstart & s3.w_mask] = s3.head[s3.ins_h];
+              s3.head[s3.ins_h] = s3.strstart;
+            } while (--s3.match_length !== 0);
+            s3.strstart++;
           } else {
-            s2.strstart += s2.match_length;
-            s2.match_length = 0;
-            s2.ins_h = s2.window[s2.strstart];
-            s2.ins_h = (s2.ins_h << s2.hash_shift ^ s2.window[s2.strstart + 1]) & s2.hash_mask;
+            s3.strstart += s3.match_length;
+            s3.match_length = 0;
+            s3.ins_h = s3.window[s3.strstart];
+            s3.ins_h = (s3.ins_h << s3.hash_shift ^ s3.window[s3.strstart + 1]) & s3.hash_mask;
           }
         } else {
-          bflush = trees._tr_tally(s2, 0, s2.window[s2.strstart]);
-          s2.lookahead--;
-          s2.strstart++;
+          bflush = trees._tr_tally(s3, 0, s3.window[s3.strstart]);
+          s3.lookahead--;
+          s3.strstart++;
         }
         if (bflush) {
-          flush_block_only(s2, false);
-          if (s2.strm.avail_out === 0) {
+          flush_block_only(s3, false);
+          if (s3.strm.avail_out === 0) {
             return BS_NEED_MORE;
           }
         }
       }
-      s2.insert = s2.strstart < MIN_MATCH - 1 ? s2.strstart : MIN_MATCH - 1;
+      s3.insert = s3.strstart < MIN_MATCH - 1 ? s3.strstart : MIN_MATCH - 1;
       if (flush === Z_FINISH) {
-        flush_block_only(s2, true);
-        if (s2.strm.avail_out === 0) {
+        flush_block_only(s3, true);
+        if (s3.strm.avail_out === 0) {
           return BS_FINISH_STARTED;
         }
         return BS_FINISH_DONE;
       }
-      if (s2.last_lit) {
-        flush_block_only(s2, false);
-        if (s2.strm.avail_out === 0) {
+      if (s3.last_lit) {
+        flush_block_only(s3, false);
+        if (s3.strm.avail_out === 0) {
           return BS_NEED_MORE;
         }
       }
       return BS_BLOCK_DONE;
     }
-    function deflate_slow(s2, flush) {
+    function deflate_slow(s3, flush) {
       var hash_head;
       var bflush;
       var max_insert;
       for (; ; ) {
-        if (s2.lookahead < MIN_LOOKAHEAD) {
-          fill_window(s2);
-          if (s2.lookahead < MIN_LOOKAHEAD && flush === Z_NO_FLUSH) {
+        if (s3.lookahead < MIN_LOOKAHEAD) {
+          fill_window(s3);
+          if (s3.lookahead < MIN_LOOKAHEAD && flush === Z_NO_FLUSH) {
             return BS_NEED_MORE;
           }
-          if (s2.lookahead === 0) {
+          if (s3.lookahead === 0) {
             break;
           }
         }
         hash_head = 0;
-        if (s2.lookahead >= MIN_MATCH) {
-          s2.ins_h = (s2.ins_h << s2.hash_shift ^ s2.window[s2.strstart + MIN_MATCH - 1]) & s2.hash_mask;
-          hash_head = s2.prev[s2.strstart & s2.w_mask] = s2.head[s2.ins_h];
-          s2.head[s2.ins_h] = s2.strstart;
+        if (s3.lookahead >= MIN_MATCH) {
+          s3.ins_h = (s3.ins_h << s3.hash_shift ^ s3.window[s3.strstart + MIN_MATCH - 1]) & s3.hash_mask;
+          hash_head = s3.prev[s3.strstart & s3.w_mask] = s3.head[s3.ins_h];
+          s3.head[s3.ins_h] = s3.strstart;
         }
-        s2.prev_length = s2.match_length;
-        s2.prev_match = s2.match_start;
-        s2.match_length = MIN_MATCH - 1;
-        if (hash_head !== 0 && s2.prev_length < s2.max_lazy_match && s2.strstart - hash_head <= s2.w_size - MIN_LOOKAHEAD) {
-          s2.match_length = longest_match(s2, hash_head);
-          if (s2.match_length <= 5 && (s2.strategy === Z_FILTERED || s2.match_length === MIN_MATCH && s2.strstart - s2.match_start > 4096)) {
-            s2.match_length = MIN_MATCH - 1;
+        s3.prev_length = s3.match_length;
+        s3.prev_match = s3.match_start;
+        s3.match_length = MIN_MATCH - 1;
+        if (hash_head !== 0 && s3.prev_length < s3.max_lazy_match && s3.strstart - hash_head <= s3.w_size - MIN_LOOKAHEAD) {
+          s3.match_length = longest_match(s3, hash_head);
+          if (s3.match_length <= 5 && (s3.strategy === Z_FILTERED || s3.match_length === MIN_MATCH && s3.strstart - s3.match_start > 4096)) {
+            s3.match_length = MIN_MATCH - 1;
           }
         }
-        if (s2.prev_length >= MIN_MATCH && s2.match_length <= s2.prev_length) {
-          max_insert = s2.strstart + s2.lookahead - MIN_MATCH;
-          bflush = trees._tr_tally(s2, s2.strstart - 1 - s2.prev_match, s2.prev_length - MIN_MATCH);
-          s2.lookahead -= s2.prev_length - 1;
-          s2.prev_length -= 2;
+        if (s3.prev_length >= MIN_MATCH && s3.match_length <= s3.prev_length) {
+          max_insert = s3.strstart + s3.lookahead - MIN_MATCH;
+          bflush = trees._tr_tally(s3, s3.strstart - 1 - s3.prev_match, s3.prev_length - MIN_MATCH);
+          s3.lookahead -= s3.prev_length - 1;
+          s3.prev_length -= 2;
           do {
-            if (++s2.strstart <= max_insert) {
-              s2.ins_h = (s2.ins_h << s2.hash_shift ^ s2.window[s2.strstart + MIN_MATCH - 1]) & s2.hash_mask;
-              hash_head = s2.prev[s2.strstart & s2.w_mask] = s2.head[s2.ins_h];
-              s2.head[s2.ins_h] = s2.strstart;
+            if (++s3.strstart <= max_insert) {
+              s3.ins_h = (s3.ins_h << s3.hash_shift ^ s3.window[s3.strstart + MIN_MATCH - 1]) & s3.hash_mask;
+              hash_head = s3.prev[s3.strstart & s3.w_mask] = s3.head[s3.ins_h];
+              s3.head[s3.ins_h] = s3.strstart;
             }
-          } while (--s2.prev_length !== 0);
-          s2.match_available = 0;
-          s2.match_length = MIN_MATCH - 1;
-          s2.strstart++;
+          } while (--s3.prev_length !== 0);
+          s3.match_available = 0;
+          s3.match_length = MIN_MATCH - 1;
+          s3.strstart++;
           if (bflush) {
-            flush_block_only(s2, false);
-            if (s2.strm.avail_out === 0) {
+            flush_block_only(s3, false);
+            if (s3.strm.avail_out === 0) {
               return BS_NEED_MORE;
             }
           }
-        } else if (s2.match_available) {
-          bflush = trees._tr_tally(s2, 0, s2.window[s2.strstart - 1]);
+        } else if (s3.match_available) {
+          bflush = trees._tr_tally(s3, 0, s3.window[s3.strstart - 1]);
           if (bflush) {
-            flush_block_only(s2, false);
+            flush_block_only(s3, false);
           }
-          s2.strstart++;
-          s2.lookahead--;
-          if (s2.strm.avail_out === 0) {
+          s3.strstart++;
+          s3.lookahead--;
+          if (s3.strm.avail_out === 0) {
             return BS_NEED_MORE;
           }
         } else {
-          s2.match_available = 1;
-          s2.strstart++;
-          s2.lookahead--;
+          s3.match_available = 1;
+          s3.strstart++;
+          s3.lookahead--;
         }
       }
-      if (s2.match_available) {
-        bflush = trees._tr_tally(s2, 0, s2.window[s2.strstart - 1]);
-        s2.match_available = 0;
+      if (s3.match_available) {
+        bflush = trees._tr_tally(s3, 0, s3.window[s3.strstart - 1]);
+        s3.match_available = 0;
       }
-      s2.insert = s2.strstart < MIN_MATCH - 1 ? s2.strstart : MIN_MATCH - 1;
+      s3.insert = s3.strstart < MIN_MATCH - 1 ? s3.strstart : MIN_MATCH - 1;
       if (flush === Z_FINISH) {
-        flush_block_only(s2, true);
-        if (s2.strm.avail_out === 0) {
+        flush_block_only(s3, true);
+        if (s3.strm.avail_out === 0) {
           return BS_FINISH_STARTED;
         }
         return BS_FINISH_DONE;
       }
-      if (s2.last_lit) {
-        flush_block_only(s2, false);
-        if (s2.strm.avail_out === 0) {
+      if (s3.last_lit) {
+        flush_block_only(s3, false);
+        if (s3.strm.avail_out === 0) {
           return BS_NEED_MORE;
         }
       }
       return BS_BLOCK_DONE;
     }
-    function deflate_rle(s2, flush) {
+    function deflate_rle(s3, flush) {
       var bflush;
       var prev;
       var scan, strend;
-      var _win = s2.window;
+      var _win = s3.window;
       for (; ; ) {
-        if (s2.lookahead <= MAX_MATCH) {
-          fill_window(s2);
-          if (s2.lookahead <= MAX_MATCH && flush === Z_NO_FLUSH) {
+        if (s3.lookahead <= MAX_MATCH) {
+          fill_window(s3);
+          if (s3.lookahead <= MAX_MATCH && flush === Z_NO_FLUSH) {
             return BS_NEED_MORE;
           }
-          if (s2.lookahead === 0) {
+          if (s3.lookahead === 0) {
             break;
           }
         }
-        s2.match_length = 0;
-        if (s2.lookahead >= MIN_MATCH && s2.strstart > 0) {
-          scan = s2.strstart - 1;
+        s3.match_length = 0;
+        if (s3.lookahead >= MIN_MATCH && s3.strstart > 0) {
+          scan = s3.strstart - 1;
           prev = _win[scan];
           if (prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan]) {
-            strend = s2.strstart + MAX_MATCH;
+            strend = s3.strstart + MAX_MATCH;
             do {
             } while (prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && scan < strend);
-            s2.match_length = MAX_MATCH - (strend - scan);
-            if (s2.match_length > s2.lookahead) {
-              s2.match_length = s2.lookahead;
+            s3.match_length = MAX_MATCH - (strend - scan);
+            if (s3.match_length > s3.lookahead) {
+              s3.match_length = s3.lookahead;
             }
           }
         }
-        if (s2.match_length >= MIN_MATCH) {
-          bflush = trees._tr_tally(s2, 1, s2.match_length - MIN_MATCH);
-          s2.lookahead -= s2.match_length;
-          s2.strstart += s2.match_length;
-          s2.match_length = 0;
+        if (s3.match_length >= MIN_MATCH) {
+          bflush = trees._tr_tally(s3, 1, s3.match_length - MIN_MATCH);
+          s3.lookahead -= s3.match_length;
+          s3.strstart += s3.match_length;
+          s3.match_length = 0;
         } else {
-          bflush = trees._tr_tally(s2, 0, s2.window[s2.strstart]);
-          s2.lookahead--;
-          s2.strstart++;
+          bflush = trees._tr_tally(s3, 0, s3.window[s3.strstart]);
+          s3.lookahead--;
+          s3.strstart++;
         }
         if (bflush) {
-          flush_block_only(s2, false);
-          if (s2.strm.avail_out === 0) {
+          flush_block_only(s3, false);
+          if (s3.strm.avail_out === 0) {
             return BS_NEED_MORE;
           }
         }
       }
-      s2.insert = 0;
+      s3.insert = 0;
       if (flush === Z_FINISH) {
-        flush_block_only(s2, true);
-        if (s2.strm.avail_out === 0) {
+        flush_block_only(s3, true);
+        if (s3.strm.avail_out === 0) {
           return BS_FINISH_STARTED;
         }
         return BS_FINISH_DONE;
       }
-      if (s2.last_lit) {
-        flush_block_only(s2, false);
-        if (s2.strm.avail_out === 0) {
+      if (s3.last_lit) {
+        flush_block_only(s3, false);
+        if (s3.strm.avail_out === 0) {
           return BS_NEED_MORE;
         }
       }
       return BS_BLOCK_DONE;
     }
-    function deflate_huff(s2, flush) {
+    function deflate_huff(s3, flush) {
       var bflush;
       for (; ; ) {
-        if (s2.lookahead === 0) {
-          fill_window(s2);
-          if (s2.lookahead === 0) {
+        if (s3.lookahead === 0) {
+          fill_window(s3);
+          if (s3.lookahead === 0) {
             if (flush === Z_NO_FLUSH) {
               return BS_NEED_MORE;
             }
             break;
           }
         }
-        s2.match_length = 0;
-        bflush = trees._tr_tally(s2, 0, s2.window[s2.strstart]);
-        s2.lookahead--;
-        s2.strstart++;
+        s3.match_length = 0;
+        bflush = trees._tr_tally(s3, 0, s3.window[s3.strstart]);
+        s3.lookahead--;
+        s3.strstart++;
         if (bflush) {
-          flush_block_only(s2, false);
-          if (s2.strm.avail_out === 0) {
+          flush_block_only(s3, false);
+          if (s3.strm.avail_out === 0) {
             return BS_NEED_MORE;
           }
         }
       }
-      s2.insert = 0;
+      s3.insert = 0;
       if (flush === Z_FINISH) {
-        flush_block_only(s2, true);
-        if (s2.strm.avail_out === 0) {
+        flush_block_only(s3, true);
+        if (s3.strm.avail_out === 0) {
           return BS_FINISH_STARTED;
         }
         return BS_FINISH_DONE;
       }
-      if (s2.last_lit) {
-        flush_block_only(s2, false);
-        if (s2.strm.avail_out === 0) {
+      if (s3.last_lit) {
+        flush_block_only(s3, false);
+        if (s3.strm.avail_out === 0) {
           return BS_NEED_MORE;
         }
       }
@@ -31244,20 +31512,20 @@ var require_deflate = __commonJS({
       new Config(32, 258, 258, 4096, deflate_slow)
       /* 9 max compression */
     ];
-    function lm_init(s2) {
-      s2.window_size = 2 * s2.w_size;
-      zero(s2.head);
-      s2.max_lazy_match = configuration_table[s2.level].max_lazy;
-      s2.good_match = configuration_table[s2.level].good_length;
-      s2.nice_match = configuration_table[s2.level].nice_length;
-      s2.max_chain_length = configuration_table[s2.level].max_chain;
-      s2.strstart = 0;
-      s2.block_start = 0;
-      s2.lookahead = 0;
-      s2.insert = 0;
-      s2.match_length = s2.prev_length = MIN_MATCH - 1;
-      s2.match_available = 0;
-      s2.ins_h = 0;
+    function lm_init(s3) {
+      s3.window_size = 2 * s3.w_size;
+      zero(s3.head);
+      s3.max_lazy_match = configuration_table[s3.level].max_lazy;
+      s3.good_match = configuration_table[s3.level].good_length;
+      s3.nice_match = configuration_table[s3.level].nice_length;
+      s3.max_chain_length = configuration_table[s3.level].max_chain;
+      s3.strstart = 0;
+      s3.block_start = 0;
+      s3.lookahead = 0;
+      s3.insert = 0;
+      s3.match_length = s3.prev_length = MIN_MATCH - 1;
+      s3.match_available = 0;
+      s3.ins_h = 0;
     }
     function DeflateState() {
       this.strm = null;
@@ -31325,22 +31593,22 @@ var require_deflate = __commonJS({
       this.bi_valid = 0;
     }
     function deflateResetKeep(strm) {
-      var s2;
+      var s3;
       if (!strm || !strm.state) {
         return err(strm, Z_STREAM_ERROR);
       }
       strm.total_in = strm.total_out = 0;
       strm.data_type = Z_UNKNOWN;
-      s2 = strm.state;
-      s2.pending = 0;
-      s2.pending_out = 0;
-      if (s2.wrap < 0) {
-        s2.wrap = -s2.wrap;
+      s3 = strm.state;
+      s3.pending = 0;
+      s3.pending_out = 0;
+      if (s3.wrap < 0) {
+        s3.wrap = -s3.wrap;
       }
-      s2.status = s2.wrap ? INIT_STATE : BUSY_STATE;
-      strm.adler = s2.wrap === 2 ? 0 : 1;
-      s2.last_flush = Z_NO_FLUSH;
-      trees._tr_init(s2);
+      s3.status = s3.wrap ? INIT_STATE : BUSY_STATE;
+      strm.adler = s3.wrap === 2 ? 0 : 1;
+      s3.last_flush = Z_NO_FLUSH;
+      trees._tr_init(s3);
       return Z_OK;
     }
     function deflateReset(strm) {
@@ -31381,257 +31649,257 @@ var require_deflate = __commonJS({
       if (windowBits === 8) {
         windowBits = 9;
       }
-      var s2 = new DeflateState();
-      strm.state = s2;
-      s2.strm = strm;
-      s2.wrap = wrap;
-      s2.gzhead = null;
-      s2.w_bits = windowBits;
-      s2.w_size = 1 << s2.w_bits;
-      s2.w_mask = s2.w_size - 1;
-      s2.hash_bits = memLevel + 7;
-      s2.hash_size = 1 << s2.hash_bits;
-      s2.hash_mask = s2.hash_size - 1;
-      s2.hash_shift = ~~((s2.hash_bits + MIN_MATCH - 1) / MIN_MATCH);
-      s2.window = new utils2.Buf8(s2.w_size * 2);
-      s2.head = new utils2.Buf16(s2.hash_size);
-      s2.prev = new utils2.Buf16(s2.w_size);
-      s2.lit_bufsize = 1 << memLevel + 6;
-      s2.pending_buf_size = s2.lit_bufsize * 4;
-      s2.pending_buf = new utils2.Buf8(s2.pending_buf_size);
-      s2.d_buf = 1 * s2.lit_bufsize;
-      s2.l_buf = (1 + 2) * s2.lit_bufsize;
-      s2.level = level;
-      s2.strategy = strategy;
-      s2.method = method;
+      var s3 = new DeflateState();
+      strm.state = s3;
+      s3.strm = strm;
+      s3.wrap = wrap;
+      s3.gzhead = null;
+      s3.w_bits = windowBits;
+      s3.w_size = 1 << s3.w_bits;
+      s3.w_mask = s3.w_size - 1;
+      s3.hash_bits = memLevel + 7;
+      s3.hash_size = 1 << s3.hash_bits;
+      s3.hash_mask = s3.hash_size - 1;
+      s3.hash_shift = ~~((s3.hash_bits + MIN_MATCH - 1) / MIN_MATCH);
+      s3.window = new utils2.Buf8(s3.w_size * 2);
+      s3.head = new utils2.Buf16(s3.hash_size);
+      s3.prev = new utils2.Buf16(s3.w_size);
+      s3.lit_bufsize = 1 << memLevel + 6;
+      s3.pending_buf_size = s3.lit_bufsize * 4;
+      s3.pending_buf = new utils2.Buf8(s3.pending_buf_size);
+      s3.d_buf = 1 * s3.lit_bufsize;
+      s3.l_buf = (1 + 2) * s3.lit_bufsize;
+      s3.level = level;
+      s3.strategy = strategy;
+      s3.method = method;
       return deflateReset(strm);
     }
     function deflateInit(strm, level) {
       return deflateInit2(strm, level, Z_DEFLATED, MAX_WBITS, DEF_MEM_LEVEL, Z_DEFAULT_STRATEGY);
     }
     function deflate(strm, flush) {
-      var old_flush, s2;
+      var old_flush, s3;
       var beg, val;
       if (!strm || !strm.state || flush > Z_BLOCK || flush < 0) {
         return strm ? err(strm, Z_STREAM_ERROR) : Z_STREAM_ERROR;
       }
-      s2 = strm.state;
-      if (!strm.output || !strm.input && strm.avail_in !== 0 || s2.status === FINISH_STATE && flush !== Z_FINISH) {
+      s3 = strm.state;
+      if (!strm.output || !strm.input && strm.avail_in !== 0 || s3.status === FINISH_STATE && flush !== Z_FINISH) {
         return err(strm, strm.avail_out === 0 ? Z_BUF_ERROR : Z_STREAM_ERROR);
       }
-      s2.strm = strm;
-      old_flush = s2.last_flush;
-      s2.last_flush = flush;
-      if (s2.status === INIT_STATE) {
-        if (s2.wrap === 2) {
+      s3.strm = strm;
+      old_flush = s3.last_flush;
+      s3.last_flush = flush;
+      if (s3.status === INIT_STATE) {
+        if (s3.wrap === 2) {
           strm.adler = 0;
-          put_byte(s2, 31);
-          put_byte(s2, 139);
-          put_byte(s2, 8);
-          if (!s2.gzhead) {
-            put_byte(s2, 0);
-            put_byte(s2, 0);
-            put_byte(s2, 0);
-            put_byte(s2, 0);
-            put_byte(s2, 0);
-            put_byte(s2, s2.level === 9 ? 2 : s2.strategy >= Z_HUFFMAN_ONLY || s2.level < 2 ? 4 : 0);
-            put_byte(s2, OS_CODE);
-            s2.status = BUSY_STATE;
+          put_byte(s3, 31);
+          put_byte(s3, 139);
+          put_byte(s3, 8);
+          if (!s3.gzhead) {
+            put_byte(s3, 0);
+            put_byte(s3, 0);
+            put_byte(s3, 0);
+            put_byte(s3, 0);
+            put_byte(s3, 0);
+            put_byte(s3, s3.level === 9 ? 2 : s3.strategy >= Z_HUFFMAN_ONLY || s3.level < 2 ? 4 : 0);
+            put_byte(s3, OS_CODE);
+            s3.status = BUSY_STATE;
           } else {
             put_byte(
-              s2,
-              (s2.gzhead.text ? 1 : 0) + (s2.gzhead.hcrc ? 2 : 0) + (!s2.gzhead.extra ? 0 : 4) + (!s2.gzhead.name ? 0 : 8) + (!s2.gzhead.comment ? 0 : 16)
+              s3,
+              (s3.gzhead.text ? 1 : 0) + (s3.gzhead.hcrc ? 2 : 0) + (!s3.gzhead.extra ? 0 : 4) + (!s3.gzhead.name ? 0 : 8) + (!s3.gzhead.comment ? 0 : 16)
             );
-            put_byte(s2, s2.gzhead.time & 255);
-            put_byte(s2, s2.gzhead.time >> 8 & 255);
-            put_byte(s2, s2.gzhead.time >> 16 & 255);
-            put_byte(s2, s2.gzhead.time >> 24 & 255);
-            put_byte(s2, s2.level === 9 ? 2 : s2.strategy >= Z_HUFFMAN_ONLY || s2.level < 2 ? 4 : 0);
-            put_byte(s2, s2.gzhead.os & 255);
-            if (s2.gzhead.extra && s2.gzhead.extra.length) {
-              put_byte(s2, s2.gzhead.extra.length & 255);
-              put_byte(s2, s2.gzhead.extra.length >> 8 & 255);
+            put_byte(s3, s3.gzhead.time & 255);
+            put_byte(s3, s3.gzhead.time >> 8 & 255);
+            put_byte(s3, s3.gzhead.time >> 16 & 255);
+            put_byte(s3, s3.gzhead.time >> 24 & 255);
+            put_byte(s3, s3.level === 9 ? 2 : s3.strategy >= Z_HUFFMAN_ONLY || s3.level < 2 ? 4 : 0);
+            put_byte(s3, s3.gzhead.os & 255);
+            if (s3.gzhead.extra && s3.gzhead.extra.length) {
+              put_byte(s3, s3.gzhead.extra.length & 255);
+              put_byte(s3, s3.gzhead.extra.length >> 8 & 255);
             }
-            if (s2.gzhead.hcrc) {
-              strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending, 0);
+            if (s3.gzhead.hcrc) {
+              strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending, 0);
             }
-            s2.gzindex = 0;
-            s2.status = EXTRA_STATE;
+            s3.gzindex = 0;
+            s3.status = EXTRA_STATE;
           }
         } else {
-          var header = Z_DEFLATED + (s2.w_bits - 8 << 4) << 8;
+          var header = Z_DEFLATED + (s3.w_bits - 8 << 4) << 8;
           var level_flags = -1;
-          if (s2.strategy >= Z_HUFFMAN_ONLY || s2.level < 2) {
+          if (s3.strategy >= Z_HUFFMAN_ONLY || s3.level < 2) {
             level_flags = 0;
-          } else if (s2.level < 6) {
+          } else if (s3.level < 6) {
             level_flags = 1;
-          } else if (s2.level === 6) {
+          } else if (s3.level === 6) {
             level_flags = 2;
           } else {
             level_flags = 3;
           }
           header |= level_flags << 6;
-          if (s2.strstart !== 0) {
+          if (s3.strstart !== 0) {
             header |= PRESET_DICT;
           }
           header += 31 - header % 31;
-          s2.status = BUSY_STATE;
-          putShortMSB(s2, header);
-          if (s2.strstart !== 0) {
-            putShortMSB(s2, strm.adler >>> 16);
-            putShortMSB(s2, strm.adler & 65535);
+          s3.status = BUSY_STATE;
+          putShortMSB(s3, header);
+          if (s3.strstart !== 0) {
+            putShortMSB(s3, strm.adler >>> 16);
+            putShortMSB(s3, strm.adler & 65535);
           }
           strm.adler = 1;
         }
       }
-      if (s2.status === EXTRA_STATE) {
-        if (s2.gzhead.extra) {
-          beg = s2.pending;
-          while (s2.gzindex < (s2.gzhead.extra.length & 65535)) {
-            if (s2.pending === s2.pending_buf_size) {
-              if (s2.gzhead.hcrc && s2.pending > beg) {
-                strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+      if (s3.status === EXTRA_STATE) {
+        if (s3.gzhead.extra) {
+          beg = s3.pending;
+          while (s3.gzindex < (s3.gzhead.extra.length & 65535)) {
+            if (s3.pending === s3.pending_buf_size) {
+              if (s3.gzhead.hcrc && s3.pending > beg) {
+                strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
               }
               flush_pending(strm);
-              beg = s2.pending;
-              if (s2.pending === s2.pending_buf_size) {
+              beg = s3.pending;
+              if (s3.pending === s3.pending_buf_size) {
                 break;
               }
             }
-            put_byte(s2, s2.gzhead.extra[s2.gzindex] & 255);
-            s2.gzindex++;
+            put_byte(s3, s3.gzhead.extra[s3.gzindex] & 255);
+            s3.gzindex++;
           }
-          if (s2.gzhead.hcrc && s2.pending > beg) {
-            strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+          if (s3.gzhead.hcrc && s3.pending > beg) {
+            strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
           }
-          if (s2.gzindex === s2.gzhead.extra.length) {
-            s2.gzindex = 0;
-            s2.status = NAME_STATE;
+          if (s3.gzindex === s3.gzhead.extra.length) {
+            s3.gzindex = 0;
+            s3.status = NAME_STATE;
           }
         } else {
-          s2.status = NAME_STATE;
+          s3.status = NAME_STATE;
         }
       }
-      if (s2.status === NAME_STATE) {
-        if (s2.gzhead.name) {
-          beg = s2.pending;
+      if (s3.status === NAME_STATE) {
+        if (s3.gzhead.name) {
+          beg = s3.pending;
           do {
-            if (s2.pending === s2.pending_buf_size) {
-              if (s2.gzhead.hcrc && s2.pending > beg) {
-                strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+            if (s3.pending === s3.pending_buf_size) {
+              if (s3.gzhead.hcrc && s3.pending > beg) {
+                strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
               }
               flush_pending(strm);
-              beg = s2.pending;
-              if (s2.pending === s2.pending_buf_size) {
+              beg = s3.pending;
+              if (s3.pending === s3.pending_buf_size) {
                 val = 1;
                 break;
               }
             }
-            if (s2.gzindex < s2.gzhead.name.length) {
-              val = s2.gzhead.name.charCodeAt(s2.gzindex++) & 255;
+            if (s3.gzindex < s3.gzhead.name.length) {
+              val = s3.gzhead.name.charCodeAt(s3.gzindex++) & 255;
             } else {
               val = 0;
             }
-            put_byte(s2, val);
+            put_byte(s3, val);
           } while (val !== 0);
-          if (s2.gzhead.hcrc && s2.pending > beg) {
-            strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+          if (s3.gzhead.hcrc && s3.pending > beg) {
+            strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
           }
           if (val === 0) {
-            s2.gzindex = 0;
-            s2.status = COMMENT_STATE;
+            s3.gzindex = 0;
+            s3.status = COMMENT_STATE;
           }
         } else {
-          s2.status = COMMENT_STATE;
+          s3.status = COMMENT_STATE;
         }
       }
-      if (s2.status === COMMENT_STATE) {
-        if (s2.gzhead.comment) {
-          beg = s2.pending;
+      if (s3.status === COMMENT_STATE) {
+        if (s3.gzhead.comment) {
+          beg = s3.pending;
           do {
-            if (s2.pending === s2.pending_buf_size) {
-              if (s2.gzhead.hcrc && s2.pending > beg) {
-                strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+            if (s3.pending === s3.pending_buf_size) {
+              if (s3.gzhead.hcrc && s3.pending > beg) {
+                strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
               }
               flush_pending(strm);
-              beg = s2.pending;
-              if (s2.pending === s2.pending_buf_size) {
+              beg = s3.pending;
+              if (s3.pending === s3.pending_buf_size) {
                 val = 1;
                 break;
               }
             }
-            if (s2.gzindex < s2.gzhead.comment.length) {
-              val = s2.gzhead.comment.charCodeAt(s2.gzindex++) & 255;
+            if (s3.gzindex < s3.gzhead.comment.length) {
+              val = s3.gzhead.comment.charCodeAt(s3.gzindex++) & 255;
             } else {
               val = 0;
             }
-            put_byte(s2, val);
+            put_byte(s3, val);
           } while (val !== 0);
-          if (s2.gzhead.hcrc && s2.pending > beg) {
-            strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+          if (s3.gzhead.hcrc && s3.pending > beg) {
+            strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
           }
           if (val === 0) {
-            s2.status = HCRC_STATE;
+            s3.status = HCRC_STATE;
           }
         } else {
-          s2.status = HCRC_STATE;
+          s3.status = HCRC_STATE;
         }
       }
-      if (s2.status === HCRC_STATE) {
-        if (s2.gzhead.hcrc) {
-          if (s2.pending + 2 > s2.pending_buf_size) {
+      if (s3.status === HCRC_STATE) {
+        if (s3.gzhead.hcrc) {
+          if (s3.pending + 2 > s3.pending_buf_size) {
             flush_pending(strm);
           }
-          if (s2.pending + 2 <= s2.pending_buf_size) {
-            put_byte(s2, strm.adler & 255);
-            put_byte(s2, strm.adler >> 8 & 255);
+          if (s3.pending + 2 <= s3.pending_buf_size) {
+            put_byte(s3, strm.adler & 255);
+            put_byte(s3, strm.adler >> 8 & 255);
             strm.adler = 0;
-            s2.status = BUSY_STATE;
+            s3.status = BUSY_STATE;
           }
         } else {
-          s2.status = BUSY_STATE;
+          s3.status = BUSY_STATE;
         }
       }
-      if (s2.pending !== 0) {
+      if (s3.pending !== 0) {
         flush_pending(strm);
         if (strm.avail_out === 0) {
-          s2.last_flush = -1;
+          s3.last_flush = -1;
           return Z_OK;
         }
       } else if (strm.avail_in === 0 && rank(flush) <= rank(old_flush) && flush !== Z_FINISH) {
         return err(strm, Z_BUF_ERROR);
       }
-      if (s2.status === FINISH_STATE && strm.avail_in !== 0) {
+      if (s3.status === FINISH_STATE && strm.avail_in !== 0) {
         return err(strm, Z_BUF_ERROR);
       }
-      if (strm.avail_in !== 0 || s2.lookahead !== 0 || flush !== Z_NO_FLUSH && s2.status !== FINISH_STATE) {
-        var bstate = s2.strategy === Z_HUFFMAN_ONLY ? deflate_huff(s2, flush) : s2.strategy === Z_RLE ? deflate_rle(s2, flush) : configuration_table[s2.level].func(s2, flush);
+      if (strm.avail_in !== 0 || s3.lookahead !== 0 || flush !== Z_NO_FLUSH && s3.status !== FINISH_STATE) {
+        var bstate = s3.strategy === Z_HUFFMAN_ONLY ? deflate_huff(s3, flush) : s3.strategy === Z_RLE ? deflate_rle(s3, flush) : configuration_table[s3.level].func(s3, flush);
         if (bstate === BS_FINISH_STARTED || bstate === BS_FINISH_DONE) {
-          s2.status = FINISH_STATE;
+          s3.status = FINISH_STATE;
         }
         if (bstate === BS_NEED_MORE || bstate === BS_FINISH_STARTED) {
           if (strm.avail_out === 0) {
-            s2.last_flush = -1;
+            s3.last_flush = -1;
           }
           return Z_OK;
         }
         if (bstate === BS_BLOCK_DONE) {
           if (flush === Z_PARTIAL_FLUSH) {
-            trees._tr_align(s2);
+            trees._tr_align(s3);
           } else if (flush !== Z_BLOCK) {
-            trees._tr_stored_block(s2, 0, 0, false);
+            trees._tr_stored_block(s3, 0, 0, false);
             if (flush === Z_FULL_FLUSH) {
-              zero(s2.head);
-              if (s2.lookahead === 0) {
-                s2.strstart = 0;
-                s2.block_start = 0;
-                s2.insert = 0;
+              zero(s3.head);
+              if (s3.lookahead === 0) {
+                s3.strstart = 0;
+                s3.block_start = 0;
+                s3.insert = 0;
               }
             }
           }
           flush_pending(strm);
           if (strm.avail_out === 0) {
-            s2.last_flush = -1;
+            s3.last_flush = -1;
             return Z_OK;
           }
         }
@@ -31639,27 +31907,27 @@ var require_deflate = __commonJS({
       if (flush !== Z_FINISH) {
         return Z_OK;
       }
-      if (s2.wrap <= 0) {
+      if (s3.wrap <= 0) {
         return Z_STREAM_END;
       }
-      if (s2.wrap === 2) {
-        put_byte(s2, strm.adler & 255);
-        put_byte(s2, strm.adler >> 8 & 255);
-        put_byte(s2, strm.adler >> 16 & 255);
-        put_byte(s2, strm.adler >> 24 & 255);
-        put_byte(s2, strm.total_in & 255);
-        put_byte(s2, strm.total_in >> 8 & 255);
-        put_byte(s2, strm.total_in >> 16 & 255);
-        put_byte(s2, strm.total_in >> 24 & 255);
+      if (s3.wrap === 2) {
+        put_byte(s3, strm.adler & 255);
+        put_byte(s3, strm.adler >> 8 & 255);
+        put_byte(s3, strm.adler >> 16 & 255);
+        put_byte(s3, strm.adler >> 24 & 255);
+        put_byte(s3, strm.total_in & 255);
+        put_byte(s3, strm.total_in >> 8 & 255);
+        put_byte(s3, strm.total_in >> 16 & 255);
+        put_byte(s3, strm.total_in >> 24 & 255);
       } else {
-        putShortMSB(s2, strm.adler >>> 16);
-        putShortMSB(s2, strm.adler & 65535);
+        putShortMSB(s3, strm.adler >>> 16);
+        putShortMSB(s3, strm.adler & 65535);
       }
       flush_pending(strm);
-      if (s2.wrap > 0) {
-        s2.wrap = -s2.wrap;
+      if (s3.wrap > 0) {
+        s3.wrap = -s3.wrap;
       }
-      return s2.pending !== 0 ? Z_OK : Z_STREAM_END;
+      return s3.pending !== 0 ? Z_OK : Z_STREAM_END;
     }
     function deflateEnd(strm) {
       var status;
@@ -31675,7 +31943,7 @@ var require_deflate = __commonJS({
     }
     function deflateSetDictionary(strm, dictionary) {
       var dictLength = dictionary.length;
-      var s2;
+      var s3;
       var str3, n3;
       var wrap;
       var avail;
@@ -31685,26 +31953,26 @@ var require_deflate = __commonJS({
       if (!strm || !strm.state) {
         return Z_STREAM_ERROR;
       }
-      s2 = strm.state;
-      wrap = s2.wrap;
-      if (wrap === 2 || wrap === 1 && s2.status !== INIT_STATE || s2.lookahead) {
+      s3 = strm.state;
+      wrap = s3.wrap;
+      if (wrap === 2 || wrap === 1 && s3.status !== INIT_STATE || s3.lookahead) {
         return Z_STREAM_ERROR;
       }
       if (wrap === 1) {
         strm.adler = adler32(strm.adler, dictionary, dictLength, 0);
       }
-      s2.wrap = 0;
-      if (dictLength >= s2.w_size) {
+      s3.wrap = 0;
+      if (dictLength >= s3.w_size) {
         if (wrap === 0) {
-          zero(s2.head);
-          s2.strstart = 0;
-          s2.block_start = 0;
-          s2.insert = 0;
+          zero(s3.head);
+          s3.strstart = 0;
+          s3.block_start = 0;
+          s3.insert = 0;
         }
-        tmpDict = new utils2.Buf8(s2.w_size);
-        utils2.arraySet(tmpDict, dictionary, dictLength - s2.w_size, s2.w_size, 0);
+        tmpDict = new utils2.Buf8(s3.w_size);
+        utils2.arraySet(tmpDict, dictionary, dictLength - s3.w_size, s3.w_size, 0);
         dictionary = tmpDict;
-        dictLength = s2.w_size;
+        dictLength = s3.w_size;
       }
       avail = strm.avail_in;
       next = strm.next_in;
@@ -31712,30 +31980,30 @@ var require_deflate = __commonJS({
       strm.avail_in = dictLength;
       strm.next_in = 0;
       strm.input = dictionary;
-      fill_window(s2);
-      while (s2.lookahead >= MIN_MATCH) {
-        str3 = s2.strstart;
-        n3 = s2.lookahead - (MIN_MATCH - 1);
+      fill_window(s3);
+      while (s3.lookahead >= MIN_MATCH) {
+        str3 = s3.strstart;
+        n3 = s3.lookahead - (MIN_MATCH - 1);
         do {
-          s2.ins_h = (s2.ins_h << s2.hash_shift ^ s2.window[str3 + MIN_MATCH - 1]) & s2.hash_mask;
-          s2.prev[str3 & s2.w_mask] = s2.head[s2.ins_h];
-          s2.head[s2.ins_h] = str3;
+          s3.ins_h = (s3.ins_h << s3.hash_shift ^ s3.window[str3 + MIN_MATCH - 1]) & s3.hash_mask;
+          s3.prev[str3 & s3.w_mask] = s3.head[s3.ins_h];
+          s3.head[s3.ins_h] = str3;
           str3++;
         } while (--n3);
-        s2.strstart = str3;
-        s2.lookahead = MIN_MATCH - 1;
-        fill_window(s2);
+        s3.strstart = str3;
+        s3.lookahead = MIN_MATCH - 1;
+        fill_window(s3);
       }
-      s2.strstart += s2.lookahead;
-      s2.block_start = s2.strstart;
-      s2.insert = s2.lookahead;
-      s2.lookahead = 0;
-      s2.match_length = s2.prev_length = MIN_MATCH - 1;
-      s2.match_available = 0;
+      s3.strstart += s3.lookahead;
+      s3.block_start = s3.strstart;
+      s3.insert = s3.lookahead;
+      s3.lookahead = 0;
+      s3.match_length = s3.prev_length = MIN_MATCH - 1;
+      s3.match_available = 0;
       strm.next_in = next;
       strm.input = input;
       strm.avail_in = avail;
-      s2.wrap = wrap;
+      s3.wrap = wrap;
       return Z_OK;
     }
     exports.deflateInit = deflateInit;
@@ -35689,7 +35957,7 @@ __export(teaserExport_exports, {
   cell: () => cell,
   colName: () => colName,
   columnsFor: () => columnsFor,
-  esc: () => esc2,
+  esc: () => esc3,
   exportFilename: () => exportFilename,
   sheetName: () => sheetName
 });
@@ -35833,8 +36101,8 @@ async function buildCampaignWorkbook(campaignName, teasers, exportedAt = /* @__P
 </Relationships>`);
   zip.file("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="${esc2(sheetName(campaignName))}" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" r:id="rId2"/></sheets>
-${rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${esc2(sheetName(campaignName)).replace(/'/g, "''")}'!$A$4:$${colName(cols.length - 1)}$${4 + rows.length}</definedName></definedNames>` : ""}
+<sheets><sheet name="${esc3(sheetName(campaignName))}" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" r:id="rId2"/></sheets>
+${rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${esc3(sheetName(campaignName)).replace(/'/g, "''")}'!$A$4:$${colName(cols.length - 1)}$${4 + rows.length}</definedName></definedNames>` : ""}
 </workbook>`);
   zip.file("xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -35847,7 +36115,7 @@ ${rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSh
   zip.file("xl/worksheets/sheet2.xml", notesSheet());
   return { zip, rows, filename: exportFilename(campaignName, exportedAt) };
 }
-var LENSES, EXPORT_COLUMNS, THESIS_COLUMNS, columnsFor, esc2, colName, S, bandStyle, STYLES, cell, NOTES, sheetName, exportFilename;
+var LENSES, EXPORT_COLUMNS, THESIS_COLUMNS, columnsFor, esc3, colName, S, bandStyle, STYLES, cell, NOTES, sheetName, exportFilename;
 var init_teaserExport = __esm({
   "src/lib/teaserExport.js"() {
     init_rubric();
@@ -35883,15 +36151,15 @@ var init_teaserExport = __esm({
       ...THESIS_TENETS.map((t) => ({ key: `tenet_${t.id}`, label: t.name, width: 15 }))
     ];
     columnsFor = ({ thesis = false } = {}) => thesis ? [...EXPORT_COLUMNS, ...THESIS_COLUMNS] : EXPORT_COLUMNS;
-    esc2 = (v) => String(v ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    esc3 = (v) => String(v ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     colName = (i) => {
-      let n3 = i + 1, s2 = "";
+      let n3 = i + 1, s3 = "";
       while (n3) {
         const m = (n3 - 1) % 26;
-        s2 = String.fromCharCode(65 + m) + s2;
+        s3 = String.fromCharCode(65 + m) + s3;
         n3 = Math.floor((n3 - 1) / 26);
       }
-      return s2;
+      return s3;
     };
     S = { title: 1, sub: 2, header: 3, text: 4, green: 5, orange: 6, red: 7, wrap: 8, muted: 9, empty: 10, signed: 11 };
     bandStyle = (n3) => n3 === null || n3 === void 0 ? S.empty : n3 >= 70 ? S.green : n3 >= 45 ? S.orange : S.red;
@@ -35940,7 +36208,7 @@ var init_teaserExport = __esm({
     cell = (ref2, value, style) => {
       if (value === null || value === void 0 || value === "") return `<c r="${ref2}" s="${style}"/>`;
       if (typeof value === "number" && Number.isFinite(value)) return `<c r="${ref2}" s="${style}"><v>${value}</v></c>`;
-      return `<c r="${ref2}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc2(value)}</t></is></c>`;
+      return `<c r="${ref2}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc3(value)}</t></is></c>`;
     };
     NOTES = [
       "About these scores",
@@ -35958,7 +36226,7 @@ var init_teaserExport = __esm({
       "Scoring method shows which version scored each brand. Brands marked Earlier were scored before calibration; rescore them before comparing rows.",
       "Not scored means evidence was gathered but the teaser has not been scored yet. Maturity is the band the overall score falls into; Stage is where the company sits in its own evolution (Startup through Global Brand), which decides what evidence the read expects of it."
     ];
-    sheetName = (s2) => String(s2 || "Scores").replace(/[[\]:*?/\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 31) || "Scores";
+    sheetName = (s3) => String(s3 || "Scores").replace(/[[\]:*?/\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 31) || "Scores";
     exportFilename = (campaignName, date = /* @__PURE__ */ new Date()) => {
       const safe = String(campaignName || "Campaign").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "Campaign";
       return `${safe}-Teaser-Scores-${date.toISOString().slice(0, 10)}.xlsx`;
@@ -35998,7 +36266,7 @@ function parseSubtopics(raw, brandName = "", max2 = 5) {
   const parsed = jsonFrom(raw);
   const brand = normQ(brandName);
   const seen = /* @__PURE__ */ new Set();
-  const subtopics = (Array.isArray(parsed.subtopics) ? parsed.subtopics : []).map((s2) => ({ name: clean4(s2?.name, 60), query: clean4(s2?.query, 120) })).filter((s2) => s2.query && s2.name).filter((s2) => !brand || !normQ(s2.query).includes(brand)).filter((s2) => !seen.has(normQ(s2.query)) && seen.add(normQ(s2.query))).slice(0, max2);
+  const subtopics = (Array.isArray(parsed.subtopics) ? parsed.subtopics : []).map((s3) => ({ name: clean4(s3?.name, 60), query: clean4(s3?.query, 120) })).filter((s3) => s3.query && s3.name).filter((s3) => !brand || !normQ(s3.query).includes(brand)).filter((s3) => !seen.has(normQ(s3.query)) && seen.add(normQ(s3.query))).slice(0, max2);
   if (!subtopics.length) throw new Error("No usable subtopics came back.");
   return { niche: clean4(parsed.niche || parsed.category, 90).replace(/[.\s]+$/, ""), subtopics, markets: Array.isArray(parsed.markets) ? parsed.markets : [] };
 }
@@ -36025,9 +36293,9 @@ async function harvestQuestions(subtopics, { fetchImpl, mode = "full" } = {}) {
     questions.push(entry);
     return { ...entry, token: q?.token || null };
   };
-  const first = await Promise.allSettled(subtopics.map((s2) => {
+  const first = await Promise.allSettled(subtopics.map((s3) => {
     searches += 1;
-    return serpCall({ q: s2.query }, fetchImpl);
+    return serpCall({ q: s3.query }, fetchImpl);
   }));
   if (first.some((r) => r.status === "rejected" && r.reason?.notConfigured)) throw new NotConfiguredError();
   const toExpand = [];
@@ -36218,7 +36486,7 @@ function ideaRows(record) {
   }));
 }
 async function buildIdeasWorkbook(brand, record, exportedAt = /* @__PURE__ */ new Date()) {
-  const { STYLES: STYLES2, S: S2, cell: cell2, colName: colName2, esc: esc5 } = await Promise.resolve().then(() => (init_teaserExport(), teaserExport_exports));
+  const { STYLES: STYLES2, S: S2, cell: cell2, colName: colName2, esc: esc6 } = await Promise.resolve().then(() => (init_teaserExport(), teaserExport_exports));
   const JSZip2 = await loadJSZip();
   const rows = ideaRows(record);
   const date = exportedAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -36257,7 +36525,7 @@ async function buildIdeasWorkbook(brand, record, exportedAt = /* @__PURE__ */ ne
 </Relationships>`);
   zip.file("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="${esc5("Content ideas")}" sheetId="1" r:id="rId1"/><sheet name="All questions" sheetId="2" r:id="rId2"/></sheets>
+<sheets><sheet name="${esc6("Content ideas")}" sheetId="1" r:id="rId1"/><sheet name="All questions" sheetId="2" r:id="rId2"/></sheets>
 </workbook>`);
   zip.file("xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -36363,12 +36631,12 @@ function classifySuggestion(text, brand) {
 }
 function measureAio(serps, brandDomain) {
   const searched = (serps || []).length;
-  const shown = (serps || []).filter((s2) => s2.aiOverview?.present);
-  const withSources = shown.filter((s2) => s2.aiOverview.sources?.length);
-  const citing = withSources.filter((s2) => s2.aiOverview.sources.some((src) => sameSite(src.domain, brandDomain)));
+  const shown = (serps || []).filter((s3) => s3.aiOverview?.present);
+  const withSources = shown.filter((s3) => s3.aiOverview.sources?.length);
+  const citing = withSources.filter((s3) => s3.aiOverview.sources.some((src) => sameSite(src.domain, brandDomain)));
   const counts = {};
-  withSources.forEach((s2) => {
-    new Set(s2.aiOverview.sources.map((src) => src.domain).filter((d) => !sameSite(d, brandDomain))).forEach((d) => {
+  withSources.forEach((s3) => {
+    new Set(s3.aiOverview.sources.map((src) => src.domain).filter((d) => !sameSite(d, brandDomain))).forEach((d) => {
       counts[d] = (counts[d] || 0) + 1;
     });
   });
@@ -36378,14 +36646,14 @@ function measureAio(serps, brandDomain) {
     shown: shown.length,
     readable: withSources.length,
     citingBrand: citing.length,
-    citedOn: citing.map((s2) => s2.query),
+    citedOn: citing.map((s3) => s3.query),
     topCited
   };
 }
 function measureRanking(serps, brandDomain) {
-  const rows = (serps || []).map((s2) => {
-    const hit = (s2.organic || []).find((o) => sameSite(o.domain, brandDomain));
-    return { query: s2.query, position: hit ? hit.position : null, top3: (s2.organic || []).slice(0, 3).map((o) => o.domain) };
+  const rows = (serps || []).map((s3) => {
+    const hit = (s3.organic || []).find((o) => sameSite(o.domain, brandDomain));
+    return { query: s3.query, position: hit ? hit.position : null, top3: (s3.organic || []).slice(0, 3).map((o) => o.domain) };
   });
   const ranked = rows.filter((r) => r.position);
   const counts = {};
@@ -36402,14 +36670,14 @@ function measureRanking(serps, brandDomain) {
 }
 async function fillAiOverviews(serps, fetchImpl) {
   let searches = 0;
-  const pending = (serps || []).filter((s2) => s2.aiOverview?.present && !s2.aiOverview.sources?.length && s2.aiOverview.token).slice(0, AIO_FOLLOWUPS_MAX);
-  await Promise.allSettled(pending.map(async (s2) => {
+  const pending = (serps || []).filter((s3) => s3.aiOverview?.present && !s3.aiOverview.sources?.length && s3.aiOverview.token).slice(0, AIO_FOLLOWUPS_MAX);
+  await Promise.allSettled(pending.map(async (s3) => {
     searches += 1;
-    const body = await serpCall({ mode: "aio", token: s2.aiOverview.token }, fetchImpl);
-    if (body.aiOverview?.sources?.length) s2.aiOverview = { ...body.aiOverview, present: true, token: null };
+    const body = await serpCall({ mode: "aio", token: s3.aiOverview.token }, fetchImpl);
+    if (body.aiOverview?.sources?.length) s3.aiOverview = { ...body.aiOverview, present: true, token: null };
   }));
-  (serps || []).forEach((s2) => {
-    if (s2.aiOverview) s2.aiOverview = { ...s2.aiOverview, token: null };
+  (serps || []).forEach((s3) => {
+    if (s3.aiOverview) s3.aiOverview = { ...s3.aiOverview, token: null };
   });
   return searches;
 }
@@ -36515,10 +36783,10 @@ function measureAutocomplete(list2, labels, gl, brand) {
   return {
     suggestions,
     // Only a concern term about this brand is an observed problem.
-    concern: suggestions.filter((s2) => s2.group === "concern" && s2.aboutBrand).map((s2) => s2.value),
-    namesakeConcern: suggestions.filter((s2) => s2.group === "concern" && !s2.aboutBrand).map((s2) => s2.value),
-    evaluation: suggestions.filter((s2) => s2.group === "evaluation" && s2.aboutBrand).length,
-    engagement: suggestions.filter((s2) => s2.group === "engagement" && s2.aboutBrand).length
+    concern: suggestions.filter((s3) => s3.group === "concern" && s3.aboutBrand).map((s3) => s3.value),
+    namesakeConcern: suggestions.filter((s3) => s3.group === "concern" && !s3.aboutBrand).map((s3) => s3.value),
+    evaluation: suggestions.filter((s3) => s3.group === "evaluation" && s3.aboutBrand).length,
+    engagement: suggestions.filter((s3) => s3.group === "engagement" && s3.aboutBrand).length
   };
 }
 function measureNews(list2, labels, gl, now = /* @__PURE__ */ new Date()) {
@@ -36579,7 +36847,7 @@ async function gatherSearchEvidence(input, { mode = "full", harvest = null, fetc
     let aio = null;
     let ranking = null;
     if (mode !== "teaser") {
-      const serps = (harvest?.serps || []).map((s2) => ({ ...s2, aiOverview: { ...s2.aiOverview || {} } }));
+      const serps = (harvest?.serps || []).map((s3) => ({ ...s3, aiOverview: { ...s3.aiOverview || {} } }));
       if (serps.length) {
         searches += await fillAiOverviews(serps, fetchImpl).catch(() => 0);
         aio = measureAio(serps, brandDomain);
@@ -36715,7 +36983,7 @@ var init_searchEvidence = __esm({
       evaluation: ["review", "reviews", "vs", "versus", "alternative", "alternatives", "pricing", "price", "prices", "cost", "worth it", "legit", "comparison"],
       engagement: ["careers", "career", "jobs", "job", "login", "log in", "app", "stock", "investor", "investors", "investor relations", "customer service", "contact", "phone number"]
     };
-    norm = (s2) => String(s2 || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    norm = (s3) => String(s3 || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
     domainOf = (url) => {
       try {
         return new URL(/^https?:/i.test(url) ? url : `https://${url}`).hostname.replace(/^www\./, "").toLowerCase();
@@ -36753,10 +37021,10 @@ var init_searchEvidence = __esm({
 
 // src/lib/teaser.js
 function normaliseUrl(raw) {
-  const s2 = String(raw || "").trim();
-  if (!s2) return "";
-  if (/^[a-z][a-z0-9+.-]*:/i.test(s2) && !/^https?:/i.test(s2)) return "";
-  const withScheme = /^https?:\/\//i.test(s2) ? s2 : `https://${s2}`;
+  const s3 = String(raw || "").trim();
+  if (!s3) return "";
+  if (/^[a-z][a-z0-9+.-]*:/i.test(s3) && !/^https?:/i.test(s3)) return "";
+  const withScheme = /^https?:\/\//i.test(s3) ? s3 : `https://${s3}`;
   try {
     const u = new URL(withScheme);
     if (!u.hostname.includes(".")) return "";
@@ -36912,7 +37180,7 @@ async function gatherKnowledgeGraph(input, fetchImpl) {
     ].filter(Boolean).join("\n")
   };
 }
-async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, onProgress = () => {
+async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness: runReadiness2 = null, runCategory: runCategory2 = null, runTimeline: runTimeline2 = null, onProgress = () => {
 } }) {
   const website = gatherWebsite(input, fetchImpl);
   website.catch(() => {
@@ -36936,7 +37204,10 @@ async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null
     // Optional extra reads (v4.24.0, method 2.10). Each reports its own
     // status and never counts toward the minimum.
     ...runXPulse ? { xPulse: () => runXPulse(input) } : {},
-    ...runCoverage ? { coverageSnapshot: () => runCoverage(input) } : {}
+    ...runCoverage ? { coverageSnapshot: () => runCoverage(input) } : {},
+    ...runReadiness2 ? { aiReadiness: () => runReadiness2(input) } : {},
+    ...runCategory2 ? { categoryVisibility: () => runCategory2(input) } : {},
+    ...runTimeline2 ? { purposeTimeline: () => runTimeline2(input) } : {}
   };
   const sources = {};
   await Promise.all(Object.entries(tasks).map(async ([id, run2]) => {
@@ -36961,10 +37232,10 @@ async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null
   return { gatheredAt: (/* @__PURE__ */ new Date()).toISOString(), sources };
 }
 function evidenceCoverage(evidence) {
-  const s2 = evidence?.sources || {};
-  const ok = TEASER_SOURCES.filter((src) => s2[src.id]?.status === "ok").map((src) => src.id);
-  const failed = TEASER_SOURCES.filter((src) => s2[src.id]?.status !== "ok").map((src) => src.id);
-  const missingRequired = TEASER_SOURCES.filter((src) => src.required && s2[src.id]?.status !== "ok").map((src) => src.id);
+  const s3 = evidence?.sources || {};
+  const ok = TEASER_SOURCES.filter((src) => s3[src.id]?.status === "ok").map((src) => src.id);
+  const failed = TEASER_SOURCES.filter((src) => s3[src.id]?.status !== "ok").map((src) => src.id);
+  const missingRequired = TEASER_SOURCES.filter((src) => src.required && s3[src.id]?.status !== "ok").map((src) => src.id);
   return {
     ok,
     failed,
@@ -36973,11 +37244,11 @@ function evidenceCoverage(evidence) {
   };
 }
 function buildTeaserScoringPrompt(input, evidence) {
-  const s2 = evidence?.sources || {};
-  const sitePages = s2.website?.status === "ok" ? s2.website.pages.filter((p, i) => i === 0 || !looksNotFound({ text: p.text })) : [];
+  const s3 = evidence?.sources || {};
+  const sitePages = s3.website?.status === "ok" ? s3.website.pages.filter((p, i) => i === 0 || !looksNotFound({ text: p.text })) : [];
   const pages = sitePages.length ? sitePages.map((p) => `[${p.url}]
 ${trimTo(p.text, PAGE_CHARS)}`).join("\n\n") : null;
-  const about = s2.website?.about || (sitePages.length ? { found: sitePages.length > 1 ? "page" : "none", url: sitePages[1]?.url || sitePages[0].url, via: "guessed", linkText: null } : null);
+  const about = s3.website?.about || (sitePages.length ? { found: sitePages.length > 1 ? "page" : "none", url: sitePages[1]?.url || sitePages[0].url, via: "guessed", linkText: null } : null);
   const context = String(input.context || "").trim();
   return `You are producing an INDICATIVE teaser read of ${input.brandName} against the Conscious Compass Framework v${FRAMEWORK_VERSION}. ${brandLine2(input)}
 
@@ -37009,29 +37280,35 @@ EVIDENCE:
 ${pages ? `WEBSITE (owned, scraped pages):
 ${pages}${about ? `
 
-${aboutNote(about)}` : ""}` : sourceBlock("WEBSITE", s2.website)}
+${aboutNote(about)}` : ""}` : sourceBlock("WEBSITE", s3.website)}
 
-${sourceBlock("SOCIAL", s2.social, "web-searched scan")}
+${sourceBlock("SOCIAL", s3.social, "web-searched scan")}
 
-${sourceBlock("AI REPUTATION", s2.aiPerception, "one AI engine with web search, not the five-engine read of the full assessment")}
+${sourceBlock("AI REPUTATION", s3.aiPerception, "one AI engine with web search, not the five-engine read of the full assessment")}
 
-${s2.knowledgeGraph?.status === "ok" ? `KNOWLEDGE GRAPH (verified API data):
-${s2.knowledgeGraph.text}
-` : ""}${s2.wikipedia?.status === "ok" ? `${wikipediaPromptLine(s2.wikipedia)}
+${s3.knowledgeGraph?.status === "ok" ? `KNOWLEDGE GRAPH (verified API data):
+${s3.knowledgeGraph.text}
+` : ""}${s3.wikipedia?.status === "ok" ? `${wikipediaPromptLine(s3.wikipedia)}
 ` : ""}
-${sourceBlock("REVIEWS, SEARCH AND COMMUNITY", s2.thirdParty, "third-party signals")}
+${sourceBlock("REVIEWS, SEARCH AND COMMUNITY", s3.thirdParty, "third-party signals")}
 
-${sourceBlock("EARNED MEDIA", s2.earned, "web-searched scan")}
-${s2.coverageSnapshot?.status === "ok" ? `
+${sourceBlock("EARNED MEDIA", s3.earned, "web-searched scan")}
+${s3.coverageSnapshot?.status === "ok" ? `
 COVERAGE AND REPUTATION SNAPSHOT (Perplexity search with citations, last six months; overlaps the earned media and third-party scans, so count each item once):
-${trimTo(s2.coverageSnapshot.text, 4e3)}
-` : ""}${s2.xPulse?.status === "ok" && s2.xPulse.audit ? `
-${grokPromptBlock(s2.xPulse.audit, "pulse")}
-` : ""}${s2.searchSignals?.status === "ok" ? `
-${searchPromptBlock(s2.searchSignals, { label: "SEARCH EVIDENCE: BRAND SEARCH PAGE AND AUTOCOMPLETE" })}
+${trimTo(s3.coverageSnapshot.text, 4e3)}
+` : ""}${s3.xPulse?.status === "ok" && s3.xPulse.audit ? `
+${grokPromptBlock(s3.xPulse.audit, "pulse")}
+` : ""}${s3.categoryVisibility?.status === "ok" ? `
+${categoryPromptBlock(s3.categoryVisibility)}
+` : ""}${s3.aiReadiness?.status === "ok" ? `
+${readinessPromptBlock(s3.aiReadiness)}
+` : ""}${s3.purposeTimeline?.status === "ok" ? `
+${timelinePromptBlock(s3.purposeTimeline)}
+` : ""}${s3.searchSignals?.status === "ok" ? `
+${searchPromptBlock(s3.searchSignals, { label: "SEARCH EVIDENCE: BRAND SEARCH PAGE AND AUTOCOMPLETE" })}
 ` : ""}
 ${isCso(input) ? `
-${sourceBlock("SUSTAINABILITY NARRATIVE", s2.sustainability, "web-searched scan of sustainability claims, progress and candour")}
+${sourceBlock("SUSTAINABILITY NARRATIVE", s3.sustainability, "web-searched scan of sustainability claims, progress and candour")}
 ` : ""}
 
 ${stagePromptBlock(input.stage)}
@@ -37269,6 +37546,12 @@ function makeTeaserClientPayload(record) {
     audienceQuestions: clientAudienceQuestions(record.evidence?.sources?.audienceQuestions),
     // The X pulse (v4.24.0), whitelisted in its own module. Null without one.
     xPulse: clientXPulse(record.evidence?.sources?.xPulse),
+    // The view from outside (v4.27.0), whitelisted in its own module.
+    outsideIn: (() => {
+      const src = record.evidence?.sources || {};
+      const ok = (x) => x?.status === "ok" ? x : null;
+      return clientOutsideIn({ readiness: ok(src.aiReadiness), timeline: ok(src.purposeTimeline), category: ok(src.categoryVisibility) });
+    })(),
     frameworkVersion: r.frameworkVersion
   };
 }
@@ -37284,7 +37567,8 @@ var init_teaser = __esm({
     init_searchEvidence();
     init_wikipediaCheck();
     init_grokAudits();
-    TEASER_VERSION = "2.10";
+    init_outsideIn();
+    TEASER_VERSION = "2.11";
     isCurrentMethod = (result) => !!result && result.teaserVersion === TEASER_VERSION;
     TEASER_SOURCES = [
       { id: "website", label: "Website", required: true },
@@ -37309,19 +37593,22 @@ var init_teaser = __esm({
       return t.length > n3 ? `${t.slice(0, n3)}... [truncated]` : t;
     };
     samePage = (a, b) => a.slice(0, 600).replace(/\s+/g, " ") === b.slice(0, 600).replace(/\s+/g, " ");
-    KEPT_WHOLE = ["audienceQuestions", "searchSignals", "wikipedia", "xPulse", "coverageSnapshot"];
+    KEPT_WHOLE = ["audienceQuestions", "searchSignals", "wikipedia", "xPulse", "coverageSnapshot", "aiReadiness", "categoryVisibility", "purposeTimeline"];
     EXTRA_TEASER_SOURCES = [
       { id: "xPulse", label: "X conversation (Grok)" },
-      { id: "coverageSnapshot", label: "Coverage snapshot (Perplexity)" }
+      { id: "coverageSnapshot", label: "Coverage snapshot (Perplexity)" },
+      { id: "aiReadiness", label: "AI readiness of the site" },
+      { id: "categoryVisibility", label: "Category visibility" },
+      { id: "purposeTimeline", label: "Purpose over time (Internet Archive)" }
     ];
     siteTextOf = (website) => (website?.pages || []).map((p) => `[${p.url}]
 ${p.text}`).join("\n\n");
     SERVICE_CATALOGUE = Object.entries(SERVICE_RECOMMENDATIONS).flatMap(([attrId, list2]) => list2.map((svc) => ({ ...svc, attrId })));
-    findService = (title) => SERVICE_CATALOGUE.find((s2) => s2.title.toLowerCase() === String(title || "").trim().toLowerCase()) || null;
+    findService = (title) => SERVICE_CATALOGUE.find((s3) => s3.title.toLowerCase() === String(title || "").trim().toLowerCase()) || null;
     serviceMenu = () => ATTRIBUTES.map((a) => {
       const list2 = SERVICE_RECOMMENDATIONS[a.id] || [];
       return `${a.id} (${a.fullName}):
-${list2.map((s2) => `  - ${s2.title}: ${s2.description}`).join("\n")}`;
+${list2.map((s3) => `  - ${s3.title}: ${s3.description}`).join("\n")}`;
     }).join("\n");
     sourceBlock = (label, src, note = "") => {
       if (!src || src.status !== "ok") return `${label}:
@@ -38225,10 +38512,10 @@ function requireIeee754() {
     var nBits = -7;
     var i = isLE ? nBytes - 1 : 0;
     var d = isLE ? -1 : 1;
-    var s2 = buffer2[offset + i];
+    var s3 = buffer2[offset + i];
     i += d;
-    e = s2 & (1 << -nBits) - 1;
-    s2 >>= -nBits;
+    e = s3 & (1 << -nBits) - 1;
+    s3 >>= -nBits;
     nBits += eLen;
     for (; nBits > 0; e = e * 256 + buffer2[offset + i], i += d, nBits -= 8) {
     }
@@ -38240,12 +38527,12 @@ function requireIeee754() {
     if (e === 0) {
       e = 1 - eBias;
     } else if (e === eMax) {
-      return m ? NaN : (s2 ? -1 : 1) * Infinity;
+      return m ? NaN : (s3 ? -1 : 1) * Infinity;
     } else {
       m = m + Math.pow(2, mLen);
       e = e - eBias;
     }
-    return (s2 ? -1 : 1) * m * Math.pow(2, e - mLen);
+    return (s3 ? -1 : 1) * m * Math.pow(2, e - mLen);
   };
   ieee754.write = function(buffer2, value, offset, isLE, mLen, nBytes) {
     var e, m, c;
@@ -38255,7 +38542,7 @@ function requireIeee754() {
     var rt = mLen === 23 ? Math.pow(2, -24) - Math.pow(2, -77) : 0;
     var i = isLE ? 0 : nBytes - 1;
     var d = isLE ? 1 : -1;
-    var s2 = value < 0 || value === 0 && 1 / value < 0 ? 1 : 0;
+    var s3 = value < 0 || value === 0 && 1 / value < 0 ? 1 : 0;
     value = Math.abs(value);
     if (isNaN(value) || value === Infinity) {
       m = isNaN(value) ? 1 : 0;
@@ -38292,7 +38579,7 @@ function requireIeee754() {
     eLen += mLen;
     for (; eLen > 0; buffer2[offset + i] = e & 255, i += d, e /= 256, eLen -= 8) {
     }
-    buffer2[offset + i - d] |= s2 * 128;
+    buffer2[offset + i - d] |= s3 * 128;
   };
   return ieee754;
 }
@@ -41867,12 +42154,12 @@ function requireBuffer_list() {
       }
     }, {
       key: "join",
-      value: function join(s2) {
+      value: function join(s3) {
         if (this.length === 0) return "";
         var p = this.head;
         var ret = "" + p.data;
         while (p = p.next) {
-          ret += s2 + p.data;
+          ret += s3 + p.data;
         }
         return ret;
       }
@@ -44939,8 +45226,8 @@ function requireSax() {
         var s22 = typeof e === "number" ? String.fromCharCode(e) : e;
         sax2.ENTITIES[key] = s22;
       });
-      for (var s2 in sax2.STATE) {
-        sax2.STATE[sax2.STATE[s2]] = s2;
+      for (var s3 in sax2.STATE) {
+        sax2.STATE[sax2.STATE[s3]] = s3;
       }
       S2 = sax2.STATE;
       function emit(parser, event, data) {
@@ -46889,12 +47176,12 @@ function requireCommon() {
   hasRequiredCommon = 1;
   var utils2 = requireUtils();
   var rotr32 = utils2.rotr32;
-  function ft_1(s2, x, y, z) {
-    if (s2 === 0)
+  function ft_1(s3, x, y, z) {
+    if (s3 === 0)
       return ch32(x, y, z);
-    if (s2 === 1 || s2 === 3)
+    if (s3 === 1 || s3 === 3)
       return p32(x, y, z);
-    if (s2 === 2)
+    if (s3 === 2)
       return maj32(x, y, z);
   }
   common.ft_1 = ft_1;
@@ -46976,8 +47263,8 @@ function require_1() {
     var d = this.h[3];
     var e = this.h[4];
     for (i = 0; i < W.length; i++) {
-      var s2 = ~~(i / 20);
-      var t = sum32_5(rotl32(a, 5), ft_1(s2, b, c, d), e, W[i], sha1_K[s2]);
+      var s3 = ~~(i / 20);
+      var t = sum32_5(rotl32(a, 5), ft_1(s3, b, c, d), e, W[i], sha1_K[s3]);
       e = d;
       d = c;
       c = rotl32(b, 30);
@@ -47709,7 +47996,7 @@ function requireRipemd() {
       var T = sum32(
         rotl32(
           sum32_4(A2, f(j, B, C5, D), msg[r[j] + start], K(j)),
-          s2[j]
+          s3[j]
         ),
         E
       );
@@ -47944,7 +48231,7 @@ function requireRipemd() {
     9,
     11
   ];
-  var s2 = [
+  var s3 = [
     11,
     14,
     15,
@@ -48178,7 +48465,7 @@ function requireJszip_min() {
     !(function(e) {
       module.exports = e();
     })(function() {
-      return (function s2(a, o, h) {
+      return (function s3(a, o, h) {
         function u(r, e2) {
           if (!o[r]) {
             if (!a[r]) {
@@ -48192,7 +48479,7 @@ function requireJszip_min() {
             a[r][0].call(i.exports, function(e3) {
               var t2 = a[r][1][e3];
               return u(t2 || e3);
-            }, i, i.exports, s2, a, o, h);
+            }, i, i.exports, s3, a, o, h);
           }
           return o[r].exports;
         }
@@ -48201,18 +48488,18 @@ function requireJszip_min() {
       })({ 1: [function(e, t, r) {
         var d = e("./utils"), c = e("./support"), p = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
         r.encode = function(e2) {
-          for (var t2, r2, n3, i, s2, a, o, h = [], u = 0, l = e2.length, f = l, c2 = "string" !== d.getTypeOf(e2); u < e2.length; ) f = l - u, n3 = c2 ? (t2 = e2[u++], r2 = u < l ? e2[u++] : 0, u < l ? e2[u++] : 0) : (t2 = e2.charCodeAt(u++), r2 = u < l ? e2.charCodeAt(u++) : 0, u < l ? e2.charCodeAt(u++) : 0), i = t2 >> 2, s2 = (3 & t2) << 4 | r2 >> 4, a = 1 < f ? (15 & r2) << 2 | n3 >> 6 : 64, o = 2 < f ? 63 & n3 : 64, h.push(p.charAt(i) + p.charAt(s2) + p.charAt(a) + p.charAt(o));
+          for (var t2, r2, n3, i, s3, a, o, h = [], u = 0, l = e2.length, f = l, c2 = "string" !== d.getTypeOf(e2); u < e2.length; ) f = l - u, n3 = c2 ? (t2 = e2[u++], r2 = u < l ? e2[u++] : 0, u < l ? e2[u++] : 0) : (t2 = e2.charCodeAt(u++), r2 = u < l ? e2.charCodeAt(u++) : 0, u < l ? e2.charCodeAt(u++) : 0), i = t2 >> 2, s3 = (3 & t2) << 4 | r2 >> 4, a = 1 < f ? (15 & r2) << 2 | n3 >> 6 : 64, o = 2 < f ? 63 & n3 : 64, h.push(p.charAt(i) + p.charAt(s3) + p.charAt(a) + p.charAt(o));
           return h.join("");
         }, r.decode = function(e2) {
-          var t2, r2, n3, i, s2, a, o = 0, h = 0, u = "data:";
+          var t2, r2, n3, i, s3, a, o = 0, h = 0, u = "data:";
           if (e2.substr(0, u.length) === u) throw new Error("Invalid base64 input, it looks like a data url.");
           var l, f = 3 * (e2 = e2.replace(/[^A-Za-z0-9+/=]/g, "")).length / 4;
           if (e2.charAt(e2.length - 1) === p.charAt(64) && f--, e2.charAt(e2.length - 2) === p.charAt(64) && f--, f % 1 != 0) throw new Error("Invalid base64 input, bad content length.");
-          for (l = c.uint8array ? new Uint8Array(0 | f) : new Array(0 | f); o < e2.length; ) t2 = p.indexOf(e2.charAt(o++)) << 2 | (i = p.indexOf(e2.charAt(o++))) >> 4, r2 = (15 & i) << 4 | (s2 = p.indexOf(e2.charAt(o++))) >> 2, n3 = (3 & s2) << 6 | (a = p.indexOf(e2.charAt(o++))), l[h++] = t2, 64 !== s2 && (l[h++] = r2), 64 !== a && (l[h++] = n3);
+          for (l = c.uint8array ? new Uint8Array(0 | f) : new Array(0 | f); o < e2.length; ) t2 = p.indexOf(e2.charAt(o++)) << 2 | (i = p.indexOf(e2.charAt(o++))) >> 4, r2 = (15 & i) << 4 | (s3 = p.indexOf(e2.charAt(o++))) >> 2, n3 = (3 & s3) << 6 | (a = p.indexOf(e2.charAt(o++))), l[h++] = t2, 64 !== s3 && (l[h++] = r2), 64 !== a && (l[h++] = n3);
           return l;
         };
       }, { "./support": 30, "./utils": 32 }], 2: [function(e, t, r) {
-        var n3 = e("./external"), i = e("./stream/DataWorker"), s2 = e("./stream/Crc32Probe"), a = e("./stream/DataLengthProbe");
+        var n3 = e("./external"), i = e("./stream/DataWorker"), s3 = e("./stream/Crc32Probe"), a = e("./stream/DataLengthProbe");
         function o(e2, t2, r2, n22, i2) {
           this.compressedSize = e2, this.uncompressedSize = t2, this.crc32 = r2, this.compression = n22, this.compressedContent = i2;
         }
@@ -48224,7 +48511,7 @@ function requireJszip_min() {
         }, getCompressedWorker: function() {
           return new i(n3.Promise.resolve(this.compressedContent)).withStreamInfo("compressedSize", this.compressedSize).withStreamInfo("uncompressedSize", this.uncompressedSize).withStreamInfo("crc32", this.crc32).withStreamInfo("compression", this.compression);
         } }, o.createWorkerFrom = function(e2, t2, r2) {
-          return e2.pipe(new s2()).pipe(new a("uncompressedSize")).pipe(t2.compressWorker(r2)).pipe(new a("compressedSize")).withStreamInfo("compression", t2);
+          return e2.pipe(new s3()).pipe(new a("uncompressedSize")).pipe(t2.compressWorker(r2)).pipe(new a("compressedSize")).withStreamInfo("compression", t2);
         }, t.exports = o;
       }, { "./external": 6, "./stream/Crc32Probe": 25, "./stream/DataLengthProbe": 26, "./stream/DataWorker": 27 }], 3: [function(e, t, r) {
         var n3 = e("./stream/GenericWorker");
@@ -48245,14 +48532,14 @@ function requireJszip_min() {
         })();
         t.exports = function(e2, t2) {
           return void 0 !== e2 && e2.length ? "string" !== n3.getTypeOf(e2) ? (function(e3, t3, r2, n22) {
-            var i = o, s2 = n22 + r2;
+            var i = o, s3 = n22 + r2;
             e3 ^= -1;
-            for (var a = n22; a < s2; a++) e3 = e3 >>> 8 ^ i[255 & (e3 ^ t3[a])];
+            for (var a = n22; a < s3; a++) e3 = e3 >>> 8 ^ i[255 & (e3 ^ t3[a])];
             return -1 ^ e3;
           })(0 | t2, e2, e2.length, 0) : (function(e3, t3, r2, n22) {
-            var i = o, s2 = n22 + r2;
+            var i = o, s3 = n22 + r2;
             e3 ^= -1;
-            for (var a = n22; a < s2; a++) e3 = e3 >>> 8 ^ i[255 & (e3 ^ t3.charCodeAt(a))];
+            for (var a = n22; a < s3; a++) e3 = e3 >>> 8 ^ i[255 & (e3 ^ t3.charCodeAt(a))];
             return -1 ^ e3;
           })(0 | t2, e2, e2.length, 0) : 0;
         };
@@ -48262,12 +48549,12 @@ function requireJszip_min() {
         var n3 = null;
         n3 = "undefined" != typeof Promise ? Promise : e("lie"), t.exports = { Promise: n3 };
       }, { lie: 37 }], 7: [function(e, t, r) {
-        var n3 = "undefined" != typeof Uint8Array && "undefined" != typeof Uint16Array && "undefined" != typeof Uint32Array, i = e("pako"), s2 = e("./utils"), a = e("./stream/GenericWorker"), o = n3 ? "uint8array" : "array";
+        var n3 = "undefined" != typeof Uint8Array && "undefined" != typeof Uint16Array && "undefined" != typeof Uint32Array, i = e("pako"), s3 = e("./utils"), a = e("./stream/GenericWorker"), o = n3 ? "uint8array" : "array";
         function h(e2, t2) {
           a.call(this, "FlateWorker/" + e2), this._pako = null, this._pakoAction = e2, this._pakoOptions = t2, this.meta = {};
         }
-        r.magic = "\b\0", s2.inherits(h, a), h.prototype.processChunk = function(e2) {
-          this.meta = e2.meta, null === this._pako && this._createPako(), this._pako.push(s2.transformTo(o, e2.data), false);
+        r.magic = "\b\0", s3.inherits(h, a), h.prototype.processChunk = function(e2) {
+          this.meta = e2.meta, null === this._pako && this._createPako(), this._pako.push(s3.transformTo(o, e2.data), false);
         }, h.prototype.flush = function() {
           a.prototype.flush.call(this), null === this._pako && this._createPako(), this._pako.push([], true);
         }, h.prototype.cleanUp = function() {
@@ -48305,20 +48592,20 @@ function requireJszip_min() {
           return E += "\n\0", E += A2(S2, 2), E += u.magic, E += A2(a, 2), E += A2(o, 2), E += A2(x.crc32, 4), E += A2(x.compressedSize, 4), E += A2(x.uncompressedSize, 4), E += A2(f.length, 2), E += A2(b.length, 2), { fileRecord: R3.LOCAL_FILE_HEADER + E + f + b, dirRecord: R3.CENTRAL_FILE_HEADER + A2(C5, 2) + E + A2(p.length, 2) + "\0\0\0\0" + A2(z, 4) + A2(n22, 4) + f + b + p };
         }
         var I = e("../utils"), i = e("../stream/GenericWorker"), O = e("../utf8"), B = e("../crc32"), R3 = e("../signature");
-        function s2(e2, t2, r2, n22) {
+        function s3(e2, t2, r2, n22) {
           i.call(this, "ZipFileWorker"), this.bytesWritten = 0, this.zipComment = t2, this.zipPlatform = r2, this.encodeFileName = n22, this.streamFiles = e2, this.accumulate = false, this.contentBuffer = [], this.dirRecords = [], this.currentSourceOffset = 0, this.entriesCount = 0, this.currentFile = null, this._sources = [];
         }
-        I.inherits(s2, i), s2.prototype.push = function(e2) {
+        I.inherits(s3, i), s3.prototype.push = function(e2) {
           var t2 = e2.meta.percent || 0, r2 = this.entriesCount, n22 = this._sources.length;
           this.accumulate ? this.contentBuffer.push(e2) : (this.bytesWritten += e2.data.length, i.prototype.push.call(this, { data: e2.data, meta: { currentFile: this.currentFile, percent: r2 ? (t2 + 100 * (r2 - n22 - 1)) / r2 : 100 } }));
-        }, s2.prototype.openedSource = function(e2) {
+        }, s3.prototype.openedSource = function(e2) {
           this.currentSourceOffset = this.bytesWritten, this.currentFile = e2.file.name;
           var t2 = this.streamFiles && !e2.file.dir;
           if (t2) {
             var r2 = n3(e2, t2, false, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
             this.push({ data: r2.fileRecord, meta: { percent: 0 } });
           } else this.accumulate = true;
-        }, s2.prototype.closedSource = function(e2) {
+        }, s3.prototype.closedSource = function(e2) {
           this.accumulate = false;
           var t2 = this.streamFiles && !e2.file.dir, r2 = n3(e2, t2, true, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
           if (this.dirRecords.push(r2.dirRecord), t2) this.push({ data: (function(e3) {
@@ -48326,16 +48613,16 @@ function requireJszip_min() {
           })(e2), meta: { percent: 100 } });
           else for (this.push({ data: r2.fileRecord, meta: { percent: 0 } }); this.contentBuffer.length; ) this.push(this.contentBuffer.shift());
           this.currentFile = null;
-        }, s2.prototype.flush = function() {
+        }, s3.prototype.flush = function() {
           for (var e2 = this.bytesWritten, t2 = 0; t2 < this.dirRecords.length; t2++) this.push({ data: this.dirRecords[t2], meta: { percent: 100 } });
           var r2 = this.bytesWritten - e2, n22 = (function(e3, t3, r3, n32, i2) {
             var s22 = I.transformTo("string", i2(n32));
             return R3.CENTRAL_DIRECTORY_END + "\0\0\0\0" + A2(e3, 2) + A2(e3, 2) + A2(t3, 4) + A2(r3, 4) + A2(s22.length, 2) + s22;
           })(this.dirRecords.length, r2, e2, this.zipComment, this.encodeFileName);
           this.push({ data: n22, meta: { percent: 100 } });
-        }, s2.prototype.prepareNextSource = function() {
+        }, s3.prototype.prepareNextSource = function() {
           this.previous = this._sources.shift(), this.openedSource(this.previous.streamInfo), this.isPaused ? this.previous.pause() : this.previous.resume();
-        }, s2.prototype.registerPrevious = function(e2) {
+        }, s3.prototype.registerPrevious = function(e2) {
           this._sources.push(e2);
           var t2 = this;
           return e2.on("data", function(e3) {
@@ -48345,9 +48632,9 @@ function requireJszip_min() {
           }), e2.on("error", function(e3) {
             t2.error(e3);
           }), this;
-        }, s2.prototype.resume = function() {
+        }, s3.prototype.resume = function() {
           return !!i.prototype.resume.call(this) && (!this.previous && this._sources.length ? (this.prepareNextSource(), true) : this.previous || this._sources.length || this.generatedError ? void 0 : (this.end(), true));
-        }, s2.prototype.error = function(e2) {
+        }, s3.prototype.error = function(e2) {
           var t2 = this._sources;
           if (!i.prototype.error.call(this, e2)) return false;
           for (var r2 = 0; r2 < t2.length; r2++) try {
@@ -48355,10 +48642,10 @@ function requireJszip_min() {
           } catch (e3) {
           }
           return true;
-        }, s2.prototype.lock = function() {
+        }, s3.prototype.lock = function() {
           i.prototype.lock.call(this);
           for (var e2 = this._sources, t2 = 0; t2 < e2.length; t2++) e2[t2].lock();
-        }, t.exports = s2;
+        }, t.exports = s3;
       }, { "../crc32": 4, "../signature": 23, "../stream/GenericWorker": 28, "../utf8": 31, "../utils": 32 }], 9: [function(e, t, r) {
         var u = e("../compressions"), n3 = e("./ZipFileWorker");
         r.generateWorker = function(e2, a, t2) {
@@ -48370,8 +48657,8 @@ function requireJszip_min() {
                 var r3 = e4 || t4, n32 = u[r3];
                 if (!n32) throw new Error(r3 + " is not a valid compression method !");
                 return n32;
-              })(t3.options.compression, a.compression), n22 = t3.options.compressionOptions || a.compressionOptions || {}, i = t3.dir, s2 = t3.date;
-              t3._compressWorker(r2, n22).withStreamInfo("file", { name: e3, dir: i, date: s2, comment: t3.comment || "", unixPermissions: t3.unixPermissions, dosPermissions: t3.dosPermissions }).pipe(o);
+              })(t3.options.compression, a.compression), n22 = t3.options.compressionOptions || a.compressionOptions || {}, i = t3.dir, s3 = t3.date;
+              t3._compressWorker(r2, n22).withStreamInfo("file", { name: e3, dir: i, date: s3, comment: t3.comment || "", unixPermissions: t3.unixPermissions, dosPermissions: t3.dosPermissions }).pipe(o);
             }), o.entriesCount = h;
           } catch (e3) {
             o.error(e3);
@@ -48392,7 +48679,7 @@ function requireJszip_min() {
           return new n3().loadAsync(e2, t2);
         }, n3.external = e("./external"), t.exports = n3;
       }, { "./defaults": 5, "./external": 6, "./load": 11, "./object": 15, "./support": 30 }], 11: [function(e, t, r) {
-        var u = e("./utils"), i = e("./external"), n3 = e("./utf8"), s2 = e("./zipEntries"), a = e("./stream/Crc32Probe"), l = e("./nodejsUtils");
+        var u = e("./utils"), i = e("./external"), n3 = e("./utf8"), s3 = e("./zipEntries"), a = e("./stream/Crc32Probe"), l = e("./nodejsUtils");
         function f(n22) {
           return new i.Promise(function(e2, t2) {
             var r2 = n22.decompressed.getContentWorker().pipe(new a());
@@ -48406,7 +48693,7 @@ function requireJszip_min() {
         t.exports = function(e2, o) {
           var h = this;
           return o = u.extend(o || {}, { base64: false, checkCRC32: false, optimizedBinaryString: false, createFolders: false, decodeFileName: n3.utf8decode }), l.isNode && l.isStream(e2) ? i.Promise.reject(new Error("JSZip can't accept a stream when loading a zip file.")) : u.prepareContent("the loaded zip file", e2, true, o.optimizedBinaryString, o.base64).then(function(e3) {
-            var t2 = new s2(o);
+            var t2 = new s3(o);
             return t2.load(e3), t2;
           }).then(function(e3) {
             var t2 = [i.Promise.resolve(e3)], r2 = e3.files;
@@ -48422,10 +48709,10 @@ function requireJszip_min() {
         };
       }, { "./external": 6, "./nodejsUtils": 14, "./stream/Crc32Probe": 25, "./utf8": 31, "./utils": 32, "./zipEntries": 33 }], 12: [function(e, t, r) {
         var n3 = e("../utils"), i = e("../stream/GenericWorker");
-        function s2(e2, t2) {
+        function s3(e2, t2) {
           i.call(this, "Nodejs stream input adapter for " + e2), this._upstreamEnded = false, this._bindStream(t2);
         }
-        n3.inherits(s2, i), s2.prototype._bindStream = function(e2) {
+        n3.inherits(s3, i), s3.prototype._bindStream = function(e2) {
           var t2 = this;
           (this._stream = e2).pause(), e2.on("data", function(e3) {
             t2.push({ data: e3, meta: { percent: 0 } });
@@ -48434,11 +48721,11 @@ function requireJszip_min() {
           }).on("end", function() {
             t2.isPaused ? t2._upstreamEnded = true : t2.end();
           });
-        }, s2.prototype.pause = function() {
+        }, s3.prototype.pause = function() {
           return !!i.prototype.pause.call(this) && (this._stream.pause(), true);
-        }, s2.prototype.resume = function() {
+        }, s3.prototype.resume = function() {
           return !!i.prototype.resume.call(this) && (this._upstreamEnded ? this.end() : this._stream.resume(), true);
-        }, t.exports = s2;
+        }, t.exports = s3;
       }, { "../stream/GenericWorker": 28, "../utils": 32 }], 13: [function(e, t, r) {
         var i = e("readable-stream").Readable;
         function n3(e2, t2, r2) {
@@ -48470,7 +48757,7 @@ function requireJszip_min() {
           return e2 && "function" == typeof e2.on && "function" == typeof e2.pause && "function" == typeof e2.resume;
         } };
       }, {}], 15: [function(e, t, r) {
-        function s2(e2, t2, r2) {
+        function s3(e2, t2, r2) {
           var n22, i2 = u.getTypeOf(t2), s22 = u.extend(r2 || {}, f);
           s22.date = s22.date || /* @__PURE__ */ new Date(), null !== s22.compression && (s22.compression = s22.compression.toUpperCase()), "string" == typeof s22.unixPermissions && (s22.unixPermissions = parseInt(s22.unixPermissions, 8)), s22.unixPermissions && 16384 & s22.unixPermissions && (s22.dir = true), s22.dosPermissions && 16 & s22.dosPermissions && (s22.dir = true), s22.dir && (e2 = g(e2)), s22.createFolders && (n22 = _(e2)) && b.call(this, n22, true);
           var a2 = "string" === i2 && false === s22.binary && false === s22.base64;
@@ -48487,7 +48774,7 @@ function requireJszip_min() {
         }, g = function(e2) {
           return "/" !== e2.slice(-1) && (e2 += "/"), e2;
         }, b = function(e2, t2) {
-          return t2 = void 0 !== t2 ? t2 : f.createFolders, e2 = g(e2), this.files[e2] || s2.call(this, e2, null, { dir: true, createFolders: t2 }), this.files[e2];
+          return t2 = void 0 !== t2 ? t2 : f.createFolders, e2 = g(e2), this.files[e2] || s3.call(this, e2, null, { dir: true, createFolders: t2 }), this.files[e2];
         };
         function h(e2) {
           return "[object RegExp]" === Object.prototype.toString.call(e2);
@@ -48503,7 +48790,7 @@ function requireJszip_min() {
             r2(e2, t2) && n22.push(t2);
           }), n22;
         }, file: function(e2, t2, r2) {
-          if (1 !== arguments.length) return e2 = this.root + e2, s2.call(this, e2, t2, r2), this;
+          if (1 !== arguments.length) return e2 = this.root + e2, s3.call(this, e2, t2, r2), this;
           if (h(e2)) {
             var n22 = e2;
             return this.filter(function(e3, t3) {
@@ -48557,11 +48844,11 @@ function requireJszip_min() {
         e("../utils").inherits(i, n3), i.prototype.byteAt = function(e2) {
           return this.data[this.zero + e2];
         }, i.prototype.lastIndexOfSignature = function(e2) {
-          for (var t2 = e2.charCodeAt(0), r2 = e2.charCodeAt(1), n22 = e2.charCodeAt(2), i2 = e2.charCodeAt(3), s2 = this.length - 4; 0 <= s2; --s2) if (this.data[s2] === t2 && this.data[s2 + 1] === r2 && this.data[s2 + 2] === n22 && this.data[s2 + 3] === i2) return s2 - this.zero;
+          for (var t2 = e2.charCodeAt(0), r2 = e2.charCodeAt(1), n22 = e2.charCodeAt(2), i2 = e2.charCodeAt(3), s3 = this.length - 4; 0 <= s3; --s3) if (this.data[s3] === t2 && this.data[s3 + 1] === r2 && this.data[s3 + 2] === n22 && this.data[s3 + 3] === i2) return s3 - this.zero;
           return -1;
         }, i.prototype.readAndCheckSignature = function(e2) {
-          var t2 = e2.charCodeAt(0), r2 = e2.charCodeAt(1), n22 = e2.charCodeAt(2), i2 = e2.charCodeAt(3), s2 = this.readData(4);
-          return t2 === s2[0] && r2 === s2[1] && n22 === s2[2] && i2 === s2[3];
+          var t2 = e2.charCodeAt(0), r2 = e2.charCodeAt(1), n22 = e2.charCodeAt(2), i2 = e2.charCodeAt(3), s3 = this.readData(4);
+          return t2 === s3[0] && r2 === s3[1] && n22 === s3[2] && i2 === s3[3];
         }, i.prototype.readData = function(e2) {
           if (this.checkOffset(e2), 0 === e2) return [];
           var t2 = this.data.slice(this.zero + this.index, this.zero + this.index + e2);
@@ -48631,44 +48918,44 @@ function requireJszip_min() {
           return this.index += e2, t2;
         }, t.exports = i;
       }, { "../utils": 32, "./ArrayReader": 17 }], 22: [function(e, t, r) {
-        var n3 = e("../utils"), i = e("../support"), s2 = e("./ArrayReader"), a = e("./StringReader"), o = e("./NodeBufferReader"), h = e("./Uint8ArrayReader");
+        var n3 = e("../utils"), i = e("../support"), s3 = e("./ArrayReader"), a = e("./StringReader"), o = e("./NodeBufferReader"), h = e("./Uint8ArrayReader");
         t.exports = function(e2) {
           var t2 = n3.getTypeOf(e2);
-          return n3.checkSupport(t2), "string" !== t2 || i.uint8array ? "nodebuffer" === t2 ? new o(e2) : i.uint8array ? new h(n3.transformTo("uint8array", e2)) : new s2(n3.transformTo("array", e2)) : new a(e2);
+          return n3.checkSupport(t2), "string" !== t2 || i.uint8array ? "nodebuffer" === t2 ? new o(e2) : i.uint8array ? new h(n3.transformTo("uint8array", e2)) : new s3(n3.transformTo("array", e2)) : new a(e2);
         };
       }, { "../support": 30, "../utils": 32, "./ArrayReader": 17, "./NodeBufferReader": 19, "./StringReader": 20, "./Uint8ArrayReader": 21 }], 23: [function(e, t, r) {
         r.LOCAL_FILE_HEADER = "PK", r.CENTRAL_FILE_HEADER = "PK", r.CENTRAL_DIRECTORY_END = "PK", r.ZIP64_CENTRAL_DIRECTORY_LOCATOR = "PK\x07", r.ZIP64_CENTRAL_DIRECTORY_END = "PK", r.DATA_DESCRIPTOR = "PK\x07\b";
       }, {}], 24: [function(e, t, r) {
         var n3 = e("./GenericWorker"), i = e("../utils");
-        function s2(e2) {
+        function s3(e2) {
           n3.call(this, "ConvertWorker to " + e2), this.destType = e2;
         }
-        i.inherits(s2, n3), s2.prototype.processChunk = function(e2) {
+        i.inherits(s3, n3), s3.prototype.processChunk = function(e2) {
           this.push({ data: i.transformTo(this.destType, e2.data), meta: e2.meta });
-        }, t.exports = s2;
+        }, t.exports = s3;
       }, { "../utils": 32, "./GenericWorker": 28 }], 25: [function(e, t, r) {
         var n3 = e("./GenericWorker"), i = e("../crc32");
-        function s2() {
+        function s3() {
           n3.call(this, "Crc32Probe"), this.withStreamInfo("crc32", 0);
         }
-        e("../utils").inherits(s2, n3), s2.prototype.processChunk = function(e2) {
+        e("../utils").inherits(s3, n3), s3.prototype.processChunk = function(e2) {
           this.streamInfo.crc32 = i(e2.data, this.streamInfo.crc32 || 0), this.push(e2);
-        }, t.exports = s2;
+        }, t.exports = s3;
       }, { "../crc32": 4, "../utils": 32, "./GenericWorker": 28 }], 26: [function(e, t, r) {
         var n3 = e("../utils"), i = e("./GenericWorker");
-        function s2(e2) {
+        function s3(e2) {
           i.call(this, "DataLengthProbe for " + e2), this.propName = e2, this.withStreamInfo(e2, 0);
         }
-        n3.inherits(s2, i), s2.prototype.processChunk = function(e2) {
+        n3.inherits(s3, i), s3.prototype.processChunk = function(e2) {
           if (e2) {
             var t2 = this.streamInfo[this.propName] || 0;
             this.streamInfo[this.propName] = t2 + e2.data.length;
           }
           i.prototype.processChunk.call(this, e2);
-        }, t.exports = s2;
+        }, t.exports = s3;
       }, { "../utils": 32, "./GenericWorker": 28 }], 27: [function(e, t, r) {
         var n3 = e("../utils"), i = e("./GenericWorker");
-        function s2(e2) {
+        function s3(e2) {
           i.call(this, "DataWorker");
           var t2 = this;
           this.dataIsReady = false, this.index = 0, this.max = 0, this.data = null, this.type = "", this._tickScheduled = false, e2.then(function(e3) {
@@ -48677,13 +48964,13 @@ function requireJszip_min() {
             t2.error(e3);
           });
         }
-        n3.inherits(s2, i), s2.prototype.cleanUp = function() {
+        n3.inherits(s3, i), s3.prototype.cleanUp = function() {
           i.prototype.cleanUp.call(this), this.data = null;
-        }, s2.prototype.resume = function() {
+        }, s3.prototype.resume = function() {
           return !!i.prototype.resume.call(this) && (!this._tickScheduled && this.dataIsReady && (this._tickScheduled = true, n3.delay(this._tickAndRepeat, [], this)), true);
-        }, s2.prototype._tickAndRepeat = function() {
+        }, s3.prototype._tickAndRepeat = function() {
           this._tickScheduled = false, this.isPaused || this.isFinished || (this._tick(), this.isFinished || (n3.delay(this._tickAndRepeat, [], this), this._tickScheduled = true));
-        }, s2.prototype._tick = function() {
+        }, s3.prototype._tick = function() {
           if (this.isPaused || this.isFinished) return false;
           var e2 = null, t2 = Math.min(this.max, this.index + 16384);
           if (this.index >= this.max) return this.end();
@@ -48699,7 +48986,7 @@ function requireJszip_min() {
               e2 = this.data.slice(this.index, t2);
           }
           return this.index = t2, this.push({ data: e2, meta: { percent: this.max ? this.index / this.max * 100 : 0 } });
-        }, t.exports = s2;
+        }, t.exports = s3;
       }, { "../utils": 32, "./GenericWorker": 28 }], 28: [function(e, t, r) {
         function n3(e2) {
           this.name = e2 || "default", this.streamInfo = {}, this.generatedError = null, this.extraStreamInfo = {}, this.isPaused = true, this.isFinished = false, this.isLocked = false, this._listeners = { data: [], end: [], error: [] }, this.previous = null;
@@ -48757,7 +49044,7 @@ function requireJszip_min() {
           return this.previous ? this.previous + " -> " + e2 : e2;
         } }, t.exports = n3;
       }, {}], 29: [function(e, t, r) {
-        var h = e("../utils"), i = e("./ConvertWorker"), s2 = e("./GenericWorker"), u = e("../base64"), n3 = e("../support"), a = e("../external"), o = null;
+        var h = e("../utils"), i = e("./ConvertWorker"), s3 = e("./GenericWorker"), u = e("../base64"), n3 = e("../support"), a = e("../external"), o = null;
         if (n3.nodestream) try {
           o = e("../nodejs/NodejsStreamOutputAdapter");
         } catch (e2) {
@@ -48781,15 +49068,15 @@ function requireJszip_min() {
                       return h.transformTo(e4, t3);
                   }
                 })(s22, (function(e4, t3) {
-                  var r3, n32 = 0, i3 = null, s3 = 0;
-                  for (r3 = 0; r3 < t3.length; r3++) s3 += t3[r3].length;
+                  var r3, n32 = 0, i3 = null, s32 = 0;
+                  for (r3 = 0; r3 < t3.length; r3++) s32 += t3[r3].length;
                   switch (e4) {
                     case "string":
                       return t3.join("");
                     case "array":
                       return Array.prototype.concat.apply([], t3);
                     case "uint8array":
-                      for (i3 = new Uint8Array(s3), r3 = 0; r3 < t3.length; r3++) i3.set(t3[r3], n32), n32 += t3[r3].length;
+                      for (i3 = new Uint8Array(s32), r3 = 0; r3 < t3.length; r3++) i3.set(t3[r3], n32), n32 += t3[r3].length;
                       return i3;
                     case "nodebuffer":
                       return Buffer.concat(t3);
@@ -48818,7 +49105,7 @@ function requireJszip_min() {
           try {
             this._internalType = n22, this._outputType = t2, this._mimeType = r2, h.checkSupport(n22), this._worker = e2.pipe(new i(n22)), e2.lock();
           } catch (e3) {
-            this._worker = new s2("error"), this._worker.error(e3);
+            this._worker = new s3("error"), this._worker.error(e3);
           }
         }
         f.prototype = { accumulate: function(e2) {
@@ -48858,7 +49145,7 @@ function requireJszip_min() {
         } catch (e2) {
           r.nodestream = false;
         }
-      }, { "readable-stream": 16 }], 31: [function(e, t, s2) {
+      }, { "readable-stream": 16 }], 31: [function(e, t, s3) {
         for (var o = e("./utils"), h = e("./support"), r = e("./nodejsUtils"), n3 = e("./stream/GenericWorker"), u = new Array(256), i = 0; i < 256; i++) u[i] = 252 <= i ? 6 : 248 <= i ? 5 : 240 <= i ? 4 : 224 <= i ? 3 : 192 <= i ? 2 : 1;
         u[254] = u[254] = 1;
         function a() {
@@ -48867,14 +49154,14 @@ function requireJszip_min() {
         function l() {
           n3.call(this, "utf-8 encode");
         }
-        s2.utf8encode = function(e2) {
+        s3.utf8encode = function(e2) {
           return h.nodebuffer ? r.newBufferFrom(e2, "utf-8") : (function(e3) {
             var t2, r2, n22, i2, s22, a2 = e3.length, o2 = 0;
             for (i2 = 0; i2 < a2; i2++) 55296 == (64512 & (r2 = e3.charCodeAt(i2))) && i2 + 1 < a2 && 56320 == (64512 & (n22 = e3.charCodeAt(i2 + 1))) && (r2 = 65536 + (r2 - 55296 << 10) + (n22 - 56320), i2++), o2 += r2 < 128 ? 1 : r2 < 2048 ? 2 : r2 < 65536 ? 3 : 4;
             for (t2 = h.uint8array ? new Uint8Array(o2) : new Array(o2), i2 = s22 = 0; s22 < o2; i2++) 55296 == (64512 & (r2 = e3.charCodeAt(i2))) && i2 + 1 < a2 && 56320 == (64512 & (n22 = e3.charCodeAt(i2 + 1))) && (r2 = 65536 + (r2 - 55296 << 10) + (n22 - 56320), i2++), r2 < 128 ? t2[s22++] = r2 : (r2 < 2048 ? t2[s22++] = 192 | r2 >>> 6 : (r2 < 65536 ? t2[s22++] = 224 | r2 >>> 12 : (t2[s22++] = 240 | r2 >>> 18, t2[s22++] = 128 | r2 >>> 12 & 63), t2[s22++] = 128 | r2 >>> 6 & 63), t2[s22++] = 128 | 63 & r2);
             return t2;
           })(e2);
-        }, s2.utf8decode = function(e2) {
+        }, s3.utf8decode = function(e2) {
           return h.nodebuffer ? o.transformTo("nodebuffer", e2).toString("utf-8") : (function(e3) {
             var t2, r2, n22, i2, s22 = e3.length, a2 = new Array(2 * s22);
             for (t2 = r2 = 0; t2 < s22; ) if ((n22 = e3[t2++]) < 128) a2[r2++] = n22;
@@ -48899,12 +49186,12 @@ function requireJszip_min() {
             for ((t3 = t3 || e3.length) > e3.length && (t3 = e3.length), r3 = t3 - 1; 0 <= r3 && 128 == (192 & e3[r3]); ) r3--;
             return r3 < 0 ? t3 : 0 === r3 ? t3 : r3 + u[e3[r3]] > t3 ? r3 : t3;
           })(t2), i2 = t2;
-          n22 !== t2.length && (h.uint8array ? (i2 = t2.subarray(0, n22), this.leftOver = t2.subarray(n22, t2.length)) : (i2 = t2.slice(0, n22), this.leftOver = t2.slice(n22, t2.length))), this.push({ data: s2.utf8decode(i2), meta: e2.meta });
+          n22 !== t2.length && (h.uint8array ? (i2 = t2.subarray(0, n22), this.leftOver = t2.subarray(n22, t2.length)) : (i2 = t2.slice(0, n22), this.leftOver = t2.slice(n22, t2.length))), this.push({ data: s3.utf8decode(i2), meta: e2.meta });
         }, a.prototype.flush = function() {
-          this.leftOver && this.leftOver.length && (this.push({ data: s2.utf8decode(this.leftOver), meta: {} }), this.leftOver = null);
-        }, s2.Utf8DecodeWorker = a, o.inherits(l, n3), l.prototype.processChunk = function(e2) {
-          this.push({ data: s2.utf8encode(e2.data), meta: e2.meta });
-        }, s2.Utf8EncodeWorker = l;
+          this.leftOver && this.leftOver.length && (this.push({ data: s3.utf8decode(this.leftOver), meta: {} }), this.leftOver = null);
+        }, s3.Utf8DecodeWorker = a, o.inherits(l, n3), l.prototype.processChunk = function(e2) {
+          this.push({ data: s3.utf8encode(e2.data), meta: e2.meta });
+        }, s3.Utf8EncodeWorker = l;
       }, { "./nodejsUtils": 14, "./stream/GenericWorker": 28, "./support": 30, "./utils": 32 }], 32: [function(e, t, a) {
         var o = e("./support"), h = e("./base64"), r = e("./nodejsUtils"), u = e("./external");
         function n3(e2) {
@@ -48948,7 +49235,7 @@ function requireJszip_min() {
             return false;
           }
         })() } };
-        function s2(e2) {
+        function s3(e2) {
           var t2 = 65536, r2 = a.getTypeOf(e2), n22 = true;
           if ("uint8array" === r2 ? n22 = i.applyCanBeUsed.uint8array : "nodebuffer" === r2 && (n22 = i.applyCanBeUsed.nodebuffer), n22) for (; 1 < t2; ) try {
             return i.stringifyByChunk(e2, r2, t2);
@@ -48961,7 +49248,7 @@ function requireJszip_min() {
           for (var r2 = 0; r2 < e2.length; r2++) t2[r2] = e2[r2];
           return t2;
         }
-        a.applyFromCharCode = s2;
+        a.applyFromCharCode = s3;
         var c = {};
         c.string = { string: n3, array: function(e2) {
           return l(e2, new Array(e2.length));
@@ -48971,27 +49258,27 @@ function requireJszip_min() {
           return l(e2, new Uint8Array(e2.length));
         }, nodebuffer: function(e2) {
           return l(e2, r.allocBuffer(e2.length));
-        } }, c.array = { string: s2, array: n3, arraybuffer: function(e2) {
+        } }, c.array = { string: s3, array: n3, arraybuffer: function(e2) {
           return new Uint8Array(e2).buffer;
         }, uint8array: function(e2) {
           return new Uint8Array(e2);
         }, nodebuffer: function(e2) {
           return r.newBufferFrom(e2);
         } }, c.arraybuffer = { string: function(e2) {
-          return s2(new Uint8Array(e2));
+          return s3(new Uint8Array(e2));
         }, array: function(e2) {
           return f(new Uint8Array(e2), new Array(e2.byteLength));
         }, arraybuffer: n3, uint8array: function(e2) {
           return new Uint8Array(e2);
         }, nodebuffer: function(e2) {
           return r.newBufferFrom(new Uint8Array(e2));
-        } }, c.uint8array = { string: s2, array: function(e2) {
+        } }, c.uint8array = { string: s3, array: function(e2) {
           return f(e2, new Array(e2.length));
         }, arraybuffer: function(e2) {
           return e2.buffer;
         }, uint8array: n3, nodebuffer: function(e2) {
           return r.newBufferFrom(e2);
-        } }, c.nodebuffer = { string: s2, array: function(e2) {
+        } }, c.nodebuffer = { string: s3, array: function(e2) {
           return f(e2, new Array(e2.length));
         }, arraybuffer: function(e2) {
           return c.nodebuffer.uint8array(e2).buffer;
@@ -49046,7 +49333,7 @@ function requireJszip_min() {
           });
         };
       }, { "./base64": 1, "./external": 6, "./nodejsUtils": 14, "./support": 30, setimmediate: 54 }], 33: [function(e, t, r) {
-        var n3 = e("./reader/readerFor"), i = e("./utils"), s2 = e("./signature"), a = e("./zipEntry"), o = e("./support");
+        var n3 = e("./reader/readerFor"), i = e("./utils"), s3 = e("./signature"), a = e("./zipEntry"), o = e("./support");
         function h(e2) {
           this.files = [], this.loadOptions = e2;
         }
@@ -49072,25 +49359,25 @@ function requireJszip_min() {
           if (this.diskWithZip64CentralDirStart = this.reader.readInt(4), this.relativeOffsetEndOfZip64CentralDir = this.reader.readInt(8), this.disksCount = this.reader.readInt(4), 1 < this.disksCount) throw new Error("Multi-volumes zip are not supported");
         }, readLocalFiles: function() {
           var e2, t2;
-          for (e2 = 0; e2 < this.files.length; e2++) t2 = this.files[e2], this.reader.setIndex(t2.localHeaderOffset), this.checkSignature(s2.LOCAL_FILE_HEADER), t2.readLocalPart(this.reader), t2.handleUTF8(), t2.processAttributes();
+          for (e2 = 0; e2 < this.files.length; e2++) t2 = this.files[e2], this.reader.setIndex(t2.localHeaderOffset), this.checkSignature(s3.LOCAL_FILE_HEADER), t2.readLocalPart(this.reader), t2.handleUTF8(), t2.processAttributes();
         }, readCentralDir: function() {
           var e2;
-          for (this.reader.setIndex(this.centralDirOffset); this.reader.readAndCheckSignature(s2.CENTRAL_FILE_HEADER); ) (e2 = new a({ zip64: this.zip64 }, this.loadOptions)).readCentralPart(this.reader), this.files.push(e2);
+          for (this.reader.setIndex(this.centralDirOffset); this.reader.readAndCheckSignature(s3.CENTRAL_FILE_HEADER); ) (e2 = new a({ zip64: this.zip64 }, this.loadOptions)).readCentralPart(this.reader), this.files.push(e2);
           if (this.centralDirRecords !== this.files.length && 0 !== this.centralDirRecords && 0 === this.files.length) throw new Error("Corrupted zip or bug: expected " + this.centralDirRecords + " records in central dir, got " + this.files.length);
         }, readEndOfCentral: function() {
-          var e2 = this.reader.lastIndexOfSignature(s2.CENTRAL_DIRECTORY_END);
-          if (e2 < 0) throw !this.isSignature(0, s2.LOCAL_FILE_HEADER) ? new Error("Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html") : new Error("Corrupted zip: can't find end of central directory");
+          var e2 = this.reader.lastIndexOfSignature(s3.CENTRAL_DIRECTORY_END);
+          if (e2 < 0) throw !this.isSignature(0, s3.LOCAL_FILE_HEADER) ? new Error("Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html") : new Error("Corrupted zip: can't find end of central directory");
           this.reader.setIndex(e2);
           var t2 = e2;
-          if (this.checkSignature(s2.CENTRAL_DIRECTORY_END), this.readBlockEndOfCentral(), this.diskNumber === i.MAX_VALUE_16BITS || this.diskWithCentralDirStart === i.MAX_VALUE_16BITS || this.centralDirRecordsOnThisDisk === i.MAX_VALUE_16BITS || this.centralDirRecords === i.MAX_VALUE_16BITS || this.centralDirSize === i.MAX_VALUE_32BITS || this.centralDirOffset === i.MAX_VALUE_32BITS) {
-            if (this.zip64 = true, (e2 = this.reader.lastIndexOfSignature(s2.ZIP64_CENTRAL_DIRECTORY_LOCATOR)) < 0) throw new Error("Corrupted zip: can't find the ZIP64 end of central directory locator");
-            if (this.reader.setIndex(e2), this.checkSignature(s2.ZIP64_CENTRAL_DIRECTORY_LOCATOR), this.readBlockZip64EndOfCentralLocator(), !this.isSignature(this.relativeOffsetEndOfZip64CentralDir, s2.ZIP64_CENTRAL_DIRECTORY_END) && (this.relativeOffsetEndOfZip64CentralDir = this.reader.lastIndexOfSignature(s2.ZIP64_CENTRAL_DIRECTORY_END), this.relativeOffsetEndOfZip64CentralDir < 0)) throw new Error("Corrupted zip: can't find the ZIP64 end of central directory");
-            this.reader.setIndex(this.relativeOffsetEndOfZip64CentralDir), this.checkSignature(s2.ZIP64_CENTRAL_DIRECTORY_END), this.readBlockZip64EndOfCentral();
+          if (this.checkSignature(s3.CENTRAL_DIRECTORY_END), this.readBlockEndOfCentral(), this.diskNumber === i.MAX_VALUE_16BITS || this.diskWithCentralDirStart === i.MAX_VALUE_16BITS || this.centralDirRecordsOnThisDisk === i.MAX_VALUE_16BITS || this.centralDirRecords === i.MAX_VALUE_16BITS || this.centralDirSize === i.MAX_VALUE_32BITS || this.centralDirOffset === i.MAX_VALUE_32BITS) {
+            if (this.zip64 = true, (e2 = this.reader.lastIndexOfSignature(s3.ZIP64_CENTRAL_DIRECTORY_LOCATOR)) < 0) throw new Error("Corrupted zip: can't find the ZIP64 end of central directory locator");
+            if (this.reader.setIndex(e2), this.checkSignature(s3.ZIP64_CENTRAL_DIRECTORY_LOCATOR), this.readBlockZip64EndOfCentralLocator(), !this.isSignature(this.relativeOffsetEndOfZip64CentralDir, s3.ZIP64_CENTRAL_DIRECTORY_END) && (this.relativeOffsetEndOfZip64CentralDir = this.reader.lastIndexOfSignature(s3.ZIP64_CENTRAL_DIRECTORY_END), this.relativeOffsetEndOfZip64CentralDir < 0)) throw new Error("Corrupted zip: can't find the ZIP64 end of central directory");
+            this.reader.setIndex(this.relativeOffsetEndOfZip64CentralDir), this.checkSignature(s3.ZIP64_CENTRAL_DIRECTORY_END), this.readBlockZip64EndOfCentral();
           }
           var r2 = this.centralDirOffset + this.centralDirSize;
           this.zip64 && (r2 += 20, r2 += 12 + this.zip64EndOfCentralSize);
           var n22 = t2 - r2;
-          if (0 < n22) this.isSignature(t2, s2.CENTRAL_FILE_HEADER) || (this.reader.zero = n22);
+          if (0 < n22) this.isSignature(t2, s3.CENTRAL_FILE_HEADER) || (this.reader.zero = n22);
           else if (n22 < 0) throw new Error("Corrupted zip: missing " + Math.abs(n22) + " bytes.");
         }, prepareReader: function(e2) {
           this.reader = n3(e2);
@@ -49098,7 +49385,7 @@ function requireJszip_min() {
           this.prepareReader(e2), this.readEndOfCentral(), this.readCentralDir(), this.readLocalFiles();
         } }, t.exports = h;
       }, { "./reader/readerFor": 22, "./signature": 23, "./support": 30, "./utils": 32, "./zipEntry": 34 }], 34: [function(e, t, r) {
-        var n3 = e("./reader/readerFor"), s2 = e("./utils"), i = e("./compressedObject"), a = e("./crc32"), o = e("./utf8"), h = e("./compressions"), u = e("./support");
+        var n3 = e("./reader/readerFor"), s3 = e("./utils"), i = e("./compressedObject"), a = e("./crc32"), o = e("./utf8"), h = e("./compressions"), u = e("./support");
         function l(e2, t2) {
           this.options = e2, this.loadOptions = t2;
         }
@@ -49112,7 +49399,7 @@ function requireJszip_min() {
           if (null === (t2 = (function(e3) {
             for (var t3 in h) if (Object.prototype.hasOwnProperty.call(h, t3) && h[t3].magic === e3) return h[t3];
             return null;
-          })(this.compressionMethod))) throw new Error("Corrupted zip : compression " + s2.pretty(this.compressionMethod) + " unknown (inner file : " + s2.transformTo("string", this.fileName) + ")");
+          })(this.compressionMethod))) throw new Error("Corrupted zip : compression " + s3.pretty(this.compressionMethod) + " unknown (inner file : " + s3.transformTo("string", this.fileName) + ")");
           this.decompressed = new i(this.compressedSize, this.uncompressedSize, this.crc32, t2, e2.readData(this.compressedSize));
         }, readCentralPart: function(e2) {
           this.versionMadeBy = e2.readInt(2), e2.skip(2), this.bitFlag = e2.readInt(2), this.compressionMethod = e2.readString(2), this.date = e2.readDate(), this.crc32 = e2.readInt(4), this.compressedSize = e2.readInt(4), this.uncompressedSize = e2.readInt(4);
@@ -49126,7 +49413,7 @@ function requireJszip_min() {
         }, parseZIP64ExtraField: function() {
           if (this.extraFields[1]) {
             var e2 = n3(this.extraFields[1].value);
-            this.uncompressedSize === s2.MAX_VALUE_32BITS && (this.uncompressedSize = e2.readInt(8)), this.compressedSize === s2.MAX_VALUE_32BITS && (this.compressedSize = e2.readInt(8)), this.localHeaderOffset === s2.MAX_VALUE_32BITS && (this.localHeaderOffset = e2.readInt(8)), this.diskNumberStart === s2.MAX_VALUE_32BITS && (this.diskNumberStart = e2.readInt(4));
+            this.uncompressedSize === s3.MAX_VALUE_32BITS && (this.uncompressedSize = e2.readInt(8)), this.compressedSize === s3.MAX_VALUE_32BITS && (this.compressedSize = e2.readInt(8)), this.localHeaderOffset === s3.MAX_VALUE_32BITS && (this.localHeaderOffset = e2.readInt(8)), this.diskNumberStart === s3.MAX_VALUE_32BITS && (this.diskNumberStart = e2.readInt(4));
           }
         }, readExtraFields: function(e2) {
           var t2, r2, n22, i2 = e2.index + this.extraFieldsLength;
@@ -49139,13 +49426,13 @@ function requireJszip_min() {
             var t2 = this.findExtraFieldUnicodePath();
             if (null !== t2) this.fileNameStr = t2;
             else {
-              var r2 = s2.transformTo(e2, this.fileName);
+              var r2 = s3.transformTo(e2, this.fileName);
               this.fileNameStr = this.loadOptions.decodeFileName(r2);
             }
             var n22 = this.findExtraFieldUnicodeComment();
             if (null !== n22) this.fileCommentStr = n22;
             else {
-              var i2 = s2.transformTo(e2, this.fileComment);
+              var i2 = s3.transformTo(e2, this.fileComment);
               this.fileCommentStr = this.loadOptions.decodeFileName(i2);
             }
           }
@@ -49168,7 +49455,7 @@ function requireJszip_min() {
         function n3(e2, t2, r2) {
           this.name = e2, this.dir = r2.dir, this.date = r2.date, this.comment = r2.comment, this.unixPermissions = r2.unixPermissions, this.dosPermissions = r2.dosPermissions, this._data = t2, this._dataBinary = r2.binary, this.options = { compression: r2.compression, compressionOptions: r2.compressionOptions };
         }
-        var s2 = e("./stream/StreamHelper"), i = e("./stream/DataWorker"), a = e("./utf8"), o = e("./compressedObject"), h = e("./stream/GenericWorker");
+        var s3 = e("./stream/StreamHelper"), i = e("./stream/DataWorker"), a = e("./utf8"), o = e("./compressedObject"), h = e("./stream/GenericWorker");
         n3.prototype = { internalStream: function(e2) {
           var t2 = null, r2 = "string";
           try {
@@ -49180,7 +49467,7 @@ function requireJszip_min() {
           } catch (e3) {
             (t2 = new h("error")).error(e3);
           }
-          return new s2(t2, r2, "");
+          return new s3(t2, r2, "");
         }, async: function(e2, t2) {
           return this.internalStream(e2).accumulate(t2);
         }, nodeStream: function(e2, t2) {
@@ -49200,8 +49487,8 @@ function requireJszip_min() {
         (function(t2) {
           var r, n3, e2 = t2.MutationObserver || t2.WebKitMutationObserver;
           if (e2) {
-            var i = 0, s2 = new e2(u), a = t2.document.createTextNode("");
-            s2.observe(a, { characterData: true }), r = function() {
+            var i = 0, s3 = new e2(u), a = t2.document.createTextNode("");
+            s3.observe(a, { characterData: true }), r = function() {
               a.data = i = ++i % 2;
             };
           } else if (t2.setImmediate || void 0 === t2.MessageChannel) r = "document" in t2 && "onreadystatechange" in t2.document.createElement("script") ? function() {
@@ -49236,7 +49523,7 @@ function requireJszip_min() {
         var i = e("immediate");
         function u() {
         }
-        var l = {}, s2 = ["REJECTED"], a = ["FULFILLED"], n3 = ["PENDING"];
+        var l = {}, s3 = ["REJECTED"], a = ["FULFILLED"], n3 = ["PENDING"];
         function o(e2) {
           if ("function" != typeof e2) throw new TypeError("resolver must be a function");
           this.state = n3, this.queue = [], this.outcome = void 0, e2 !== u && d(this, e2);
@@ -49298,7 +49585,7 @@ function requireJszip_min() {
         }, o.prototype.catch = function(e2) {
           return this.then(null, e2);
         }, o.prototype.then = function(e2, t2) {
-          if ("function" != typeof e2 && this.state === a || "function" != typeof t2 && this.state === s2) return this;
+          if ("function" != typeof e2 && this.state === a || "function" != typeof t2 && this.state === s3) return this;
           var r2 = new this.constructor(u);
           this.state !== n3 ? f(r2, this.state === a ? e2 : t2, this.outcome) : this.queue.push(new h(r2, e2, t2));
           return r2;
@@ -49321,7 +49608,7 @@ function requireJszip_min() {
           }
           return e2;
         }, l.reject = function(e2, t2) {
-          e2.state = s2, e2.outcome = t2;
+          e2.state = s3, e2.outcome = t2;
           for (var r2 = -1, n22 = e2.queue.length; ++r2 < n22; ) e2.queue[r2].callRejected(t2);
           return e2;
         }, o.resolve = function(e2) {
@@ -49363,12 +49650,12 @@ function requireJszip_min() {
         var n3 = {};
         (0, e("./lib/utils/common").assign)(n3, e("./lib/deflate"), e("./lib/inflate"), e("./lib/zlib/constants")), t.exports = n3;
       }, { "./lib/deflate": 39, "./lib/inflate": 40, "./lib/utils/common": 41, "./lib/zlib/constants": 44 }], 39: [function(e, t, r) {
-        var a = e("./zlib/deflate"), o = e("./utils/common"), h = e("./utils/strings"), i = e("./zlib/messages"), s2 = e("./zlib/zstream"), u = Object.prototype.toString, l = 0, f = -1, c = 0, d = 8;
+        var a = e("./zlib/deflate"), o = e("./utils/common"), h = e("./utils/strings"), i = e("./zlib/messages"), s3 = e("./zlib/zstream"), u = Object.prototype.toString, l = 0, f = -1, c = 0, d = 8;
         function p(e2) {
           if (!(this instanceof p)) return new p(e2);
           this.options = o.assign({ level: f, method: d, chunkSize: 16384, windowBits: 15, memLevel: 8, strategy: c, to: "" }, e2 || {});
           var t2 = this.options;
-          t2.raw && 0 < t2.windowBits ? t2.windowBits = -t2.windowBits : t2.gzip && 0 < t2.windowBits && t2.windowBits < 16 && (t2.windowBits += 16), this.err = 0, this.msg = "", this.ended = false, this.chunks = [], this.strm = new s2(), this.strm.avail_out = 0;
+          t2.raw && 0 < t2.windowBits ? t2.windowBits = -t2.windowBits : t2.gzip && 0 < t2.windowBits && t2.windowBits < 16 && (t2.windowBits += 16), this.err = 0, this.msg = "", this.ended = false, this.chunks = [], this.strm = new s3(), this.strm.avail_out = 0;
           var r2 = a.deflateInit2(this.strm, t2.level, t2.method, t2.windowBits, t2.memLevel, t2.strategy);
           if (r2 !== l) throw new Error(i[r2]);
           if (t2.header && a.deflateSetHeader(this.strm, t2.header), t2.dictionary) {
@@ -49401,7 +49688,7 @@ function requireJszip_min() {
           return (t2 = t2 || {}).gzip = true, n3(e2, t2);
         };
       }, { "./utils/common": 41, "./utils/strings": 42, "./zlib/deflate": 46, "./zlib/messages": 51, "./zlib/zstream": 53 }], 40: [function(e, t, r) {
-        var c = e("./zlib/inflate"), d = e("./utils/common"), p = e("./utils/strings"), m = e("./zlib/constants"), n3 = e("./zlib/messages"), i = e("./zlib/zstream"), s2 = e("./zlib/gzheader"), _ = Object.prototype.toString;
+        var c = e("./zlib/inflate"), d = e("./utils/common"), p = e("./utils/strings"), m = e("./zlib/constants"), n3 = e("./zlib/messages"), i = e("./zlib/zstream"), s3 = e("./zlib/gzheader"), _ = Object.prototype.toString;
         function a(e2) {
           if (!(this instanceof a)) return new a(e2);
           this.options = d.assign({ chunkSize: 16384, windowBits: 0, to: "" }, e2 || {});
@@ -49409,7 +49696,7 @@ function requireJszip_min() {
           t2.raw && 0 <= t2.windowBits && t2.windowBits < 16 && (t2.windowBits = -t2.windowBits, 0 === t2.windowBits && (t2.windowBits = -15)), !(0 <= t2.windowBits && t2.windowBits < 16) || e2 && e2.windowBits || (t2.windowBits += 32), 15 < t2.windowBits && t2.windowBits < 48 && 0 == (15 & t2.windowBits) && (t2.windowBits |= 15), this.err = 0, this.msg = "", this.ended = false, this.chunks = [], this.strm = new i(), this.strm.avail_out = 0;
           var r2 = c.inflateInit2(this.strm, t2.windowBits);
           if (r2 !== m.Z_OK) throw new Error(n3[r2]);
-          this.header = new s2(), c.inflateGetHeader(this.strm, this.header);
+          this.header = new s3(), c.inflateGetHeader(this.strm, this.header);
         }
         function o(e2, t2) {
           var r2 = new a(t2);
@@ -49454,16 +49741,16 @@ function requireJszip_min() {
           for (t2 = n22 = 0, r2 = e2.length; t2 < r2; t2++) n22 += e2[t2].length;
           for (a = new Uint8Array(n22), t2 = i2 = 0, r2 = e2.length; t2 < r2; t2++) s22 = e2[t2], a.set(s22, i2), i2 += s22.length;
           return a;
-        } }, s2 = { arraySet: function(e2, t2, r2, n22, i2) {
+        } }, s3 = { arraySet: function(e2, t2, r2, n22, i2) {
           for (var s22 = 0; s22 < n22; s22++) e2[i2 + s22] = t2[r2 + s22];
         }, flattenChunks: function(e2) {
           return [].concat.apply([], e2);
         } };
         r.setTyped = function(e2) {
-          e2 ? (r.Buf8 = Uint8Array, r.Buf16 = Uint16Array, r.Buf32 = Int32Array, r.assign(r, i)) : (r.Buf8 = Array, r.Buf16 = Array, r.Buf32 = Array, r.assign(r, s2));
+          e2 ? (r.Buf8 = Uint8Array, r.Buf16 = Uint16Array, r.Buf32 = Int32Array, r.assign(r, i)) : (r.Buf8 = Array, r.Buf16 = Array, r.Buf32 = Array, r.assign(r, s3));
         }, r.setTyped(n3);
       }, {}], 42: [function(e, t, r) {
-        var h = e("./common"), i = true, s2 = true;
+        var h = e("./common"), i = true, s3 = true;
         try {
           String.fromCharCode.apply(null, [0]);
         } catch (e2) {
@@ -49472,11 +49759,11 @@ function requireJszip_min() {
         try {
           String.fromCharCode.apply(null, new Uint8Array(1));
         } catch (e2) {
-          s2 = false;
+          s3 = false;
         }
         for (var u = new h.Buf8(256), n3 = 0; n3 < 256; n3++) u[n3] = 252 <= n3 ? 6 : 248 <= n3 ? 5 : 240 <= n3 ? 4 : 224 <= n3 ? 3 : 192 <= n3 ? 2 : 1;
         function l(e2, t2) {
-          if (t2 < 65537 && (e2.subarray && s2 || !e2.subarray && i)) return String.fromCharCode.apply(null, h.shrinkBuf(e2, t2));
+          if (t2 < 65537 && (e2.subarray && s3 || !e2.subarray && i)) return String.fromCharCode.apply(null, h.shrinkBuf(e2, t2));
           for (var r2 = "", n22 = 0; n22 < t2; n22++) r2 += String.fromCharCode(e2[n22]);
           return r2;
         }
@@ -49506,11 +49793,11 @@ function requireJszip_min() {
         };
       }, { "./common": 41 }], 43: [function(e, t, r) {
         t.exports = function(e2, t2, r2, n3) {
-          for (var i = 65535 & e2 | 0, s2 = e2 >>> 16 & 65535 | 0, a = 0; 0 !== r2; ) {
-            for (r2 -= a = 2e3 < r2 ? 2e3 : r2; s2 = s2 + (i = i + t2[n3++] | 0) | 0, --a; ) ;
-            i %= 65521, s2 %= 65521;
+          for (var i = 65535 & e2 | 0, s3 = e2 >>> 16 & 65535 | 0, a = 0; 0 !== r2; ) {
+            for (r2 -= a = 2e3 < r2 ? 2e3 : r2; s3 = s3 + (i = i + t2[n3++] | 0) | 0, --a; ) ;
+            i %= 65521, s3 %= 65521;
           }
-          return i | s2 << 16 | 0;
+          return i | s3 << 16 | 0;
         };
       }, {}], 44: [function(e, t, r) {
         t.exports = { Z_NO_FLUSH: 0, Z_PARTIAL_FLUSH: 1, Z_SYNC_FLUSH: 2, Z_FULL_FLUSH: 3, Z_FINISH: 4, Z_BLOCK: 5, Z_TREES: 6, Z_OK: 0, Z_STREAM_END: 1, Z_NEED_DICT: 2, Z_ERRNO: -1, Z_STREAM_ERROR: -2, Z_DATA_ERROR: -3, Z_BUF_ERROR: -5, Z_NO_COMPRESSION: 0, Z_BEST_SPEED: 1, Z_BEST_COMPRESSION: 9, Z_DEFAULT_COMPRESSION: -1, Z_FILTERED: 1, Z_HUFFMAN_ONLY: 2, Z_RLE: 3, Z_FIXED: 4, Z_DEFAULT_STRATEGY: 0, Z_BINARY: 0, Z_TEXT: 1, Z_UNKNOWN: 2, Z_DEFLATED: 8 };
@@ -49524,13 +49811,13 @@ function requireJszip_min() {
           return t2;
         })();
         t.exports = function(e2, t2, r2, n3) {
-          var i = o, s2 = n3 + r2;
+          var i = o, s3 = n3 + r2;
           e2 ^= -1;
-          for (var a = n3; a < s2; a++) e2 = e2 >>> 8 ^ i[255 & (e2 ^ t2[a])];
+          for (var a = n3; a < s3; a++) e2 = e2 >>> 8 ^ i[255 & (e2 ^ t2[a])];
           return -1 ^ e2;
         };
       }, {}], 46: [function(e, t, r) {
-        var h, c = e("../utils/common"), u = e("./trees"), d = e("./adler32"), p = e("./crc32"), n3 = e("./messages"), l = 0, f = 4, m = 0, _ = -2, g = -1, b = 4, i = 2, v = 8, y = 9, s2 = 286, a = 30, o = 19, w = 2 * s2 + 1, k = 15, x = 3, S2 = 258, z = S2 + x + 1, C5 = 42, E = 113, A2 = 1, I = 2, O = 3, B = 4;
+        var h, c = e("../utils/common"), u = e("./trees"), d = e("./adler32"), p = e("./crc32"), n3 = e("./messages"), l = 0, f = 4, m = 0, _ = -2, g = -1, b = 4, i = 2, v = 8, y = 9, s3 = 286, a = 30, o = 19, w = 2 * s3 + 1, k = 15, x = 3, S2 = 258, z = S2 + x + 1, C5 = 42, E = 113, A2 = 1, I = 2, O = 3, B = 4;
         function R3(e2, t2) {
           return e2.msg = n3[t2], t2;
         }
@@ -49615,7 +49902,7 @@ function requireJszip_min() {
           this.good_length = e2, this.max_lazy = t2, this.nice_length = r2, this.max_chain = n22, this.func = i2;
         }
         function H() {
-          this.strm = null, this.status = 0, this.pending_buf = null, this.pending_buf_size = 0, this.pending_out = 0, this.pending = 0, this.wrap = 0, this.gzhead = null, this.gzindex = 0, this.method = v, this.last_flush = -1, this.w_size = 0, this.w_bits = 0, this.w_mask = 0, this.window = null, this.window_size = 0, this.prev = null, this.head = null, this.ins_h = 0, this.hash_size = 0, this.hash_bits = 0, this.hash_mask = 0, this.hash_shift = 0, this.block_start = 0, this.match_length = 0, this.prev_match = 0, this.match_available = 0, this.strstart = 0, this.match_start = 0, this.lookahead = 0, this.prev_length = 0, this.max_chain_length = 0, this.max_lazy_match = 0, this.level = 0, this.strategy = 0, this.good_match = 0, this.nice_match = 0, this.dyn_ltree = new c.Buf16(2 * w), this.dyn_dtree = new c.Buf16(2 * (2 * a + 1)), this.bl_tree = new c.Buf16(2 * (2 * o + 1)), D(this.dyn_ltree), D(this.dyn_dtree), D(this.bl_tree), this.l_desc = null, this.d_desc = null, this.bl_desc = null, this.bl_count = new c.Buf16(k + 1), this.heap = new c.Buf16(2 * s2 + 1), D(this.heap), this.heap_len = 0, this.heap_max = 0, this.depth = new c.Buf16(2 * s2 + 1), D(this.depth), this.l_buf = 0, this.lit_bufsize = 0, this.last_lit = 0, this.d_buf = 0, this.opt_len = 0, this.static_len = 0, this.matches = 0, this.insert = 0, this.bi_buf = 0, this.bi_valid = 0;
+          this.strm = null, this.status = 0, this.pending_buf = null, this.pending_buf_size = 0, this.pending_out = 0, this.pending = 0, this.wrap = 0, this.gzhead = null, this.gzindex = 0, this.method = v, this.last_flush = -1, this.w_size = 0, this.w_bits = 0, this.w_mask = 0, this.window = null, this.window_size = 0, this.prev = null, this.head = null, this.ins_h = 0, this.hash_size = 0, this.hash_bits = 0, this.hash_mask = 0, this.hash_shift = 0, this.block_start = 0, this.match_length = 0, this.prev_match = 0, this.match_available = 0, this.strstart = 0, this.match_start = 0, this.lookahead = 0, this.prev_length = 0, this.max_chain_length = 0, this.max_lazy_match = 0, this.level = 0, this.strategy = 0, this.good_match = 0, this.nice_match = 0, this.dyn_ltree = new c.Buf16(2 * w), this.dyn_dtree = new c.Buf16(2 * (2 * a + 1)), this.bl_tree = new c.Buf16(2 * (2 * o + 1)), D(this.dyn_ltree), D(this.dyn_dtree), D(this.bl_tree), this.l_desc = null, this.d_desc = null, this.bl_desc = null, this.bl_count = new c.Buf16(k + 1), this.heap = new c.Buf16(2 * s3 + 1), D(this.heap), this.heap_len = 0, this.heap_max = 0, this.depth = new c.Buf16(2 * s3 + 1), D(this.depth), this.l_buf = 0, this.lit_bufsize = 0, this.last_lit = 0, this.d_buf = 0, this.opt_len = 0, this.static_len = 0, this.matches = 0, this.insert = 0, this.bi_buf = 0, this.bi_valid = 0;
         }
         function G(e2) {
           var t2;
@@ -49702,16 +49989,16 @@ function requireJszip_min() {
               }
               return e3.insert = 0, t3 === f ? (N(e3, true), 0 === e3.strm.avail_out ? O : B) : e3.last_lit && (N(e3, false), 0 === e3.strm.avail_out) ? A2 : I;
             })(n22, t2) : 3 === n22.strategy ? (function(e3, t3) {
-              for (var r3, n32, i3, s3, a3 = e3.window; ; ) {
+              for (var r3, n32, i3, s32, a3 = e3.window; ; ) {
                 if (e3.lookahead <= S2) {
                   if (j(e3), e3.lookahead <= S2 && t3 === l) return A2;
                   if (0 === e3.lookahead) break;
                 }
                 if (e3.match_length = 0, e3.lookahead >= x && 0 < e3.strstart && (n32 = a3[i3 = e3.strstart - 1]) === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3]) {
-                  s3 = e3.strstart + S2;
+                  s32 = e3.strstart + S2;
                   do {
-                  } while (n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && i3 < s3);
-                  e3.match_length = S2 - (s3 - i3), e3.match_length > e3.lookahead && (e3.match_length = e3.lookahead);
+                  } while (n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && n32 === a3[++i3] && i3 < s32);
+                  e3.match_length = S2 - (s32 - i3), e3.match_length > e3.lookahead && (e3.match_length = e3.lookahead);
                 }
                 if (e3.match_length >= x ? (r3 = u._tr_tally(e3, 1, e3.match_length - x), e3.lookahead -= e3.match_length, e3.strstart += e3.match_length, e3.match_length = 0) : (r3 = u._tr_tally(e3, 0, e3.window[e3.strstart]), e3.lookahead--, e3.strstart++), r3 && (N(e3, false), 0 === e3.strm.avail_out)) return A2;
               }
@@ -49740,12 +50027,12 @@ function requireJszip_min() {
         };
       }, {}], 48: [function(e, t, r) {
         t.exports = function(e2, t2) {
-          var r2, n3, i, s2, a, o, h, u, l, f, c, d, p, m, _, g, b, v, y, w, k, x, S2, z, C5;
-          r2 = e2.state, n3 = e2.next_in, z = e2.input, i = n3 + (e2.avail_in - 5), s2 = e2.next_out, C5 = e2.output, a = s2 - (t2 - e2.avail_out), o = s2 + (e2.avail_out - 257), h = r2.dmax, u = r2.wsize, l = r2.whave, f = r2.wnext, c = r2.window, d = r2.hold, p = r2.bits, m = r2.lencode, _ = r2.distcode, g = (1 << r2.lenbits) - 1, b = (1 << r2.distbits) - 1;
+          var r2, n3, i, s3, a, o, h, u, l, f, c, d, p, m, _, g, b, v, y, w, k, x, S2, z, C5;
+          r2 = e2.state, n3 = e2.next_in, z = e2.input, i = n3 + (e2.avail_in - 5), s3 = e2.next_out, C5 = e2.output, a = s3 - (t2 - e2.avail_out), o = s3 + (e2.avail_out - 257), h = r2.dmax, u = r2.wsize, l = r2.whave, f = r2.wnext, c = r2.window, d = r2.hold, p = r2.bits, m = r2.lencode, _ = r2.distcode, g = (1 << r2.lenbits) - 1, b = (1 << r2.distbits) - 1;
           e: do {
             p < 15 && (d += z[n3++] << p, p += 8, d += z[n3++] << p, p += 8), v = m[d & g];
             t: for (; ; ) {
-              if (d >>>= y = v >>> 24, p -= y, 0 === (y = v >>> 16 & 255)) C5[s2++] = 65535 & v;
+              if (d >>>= y = v >>> 24, p -= y, 0 === (y = v >>> 16 & 255)) C5[s3++] = 65535 & v;
               else {
                 if (!(16 & y)) {
                   if (0 == (64 & y)) {
@@ -49773,48 +50060,48 @@ function requireJszip_min() {
                     e2.msg = "invalid distance too far back", r2.mode = 30;
                     break e;
                   }
-                  if (d >>>= y, p -= y, (y = s2 - a) < k) {
+                  if (d >>>= y, p -= y, (y = s3 - a) < k) {
                     if (l < (y = k - y) && r2.sane) {
                       e2.msg = "invalid distance too far back", r2.mode = 30;
                       break e;
                     }
                     if (S2 = c, (x = 0) === f) {
                       if (x += u - y, y < w) {
-                        for (w -= y; C5[s2++] = c[x++], --y; ) ;
-                        x = s2 - k, S2 = C5;
+                        for (w -= y; C5[s3++] = c[x++], --y; ) ;
+                        x = s3 - k, S2 = C5;
                       }
                     } else if (f < y) {
                       if (x += u + f - y, (y -= f) < w) {
-                        for (w -= y; C5[s2++] = c[x++], --y; ) ;
+                        for (w -= y; C5[s3++] = c[x++], --y; ) ;
                         if (x = 0, f < w) {
-                          for (w -= y = f; C5[s2++] = c[x++], --y; ) ;
-                          x = s2 - k, S2 = C5;
+                          for (w -= y = f; C5[s3++] = c[x++], --y; ) ;
+                          x = s3 - k, S2 = C5;
                         }
                       }
                     } else if (x += f - y, y < w) {
-                      for (w -= y; C5[s2++] = c[x++], --y; ) ;
-                      x = s2 - k, S2 = C5;
+                      for (w -= y; C5[s3++] = c[x++], --y; ) ;
+                      x = s3 - k, S2 = C5;
                     }
-                    for (; 2 < w; ) C5[s2++] = S2[x++], C5[s2++] = S2[x++], C5[s2++] = S2[x++], w -= 3;
-                    w && (C5[s2++] = S2[x++], 1 < w && (C5[s2++] = S2[x++]));
+                    for (; 2 < w; ) C5[s3++] = S2[x++], C5[s3++] = S2[x++], C5[s3++] = S2[x++], w -= 3;
+                    w && (C5[s3++] = S2[x++], 1 < w && (C5[s3++] = S2[x++]));
                   } else {
-                    for (x = s2 - k; C5[s2++] = C5[x++], C5[s2++] = C5[x++], C5[s2++] = C5[x++], 2 < (w -= 3); ) ;
-                    w && (C5[s2++] = C5[x++], 1 < w && (C5[s2++] = C5[x++]));
+                    for (x = s3 - k; C5[s3++] = C5[x++], C5[s3++] = C5[x++], C5[s3++] = C5[x++], 2 < (w -= 3); ) ;
+                    w && (C5[s3++] = C5[x++], 1 < w && (C5[s3++] = C5[x++]));
                   }
                   break;
                 }
               }
               break;
             }
-          } while (n3 < i && s2 < o);
-          n3 -= w = p >> 3, d &= (1 << (p -= w << 3)) - 1, e2.next_in = n3, e2.next_out = s2, e2.avail_in = n3 < i ? i - n3 + 5 : 5 - (n3 - i), e2.avail_out = s2 < o ? o - s2 + 257 : 257 - (s2 - o), r2.hold = d, r2.bits = p;
+          } while (n3 < i && s3 < o);
+          n3 -= w = p >> 3, d &= (1 << (p -= w << 3)) - 1, e2.next_in = n3, e2.next_out = s3, e2.avail_in = n3 < i ? i - n3 + 5 : 5 - (n3 - i), e2.avail_out = s3 < o ? o - s3 + 257 : 257 - (s3 - o), r2.hold = d, r2.bits = p;
         };
       }, {}], 49: [function(e, t, r) {
         var I = e("../utils/common"), O = e("./adler32"), B = e("./crc32"), R3 = e("./inffast"), T = e("./inftrees"), D = 1, F = 2, N = 0, U = -2, P = 1, n3 = 852, i = 592;
         function L(e2) {
           return (e2 >>> 24 & 255) + (e2 >>> 8 & 65280) + ((65280 & e2) << 8) + ((255 & e2) << 24);
         }
-        function s2() {
+        function s3() {
           this.mode = 0, this.last = false, this.wrap = 0, this.havedict = false, this.flags = 0, this.dmax = 0, this.check = 0, this.total = 0, this.head = null, this.wbits = 0, this.wsize = 0, this.whave = 0, this.wnext = 0, this.window = null, this.hold = 0, this.bits = 0, this.length = 0, this.offset = 0, this.extra = 0, this.lencode = null, this.distcode = null, this.lenbits = 0, this.distbits = 0, this.ncode = 0, this.nlen = 0, this.ndist = 0, this.have = 0, this.next = null, this.lens = new I.Buf16(320), this.work = new I.Buf16(288), this.lendyn = null, this.distdyn = null, this.sane = 0, this.back = 0, this.was = 0;
         }
         function a(e2) {
@@ -49831,7 +50118,7 @@ function requireJszip_min() {
         }
         function u(e2, t2) {
           var r2, n22;
-          return e2 ? (n22 = new s2(), (e2.state = n22).window = null, (r2 = h(e2, t2)) !== N && (e2.state = null), r2) : U;
+          return e2 ? (n22 = new s3(), (e2.state = n22).window = null, (r2 = h(e2, t2)) !== N && (e2.state = null), r2) : U;
         }
         var l, f, c = true;
         function j(e2) {
@@ -50221,18 +50508,18 @@ function requireJszip_min() {
         }, r.inflateInfo = "pako inflate (from Nodeca project)";
       }, { "../utils/common": 41, "./adler32": 43, "./crc32": 45, "./inffast": 48, "./inftrees": 50 }], 50: [function(e, t, r) {
         var D = e("../utils/common"), F = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258, 0, 0], N = [16, 16, 16, 16, 16, 16, 16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 21, 21, 21, 21, 16, 72, 78], U = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577, 0, 0], P = [16, 16, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 64, 64];
-        t.exports = function(e2, t2, r2, n3, i, s2, a, o) {
+        t.exports = function(e2, t2, r2, n3, i, s3, a, o) {
           var h, u, l, f, c, d, p, m, _, g = o.bits, b = 0, v = 0, y = 0, w = 0, k = 0, x = 0, S2 = 0, z = 0, C5 = 0, E = 0, A2 = null, I = 0, O = new D.Buf16(16), B = new D.Buf16(16), R3 = null, T = 0;
           for (b = 0; b <= 15; b++) O[b] = 0;
           for (v = 0; v < n3; v++) O[t2[r2 + v]]++;
           for (k = g, w = 15; 1 <= w && 0 === O[w]; w--) ;
-          if (w < k && (k = w), 0 === w) return i[s2++] = 20971520, i[s2++] = 20971520, o.bits = 1, 0;
+          if (w < k && (k = w), 0 === w) return i[s3++] = 20971520, i[s3++] = 20971520, o.bits = 1, 0;
           for (y = 1; y < w && 0 === O[y]; y++) ;
           for (k < y && (k = y), b = z = 1; b <= 15; b++) if (z <<= 1, (z -= O[b]) < 0) return -1;
           if (0 < z && (0 === e2 || 1 !== w)) return -1;
           for (B[1] = 0, b = 1; b < 15; b++) B[b + 1] = B[b] + O[b];
           for (v = 0; v < n3; v++) 0 !== t2[r2 + v] && (a[B[t2[r2 + v]]++] = v);
-          if (d = 0 === e2 ? (A2 = R3 = a, 19) : 1 === e2 ? (A2 = F, I -= 257, R3 = N, T -= 257, 256) : (A2 = U, R3 = P, -1), b = y, c = s2, S2 = v = E = 0, l = -1, f = (C5 = 1 << (x = k)) - 1, 1 === e2 && 852 < C5 || 2 === e2 && 592 < C5) return 1;
+          if (d = 0 === e2 ? (A2 = R3 = a, 19) : 1 === e2 ? (A2 = F, I -= 257, R3 = N, T -= 257, 256) : (A2 = U, R3 = P, -1), b = y, c = s3, S2 = v = E = 0, l = -1, f = (C5 = 1 << (x = k)) - 1, 1 === e2 && 852 < C5 || 2 === e2 && 592 < C5) return 1;
           for (; ; ) {
             for (p = b - S2, _ = a[v] < d ? (m = 0, a[v]) : a[v] > d ? (m = R3[T + a[v]], A2[I + a[v]]) : (m = 96, 0), h = 1 << b - S2, y = u = 1 << x; i[c + (E >> S2) + (u -= h)] = p << 24 | m << 16 | _ | 0, 0 !== u; ) ;
             for (h = 1 << b - 1; E & h; ) h >>= 1;
@@ -50243,7 +50530,7 @@ function requireJszip_min() {
             if (k < b && (E & f) !== l) {
               for (0 === S2 && (S2 = k), c += y, z = 1 << (x = b - S2); x + S2 < w && !((z -= O[x + S2]) <= 0); ) x++, z <<= 1;
               if (C5 += 1 << x, 1 === e2 && 852 < C5 || 2 === e2 && 592 < C5) return 1;
-              i[l = E & f] = k << 24 | x << 16 | c - s2 | 0;
+              i[l = E & f] = k << 24 | x << 16 | c - s3 | 0;
             }
           }
           return 0 !== E && (i[c + E] = b - S2 << 24 | 64 << 16 | 0), o.bits = k, 0;
@@ -50255,7 +50542,7 @@ function requireJszip_min() {
         function n3(e2) {
           for (var t2 = e2.length; 0 <= --t2; ) e2[t2] = 0;
         }
-        var s2 = 0, a = 29, u = 256, l = u + 1 + a, f = 30, c = 19, _ = 2 * l + 1, g = 15, d = 16, p = 7, m = 256, b = 16, v = 17, y = 18, w = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0], k = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13], x = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 7], S2 = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15], z = new Array(2 * (l + 2));
+        var s3 = 0, a = 29, u = 256, l = u + 1 + a, f = 30, c = 19, _ = 2 * l + 1, g = 15, d = 16, p = 7, m = 256, b = 16, v = 17, y = 18, w = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0], k = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13], x = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 7], S2 = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15], z = new Array(2 * (l + 2));
         n3(z);
         var C5 = new Array(2 * f);
         n3(C5);
@@ -50326,15 +50613,15 @@ function requireJszip_min() {
           for (t2.max_code = u2, r2 = e2.heap_len >> 1; 1 <= r2; r2--) G(e2, s22, r2);
           for (i2 = h2; r2 = e2.heap[1], e2.heap[1] = e2.heap[e2.heap_len--], G(e2, s22, 1), n22 = e2.heap[1], e2.heap[--e2.heap_max] = r2, e2.heap[--e2.heap_max] = n22, s22[2 * i2] = s22[2 * r2] + s22[2 * n22], e2.depth[i2] = (e2.depth[r2] >= e2.depth[n22] ? e2.depth[r2] : e2.depth[n22]) + 1, s22[2 * r2 + 1] = s22[2 * n22 + 1] = i2, e2.heap[1] = i2++, G(e2, s22, 1), 2 <= e2.heap_len; ) ;
           e2.heap[--e2.heap_max] = e2.heap[1], (function(e3, t3) {
-            var r3, n32, i3, s3, a3, o3, h3 = t3.dyn_tree, u3 = t3.max_code, l2 = t3.stat_desc.static_tree, f2 = t3.stat_desc.has_stree, c2 = t3.stat_desc.extra_bits, d2 = t3.stat_desc.extra_base, p2 = t3.stat_desc.max_length, m2 = 0;
-            for (s3 = 0; s3 <= g; s3++) e3.bl_count[s3] = 0;
-            for (h3[2 * e3.heap[e3.heap_max] + 1] = 0, r3 = e3.heap_max + 1; r3 < _; r3++) p2 < (s3 = h3[2 * h3[2 * (n32 = e3.heap[r3]) + 1] + 1] + 1) && (s3 = p2, m2++), h3[2 * n32 + 1] = s3, u3 < n32 || (e3.bl_count[s3]++, a3 = 0, d2 <= n32 && (a3 = c2[n32 - d2]), o3 = h3[2 * n32], e3.opt_len += o3 * (s3 + a3), f2 && (e3.static_len += o3 * (l2[2 * n32 + 1] + a3)));
+            var r3, n32, i3, s32, a3, o3, h3 = t3.dyn_tree, u3 = t3.max_code, l2 = t3.stat_desc.static_tree, f2 = t3.stat_desc.has_stree, c2 = t3.stat_desc.extra_bits, d2 = t3.stat_desc.extra_base, p2 = t3.stat_desc.max_length, m2 = 0;
+            for (s32 = 0; s32 <= g; s32++) e3.bl_count[s32] = 0;
+            for (h3[2 * e3.heap[e3.heap_max] + 1] = 0, r3 = e3.heap_max + 1; r3 < _; r3++) p2 < (s32 = h3[2 * h3[2 * (n32 = e3.heap[r3]) + 1] + 1] + 1) && (s32 = p2, m2++), h3[2 * n32 + 1] = s32, u3 < n32 || (e3.bl_count[s32]++, a3 = 0, d2 <= n32 && (a3 = c2[n32 - d2]), o3 = h3[2 * n32], e3.opt_len += o3 * (s32 + a3), f2 && (e3.static_len += o3 * (l2[2 * n32 + 1] + a3)));
             if (0 !== m2) {
               do {
-                for (s3 = p2 - 1; 0 === e3.bl_count[s3]; ) s3--;
-                e3.bl_count[s3]--, e3.bl_count[s3 + 1] += 2, e3.bl_count[p2]--, m2 -= 2;
+                for (s32 = p2 - 1; 0 === e3.bl_count[s32]; ) s32--;
+                e3.bl_count[s32]--, e3.bl_count[s32 + 1] += 2, e3.bl_count[p2]--, m2 -= 2;
               } while (0 < m2);
-              for (s3 = p2; 0 !== s3; s3--) for (n32 = e3.bl_count[s3]; 0 !== n32; ) u3 < (i3 = e3.heap[--r3]) || (h3[2 * i3 + 1] !== s3 && (e3.opt_len += (s3 - h3[2 * i3 + 1]) * h3[2 * i3], h3[2 * i3 + 1] = s3), n32--);
+              for (s32 = p2; 0 !== s32; s32--) for (n32 = e3.bl_count[s32]; 0 !== n32; ) u3 < (i3 = e3.heap[--r3]) || (h3[2 * i3 + 1] !== s32 && (e3.opt_len += (s32 - h3[2 * i3 + 1]) * h3[2 * i3], h3[2 * i3 + 1] = s32), n32--);
             }
           })(e2, t2), Z(s22, u2, e2.bl_count);
         }
@@ -50353,7 +50640,7 @@ function requireJszip_min() {
         n3(T);
         var q = false;
         function J(e2, t2, r2, n22) {
-          P(e2, (s2 << 1) + (n22 ? 1 : 0), 3), (function(e3, t3, r3, n32) {
+          P(e2, (s3 << 1) + (n22 ? 1 : 0), 3), (function(e3, t3, r3, n32) {
             M(e3), U(e3, r3), U(e3, ~r3), i.arraySet(e3.pending_buf, e3.window, t3, r3, e3.pending), e3.pending += r3;
           })(e2, t2, r2);
         }
@@ -50403,7 +50690,7 @@ function requireJszip_min() {
         (function(e2) {
           !(function(r2, n3) {
             if (!r2.setImmediate) {
-              var i, s2, t2, a, o = 1, h = {}, u = false, l = r2.document, e3 = Object.getPrototypeOf && Object.getPrototypeOf(r2);
+              var i, s3, t2, a, o = 1, h = {}, u = false, l = r2.document, e3 = Object.getPrototypeOf && Object.getPrototypeOf(r2);
               e3 = e3 && e3.setTimeout ? e3 : r2, i = "[object process]" === {}.toString.call(r2.process) ? function(e4) {
                 process$1.nextTick(function() {
                   c(e4);
@@ -50421,11 +50708,11 @@ function requireJszip_min() {
                 c(e4.data);
               }, function(e4) {
                 t2.port2.postMessage(e4);
-              }) : l && "onreadystatechange" in l.createElement("script") ? (s2 = l.documentElement, function(e4) {
+              }) : l && "onreadystatechange" in l.createElement("script") ? (s3 = l.documentElement, function(e4) {
                 var t3 = l.createElement("script");
                 t3.onreadystatechange = function() {
-                  c(e4), t3.onreadystatechange = null, s2.removeChild(t3), t3 = null;
-                }, s2.appendChild(t3);
+                  c(e4), t3.onreadystatechange = null, s3.removeChild(t3), t3 = null;
+                }, s3.appendChild(t3);
               }) : function(e4) {
                 setTimeout(c, 0, e4);
               }, e3.setImmediate = function(e4) {
@@ -59018,9 +59305,9 @@ var require_html2canvas = __commonJS({
       }
       var __assign = function() {
         __assign = Object.assign || function __assign2(t) {
-          for (var s2, i2 = 1, n3 = arguments.length; i2 < n3; i2++) {
-            s2 = arguments[i2];
-            for (var p in s2) if (Object.prototype.hasOwnProperty.call(s2, p)) t[p] = s2[p];
+          for (var s3, i2 = 1, n3 = arguments.length; i2 < n3; i2++) {
+            s3 = arguments[i2];
+            for (var p in s3) if (Object.prototype.hasOwnProperty.call(s3, p)) t[p] = s3[p];
           }
           return t;
         };
@@ -60762,13 +61049,13 @@ var require_html2canvas = __commonJS({
         var tokens = args.filter(nonFunctionArgSeparator);
         var hue = tokens[0], saturation = tokens[1], lightness = tokens[2], alpha = tokens[3];
         var h = (hue.type === 17 ? deg(hue.number) : angle.parse(context, hue)) / (Math.PI * 2);
-        var s2 = isLengthPercentage(saturation) ? saturation.number / 100 : 0;
+        var s3 = isLengthPercentage(saturation) ? saturation.number / 100 : 0;
         var l = isLengthPercentage(lightness) ? lightness.number / 100 : 0;
         var a2 = typeof alpha !== "undefined" && isLengthPercentage(alpha) ? getAbsoluteValue(alpha, 1) : 1;
-        if (s2 === 0) {
+        if (s3 === 0) {
           return pack(l * 255, l * 255, l * 255, 1);
         }
-        var t2 = l <= 0.5 ? l * (s2 + 1) : l + s2 - l * s2;
+        var t2 = l <= 0.5 ? l * (s3 + 1) : l + s3 - l * s3;
         var t1 = l * 2 - t2;
         var r = hue2rgb(t1, t2, h + 1 / 3);
         var g = hue2rgb(t1, t2, h);
@@ -63416,11 +63703,11 @@ var require_html2canvas = __commonJS({
           __extends(SVGElementContainer2, _super);
           function SVGElementContainer2(context, img) {
             var _this = _super.call(this, context, img) || this;
-            var s2 = new XMLSerializer();
+            var s3 = new XMLSerializer();
             var bounds = parseBounds(context, img);
             img.setAttribute("width", bounds.width + "px");
             img.setAttribute("height", bounds.height + "px");
-            _this.svg = "data:image/svg+xml," + encodeURIComponent(s2.serializeToString(img));
+            _this.svg = "data:image/svg+xml," + encodeURIComponent(s3.serializeToString(img));
             _this.intrinsicWidth = img.width.baseVal.value;
             _this.intrinsicHeight = img.height.baseVal.value;
             _this.context.cache.addImage(_this.svg);
@@ -64643,13 +64930,13 @@ var require_html2canvas = __commonJS({
           function CacheStorage2() {
           }
           CacheStorage2.getOrigin = function(url) {
-            var link2 = CacheStorage2._link;
-            if (!link2) {
+            var link3 = CacheStorage2._link;
+            if (!link3) {
               return "about:blank";
             }
-            link2.href = url;
-            link2.href = link2.href;
-            return link2.protocol + link2.hostname + link2.port;
+            link3.href = url;
+            link3.href = link3.href;
+            return link3.protocol + link3.hostname + link3.port;
           };
           CacheStorage2.isSameOrigin = function(src) {
             return CacheStorage2.getOrigin(src) === CacheStorage2._origin;
@@ -66504,8 +66791,8 @@ var require_html2canvas = __commonJS({
         }
         return false;
       };
-      var calculateBackgroundCurvedPaintingArea = function(clip3, curves) {
-        switch (clip3) {
+      var calculateBackgroundCurvedPaintingArea = function(clip4, curves) {
+        switch (clip4) {
           case 0:
             return calculateBorderBoxPath(curves);
           case 2:
@@ -66920,10 +67207,10 @@ var require_node2 = __commonJS({
     var x;
     var i;
     var hMap = (function(cd, mb, r) {
-      var s2 = cd.length;
+      var s3 = cd.length;
       var i2 = 0;
       var l = new u16(mb);
-      for (; i2 < s2; ++i2) {
+      for (; i2 < s3; ++i2) {
         if (cd[i2])
           ++l[cd[i2] - 1];
       }
@@ -66935,7 +67222,7 @@ var require_node2 = __commonJS({
       if (r) {
         co = new u16(1 << mb);
         var rvb = 15 - mb;
-        for (i2 = 0; i2 < s2; ++i2) {
+        for (i2 = 0; i2 < s3; ++i2) {
           if (cd[i2]) {
             var sv = i2 << 4 | cd[i2];
             var r_1 = mb - cd[i2];
@@ -66946,8 +67233,8 @@ var require_node2 = __commonJS({
           }
         }
       } else {
-        co = new u16(s2);
-        for (i2 = 0; i2 < s2; ++i2) {
+        co = new u16(s3);
+        for (i2 = 0; i2 < s3; ++i2) {
           if (cd[i2]) {
             co[i2] = rev[le[cd[i2] - 1]++] >> 15 - cd[i2];
           }
@@ -66995,12 +67282,12 @@ var require_node2 = __commonJS({
     var shft = function(p) {
       return (p + 7) / 8 | 0;
     };
-    var slc = function(v, s2, e) {
-      if (s2 == null || s2 < 0)
-        s2 = 0;
+    var slc = function(v, s3, e) {
+      if (s3 == null || s3 < 0)
+        s3 = 0;
       if (e == null || e > v.length)
         e = v.length;
-      return new u8(v.subarray(s2, e));
+      return new u8(v.subarray(s3, e));
     };
     exports.FlateErrorCode = {
       UnexpectedEOF: 0,
@@ -67070,7 +67357,7 @@ var require_node2 = __commonJS({
           var type2 = bits(dat, pos + 1, 3);
           pos += 3;
           if (!type2) {
-            var s2 = shft(pos) + 4, l = dat[s2 - 4] | dat[s2 - 3] << 8, t = s2 + l;
+            var s3 = shft(pos) + 4, l = dat[s3 - 4] | dat[s3 - 3] << 8, t = s3 + l;
             if (t > sl) {
               if (noSt)
                 err(0);
@@ -67078,7 +67365,7 @@ var require_node2 = __commonJS({
             }
             if (resize)
               cbuf(bt + l);
-            buf.set(dat.subarray(s2, t), bt);
+            buf.set(dat.subarray(s3, t), bt);
             st.b = bt += l, st.p = pos = t * 8, st.f = final;
             continue;
           } else if (type2 == 1)
@@ -67098,16 +67385,16 @@ var require_node2 = __commonJS({
             for (var i2 = 0; i2 < tl; ) {
               var r = clm[bits(dat, pos, clbmsk)];
               pos += r & 15;
-              var s2 = r >> 4;
-              if (s2 < 16) {
-                ldt[i2++] = s2;
+              var s3 = r >> 4;
+              if (s3 < 16) {
+                ldt[i2++] = s3;
               } else {
                 var c = 0, n3 = 0;
-                if (s2 == 16)
+                if (s3 == 16)
                   n3 = 3 + bits(dat, pos, 3), pos += 2, c = ldt[i2 - 1];
-                else if (s2 == 17)
+                else if (s3 == 17)
                   n3 = 3 + bits(dat, pos, 7), pos += 3;
-                else if (s2 == 18)
+                else if (s3 == 18)
                   n3 = 11 + bits(dat, pos, 127), pos += 7;
                 while (n3--)
                   ldt[i2++] = c;
@@ -67205,11 +67492,11 @@ var require_node2 = __commonJS({
         if (d[i2])
           t.push({ s: i2, f: d[i2] });
       }
-      var s2 = t.length;
+      var s3 = t.length;
       var t2 = t.slice();
-      if (!s2)
+      if (!s3)
         return { t: et, l: 0 };
-      if (s2 == 1) {
+      if (s3 == 1) {
         var v = new u8(t[0].s + 1);
         v[t[0].s] = 1;
         return { t: v, l: 1 };
@@ -67220,13 +67507,13 @@ var require_node2 = __commonJS({
       t.push({ s: -1, f: 25001 });
       var l = t[0], r = t[1], i0 = 0, i1 = 1, i22 = 2;
       t[0] = { s: -1, f: l.f + r.f, l, r };
-      while (i1 != s2 - 1) {
+      while (i1 != s3 - 1) {
         l = t[t[i0].f < t[i22].f ? i0++ : i22++];
         r = t[i0 != i1 && t[i0].f < t[i22].f ? i0++ : i22++];
         t[i1++] = { s: -1, f: l.f + r.f, l, r };
       }
       var maxSym = t2[0].s;
-      for (var i2 = 1; i2 < s2; ++i2) {
+      for (var i2 = 1; i2 < s3; ++i2) {
         if (t2[i2].s > maxSym)
           maxSym = t2[i2].s;
       }
@@ -67238,7 +67525,7 @@ var require_node2 = __commonJS({
         t2.sort(function(a, b) {
           return tr[b.s] - tr[a.s] || a.f - b.f;
         });
-        for (; i2 < s2; ++i2) {
+        for (; i2 < s3; ++i2) {
           var i2_1 = t2[i2].s;
           if (tr[i2_1] > mb) {
             dt += cst - (1 << mbt - tr[i2_1]);
@@ -67269,16 +67556,16 @@ var require_node2 = __commonJS({
       return n3.s == -1 ? Math.max(ln(n3.l, l, d + 1), ln(n3.r, l, d + 1)) : l[n3.s] = d;
     };
     var lc = function(c) {
-      var s2 = c.length;
-      while (s2 && !c[--s2])
+      var s3 = c.length;
+      while (s3 && !c[--s3])
         ;
-      var cl = new u16(++s2);
+      var cl = new u16(++s3);
       var cli = 0, cln = c[0], cls = 1;
       var w = function(v) {
         cl[cli++] = v;
       };
-      for (var i2 = 1; i2 <= s2; ++i2) {
-        if (c[i2] == cln && i2 != s2)
+      for (var i2 = 1; i2 <= s3; ++i2) {
+        if (c[i2] == cln && i2 != s3)
           ++cls;
         else {
           if (!cln && cls > 2) {
@@ -67301,7 +67588,7 @@ var require_node2 = __commonJS({
           cln = c[i2];
         }
       }
-      return { c: cl.subarray(0, cli), n: s2 };
+      return { c: cl.subarray(0, cli), n: s3 };
     };
     var clen = function(cf, cl) {
       var l = 0;
@@ -67310,15 +67597,15 @@ var require_node2 = __commonJS({
       return l;
     };
     var wfblk = function(out, pos, dat) {
-      var s2 = dat.length;
+      var s3 = dat.length;
       var o = shft(pos + 2);
-      out[o] = s2 & 255;
-      out[o + 1] = s2 >> 8;
+      out[o] = s3 & 255;
+      out[o + 1] = s3 >> 8;
       out[o + 2] = out[o] ^ 255;
       out[o + 3] = out[o + 1] ^ 255;
-      for (var i2 = 0; i2 < s2; ++i2)
+      for (var i2 = 0; i2 < s3; ++i2)
         out[o + i2 + 4] = dat[i2];
-      return (o + 4 + s2) * 8;
+      return (o + 4 + s3) * 8;
     };
     var wblk = function(dat, out, final, syms, lf, df, eb, li, bs, bl, p) {
       wbits(out, p++, final);
@@ -67386,10 +67673,10 @@ var require_node2 = __commonJS({
     };
     var deo = /* @__PURE__ */ new i32([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]);
     var et = /* @__PURE__ */ new u8(0);
-    var dflt = function(dat, lvl, plvl, pre, post, st) {
-      var s2 = st.z || dat.length;
-      var o = new u8(pre + s2 + 5 * (1 + Math.ceil(s2 / 7e3)) + post);
-      var w = o.subarray(pre, o.length - post);
+    var dflt = function(dat, lvl, plvl, pre, post2, st) {
+      var s3 = st.z || dat.length;
+      var o = new u8(pre + s3 + 5 * (1 + Math.ceil(s3 / 7e3)) + post2);
+      var w = o.subarray(pre, o.length - post2);
       var lst = st.l;
       var pos = (st.r || 0) & 7;
       if (lvl) {
@@ -67406,13 +67693,13 @@ var require_node2 = __commonJS({
         var syms = new i32(25e3);
         var lf = new u16(288), df = new u16(32);
         var lc_1 = 0, eb = 0, i2 = st.i || 0, li = 0, wi = st.w || 0, bs = 0;
-        for (; i2 + 2 < s2; ++i2) {
+        for (; i2 + 2 < s3; ++i2) {
           var hv = hsh(i2);
           var imod = i2 & 32767, pimod = head[hv];
           prev[imod] = pimod;
           head[hv] = imod;
           if (wi <= i2) {
-            var rem = s2 - i2;
+            var rem = s3 - i2;
             if ((lc_1 > 7e3 || li > 24576) && (rem > 423 || !lst)) {
               pos = wblk(dat, w, 0, syms, lf, df, eb, li, bs, i2 - bs, pos);
               li = lc_1 = eb = 0, bs = i2;
@@ -67464,7 +67751,7 @@ var require_node2 = __commonJS({
             }
           }
         }
-        for (i2 = Math.max(i2, wi); i2 < s2; ++i2) {
+        for (i2 = Math.max(i2, wi); i2 < s3; ++i2) {
           syms[li++] = dat[i2];
           ++lf[dat[i2]];
         }
@@ -67475,17 +67762,17 @@ var require_node2 = __commonJS({
           st.h = head, st.p = prev, st.i = i2, st.w = wi;
         }
       } else {
-        for (var i2 = st.w || 0; i2 < s2 + lst; i2 += 65535) {
+        for (var i2 = st.w || 0; i2 < s3 + lst; i2 += 65535) {
           var e = i2 + 65535;
-          if (e >= s2) {
+          if (e >= s3) {
             w[pos / 8 | 0] = lst;
-            e = s2;
+            e = s3;
           }
           pos = wfblk(w, pos + 1, dat.subarray(i2, e));
         }
-        st.i = s2;
+        st.i = s3;
       }
-      return slc(o, 0, pre + shft(pos) + post);
+      return slc(o, 0, pre + shft(pos) + post2);
     };
     var crct = /* @__PURE__ */ (function() {
       var t = new Int32Array(256);
@@ -67531,7 +67818,7 @@ var require_node2 = __commonJS({
         }
       };
     };
-    var dopt = function(dat, opt, pre, post, st) {
+    var dopt = function(dat, opt, pre, post2, st) {
       if (!st) {
         st = { l: 1 };
         if (opt.dictionary) {
@@ -67543,7 +67830,7 @@ var require_node2 = __commonJS({
           st.w = dict.length;
         }
       }
-      return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post, st);
+      return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post2, st);
     };
     var mrg = function(a, b) {
       var o = {};
@@ -67972,8 +68259,8 @@ var require_node2 = __commonJS({
         opts = {};
       var c = crc(), l = data.length;
       c.p(data);
-      var d = dopt(data, opts, gzhl(opts), 8), s2 = d.length;
-      return gzh(d, opts), wbytes(d, s2 - 8, c.d()), wbytes(d, s2 - 4, l), d;
+      var d = dopt(data, opts, gzhl(opts), 8), s3 = d.length;
+      return gzh(d, opts), wbytes(d, s3 - 8, c.d()), wbytes(d, s3 - 4, l), d;
     }
     exports.gzipSync = gzipSync;
     exports.compressSync = gzipSync;
@@ -67988,14 +68275,14 @@ var require_node2 = __commonJS({
         this.r += chunk.length;
         if (this.v) {
           var p = this.p.subarray(this.v - 1);
-          var s2 = p.length > 3 ? gzs(p) : 4;
-          if (s2 > p.length) {
+          var s3 = p.length > 3 ? gzs(p) : 4;
+          if (s3 > p.length) {
             if (!final)
               return;
           } else if (this.v > 1 && this.onmember) {
             this.onmember(this.r - p.length);
           }
-          this.p = p.subarray(s2), this.v = 0;
+          this.p = p.subarray(s3), this.v = 0;
         }
         Inflate.prototype.c.call(this, final);
         if (this.s.f && !this.s.l && !final) {
@@ -68311,14 +68598,14 @@ var require_node2 = __commonJS({
         var dat = new u8(this.p.length + chunk.length);
         dat.set(this.p);
         dat.set(chunk, this.p.length);
-        var _a2 = dutf8(dat), s2 = _a2.s, r = _a2.r;
+        var _a2 = dutf8(dat), s3 = _a2.s, r = _a2.r;
         if (final) {
           if (r.length)
             err(8);
           this.p = null;
         } else
           this.p = r;
-        this.ondata(s2, final);
+        this.ondata(s3, final);
       };
       return DecodeUTF82;
     })();
@@ -68380,10 +68667,10 @@ var require_node2 = __commonJS({
       } else if (td) {
         return td.decode(dat);
       } else {
-        var _a2 = dutf8(dat), s2 = _a2.s, r = _a2.r;
+        var _a2 = dutf8(dat), s3 = _a2.s, r = _a2.r;
         if (r.length)
           err(8);
-        return s2;
+        return s3;
       }
     }
     exports.strFromU8 = strFromU8;
@@ -68704,7 +68991,7 @@ var require_node2 = __commonJS({
         var _a2 = r[fn], file = _a2[0], p = _a2[1];
         var c = crc(), size = file.length;
         c.p(file);
-        var f = strToU8(fn), s2 = f.length;
+        var f = strToU8(fn), s3 = f.length;
         var com = p.comment, m = com && strToU8(com), ms = m && m.length;
         var exl = exfl(p.extra);
         var compression = p.level == 0 ? 0 : 8;
@@ -68720,16 +69007,16 @@ var require_node2 = __commonJS({
               c: d,
               f,
               m,
-              u: s2 != fn.length || m && com.length != ms,
+              u: s3 != fn.length || m && com.length != ms,
               compression
             });
-            o += 30 + s2 + exl + l;
-            tot += 76 + 2 * (s2 + exl) + (ms || 0) + l;
+            o += 30 + s3 + exl + l;
+            tot += 76 + 2 * (s3 + exl) + (ms || 0) + l;
             if (!--lft)
               cbf();
           }
         };
-        if (s2 > 65535)
+        if (s3 > 65535)
           cbl(err(11, 0, 1), null);
         if (!compression)
           cbl(null, file);
@@ -68759,10 +69046,10 @@ var require_node2 = __commonJS({
       for (var fn in r) {
         var _a2 = r[fn], file = _a2[0], p = _a2[1];
         var compression = p.level == 0 ? 0 : 8;
-        var f = strToU8(fn), s2 = f.length;
+        var f = strToU8(fn), s3 = f.length;
         var com = p.comment, m = com && strToU8(com), ms = m && m.length;
         var exl = exfl(p.extra);
-        if (s2 > 65535)
+        if (s3 > 65535)
           err(11);
         var d = compression ? deflateSync(file, p) : file, l = d.length;
         var c = crc();
@@ -68773,12 +69060,12 @@ var require_node2 = __commonJS({
           c: d,
           f,
           m,
-          u: s2 != fn.length || m && com.length != ms,
+          u: s3 != fn.length || m && com.length != ms,
           o,
           compression
         }));
-        o += 30 + s2 + exl + l;
-        tot += 76 + 2 * (s2 + exl) + (ms || 0) + l;
+        o += 30 + s3 + exl + l;
+        tot += 76 + 2 * (s3 + exl) + (ms || 0) + l;
       }
       var out = new u8(tot + 22), oe = o, cdl = tot - o;
       for (var i2 = 0; i2 < files.length; ++i2) {
@@ -69826,24 +70113,24 @@ var require_trees2 = __commonJS({
     var d_code = (dist) => {
       return dist < 256 ? _dist_code[dist] : _dist_code[256 + (dist >>> 7)];
     };
-    var put_short = (s2, w) => {
-      s2.pending_buf[s2.pending++] = w & 255;
-      s2.pending_buf[s2.pending++] = w >>> 8 & 255;
+    var put_short = (s3, w) => {
+      s3.pending_buf[s3.pending++] = w & 255;
+      s3.pending_buf[s3.pending++] = w >>> 8 & 255;
     };
-    var send_bits = (s2, value, length) => {
-      if (s2.bi_valid > Buf_size - length) {
-        s2.bi_buf |= value << s2.bi_valid & 65535;
-        put_short(s2, s2.bi_buf);
-        s2.bi_buf = value >> Buf_size - s2.bi_valid;
-        s2.bi_valid += length - Buf_size;
+    var send_bits = (s3, value, length) => {
+      if (s3.bi_valid > Buf_size - length) {
+        s3.bi_buf |= value << s3.bi_valid & 65535;
+        put_short(s3, s3.bi_buf);
+        s3.bi_buf = value >> Buf_size - s3.bi_valid;
+        s3.bi_valid += length - Buf_size;
       } else {
-        s2.bi_buf |= value << s2.bi_valid & 65535;
-        s2.bi_valid += length;
+        s3.bi_buf |= value << s3.bi_valid & 65535;
+        s3.bi_valid += length;
       }
     };
-    var send_code = (s2, c, tree) => {
+    var send_code = (s3, c, tree) => {
       send_bits(
-        s2,
+        s3,
         tree[c * 2],
         tree[c * 2 + 1]
         /*.Len*/
@@ -69858,18 +70145,18 @@ var require_trees2 = __commonJS({
       } while (--len > 0);
       return res >>> 1;
     };
-    var bi_flush = (s2) => {
-      if (s2.bi_valid === 16) {
-        put_short(s2, s2.bi_buf);
-        s2.bi_buf = 0;
-        s2.bi_valid = 0;
-      } else if (s2.bi_valid >= 8) {
-        s2.pending_buf[s2.pending++] = s2.bi_buf & 255;
-        s2.bi_buf >>= 8;
-        s2.bi_valid -= 8;
+    var bi_flush = (s3) => {
+      if (s3.bi_valid === 16) {
+        put_short(s3, s3.bi_buf);
+        s3.bi_buf = 0;
+        s3.bi_valid = 0;
+      } else if (s3.bi_valid >= 8) {
+        s3.pending_buf[s3.pending++] = s3.bi_buf & 255;
+        s3.bi_buf >>= 8;
+        s3.bi_valid -= 8;
       }
     };
-    var gen_bitlen = (s2, desc) => {
+    var gen_bitlen = (s3, desc) => {
       const tree = desc.dyn_tree;
       const max_code = desc.max_code;
       const stree = desc.stat_desc.static_tree;
@@ -69884,11 +70171,11 @@ var require_trees2 = __commonJS({
       let f;
       let overflow = 0;
       for (bits = 0; bits <= MAX_BITS; bits++) {
-        s2.bl_count[bits] = 0;
+        s3.bl_count[bits] = 0;
       }
-      tree[s2.heap[s2.heap_max] * 2 + 1] = 0;
-      for (h = s2.heap_max + 1; h < HEAP_SIZE; h++) {
-        n3 = s2.heap[h];
+      tree[s3.heap[s3.heap_max] * 2 + 1] = 0;
+      for (h = s3.heap_max + 1; h < HEAP_SIZE; h++) {
+        n3 = s3.heap[h];
         bits = tree[tree[n3 * 2 + 1] * 2 + 1] + 1;
         if (bits > max_length) {
           bits = max_length;
@@ -69898,15 +70185,15 @@ var require_trees2 = __commonJS({
         if (n3 > max_code) {
           continue;
         }
-        s2.bl_count[bits]++;
+        s3.bl_count[bits]++;
         xbits = 0;
         if (n3 >= base) {
           xbits = extra[n3 - base];
         }
         f = tree[n3 * 2];
-        s2.opt_len += f * (bits + xbits);
+        s3.opt_len += f * (bits + xbits);
         if (has_stree) {
-          s2.static_len += f * (stree[n3 * 2 + 1] + xbits);
+          s3.static_len += f * (stree[n3 * 2 + 1] + xbits);
         }
       }
       if (overflow === 0) {
@@ -69914,23 +70201,23 @@ var require_trees2 = __commonJS({
       }
       do {
         bits = max_length - 1;
-        while (s2.bl_count[bits] === 0) {
+        while (s3.bl_count[bits] === 0) {
           bits--;
         }
-        s2.bl_count[bits]--;
-        s2.bl_count[bits + 1] += 2;
-        s2.bl_count[max_length]--;
+        s3.bl_count[bits]--;
+        s3.bl_count[bits + 1] += 2;
+        s3.bl_count[max_length]--;
         overflow -= 2;
       } while (overflow > 0);
       for (bits = max_length; bits !== 0; bits--) {
-        n3 = s2.bl_count[bits];
+        n3 = s3.bl_count[bits];
         while (n3 !== 0) {
-          m = s2.heap[--h];
+          m = s3.heap[--h];
           if (m > max_code) {
             continue;
           }
           if (tree[m * 2 + 1] !== bits) {
-            s2.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
+            s3.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
             tree[m * 2 + 1] = bits;
           }
           n3--;
@@ -70016,86 +70303,86 @@ var require_trees2 = __commonJS({
       static_d_desc = new StaticTreeDesc(static_dtree, extra_dbits, 0, D_CODES, MAX_BITS);
       static_bl_desc = new StaticTreeDesc(new Array(0), extra_blbits, 0, BL_CODES, MAX_BL_BITS);
     };
-    var init_block = (s2) => {
+    var init_block = (s3) => {
       let n3;
       for (n3 = 0; n3 < L_CODES; n3++) {
-        s2.dyn_ltree[n3 * 2] = 0;
+        s3.dyn_ltree[n3 * 2] = 0;
       }
       for (n3 = 0; n3 < D_CODES; n3++) {
-        s2.dyn_dtree[n3 * 2] = 0;
+        s3.dyn_dtree[n3 * 2] = 0;
       }
       for (n3 = 0; n3 < BL_CODES; n3++) {
-        s2.bl_tree[n3 * 2] = 0;
+        s3.bl_tree[n3 * 2] = 0;
       }
-      s2.dyn_ltree[END_BLOCK * 2] = 1;
-      s2.opt_len = s2.static_len = 0;
-      s2.sym_next = s2.matches = 0;
+      s3.dyn_ltree[END_BLOCK * 2] = 1;
+      s3.opt_len = s3.static_len = 0;
+      s3.sym_next = s3.matches = 0;
     };
-    var bi_windup = (s2) => {
-      if (s2.bi_valid > 8) {
-        put_short(s2, s2.bi_buf);
-      } else if (s2.bi_valid > 0) {
-        s2.pending_buf[s2.pending++] = s2.bi_buf;
+    var bi_windup = (s3) => {
+      if (s3.bi_valid > 8) {
+        put_short(s3, s3.bi_buf);
+      } else if (s3.bi_valid > 0) {
+        s3.pending_buf[s3.pending++] = s3.bi_buf;
       }
-      s2.bi_buf = 0;
-      s2.bi_valid = 0;
+      s3.bi_buf = 0;
+      s3.bi_valid = 0;
     };
     var smaller = (tree, n3, m, depth) => {
       const _n2 = n3 * 2;
       const _m2 = m * 2;
       return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n3] <= depth[m];
     };
-    var pqdownheap = (s2, tree, k) => {
-      const v = s2.heap[k];
+    var pqdownheap = (s3, tree, k) => {
+      const v = s3.heap[k];
       let j = k << 1;
-      while (j <= s2.heap_len) {
-        if (j < s2.heap_len && smaller(tree, s2.heap[j + 1], s2.heap[j], s2.depth)) {
+      while (j <= s3.heap_len) {
+        if (j < s3.heap_len && smaller(tree, s3.heap[j + 1], s3.heap[j], s3.depth)) {
           j++;
         }
-        if (smaller(tree, v, s2.heap[j], s2.depth)) {
+        if (smaller(tree, v, s3.heap[j], s3.depth)) {
           break;
         }
-        s2.heap[k] = s2.heap[j];
+        s3.heap[k] = s3.heap[j];
         k = j;
         j <<= 1;
       }
-      s2.heap[k] = v;
+      s3.heap[k] = v;
     };
-    var compress_block = (s2, ltree, dtree) => {
+    var compress_block = (s3, ltree, dtree) => {
       let dist;
       let lc;
       let sx = 0;
       let code;
       let extra;
-      if (s2.sym_next !== 0) {
+      if (s3.sym_next !== 0) {
         do {
-          dist = s2.pending_buf[s2.sym_buf + sx++] & 255;
-          dist += (s2.pending_buf[s2.sym_buf + sx++] & 255) << 8;
-          lc = s2.pending_buf[s2.sym_buf + sx++];
+          dist = s3.pending_buf[s3.sym_buf + sx++] & 255;
+          dist += (s3.pending_buf[s3.sym_buf + sx++] & 255) << 8;
+          lc = s3.pending_buf[s3.sym_buf + sx++];
           if (dist === 0) {
-            send_code(s2, lc, ltree);
+            send_code(s3, lc, ltree);
           } else {
             code = _length_code[lc];
-            send_code(s2, code + LITERALS + 1, ltree);
+            send_code(s3, code + LITERALS + 1, ltree);
             extra = extra_lbits[code];
             if (extra !== 0) {
               lc -= base_length[code];
-              send_bits(s2, lc, extra);
+              send_bits(s3, lc, extra);
             }
             dist--;
             code = d_code(dist);
-            send_code(s2, code, dtree);
+            send_code(s3, code, dtree);
             extra = extra_dbits[code];
             if (extra !== 0) {
               dist -= base_dist[code];
-              send_bits(s2, dist, extra);
+              send_bits(s3, dist, extra);
             }
           }
-        } while (sx < s2.sym_next);
+        } while (sx < s3.sym_next);
       }
-      send_code(s2, END_BLOCK, ltree);
+      send_code(s3, END_BLOCK, ltree);
     };
-    var build_tree = (s2, desc) => {
+    var build_tree = (s3, desc) => {
       const tree = desc.dyn_tree;
       const stree = desc.stat_desc.static_tree;
       const has_stree = desc.stat_desc.has_stree;
@@ -70103,73 +70390,73 @@ var require_trees2 = __commonJS({
       let n3, m;
       let max_code = -1;
       let node;
-      s2.heap_len = 0;
-      s2.heap_max = HEAP_SIZE;
+      s3.heap_len = 0;
+      s3.heap_max = HEAP_SIZE;
       for (n3 = 0; n3 < elems; n3++) {
         if (tree[n3 * 2] !== 0) {
-          s2.heap[++s2.heap_len] = max_code = n3;
-          s2.depth[n3] = 0;
+          s3.heap[++s3.heap_len] = max_code = n3;
+          s3.depth[n3] = 0;
         } else {
           tree[n3 * 2 + 1] = 0;
         }
       }
-      while (s2.heap_len < 2) {
-        node = s2.heap[++s2.heap_len] = max_code < 2 ? ++max_code : 0;
+      while (s3.heap_len < 2) {
+        node = s3.heap[++s3.heap_len] = max_code < 2 ? ++max_code : 0;
         tree[node * 2] = 1;
-        s2.depth[node] = 0;
-        s2.opt_len--;
+        s3.depth[node] = 0;
+        s3.opt_len--;
         if (has_stree) {
-          s2.static_len -= stree[node * 2 + 1];
+          s3.static_len -= stree[node * 2 + 1];
         }
       }
       desc.max_code = max_code;
-      for (n3 = s2.heap_len >> 1; n3 >= 1; n3--) {
-        pqdownheap(s2, tree, n3);
+      for (n3 = s3.heap_len >> 1; n3 >= 1; n3--) {
+        pqdownheap(s3, tree, n3);
       }
       node = elems;
       do {
-        n3 = s2.heap[
+        n3 = s3.heap[
           1
           /*SMALLEST*/
         ];
-        s2.heap[
+        s3.heap[
           1
           /*SMALLEST*/
-        ] = s2.heap[s2.heap_len--];
+        ] = s3.heap[s3.heap_len--];
         pqdownheap(
-          s2,
+          s3,
           tree,
           1
           /*SMALLEST*/
         );
-        m = s2.heap[
+        m = s3.heap[
           1
           /*SMALLEST*/
         ];
-        s2.heap[--s2.heap_max] = n3;
-        s2.heap[--s2.heap_max] = m;
+        s3.heap[--s3.heap_max] = n3;
+        s3.heap[--s3.heap_max] = m;
         tree[node * 2] = tree[n3 * 2] + tree[m * 2];
-        s2.depth[node] = (s2.depth[n3] >= s2.depth[m] ? s2.depth[n3] : s2.depth[m]) + 1;
+        s3.depth[node] = (s3.depth[n3] >= s3.depth[m] ? s3.depth[n3] : s3.depth[m]) + 1;
         tree[n3 * 2 + 1] = tree[m * 2 + 1] = node;
-        s2.heap[
+        s3.heap[
           1
           /*SMALLEST*/
         ] = node++;
         pqdownheap(
-          s2,
+          s3,
           tree,
           1
           /*SMALLEST*/
         );
-      } while (s2.heap_len >= 2);
-      s2.heap[--s2.heap_max] = s2.heap[
+      } while (s3.heap_len >= 2);
+      s3.heap[--s3.heap_max] = s3.heap[
         1
         /*SMALLEST*/
       ];
-      gen_bitlen(s2, desc);
-      gen_codes(tree, max_code, s2.bl_count);
+      gen_bitlen(s3, desc);
+      gen_codes(tree, max_code, s3.bl_count);
     };
-    var scan_tree = (s2, tree, max_code) => {
+    var scan_tree = (s3, tree, max_code) => {
       let n3;
       let prevlen = -1;
       let curlen;
@@ -70188,16 +70475,16 @@ var require_trees2 = __commonJS({
         if (++count < max_count && curlen === nextlen) {
           continue;
         } else if (count < min_count) {
-          s2.bl_tree[curlen * 2] += count;
+          s3.bl_tree[curlen * 2] += count;
         } else if (curlen !== 0) {
           if (curlen !== prevlen) {
-            s2.bl_tree[curlen * 2]++;
+            s3.bl_tree[curlen * 2]++;
           }
-          s2.bl_tree[REP_3_6 * 2]++;
+          s3.bl_tree[REP_3_6 * 2]++;
         } else if (count <= 10) {
-          s2.bl_tree[REPZ_3_10 * 2]++;
+          s3.bl_tree[REPZ_3_10 * 2]++;
         } else {
-          s2.bl_tree[REPZ_11_138 * 2]++;
+          s3.bl_tree[REPZ_11_138 * 2]++;
         }
         count = 0;
         prevlen = curlen;
@@ -70213,7 +70500,7 @@ var require_trees2 = __commonJS({
         }
       }
     };
-    var send_tree = (s2, tree, max_code) => {
+    var send_tree = (s3, tree, max_code) => {
       let n3;
       let prevlen = -1;
       let curlen;
@@ -70232,21 +70519,21 @@ var require_trees2 = __commonJS({
           continue;
         } else if (count < min_count) {
           do {
-            send_code(s2, curlen, s2.bl_tree);
+            send_code(s3, curlen, s3.bl_tree);
           } while (--count !== 0);
         } else if (curlen !== 0) {
           if (curlen !== prevlen) {
-            send_code(s2, curlen, s2.bl_tree);
+            send_code(s3, curlen, s3.bl_tree);
             count--;
           }
-          send_code(s2, REP_3_6, s2.bl_tree);
-          send_bits(s2, count - 3, 2);
+          send_code(s3, REP_3_6, s3.bl_tree);
+          send_bits(s3, count - 3, 2);
         } else if (count <= 10) {
-          send_code(s2, REPZ_3_10, s2.bl_tree);
-          send_bits(s2, count - 3, 3);
+          send_code(s3, REPZ_3_10, s3.bl_tree);
+          send_bits(s3, count - 3, 3);
         } else {
-          send_code(s2, REPZ_11_138, s2.bl_tree);
-          send_bits(s2, count - 11, 7);
+          send_code(s3, REPZ_11_138, s3.bl_tree);
+          send_bits(s3, count - 11, 7);
         }
         count = 0;
         prevlen = curlen;
@@ -70262,88 +70549,88 @@ var require_trees2 = __commonJS({
         }
       }
     };
-    var build_bl_tree = (s2) => {
+    var build_bl_tree = (s3) => {
       let max_blindex;
-      scan_tree(s2, s2.dyn_ltree, s2.l_desc.max_code);
-      scan_tree(s2, s2.dyn_dtree, s2.d_desc.max_code);
-      build_tree(s2, s2.bl_desc);
+      scan_tree(s3, s3.dyn_ltree, s3.l_desc.max_code);
+      scan_tree(s3, s3.dyn_dtree, s3.d_desc.max_code);
+      build_tree(s3, s3.bl_desc);
       for (max_blindex = BL_CODES - 1; max_blindex >= 3; max_blindex--) {
-        if (s2.bl_tree[bl_order[max_blindex] * 2 + 1] !== 0) {
+        if (s3.bl_tree[bl_order[max_blindex] * 2 + 1] !== 0) {
           break;
         }
       }
-      s2.opt_len += 3 * (max_blindex + 1) + 5 + 5 + 4;
+      s3.opt_len += 3 * (max_blindex + 1) + 5 + 5 + 4;
       return max_blindex;
     };
-    var send_all_trees = (s2, lcodes, dcodes, blcodes) => {
+    var send_all_trees = (s3, lcodes, dcodes, blcodes) => {
       let rank;
-      send_bits(s2, lcodes - 257, 5);
-      send_bits(s2, dcodes - 1, 5);
-      send_bits(s2, blcodes - 4, 4);
+      send_bits(s3, lcodes - 257, 5);
+      send_bits(s3, dcodes - 1, 5);
+      send_bits(s3, blcodes - 4, 4);
       for (rank = 0; rank < blcodes; rank++) {
-        send_bits(s2, s2.bl_tree[bl_order[rank] * 2 + 1], 3);
+        send_bits(s3, s3.bl_tree[bl_order[rank] * 2 + 1], 3);
       }
-      send_tree(s2, s2.dyn_ltree, lcodes - 1);
-      send_tree(s2, s2.dyn_dtree, dcodes - 1);
+      send_tree(s3, s3.dyn_ltree, lcodes - 1);
+      send_tree(s3, s3.dyn_dtree, dcodes - 1);
     };
-    var detect_data_type = (s2) => {
+    var detect_data_type = (s3) => {
       let block_mask = 4093624447;
       let n3;
       for (n3 = 0; n3 <= 31; n3++, block_mask >>>= 1) {
-        if (block_mask & 1 && s2.dyn_ltree[n3 * 2] !== 0) {
+        if (block_mask & 1 && s3.dyn_ltree[n3 * 2] !== 0) {
           return Z_BINARY;
         }
       }
-      if (s2.dyn_ltree[9 * 2] !== 0 || s2.dyn_ltree[10 * 2] !== 0 || s2.dyn_ltree[13 * 2] !== 0) {
+      if (s3.dyn_ltree[9 * 2] !== 0 || s3.dyn_ltree[10 * 2] !== 0 || s3.dyn_ltree[13 * 2] !== 0) {
         return Z_TEXT;
       }
       for (n3 = 32; n3 < LITERALS; n3++) {
-        if (s2.dyn_ltree[n3 * 2] !== 0) {
+        if (s3.dyn_ltree[n3 * 2] !== 0) {
           return Z_TEXT;
         }
       }
       return Z_BINARY;
     };
     var static_init_done = false;
-    var _tr_init = (s2) => {
+    var _tr_init = (s3) => {
       if (!static_init_done) {
         tr_static_init();
         static_init_done = true;
       }
-      s2.l_desc = new TreeDesc(s2.dyn_ltree, static_l_desc);
-      s2.d_desc = new TreeDesc(s2.dyn_dtree, static_d_desc);
-      s2.bl_desc = new TreeDesc(s2.bl_tree, static_bl_desc);
-      s2.bi_buf = 0;
-      s2.bi_valid = 0;
-      init_block(s2);
+      s3.l_desc = new TreeDesc(s3.dyn_ltree, static_l_desc);
+      s3.d_desc = new TreeDesc(s3.dyn_dtree, static_d_desc);
+      s3.bl_desc = new TreeDesc(s3.bl_tree, static_bl_desc);
+      s3.bi_buf = 0;
+      s3.bi_valid = 0;
+      init_block(s3);
     };
-    var _tr_stored_block = (s2, buf, stored_len, last) => {
-      send_bits(s2, (STORED_BLOCK << 1) + (last ? 1 : 0), 3);
-      bi_windup(s2);
-      put_short(s2, stored_len);
-      put_short(s2, ~stored_len);
+    var _tr_stored_block = (s3, buf, stored_len, last) => {
+      send_bits(s3, (STORED_BLOCK << 1) + (last ? 1 : 0), 3);
+      bi_windup(s3);
+      put_short(s3, stored_len);
+      put_short(s3, ~stored_len);
       if (stored_len) {
-        s2.pending_buf.set(s2.window.subarray(buf, buf + stored_len), s2.pending);
+        s3.pending_buf.set(s3.window.subarray(buf, buf + stored_len), s3.pending);
       }
-      s2.pending += stored_len;
+      s3.pending += stored_len;
     };
-    var _tr_align = (s2) => {
-      send_bits(s2, STATIC_TREES << 1, 3);
-      send_code(s2, END_BLOCK, static_ltree);
-      bi_flush(s2);
+    var _tr_align = (s3) => {
+      send_bits(s3, STATIC_TREES << 1, 3);
+      send_code(s3, END_BLOCK, static_ltree);
+      bi_flush(s3);
     };
-    var _tr_flush_block = (s2, buf, stored_len, last) => {
+    var _tr_flush_block = (s3, buf, stored_len, last) => {
       let opt_lenb, static_lenb;
       let max_blindex = 0;
-      if (s2.level > 0) {
-        if (s2.strm.data_type === Z_UNKNOWN) {
-          s2.strm.data_type = detect_data_type(s2);
+      if (s3.level > 0) {
+        if (s3.strm.data_type === Z_UNKNOWN) {
+          s3.strm.data_type = detect_data_type(s3);
         }
-        build_tree(s2, s2.l_desc);
-        build_tree(s2, s2.d_desc);
-        max_blindex = build_bl_tree(s2);
-        opt_lenb = s2.opt_len + 3 + 7 >>> 3;
-        static_lenb = s2.static_len + 3 + 7 >>> 3;
+        build_tree(s3, s3.l_desc);
+        build_tree(s3, s3.d_desc);
+        max_blindex = build_bl_tree(s3);
+        opt_lenb = s3.opt_len + 3 + 7 >>> 3;
+        static_lenb = s3.static_len + 3 + 7 >>> 3;
         if (static_lenb <= opt_lenb) {
           opt_lenb = static_lenb;
         }
@@ -70351,33 +70638,33 @@ var require_trees2 = __commonJS({
         opt_lenb = static_lenb = stored_len + 5;
       }
       if (stored_len + 4 <= opt_lenb && buf !== -1) {
-        _tr_stored_block(s2, buf, stored_len, last);
-      } else if (s2.strategy === Z_FIXED || static_lenb === opt_lenb) {
-        send_bits(s2, (STATIC_TREES << 1) + (last ? 1 : 0), 3);
-        compress_block(s2, static_ltree, static_dtree);
+        _tr_stored_block(s3, buf, stored_len, last);
+      } else if (s3.strategy === Z_FIXED || static_lenb === opt_lenb) {
+        send_bits(s3, (STATIC_TREES << 1) + (last ? 1 : 0), 3);
+        compress_block(s3, static_ltree, static_dtree);
       } else {
-        send_bits(s2, (DYN_TREES << 1) + (last ? 1 : 0), 3);
-        send_all_trees(s2, s2.l_desc.max_code + 1, s2.d_desc.max_code + 1, max_blindex + 1);
-        compress_block(s2, s2.dyn_ltree, s2.dyn_dtree);
+        send_bits(s3, (DYN_TREES << 1) + (last ? 1 : 0), 3);
+        send_all_trees(s3, s3.l_desc.max_code + 1, s3.d_desc.max_code + 1, max_blindex + 1);
+        compress_block(s3, s3.dyn_ltree, s3.dyn_dtree);
       }
-      init_block(s2);
+      init_block(s3);
       if (last) {
-        bi_windup(s2);
+        bi_windup(s3);
       }
     };
-    var _tr_tally = (s2, dist, lc) => {
-      s2.pending_buf[s2.sym_buf + s2.sym_next++] = dist;
-      s2.pending_buf[s2.sym_buf + s2.sym_next++] = dist >> 8;
-      s2.pending_buf[s2.sym_buf + s2.sym_next++] = lc;
+    var _tr_tally = (s3, dist, lc) => {
+      s3.pending_buf[s3.sym_buf + s3.sym_next++] = dist;
+      s3.pending_buf[s3.sym_buf + s3.sym_next++] = dist >> 8;
+      s3.pending_buf[s3.sym_buf + s3.sym_next++] = lc;
       if (dist === 0) {
-        s2.dyn_ltree[lc * 2]++;
+        s3.dyn_ltree[lc * 2]++;
       } else {
-        s2.matches++;
+        s3.matches++;
         dist--;
-        s2.dyn_ltree[(_length_code[lc] + LITERALS + 1) * 2]++;
-        s2.dyn_dtree[d_code(dist) * 2]++;
+        s3.dyn_ltree[(_length_code[lc] + LITERALS + 1) * 2]++;
+        s3.dyn_dtree[d_code(dist) * 2]++;
       }
-      return s2.sym_next === s2.sym_end;
+      return s3.sym_next === s3.sym_end;
     };
     module.exports._tr_init = _tr_init;
     module.exports._tr_stored_block = _tr_stored_block;
@@ -70392,18 +70679,18 @@ var require_adler322 = __commonJS({
   "node_modules/pako/lib/zlib/adler32.js"(exports, module) {
     "use strict";
     var adler32 = (adler, buf, len, pos) => {
-      let s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n3 = 0;
+      let s1 = adler & 65535 | 0, s22 = adler >>> 16 & 65535 | 0, n3 = 0;
       while (len !== 0) {
         n3 = len > 2e3 ? 2e3 : len;
         len -= n3;
         do {
           s1 = s1 + buf[pos++] | 0;
-          s2 = s2 + s1 | 0;
+          s22 = s22 + s1 | 0;
         } while (--n3);
         s1 %= 65521;
-        s2 %= 65521;
+        s22 %= 65521;
       }
-      return s1 | s2 << 16 | 0;
+      return s1 | s22 << 16 | 0;
     };
     module.exports = adler32;
   }
@@ -70580,55 +70867,55 @@ var require_deflate3 = __commonJS({
         buf[len] = 0;
       }
     };
-    var slide_hash = (s2) => {
+    var slide_hash = (s3) => {
       let n3, m;
       let p;
-      let wsize = s2.w_size;
-      n3 = s2.hash_size;
+      let wsize = s3.w_size;
+      n3 = s3.hash_size;
       p = n3;
       do {
-        m = s2.head[--p];
-        s2.head[p] = m >= wsize ? m - wsize : 0;
+        m = s3.head[--p];
+        s3.head[p] = m >= wsize ? m - wsize : 0;
       } while (--n3);
       n3 = wsize;
       p = n3;
       do {
-        m = s2.prev[--p];
-        s2.prev[p] = m >= wsize ? m - wsize : 0;
+        m = s3.prev[--p];
+        s3.prev[p] = m >= wsize ? m - wsize : 0;
       } while (--n3);
     };
-    var HASH_ZLIB = (s2, prev, data) => (prev << s2.hash_shift ^ data) & s2.hash_mask;
+    var HASH_ZLIB = (s3, prev, data) => (prev << s3.hash_shift ^ data) & s3.hash_mask;
     var HASH = HASH_ZLIB;
     var flush_pending = (strm) => {
-      const s2 = strm.state;
-      let len = s2.pending;
+      const s3 = strm.state;
+      let len = s3.pending;
       if (len > strm.avail_out) {
         len = strm.avail_out;
       }
       if (len === 0) {
         return;
       }
-      strm.output.set(s2.pending_buf.subarray(s2.pending_out, s2.pending_out + len), strm.next_out);
+      strm.output.set(s3.pending_buf.subarray(s3.pending_out, s3.pending_out + len), strm.next_out);
       strm.next_out += len;
-      s2.pending_out += len;
+      s3.pending_out += len;
       strm.total_out += len;
       strm.avail_out -= len;
-      s2.pending -= len;
-      if (s2.pending === 0) {
-        s2.pending_out = 0;
+      s3.pending -= len;
+      if (s3.pending === 0) {
+        s3.pending_out = 0;
       }
     };
-    var flush_block_only = (s2, last) => {
-      _tr_flush_block(s2, s2.block_start >= 0 ? s2.block_start : -1, s2.strstart - s2.block_start, last);
-      s2.block_start = s2.strstart;
-      flush_pending(s2.strm);
+    var flush_block_only = (s3, last) => {
+      _tr_flush_block(s3, s3.block_start >= 0 ? s3.block_start : -1, s3.strstart - s3.block_start, last);
+      s3.block_start = s3.strstart;
+      flush_pending(s3.strm);
     };
-    var put_byte = (s2, b) => {
-      s2.pending_buf[s2.pending++] = b;
+    var put_byte = (s3, b) => {
+      s3.pending_buf[s3.pending++] = b;
     };
-    var putShortMSB = (s2, b) => {
-      s2.pending_buf[s2.pending++] = b >>> 8 & 255;
-      s2.pending_buf[s2.pending++] = b & 255;
+    var putShortMSB = (s3, b) => {
+      s3.pending_buf[s3.pending++] = b >>> 8 & 255;
+      s3.pending_buf[s3.pending++] = b & 255;
     };
     var read_buf = (strm, buf, start, size) => {
       let len = strm.avail_in;
@@ -70649,25 +70936,25 @@ var require_deflate3 = __commonJS({
       strm.total_in += len;
       return len;
     };
-    var longest_match = (s2, cur_match) => {
-      let chain_length = s2.max_chain_length;
-      let scan = s2.strstart;
+    var longest_match = (s3, cur_match) => {
+      let chain_length = s3.max_chain_length;
+      let scan = s3.strstart;
       let match;
       let len;
-      let best_len = s2.prev_length;
-      let nice_match = s2.nice_match;
-      const limit = s2.strstart > s2.w_size - MIN_LOOKAHEAD ? s2.strstart - (s2.w_size - MIN_LOOKAHEAD) : 0;
-      const _win = s2.window;
-      const wmask = s2.w_mask;
-      const prev = s2.prev;
-      const strend = s2.strstart + MAX_MATCH;
+      let best_len = s3.prev_length;
+      let nice_match = s3.nice_match;
+      const limit = s3.strstart > s3.w_size - MIN_LOOKAHEAD ? s3.strstart - (s3.w_size - MIN_LOOKAHEAD) : 0;
+      const _win = s3.window;
+      const wmask = s3.w_mask;
+      const prev = s3.prev;
+      const strend = s3.strstart + MAX_MATCH;
       let scan_end1 = _win[scan + best_len - 1];
       let scan_end = _win[scan + best_len];
-      if (s2.prev_length >= s2.good_match) {
+      if (s3.prev_length >= s3.good_match) {
         chain_length >>= 2;
       }
-      if (nice_match > s2.lookahead) {
-        nice_match = s2.lookahead;
+      if (nice_match > s3.lookahead) {
+        nice_match = s3.lookahead;
       }
       do {
         match = cur_match;
@@ -70681,7 +70968,7 @@ var require_deflate3 = __commonJS({
         len = MAX_MATCH - (strend - scan);
         scan = strend - MAX_MATCH;
         if (len > best_len) {
-          s2.match_start = cur_match;
+          s3.match_start = cur_match;
           best_len = len;
           if (len >= nice_match) {
             break;
@@ -70690,415 +70977,415 @@ var require_deflate3 = __commonJS({
           scan_end = _win[scan + best_len];
         }
       } while ((cur_match = prev[cur_match & wmask]) > limit && --chain_length !== 0);
-      if (best_len <= s2.lookahead) {
+      if (best_len <= s3.lookahead) {
         return best_len;
       }
-      return s2.lookahead;
+      return s3.lookahead;
     };
-    var fill_window = (s2) => {
-      const _w_size = s2.w_size;
+    var fill_window = (s3) => {
+      const _w_size = s3.w_size;
       let n3, more, str3;
       do {
-        more = s2.window_size - s2.lookahead - s2.strstart;
-        if (s2.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD)) {
-          s2.window.set(s2.window.subarray(_w_size, _w_size + _w_size - more), 0);
-          s2.match_start -= _w_size;
-          s2.strstart -= _w_size;
-          s2.block_start -= _w_size;
-          if (s2.insert > s2.strstart) {
-            s2.insert = s2.strstart;
+        more = s3.window_size - s3.lookahead - s3.strstart;
+        if (s3.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD)) {
+          s3.window.set(s3.window.subarray(_w_size, _w_size + _w_size - more), 0);
+          s3.match_start -= _w_size;
+          s3.strstart -= _w_size;
+          s3.block_start -= _w_size;
+          if (s3.insert > s3.strstart) {
+            s3.insert = s3.strstart;
           }
-          slide_hash(s2);
+          slide_hash(s3);
           more += _w_size;
         }
-        if (s2.strm.avail_in === 0) {
+        if (s3.strm.avail_in === 0) {
           break;
         }
-        n3 = read_buf(s2.strm, s2.window, s2.strstart + s2.lookahead, more);
-        s2.lookahead += n3;
-        if (s2.lookahead + s2.insert >= MIN_MATCH) {
-          str3 = s2.strstart - s2.insert;
-          s2.ins_h = s2.window[str3];
-          s2.ins_h = HASH(s2, s2.ins_h, s2.window[str3 + 1]);
-          while (s2.insert) {
-            s2.ins_h = HASH(s2, s2.ins_h, s2.window[str3 + MIN_MATCH - 1]);
-            s2.prev[str3 & s2.w_mask] = s2.head[s2.ins_h];
-            s2.head[s2.ins_h] = str3;
+        n3 = read_buf(s3.strm, s3.window, s3.strstart + s3.lookahead, more);
+        s3.lookahead += n3;
+        if (s3.lookahead + s3.insert >= MIN_MATCH) {
+          str3 = s3.strstart - s3.insert;
+          s3.ins_h = s3.window[str3];
+          s3.ins_h = HASH(s3, s3.ins_h, s3.window[str3 + 1]);
+          while (s3.insert) {
+            s3.ins_h = HASH(s3, s3.ins_h, s3.window[str3 + MIN_MATCH - 1]);
+            s3.prev[str3 & s3.w_mask] = s3.head[s3.ins_h];
+            s3.head[s3.ins_h] = str3;
             str3++;
-            s2.insert--;
-            if (s2.lookahead + s2.insert < MIN_MATCH) {
+            s3.insert--;
+            if (s3.lookahead + s3.insert < MIN_MATCH) {
               break;
             }
           }
         }
-      } while (s2.lookahead < MIN_LOOKAHEAD && s2.strm.avail_in !== 0);
+      } while (s3.lookahead < MIN_LOOKAHEAD && s3.strm.avail_in !== 0);
     };
-    var deflate_stored = (s2, flush) => {
-      let min_block = s2.pending_buf_size - 5 > s2.w_size ? s2.w_size : s2.pending_buf_size - 5;
+    var deflate_stored = (s3, flush) => {
+      let min_block = s3.pending_buf_size - 5 > s3.w_size ? s3.w_size : s3.pending_buf_size - 5;
       let len, left, have, last = 0;
-      let used = s2.strm.avail_in;
+      let used = s3.strm.avail_in;
       do {
         len = 65535;
-        have = s2.bi_valid + 42 >> 3;
-        if (s2.strm.avail_out < have) {
+        have = s3.bi_valid + 42 >> 3;
+        if (s3.strm.avail_out < have) {
           break;
         }
-        have = s2.strm.avail_out - have;
-        left = s2.strstart - s2.block_start;
-        if (len > left + s2.strm.avail_in) {
-          len = left + s2.strm.avail_in;
+        have = s3.strm.avail_out - have;
+        left = s3.strstart - s3.block_start;
+        if (len > left + s3.strm.avail_in) {
+          len = left + s3.strm.avail_in;
         }
         if (len > have) {
           len = have;
         }
-        if (len < min_block && (len === 0 && flush !== Z_FINISH || flush === Z_NO_FLUSH || len !== left + s2.strm.avail_in)) {
+        if (len < min_block && (len === 0 && flush !== Z_FINISH || flush === Z_NO_FLUSH || len !== left + s3.strm.avail_in)) {
           break;
         }
-        last = flush === Z_FINISH && len === left + s2.strm.avail_in ? 1 : 0;
-        _tr_stored_block(s2, 0, 0, last);
-        s2.pending_buf[s2.pending - 4] = len;
-        s2.pending_buf[s2.pending - 3] = len >> 8;
-        s2.pending_buf[s2.pending - 2] = ~len;
-        s2.pending_buf[s2.pending - 1] = ~len >> 8;
-        flush_pending(s2.strm);
+        last = flush === Z_FINISH && len === left + s3.strm.avail_in ? 1 : 0;
+        _tr_stored_block(s3, 0, 0, last);
+        s3.pending_buf[s3.pending - 4] = len;
+        s3.pending_buf[s3.pending - 3] = len >> 8;
+        s3.pending_buf[s3.pending - 2] = ~len;
+        s3.pending_buf[s3.pending - 1] = ~len >> 8;
+        flush_pending(s3.strm);
         if (left) {
           if (left > len) {
             left = len;
           }
-          s2.strm.output.set(s2.window.subarray(s2.block_start, s2.block_start + left), s2.strm.next_out);
-          s2.strm.next_out += left;
-          s2.strm.avail_out -= left;
-          s2.strm.total_out += left;
-          s2.block_start += left;
+          s3.strm.output.set(s3.window.subarray(s3.block_start, s3.block_start + left), s3.strm.next_out);
+          s3.strm.next_out += left;
+          s3.strm.avail_out -= left;
+          s3.strm.total_out += left;
+          s3.block_start += left;
           len -= left;
         }
         if (len) {
-          read_buf(s2.strm, s2.strm.output, s2.strm.next_out, len);
-          s2.strm.next_out += len;
-          s2.strm.avail_out -= len;
-          s2.strm.total_out += len;
+          read_buf(s3.strm, s3.strm.output, s3.strm.next_out, len);
+          s3.strm.next_out += len;
+          s3.strm.avail_out -= len;
+          s3.strm.total_out += len;
         }
       } while (last === 0);
-      used -= s2.strm.avail_in;
+      used -= s3.strm.avail_in;
       if (used) {
-        if (used >= s2.w_size) {
-          s2.matches = 2;
-          s2.window.set(s2.strm.input.subarray(s2.strm.next_in - s2.w_size, s2.strm.next_in), 0);
-          s2.strstart = s2.w_size;
-          s2.insert = s2.strstart;
+        if (used >= s3.w_size) {
+          s3.matches = 2;
+          s3.window.set(s3.strm.input.subarray(s3.strm.next_in - s3.w_size, s3.strm.next_in), 0);
+          s3.strstart = s3.w_size;
+          s3.insert = s3.strstart;
         } else {
-          if (s2.window_size - s2.strstart <= used) {
-            s2.strstart -= s2.w_size;
-            s2.window.set(s2.window.subarray(s2.w_size, s2.w_size + s2.strstart), 0);
-            if (s2.matches < 2) {
-              s2.matches++;
+          if (s3.window_size - s3.strstart <= used) {
+            s3.strstart -= s3.w_size;
+            s3.window.set(s3.window.subarray(s3.w_size, s3.w_size + s3.strstart), 0);
+            if (s3.matches < 2) {
+              s3.matches++;
             }
-            if (s2.insert > s2.strstart) {
-              s2.insert = s2.strstart;
+            if (s3.insert > s3.strstart) {
+              s3.insert = s3.strstart;
             }
           }
-          s2.window.set(s2.strm.input.subarray(s2.strm.next_in - used, s2.strm.next_in), s2.strstart);
-          s2.strstart += used;
-          s2.insert += used > s2.w_size - s2.insert ? s2.w_size - s2.insert : used;
+          s3.window.set(s3.strm.input.subarray(s3.strm.next_in - used, s3.strm.next_in), s3.strstart);
+          s3.strstart += used;
+          s3.insert += used > s3.w_size - s3.insert ? s3.w_size - s3.insert : used;
         }
-        s2.block_start = s2.strstart;
+        s3.block_start = s3.strstart;
       }
-      if (s2.high_water < s2.strstart) {
-        s2.high_water = s2.strstart;
+      if (s3.high_water < s3.strstart) {
+        s3.high_water = s3.strstart;
       }
       if (last) {
         return BS_FINISH_DONE;
       }
-      if (flush !== Z_NO_FLUSH && flush !== Z_FINISH && s2.strm.avail_in === 0 && s2.strstart === s2.block_start) {
+      if (flush !== Z_NO_FLUSH && flush !== Z_FINISH && s3.strm.avail_in === 0 && s3.strstart === s3.block_start) {
         return BS_BLOCK_DONE;
       }
-      have = s2.window_size - s2.strstart;
-      if (s2.strm.avail_in > have && s2.block_start >= s2.w_size) {
-        s2.block_start -= s2.w_size;
-        s2.strstart -= s2.w_size;
-        s2.window.set(s2.window.subarray(s2.w_size, s2.w_size + s2.strstart), 0);
-        if (s2.matches < 2) {
-          s2.matches++;
+      have = s3.window_size - s3.strstart;
+      if (s3.strm.avail_in > have && s3.block_start >= s3.w_size) {
+        s3.block_start -= s3.w_size;
+        s3.strstart -= s3.w_size;
+        s3.window.set(s3.window.subarray(s3.w_size, s3.w_size + s3.strstart), 0);
+        if (s3.matches < 2) {
+          s3.matches++;
         }
-        have += s2.w_size;
-        if (s2.insert > s2.strstart) {
-          s2.insert = s2.strstart;
+        have += s3.w_size;
+        if (s3.insert > s3.strstart) {
+          s3.insert = s3.strstart;
         }
       }
-      if (have > s2.strm.avail_in) {
-        have = s2.strm.avail_in;
+      if (have > s3.strm.avail_in) {
+        have = s3.strm.avail_in;
       }
       if (have) {
-        read_buf(s2.strm, s2.window, s2.strstart, have);
-        s2.strstart += have;
-        s2.insert += have > s2.w_size - s2.insert ? s2.w_size - s2.insert : have;
+        read_buf(s3.strm, s3.window, s3.strstart, have);
+        s3.strstart += have;
+        s3.insert += have > s3.w_size - s3.insert ? s3.w_size - s3.insert : have;
       }
-      if (s2.high_water < s2.strstart) {
-        s2.high_water = s2.strstart;
+      if (s3.high_water < s3.strstart) {
+        s3.high_water = s3.strstart;
       }
-      have = s2.bi_valid + 42 >> 3;
-      have = s2.pending_buf_size - have > 65535 ? 65535 : s2.pending_buf_size - have;
-      min_block = have > s2.w_size ? s2.w_size : have;
-      left = s2.strstart - s2.block_start;
-      if (left >= min_block || (left || flush === Z_FINISH) && flush !== Z_NO_FLUSH && s2.strm.avail_in === 0 && left <= have) {
+      have = s3.bi_valid + 42 >> 3;
+      have = s3.pending_buf_size - have > 65535 ? 65535 : s3.pending_buf_size - have;
+      min_block = have > s3.w_size ? s3.w_size : have;
+      left = s3.strstart - s3.block_start;
+      if (left >= min_block || (left || flush === Z_FINISH) && flush !== Z_NO_FLUSH && s3.strm.avail_in === 0 && left <= have) {
         len = left > have ? have : left;
-        last = flush === Z_FINISH && s2.strm.avail_in === 0 && len === left ? 1 : 0;
-        _tr_stored_block(s2, s2.block_start, len, last);
-        s2.block_start += len;
-        flush_pending(s2.strm);
+        last = flush === Z_FINISH && s3.strm.avail_in === 0 && len === left ? 1 : 0;
+        _tr_stored_block(s3, s3.block_start, len, last);
+        s3.block_start += len;
+        flush_pending(s3.strm);
       }
       return last ? BS_FINISH_STARTED : BS_NEED_MORE;
     };
-    var deflate_fast = (s2, flush) => {
+    var deflate_fast = (s3, flush) => {
       let hash_head;
       let bflush;
       for (; ; ) {
-        if (s2.lookahead < MIN_LOOKAHEAD) {
-          fill_window(s2);
-          if (s2.lookahead < MIN_LOOKAHEAD && flush === Z_NO_FLUSH) {
+        if (s3.lookahead < MIN_LOOKAHEAD) {
+          fill_window(s3);
+          if (s3.lookahead < MIN_LOOKAHEAD && flush === Z_NO_FLUSH) {
             return BS_NEED_MORE;
           }
-          if (s2.lookahead === 0) {
+          if (s3.lookahead === 0) {
             break;
           }
         }
         hash_head = 0;
-        if (s2.lookahead >= MIN_MATCH) {
-          s2.ins_h = HASH(s2, s2.ins_h, s2.window[s2.strstart + MIN_MATCH - 1]);
-          hash_head = s2.prev[s2.strstart & s2.w_mask] = s2.head[s2.ins_h];
-          s2.head[s2.ins_h] = s2.strstart;
+        if (s3.lookahead >= MIN_MATCH) {
+          s3.ins_h = HASH(s3, s3.ins_h, s3.window[s3.strstart + MIN_MATCH - 1]);
+          hash_head = s3.prev[s3.strstart & s3.w_mask] = s3.head[s3.ins_h];
+          s3.head[s3.ins_h] = s3.strstart;
         }
-        if (hash_head !== 0 && s2.strstart - hash_head <= s2.w_size - MIN_LOOKAHEAD) {
-          s2.match_length = longest_match(s2, hash_head);
+        if (hash_head !== 0 && s3.strstart - hash_head <= s3.w_size - MIN_LOOKAHEAD) {
+          s3.match_length = longest_match(s3, hash_head);
         }
-        if (s2.match_length >= MIN_MATCH) {
-          bflush = _tr_tally(s2, s2.strstart - s2.match_start, s2.match_length - MIN_MATCH);
-          s2.lookahead -= s2.match_length;
-          if (s2.match_length <= s2.max_lazy_match && s2.lookahead >= MIN_MATCH) {
-            s2.match_length--;
+        if (s3.match_length >= MIN_MATCH) {
+          bflush = _tr_tally(s3, s3.strstart - s3.match_start, s3.match_length - MIN_MATCH);
+          s3.lookahead -= s3.match_length;
+          if (s3.match_length <= s3.max_lazy_match && s3.lookahead >= MIN_MATCH) {
+            s3.match_length--;
             do {
-              s2.strstart++;
-              s2.ins_h = HASH(s2, s2.ins_h, s2.window[s2.strstart + MIN_MATCH - 1]);
-              hash_head = s2.prev[s2.strstart & s2.w_mask] = s2.head[s2.ins_h];
-              s2.head[s2.ins_h] = s2.strstart;
-            } while (--s2.match_length !== 0);
-            s2.strstart++;
+              s3.strstart++;
+              s3.ins_h = HASH(s3, s3.ins_h, s3.window[s3.strstart + MIN_MATCH - 1]);
+              hash_head = s3.prev[s3.strstart & s3.w_mask] = s3.head[s3.ins_h];
+              s3.head[s3.ins_h] = s3.strstart;
+            } while (--s3.match_length !== 0);
+            s3.strstart++;
           } else {
-            s2.strstart += s2.match_length;
-            s2.match_length = 0;
-            s2.ins_h = s2.window[s2.strstart];
-            s2.ins_h = HASH(s2, s2.ins_h, s2.window[s2.strstart + 1]);
+            s3.strstart += s3.match_length;
+            s3.match_length = 0;
+            s3.ins_h = s3.window[s3.strstart];
+            s3.ins_h = HASH(s3, s3.ins_h, s3.window[s3.strstart + 1]);
           }
         } else {
-          bflush = _tr_tally(s2, 0, s2.window[s2.strstart]);
-          s2.lookahead--;
-          s2.strstart++;
+          bflush = _tr_tally(s3, 0, s3.window[s3.strstart]);
+          s3.lookahead--;
+          s3.strstart++;
         }
         if (bflush) {
-          flush_block_only(s2, false);
-          if (s2.strm.avail_out === 0) {
+          flush_block_only(s3, false);
+          if (s3.strm.avail_out === 0) {
             return BS_NEED_MORE;
           }
         }
       }
-      s2.insert = s2.strstart < MIN_MATCH - 1 ? s2.strstart : MIN_MATCH - 1;
+      s3.insert = s3.strstart < MIN_MATCH - 1 ? s3.strstart : MIN_MATCH - 1;
       if (flush === Z_FINISH) {
-        flush_block_only(s2, true);
-        if (s2.strm.avail_out === 0) {
+        flush_block_only(s3, true);
+        if (s3.strm.avail_out === 0) {
           return BS_FINISH_STARTED;
         }
         return BS_FINISH_DONE;
       }
-      if (s2.sym_next) {
-        flush_block_only(s2, false);
-        if (s2.strm.avail_out === 0) {
+      if (s3.sym_next) {
+        flush_block_only(s3, false);
+        if (s3.strm.avail_out === 0) {
           return BS_NEED_MORE;
         }
       }
       return BS_BLOCK_DONE;
     };
-    var deflate_slow = (s2, flush) => {
+    var deflate_slow = (s3, flush) => {
       let hash_head;
       let bflush;
       let max_insert;
       for (; ; ) {
-        if (s2.lookahead < MIN_LOOKAHEAD) {
-          fill_window(s2);
-          if (s2.lookahead < MIN_LOOKAHEAD && flush === Z_NO_FLUSH) {
+        if (s3.lookahead < MIN_LOOKAHEAD) {
+          fill_window(s3);
+          if (s3.lookahead < MIN_LOOKAHEAD && flush === Z_NO_FLUSH) {
             return BS_NEED_MORE;
           }
-          if (s2.lookahead === 0) {
+          if (s3.lookahead === 0) {
             break;
           }
         }
         hash_head = 0;
-        if (s2.lookahead >= MIN_MATCH) {
-          s2.ins_h = HASH(s2, s2.ins_h, s2.window[s2.strstart + MIN_MATCH - 1]);
-          hash_head = s2.prev[s2.strstart & s2.w_mask] = s2.head[s2.ins_h];
-          s2.head[s2.ins_h] = s2.strstart;
+        if (s3.lookahead >= MIN_MATCH) {
+          s3.ins_h = HASH(s3, s3.ins_h, s3.window[s3.strstart + MIN_MATCH - 1]);
+          hash_head = s3.prev[s3.strstart & s3.w_mask] = s3.head[s3.ins_h];
+          s3.head[s3.ins_h] = s3.strstart;
         }
-        s2.prev_length = s2.match_length;
-        s2.prev_match = s2.match_start;
-        s2.match_length = MIN_MATCH - 1;
-        if (hash_head !== 0 && s2.prev_length < s2.max_lazy_match && s2.strstart - hash_head <= s2.w_size - MIN_LOOKAHEAD) {
-          s2.match_length = longest_match(s2, hash_head);
-          if (s2.match_length <= 5 && (s2.strategy === Z_FILTERED || s2.match_length === MIN_MATCH && s2.strstart - s2.match_start > 4096)) {
-            s2.match_length = MIN_MATCH - 1;
+        s3.prev_length = s3.match_length;
+        s3.prev_match = s3.match_start;
+        s3.match_length = MIN_MATCH - 1;
+        if (hash_head !== 0 && s3.prev_length < s3.max_lazy_match && s3.strstart - hash_head <= s3.w_size - MIN_LOOKAHEAD) {
+          s3.match_length = longest_match(s3, hash_head);
+          if (s3.match_length <= 5 && (s3.strategy === Z_FILTERED || s3.match_length === MIN_MATCH && s3.strstart - s3.match_start > 4096)) {
+            s3.match_length = MIN_MATCH - 1;
           }
         }
-        if (s2.prev_length >= MIN_MATCH && s2.match_length <= s2.prev_length) {
-          max_insert = s2.strstart + s2.lookahead - MIN_MATCH;
-          bflush = _tr_tally(s2, s2.strstart - 1 - s2.prev_match, s2.prev_length - MIN_MATCH);
-          s2.lookahead -= s2.prev_length - 1;
-          s2.prev_length -= 2;
+        if (s3.prev_length >= MIN_MATCH && s3.match_length <= s3.prev_length) {
+          max_insert = s3.strstart + s3.lookahead - MIN_MATCH;
+          bflush = _tr_tally(s3, s3.strstart - 1 - s3.prev_match, s3.prev_length - MIN_MATCH);
+          s3.lookahead -= s3.prev_length - 1;
+          s3.prev_length -= 2;
           do {
-            if (++s2.strstart <= max_insert) {
-              s2.ins_h = HASH(s2, s2.ins_h, s2.window[s2.strstart + MIN_MATCH - 1]);
-              hash_head = s2.prev[s2.strstart & s2.w_mask] = s2.head[s2.ins_h];
-              s2.head[s2.ins_h] = s2.strstart;
+            if (++s3.strstart <= max_insert) {
+              s3.ins_h = HASH(s3, s3.ins_h, s3.window[s3.strstart + MIN_MATCH - 1]);
+              hash_head = s3.prev[s3.strstart & s3.w_mask] = s3.head[s3.ins_h];
+              s3.head[s3.ins_h] = s3.strstart;
             }
-          } while (--s2.prev_length !== 0);
-          s2.match_available = 0;
-          s2.match_length = MIN_MATCH - 1;
-          s2.strstart++;
+          } while (--s3.prev_length !== 0);
+          s3.match_available = 0;
+          s3.match_length = MIN_MATCH - 1;
+          s3.strstart++;
           if (bflush) {
-            flush_block_only(s2, false);
-            if (s2.strm.avail_out === 0) {
+            flush_block_only(s3, false);
+            if (s3.strm.avail_out === 0) {
               return BS_NEED_MORE;
             }
           }
-        } else if (s2.match_available) {
-          bflush = _tr_tally(s2, 0, s2.window[s2.strstart - 1]);
+        } else if (s3.match_available) {
+          bflush = _tr_tally(s3, 0, s3.window[s3.strstart - 1]);
           if (bflush) {
-            flush_block_only(s2, false);
+            flush_block_only(s3, false);
           }
-          s2.strstart++;
-          s2.lookahead--;
-          if (s2.strm.avail_out === 0) {
+          s3.strstart++;
+          s3.lookahead--;
+          if (s3.strm.avail_out === 0) {
             return BS_NEED_MORE;
           }
         } else {
-          s2.match_available = 1;
-          s2.strstart++;
-          s2.lookahead--;
+          s3.match_available = 1;
+          s3.strstart++;
+          s3.lookahead--;
         }
       }
-      if (s2.match_available) {
-        bflush = _tr_tally(s2, 0, s2.window[s2.strstart - 1]);
-        s2.match_available = 0;
+      if (s3.match_available) {
+        bflush = _tr_tally(s3, 0, s3.window[s3.strstart - 1]);
+        s3.match_available = 0;
       }
-      s2.insert = s2.strstart < MIN_MATCH - 1 ? s2.strstart : MIN_MATCH - 1;
+      s3.insert = s3.strstart < MIN_MATCH - 1 ? s3.strstart : MIN_MATCH - 1;
       if (flush === Z_FINISH) {
-        flush_block_only(s2, true);
-        if (s2.strm.avail_out === 0) {
+        flush_block_only(s3, true);
+        if (s3.strm.avail_out === 0) {
           return BS_FINISH_STARTED;
         }
         return BS_FINISH_DONE;
       }
-      if (s2.sym_next) {
-        flush_block_only(s2, false);
-        if (s2.strm.avail_out === 0) {
+      if (s3.sym_next) {
+        flush_block_only(s3, false);
+        if (s3.strm.avail_out === 0) {
           return BS_NEED_MORE;
         }
       }
       return BS_BLOCK_DONE;
     };
-    var deflate_rle = (s2, flush) => {
+    var deflate_rle = (s3, flush) => {
       let bflush;
       let prev;
       let scan, strend;
-      const _win = s2.window;
+      const _win = s3.window;
       for (; ; ) {
-        if (s2.lookahead <= MAX_MATCH) {
-          fill_window(s2);
-          if (s2.lookahead <= MAX_MATCH && flush === Z_NO_FLUSH) {
+        if (s3.lookahead <= MAX_MATCH) {
+          fill_window(s3);
+          if (s3.lookahead <= MAX_MATCH && flush === Z_NO_FLUSH) {
             return BS_NEED_MORE;
           }
-          if (s2.lookahead === 0) {
+          if (s3.lookahead === 0) {
             break;
           }
         }
-        s2.match_length = 0;
-        if (s2.lookahead >= MIN_MATCH && s2.strstart > 0) {
-          scan = s2.strstart - 1;
+        s3.match_length = 0;
+        if (s3.lookahead >= MIN_MATCH && s3.strstart > 0) {
+          scan = s3.strstart - 1;
           prev = _win[scan];
           if (prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan]) {
-            strend = s2.strstart + MAX_MATCH;
+            strend = s3.strstart + MAX_MATCH;
             do {
             } while (prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && prev === _win[++scan] && scan < strend);
-            s2.match_length = MAX_MATCH - (strend - scan);
-            if (s2.match_length > s2.lookahead) {
-              s2.match_length = s2.lookahead;
+            s3.match_length = MAX_MATCH - (strend - scan);
+            if (s3.match_length > s3.lookahead) {
+              s3.match_length = s3.lookahead;
             }
           }
         }
-        if (s2.match_length >= MIN_MATCH) {
-          bflush = _tr_tally(s2, 1, s2.match_length - MIN_MATCH);
-          s2.lookahead -= s2.match_length;
-          s2.strstart += s2.match_length;
-          s2.match_length = 0;
+        if (s3.match_length >= MIN_MATCH) {
+          bflush = _tr_tally(s3, 1, s3.match_length - MIN_MATCH);
+          s3.lookahead -= s3.match_length;
+          s3.strstart += s3.match_length;
+          s3.match_length = 0;
         } else {
-          bflush = _tr_tally(s2, 0, s2.window[s2.strstart]);
-          s2.lookahead--;
-          s2.strstart++;
+          bflush = _tr_tally(s3, 0, s3.window[s3.strstart]);
+          s3.lookahead--;
+          s3.strstart++;
         }
         if (bflush) {
-          flush_block_only(s2, false);
-          if (s2.strm.avail_out === 0) {
+          flush_block_only(s3, false);
+          if (s3.strm.avail_out === 0) {
             return BS_NEED_MORE;
           }
         }
       }
-      s2.insert = 0;
+      s3.insert = 0;
       if (flush === Z_FINISH) {
-        flush_block_only(s2, true);
-        if (s2.strm.avail_out === 0) {
+        flush_block_only(s3, true);
+        if (s3.strm.avail_out === 0) {
           return BS_FINISH_STARTED;
         }
         return BS_FINISH_DONE;
       }
-      if (s2.sym_next) {
-        flush_block_only(s2, false);
-        if (s2.strm.avail_out === 0) {
+      if (s3.sym_next) {
+        flush_block_only(s3, false);
+        if (s3.strm.avail_out === 0) {
           return BS_NEED_MORE;
         }
       }
       return BS_BLOCK_DONE;
     };
-    var deflate_huff = (s2, flush) => {
+    var deflate_huff = (s3, flush) => {
       let bflush;
       for (; ; ) {
-        if (s2.lookahead === 0) {
-          fill_window(s2);
-          if (s2.lookahead === 0) {
+        if (s3.lookahead === 0) {
+          fill_window(s3);
+          if (s3.lookahead === 0) {
             if (flush === Z_NO_FLUSH) {
               return BS_NEED_MORE;
             }
             break;
           }
         }
-        s2.match_length = 0;
-        bflush = _tr_tally(s2, 0, s2.window[s2.strstart]);
-        s2.lookahead--;
-        s2.strstart++;
+        s3.match_length = 0;
+        bflush = _tr_tally(s3, 0, s3.window[s3.strstart]);
+        s3.lookahead--;
+        s3.strstart++;
         if (bflush) {
-          flush_block_only(s2, false);
-          if (s2.strm.avail_out === 0) {
+          flush_block_only(s3, false);
+          if (s3.strm.avail_out === 0) {
             return BS_NEED_MORE;
           }
         }
       }
-      s2.insert = 0;
+      s3.insert = 0;
       if (flush === Z_FINISH) {
-        flush_block_only(s2, true);
-        if (s2.strm.avail_out === 0) {
+        flush_block_only(s3, true);
+        if (s3.strm.avail_out === 0) {
           return BS_FINISH_STARTED;
         }
         return BS_FINISH_DONE;
       }
-      if (s2.sym_next) {
-        flush_block_only(s2, false);
-        if (s2.strm.avail_out === 0) {
+      if (s3.sym_next) {
+        flush_block_only(s3, false);
+        if (s3.strm.avail_out === 0) {
           return BS_NEED_MORE;
         }
       }
@@ -71134,20 +71421,20 @@ var require_deflate3 = __commonJS({
       new Config(32, 258, 258, 4096, deflate_slow)
       /* 9 max compression */
     ];
-    var lm_init = (s2) => {
-      s2.window_size = 2 * s2.w_size;
-      zero(s2.head);
-      s2.max_lazy_match = configuration_table[s2.level].max_lazy;
-      s2.good_match = configuration_table[s2.level].good_length;
-      s2.nice_match = configuration_table[s2.level].nice_length;
-      s2.max_chain_length = configuration_table[s2.level].max_chain;
-      s2.strstart = 0;
-      s2.block_start = 0;
-      s2.lookahead = 0;
-      s2.insert = 0;
-      s2.match_length = s2.prev_length = MIN_MATCH - 1;
-      s2.match_available = 0;
-      s2.ins_h = 0;
+    var lm_init = (s3) => {
+      s3.window_size = 2 * s3.w_size;
+      zero(s3.head);
+      s3.max_lazy_match = configuration_table[s3.level].max_lazy;
+      s3.good_match = configuration_table[s3.level].good_length;
+      s3.nice_match = configuration_table[s3.level].nice_length;
+      s3.max_chain_length = configuration_table[s3.level].max_chain;
+      s3.strstart = 0;
+      s3.block_start = 0;
+      s3.lookahead = 0;
+      s3.insert = 0;
+      s3.match_length = s3.prev_length = MIN_MATCH - 1;
+      s3.match_available = 0;
+      s3.ins_h = 0;
     };
     function DeflateState() {
       this.strm = null;
@@ -71218,10 +71505,10 @@ var require_deflate3 = __commonJS({
       if (!strm) {
         return 1;
       }
-      const s2 = strm.state;
-      if (!s2 || s2.strm !== strm || s2.status !== INIT_STATE && //#ifdef GZIP
-      s2.status !== GZIP_STATE && //#endif
-      s2.status !== EXTRA_STATE && s2.status !== NAME_STATE && s2.status !== COMMENT_STATE && s2.status !== HCRC_STATE && s2.status !== BUSY_STATE && s2.status !== FINISH_STATE) {
+      const s3 = strm.state;
+      if (!s3 || s3.strm !== strm || s3.status !== INIT_STATE && //#ifdef GZIP
+      s3.status !== GZIP_STATE && //#endif
+      s3.status !== EXTRA_STATE && s3.status !== NAME_STATE && s3.status !== COMMENT_STATE && s3.status !== HCRC_STATE && s3.status !== BUSY_STATE && s3.status !== FINISH_STATE) {
         return 1;
       }
       return 0;
@@ -71232,20 +71519,20 @@ var require_deflate3 = __commonJS({
       }
       strm.total_in = strm.total_out = 0;
       strm.data_type = Z_UNKNOWN;
-      const s2 = strm.state;
-      s2.pending = 0;
-      s2.pending_out = 0;
-      if (s2.wrap < 0) {
-        s2.wrap = -s2.wrap;
+      const s3 = strm.state;
+      s3.pending = 0;
+      s3.pending_out = 0;
+      if (s3.wrap < 0) {
+        s3.wrap = -s3.wrap;
       }
-      s2.status = //#ifdef GZIP
-      s2.wrap === 2 ? GZIP_STATE : (
+      s3.status = //#ifdef GZIP
+      s3.wrap === 2 ? GZIP_STATE : (
         //#endif
-        s2.wrap ? INIT_STATE : BUSY_STATE
+        s3.wrap ? INIT_STATE : BUSY_STATE
       );
-      strm.adler = s2.wrap === 2 ? 0 : 1;
-      s2.last_flush = -2;
-      _tr_init(s2);
+      strm.adler = s3.wrap === 2 ? 0 : 1;
+      s3.last_flush = -2;
+      _tr_init(s3);
       return Z_OK;
     };
     var deflateReset = (strm) => {
@@ -71283,30 +71570,30 @@ var require_deflate3 = __commonJS({
       if (windowBits === 8) {
         windowBits = 9;
       }
-      const s2 = new DeflateState();
-      strm.state = s2;
-      s2.strm = strm;
-      s2.status = INIT_STATE;
-      s2.wrap = wrap;
-      s2.gzhead = null;
-      s2.w_bits = windowBits;
-      s2.w_size = 1 << s2.w_bits;
-      s2.w_mask = s2.w_size - 1;
-      s2.hash_bits = memLevel + 7;
-      s2.hash_size = 1 << s2.hash_bits;
-      s2.hash_mask = s2.hash_size - 1;
-      s2.hash_shift = ~~((s2.hash_bits + MIN_MATCH - 1) / MIN_MATCH);
-      s2.window = new Uint8Array(s2.w_size * 2);
-      s2.head = new Uint16Array(s2.hash_size);
-      s2.prev = new Uint16Array(s2.w_size);
-      s2.lit_bufsize = 1 << memLevel + 6;
-      s2.pending_buf_size = s2.lit_bufsize * 4;
-      s2.pending_buf = new Uint8Array(s2.pending_buf_size);
-      s2.sym_buf = s2.lit_bufsize;
-      s2.sym_end = (s2.lit_bufsize - 1) * 3;
-      s2.level = level;
-      s2.strategy = strategy;
-      s2.method = method;
+      const s3 = new DeflateState();
+      strm.state = s3;
+      s3.strm = strm;
+      s3.status = INIT_STATE;
+      s3.wrap = wrap;
+      s3.gzhead = null;
+      s3.w_bits = windowBits;
+      s3.w_size = 1 << s3.w_bits;
+      s3.w_mask = s3.w_size - 1;
+      s3.hash_bits = memLevel + 7;
+      s3.hash_size = 1 << s3.hash_bits;
+      s3.hash_mask = s3.hash_size - 1;
+      s3.hash_shift = ~~((s3.hash_bits + MIN_MATCH - 1) / MIN_MATCH);
+      s3.window = new Uint8Array(s3.w_size * 2);
+      s3.head = new Uint16Array(s3.hash_size);
+      s3.prev = new Uint16Array(s3.w_size);
+      s3.lit_bufsize = 1 << memLevel + 6;
+      s3.pending_buf_size = s3.lit_bufsize * 4;
+      s3.pending_buf = new Uint8Array(s3.pending_buf_size);
+      s3.sym_buf = s3.lit_bufsize;
+      s3.sym_end = (s3.lit_bufsize - 1) * 3;
+      s3.level = level;
+      s3.strategy = strategy;
+      s3.method = method;
       return deflateReset(strm);
     };
     var deflateInit = (strm, level) => {
@@ -71316,235 +71603,235 @@ var require_deflate3 = __commonJS({
       if (deflateStateCheck(strm) || flush > Z_BLOCK || flush < 0) {
         return strm ? err(strm, Z_STREAM_ERROR) : Z_STREAM_ERROR;
       }
-      const s2 = strm.state;
-      if (!strm.output || strm.avail_in !== 0 && !strm.input || s2.status === FINISH_STATE && flush !== Z_FINISH) {
+      const s3 = strm.state;
+      if (!strm.output || strm.avail_in !== 0 && !strm.input || s3.status === FINISH_STATE && flush !== Z_FINISH) {
         return err(strm, strm.avail_out === 0 ? Z_BUF_ERROR : Z_STREAM_ERROR);
       }
-      const old_flush = s2.last_flush;
-      s2.last_flush = flush;
-      if (s2.pending !== 0) {
+      const old_flush = s3.last_flush;
+      s3.last_flush = flush;
+      if (s3.pending !== 0) {
         flush_pending(strm);
         if (strm.avail_out === 0) {
-          s2.last_flush = -1;
+          s3.last_flush = -1;
           return Z_OK;
         }
       } else if (strm.avail_in === 0 && rank(flush) <= rank(old_flush) && flush !== Z_FINISH) {
         return err(strm, Z_BUF_ERROR);
       }
-      if (s2.status === FINISH_STATE && strm.avail_in !== 0) {
+      if (s3.status === FINISH_STATE && strm.avail_in !== 0) {
         return err(strm, Z_BUF_ERROR);
       }
-      if (s2.status === INIT_STATE && s2.wrap === 0) {
-        s2.status = BUSY_STATE;
+      if (s3.status === INIT_STATE && s3.wrap === 0) {
+        s3.status = BUSY_STATE;
       }
-      if (s2.status === INIT_STATE) {
-        let header = Z_DEFLATED + (s2.w_bits - 8 << 4) << 8;
+      if (s3.status === INIT_STATE) {
+        let header = Z_DEFLATED + (s3.w_bits - 8 << 4) << 8;
         let level_flags = -1;
-        if (s2.strategy >= Z_HUFFMAN_ONLY || s2.level < 2) {
+        if (s3.strategy >= Z_HUFFMAN_ONLY || s3.level < 2) {
           level_flags = 0;
-        } else if (s2.level < 6) {
+        } else if (s3.level < 6) {
           level_flags = 1;
-        } else if (s2.level === 6) {
+        } else if (s3.level === 6) {
           level_flags = 2;
         } else {
           level_flags = 3;
         }
         header |= level_flags << 6;
-        if (s2.strstart !== 0) {
+        if (s3.strstart !== 0) {
           header |= PRESET_DICT;
         }
         header += 31 - header % 31;
-        putShortMSB(s2, header);
-        if (s2.strstart !== 0) {
-          putShortMSB(s2, strm.adler >>> 16);
-          putShortMSB(s2, strm.adler & 65535);
+        putShortMSB(s3, header);
+        if (s3.strstart !== 0) {
+          putShortMSB(s3, strm.adler >>> 16);
+          putShortMSB(s3, strm.adler & 65535);
         }
         strm.adler = 1;
-        s2.status = BUSY_STATE;
+        s3.status = BUSY_STATE;
         flush_pending(strm);
-        if (s2.pending !== 0) {
-          s2.last_flush = -1;
+        if (s3.pending !== 0) {
+          s3.last_flush = -1;
           return Z_OK;
         }
       }
-      if (s2.status === GZIP_STATE) {
+      if (s3.status === GZIP_STATE) {
         strm.adler = 0;
-        put_byte(s2, 31);
-        put_byte(s2, 139);
-        put_byte(s2, 8);
-        if (!s2.gzhead) {
-          put_byte(s2, 0);
-          put_byte(s2, 0);
-          put_byte(s2, 0);
-          put_byte(s2, 0);
-          put_byte(s2, 0);
-          put_byte(s2, s2.level === 9 ? 2 : s2.strategy >= Z_HUFFMAN_ONLY || s2.level < 2 ? 4 : 0);
-          put_byte(s2, OS_CODE);
-          s2.status = BUSY_STATE;
+        put_byte(s3, 31);
+        put_byte(s3, 139);
+        put_byte(s3, 8);
+        if (!s3.gzhead) {
+          put_byte(s3, 0);
+          put_byte(s3, 0);
+          put_byte(s3, 0);
+          put_byte(s3, 0);
+          put_byte(s3, 0);
+          put_byte(s3, s3.level === 9 ? 2 : s3.strategy >= Z_HUFFMAN_ONLY || s3.level < 2 ? 4 : 0);
+          put_byte(s3, OS_CODE);
+          s3.status = BUSY_STATE;
           flush_pending(strm);
-          if (s2.pending !== 0) {
-            s2.last_flush = -1;
+          if (s3.pending !== 0) {
+            s3.last_flush = -1;
             return Z_OK;
           }
         } else {
           put_byte(
-            s2,
-            (s2.gzhead.text ? 1 : 0) + (s2.gzhead.hcrc ? 2 : 0) + (!s2.gzhead.extra ? 0 : 4) + (!s2.gzhead.name ? 0 : 8) + (!s2.gzhead.comment ? 0 : 16)
+            s3,
+            (s3.gzhead.text ? 1 : 0) + (s3.gzhead.hcrc ? 2 : 0) + (!s3.gzhead.extra ? 0 : 4) + (!s3.gzhead.name ? 0 : 8) + (!s3.gzhead.comment ? 0 : 16)
           );
-          put_byte(s2, s2.gzhead.time & 255);
-          put_byte(s2, s2.gzhead.time >> 8 & 255);
-          put_byte(s2, s2.gzhead.time >> 16 & 255);
-          put_byte(s2, s2.gzhead.time >> 24 & 255);
-          put_byte(s2, s2.level === 9 ? 2 : s2.strategy >= Z_HUFFMAN_ONLY || s2.level < 2 ? 4 : 0);
-          put_byte(s2, s2.gzhead.os & 255);
-          if (s2.gzhead.extra && s2.gzhead.extra.length) {
-            put_byte(s2, s2.gzhead.extra.length & 255);
-            put_byte(s2, s2.gzhead.extra.length >> 8 & 255);
+          put_byte(s3, s3.gzhead.time & 255);
+          put_byte(s3, s3.gzhead.time >> 8 & 255);
+          put_byte(s3, s3.gzhead.time >> 16 & 255);
+          put_byte(s3, s3.gzhead.time >> 24 & 255);
+          put_byte(s3, s3.level === 9 ? 2 : s3.strategy >= Z_HUFFMAN_ONLY || s3.level < 2 ? 4 : 0);
+          put_byte(s3, s3.gzhead.os & 255);
+          if (s3.gzhead.extra && s3.gzhead.extra.length) {
+            put_byte(s3, s3.gzhead.extra.length & 255);
+            put_byte(s3, s3.gzhead.extra.length >> 8 & 255);
           }
-          if (s2.gzhead.hcrc) {
-            strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending, 0);
+          if (s3.gzhead.hcrc) {
+            strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending, 0);
           }
-          s2.gzindex = 0;
-          s2.status = EXTRA_STATE;
+          s3.gzindex = 0;
+          s3.status = EXTRA_STATE;
         }
       }
-      if (s2.status === EXTRA_STATE) {
-        if (s2.gzhead.extra) {
-          let beg = s2.pending;
-          let left = (s2.gzhead.extra.length & 65535) - s2.gzindex;
-          while (s2.pending + left > s2.pending_buf_size) {
-            let copy = s2.pending_buf_size - s2.pending;
-            s2.pending_buf.set(s2.gzhead.extra.subarray(s2.gzindex, s2.gzindex + copy), s2.pending);
-            s2.pending = s2.pending_buf_size;
-            if (s2.gzhead.hcrc && s2.pending > beg) {
-              strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+      if (s3.status === EXTRA_STATE) {
+        if (s3.gzhead.extra) {
+          let beg = s3.pending;
+          let left = (s3.gzhead.extra.length & 65535) - s3.gzindex;
+          while (s3.pending + left > s3.pending_buf_size) {
+            let copy = s3.pending_buf_size - s3.pending;
+            s3.pending_buf.set(s3.gzhead.extra.subarray(s3.gzindex, s3.gzindex + copy), s3.pending);
+            s3.pending = s3.pending_buf_size;
+            if (s3.gzhead.hcrc && s3.pending > beg) {
+              strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
             }
-            s2.gzindex += copy;
+            s3.gzindex += copy;
             flush_pending(strm);
-            if (s2.pending !== 0) {
-              s2.last_flush = -1;
+            if (s3.pending !== 0) {
+              s3.last_flush = -1;
               return Z_OK;
             }
             beg = 0;
             left -= copy;
           }
-          let gzhead_extra = new Uint8Array(s2.gzhead.extra);
-          s2.pending_buf.set(gzhead_extra.subarray(s2.gzindex, s2.gzindex + left), s2.pending);
-          s2.pending += left;
-          if (s2.gzhead.hcrc && s2.pending > beg) {
-            strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+          let gzhead_extra = new Uint8Array(s3.gzhead.extra);
+          s3.pending_buf.set(gzhead_extra.subarray(s3.gzindex, s3.gzindex + left), s3.pending);
+          s3.pending += left;
+          if (s3.gzhead.hcrc && s3.pending > beg) {
+            strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
           }
-          s2.gzindex = 0;
+          s3.gzindex = 0;
         }
-        s2.status = NAME_STATE;
+        s3.status = NAME_STATE;
       }
-      if (s2.status === NAME_STATE) {
-        if (s2.gzhead.name) {
-          let beg = s2.pending;
+      if (s3.status === NAME_STATE) {
+        if (s3.gzhead.name) {
+          let beg = s3.pending;
           let val;
           do {
-            if (s2.pending === s2.pending_buf_size) {
-              if (s2.gzhead.hcrc && s2.pending > beg) {
-                strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+            if (s3.pending === s3.pending_buf_size) {
+              if (s3.gzhead.hcrc && s3.pending > beg) {
+                strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
               }
               flush_pending(strm);
-              if (s2.pending !== 0) {
-                s2.last_flush = -1;
+              if (s3.pending !== 0) {
+                s3.last_flush = -1;
                 return Z_OK;
               }
               beg = 0;
             }
-            if (s2.gzindex < s2.gzhead.name.length) {
-              val = s2.gzhead.name.charCodeAt(s2.gzindex++) & 255;
+            if (s3.gzindex < s3.gzhead.name.length) {
+              val = s3.gzhead.name.charCodeAt(s3.gzindex++) & 255;
             } else {
               val = 0;
             }
-            put_byte(s2, val);
+            put_byte(s3, val);
           } while (val !== 0);
-          if (s2.gzhead.hcrc && s2.pending > beg) {
-            strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+          if (s3.gzhead.hcrc && s3.pending > beg) {
+            strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
           }
-          s2.gzindex = 0;
+          s3.gzindex = 0;
         }
-        s2.status = COMMENT_STATE;
+        s3.status = COMMENT_STATE;
       }
-      if (s2.status === COMMENT_STATE) {
-        if (s2.gzhead.comment) {
-          let beg = s2.pending;
+      if (s3.status === COMMENT_STATE) {
+        if (s3.gzhead.comment) {
+          let beg = s3.pending;
           let val;
           do {
-            if (s2.pending === s2.pending_buf_size) {
-              if (s2.gzhead.hcrc && s2.pending > beg) {
-                strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+            if (s3.pending === s3.pending_buf_size) {
+              if (s3.gzhead.hcrc && s3.pending > beg) {
+                strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
               }
               flush_pending(strm);
-              if (s2.pending !== 0) {
-                s2.last_flush = -1;
+              if (s3.pending !== 0) {
+                s3.last_flush = -1;
                 return Z_OK;
               }
               beg = 0;
             }
-            if (s2.gzindex < s2.gzhead.comment.length) {
-              val = s2.gzhead.comment.charCodeAt(s2.gzindex++) & 255;
+            if (s3.gzindex < s3.gzhead.comment.length) {
+              val = s3.gzhead.comment.charCodeAt(s3.gzindex++) & 255;
             } else {
               val = 0;
             }
-            put_byte(s2, val);
+            put_byte(s3, val);
           } while (val !== 0);
-          if (s2.gzhead.hcrc && s2.pending > beg) {
-            strm.adler = crc32(strm.adler, s2.pending_buf, s2.pending - beg, beg);
+          if (s3.gzhead.hcrc && s3.pending > beg) {
+            strm.adler = crc32(strm.adler, s3.pending_buf, s3.pending - beg, beg);
           }
         }
-        s2.status = HCRC_STATE;
+        s3.status = HCRC_STATE;
       }
-      if (s2.status === HCRC_STATE) {
-        if (s2.gzhead.hcrc) {
-          if (s2.pending + 2 > s2.pending_buf_size) {
+      if (s3.status === HCRC_STATE) {
+        if (s3.gzhead.hcrc) {
+          if (s3.pending + 2 > s3.pending_buf_size) {
             flush_pending(strm);
-            if (s2.pending !== 0) {
-              s2.last_flush = -1;
+            if (s3.pending !== 0) {
+              s3.last_flush = -1;
               return Z_OK;
             }
           }
-          put_byte(s2, strm.adler & 255);
-          put_byte(s2, strm.adler >> 8 & 255);
+          put_byte(s3, strm.adler & 255);
+          put_byte(s3, strm.adler >> 8 & 255);
           strm.adler = 0;
         }
-        s2.status = BUSY_STATE;
+        s3.status = BUSY_STATE;
         flush_pending(strm);
-        if (s2.pending !== 0) {
-          s2.last_flush = -1;
+        if (s3.pending !== 0) {
+          s3.last_flush = -1;
           return Z_OK;
         }
       }
-      if (strm.avail_in !== 0 || s2.lookahead !== 0 || flush !== Z_NO_FLUSH && s2.status !== FINISH_STATE) {
-        let bstate = s2.level === 0 ? deflate_stored(s2, flush) : s2.strategy === Z_HUFFMAN_ONLY ? deflate_huff(s2, flush) : s2.strategy === Z_RLE ? deflate_rle(s2, flush) : configuration_table[s2.level].func(s2, flush);
+      if (strm.avail_in !== 0 || s3.lookahead !== 0 || flush !== Z_NO_FLUSH && s3.status !== FINISH_STATE) {
+        let bstate = s3.level === 0 ? deflate_stored(s3, flush) : s3.strategy === Z_HUFFMAN_ONLY ? deflate_huff(s3, flush) : s3.strategy === Z_RLE ? deflate_rle(s3, flush) : configuration_table[s3.level].func(s3, flush);
         if (bstate === BS_FINISH_STARTED || bstate === BS_FINISH_DONE) {
-          s2.status = FINISH_STATE;
+          s3.status = FINISH_STATE;
         }
         if (bstate === BS_NEED_MORE || bstate === BS_FINISH_STARTED) {
           if (strm.avail_out === 0) {
-            s2.last_flush = -1;
+            s3.last_flush = -1;
           }
           return Z_OK;
         }
         if (bstate === BS_BLOCK_DONE) {
           if (flush === Z_PARTIAL_FLUSH) {
-            _tr_align(s2);
+            _tr_align(s3);
           } else if (flush !== Z_BLOCK) {
-            _tr_stored_block(s2, 0, 0, false);
+            _tr_stored_block(s3, 0, 0, false);
             if (flush === Z_FULL_FLUSH) {
-              zero(s2.head);
-              if (s2.lookahead === 0) {
-                s2.strstart = 0;
-                s2.block_start = 0;
-                s2.insert = 0;
+              zero(s3.head);
+              if (s3.lookahead === 0) {
+                s3.strstart = 0;
+                s3.block_start = 0;
+                s3.insert = 0;
               }
             }
           }
           flush_pending(strm);
           if (strm.avail_out === 0) {
-            s2.last_flush = -1;
+            s3.last_flush = -1;
             return Z_OK;
           }
         }
@@ -71552,27 +71839,27 @@ var require_deflate3 = __commonJS({
       if (flush !== Z_FINISH) {
         return Z_OK;
       }
-      if (s2.wrap <= 0) {
+      if (s3.wrap <= 0) {
         return Z_STREAM_END;
       }
-      if (s2.wrap === 2) {
-        put_byte(s2, strm.adler & 255);
-        put_byte(s2, strm.adler >> 8 & 255);
-        put_byte(s2, strm.adler >> 16 & 255);
-        put_byte(s2, strm.adler >> 24 & 255);
-        put_byte(s2, strm.total_in & 255);
-        put_byte(s2, strm.total_in >> 8 & 255);
-        put_byte(s2, strm.total_in >> 16 & 255);
-        put_byte(s2, strm.total_in >> 24 & 255);
+      if (s3.wrap === 2) {
+        put_byte(s3, strm.adler & 255);
+        put_byte(s3, strm.adler >> 8 & 255);
+        put_byte(s3, strm.adler >> 16 & 255);
+        put_byte(s3, strm.adler >> 24 & 255);
+        put_byte(s3, strm.total_in & 255);
+        put_byte(s3, strm.total_in >> 8 & 255);
+        put_byte(s3, strm.total_in >> 16 & 255);
+        put_byte(s3, strm.total_in >> 24 & 255);
       } else {
-        putShortMSB(s2, strm.adler >>> 16);
-        putShortMSB(s2, strm.adler & 65535);
+        putShortMSB(s3, strm.adler >>> 16);
+        putShortMSB(s3, strm.adler & 65535);
       }
       flush_pending(strm);
-      if (s2.wrap > 0) {
-        s2.wrap = -s2.wrap;
+      if (s3.wrap > 0) {
+        s3.wrap = -s3.wrap;
       }
-      return s2.pending !== 0 ? Z_OK : Z_STREAM_END;
+      return s3.pending !== 0 ? Z_OK : Z_STREAM_END;
     };
     var deflateEnd = (strm) => {
       if (deflateStateCheck(strm)) {
@@ -71587,26 +71874,26 @@ var require_deflate3 = __commonJS({
       if (deflateStateCheck(strm)) {
         return Z_STREAM_ERROR;
       }
-      const s2 = strm.state;
-      const wrap = s2.wrap;
-      if (wrap === 2 || wrap === 1 && s2.status !== INIT_STATE || s2.lookahead) {
+      const s3 = strm.state;
+      const wrap = s3.wrap;
+      if (wrap === 2 || wrap === 1 && s3.status !== INIT_STATE || s3.lookahead) {
         return Z_STREAM_ERROR;
       }
       if (wrap === 1) {
         strm.adler = adler32(strm.adler, dictionary, dictLength, 0);
       }
-      s2.wrap = 0;
-      if (dictLength >= s2.w_size) {
+      s3.wrap = 0;
+      if (dictLength >= s3.w_size) {
         if (wrap === 0) {
-          zero(s2.head);
-          s2.strstart = 0;
-          s2.block_start = 0;
-          s2.insert = 0;
+          zero(s3.head);
+          s3.strstart = 0;
+          s3.block_start = 0;
+          s3.insert = 0;
         }
-        let tmpDict = new Uint8Array(s2.w_size);
-        tmpDict.set(dictionary.subarray(dictLength - s2.w_size, dictLength), 0);
+        let tmpDict = new Uint8Array(s3.w_size);
+        tmpDict.set(dictionary.subarray(dictLength - s3.w_size, dictLength), 0);
         dictionary = tmpDict;
-        dictLength = s2.w_size;
+        dictLength = s3.w_size;
       }
       const avail = strm.avail_in;
       const next = strm.next_in;
@@ -71614,30 +71901,30 @@ var require_deflate3 = __commonJS({
       strm.avail_in = dictLength;
       strm.next_in = 0;
       strm.input = dictionary;
-      fill_window(s2);
-      while (s2.lookahead >= MIN_MATCH) {
-        let str3 = s2.strstart;
-        let n3 = s2.lookahead - (MIN_MATCH - 1);
+      fill_window(s3);
+      while (s3.lookahead >= MIN_MATCH) {
+        let str3 = s3.strstart;
+        let n3 = s3.lookahead - (MIN_MATCH - 1);
         do {
-          s2.ins_h = HASH(s2, s2.ins_h, s2.window[str3 + MIN_MATCH - 1]);
-          s2.prev[str3 & s2.w_mask] = s2.head[s2.ins_h];
-          s2.head[s2.ins_h] = str3;
+          s3.ins_h = HASH(s3, s3.ins_h, s3.window[str3 + MIN_MATCH - 1]);
+          s3.prev[str3 & s3.w_mask] = s3.head[s3.ins_h];
+          s3.head[s3.ins_h] = str3;
           str3++;
         } while (--n3);
-        s2.strstart = str3;
-        s2.lookahead = MIN_MATCH - 1;
-        fill_window(s2);
+        s3.strstart = str3;
+        s3.lookahead = MIN_MATCH - 1;
+        fill_window(s3);
       }
-      s2.strstart += s2.lookahead;
-      s2.block_start = s2.strstart;
-      s2.insert = s2.lookahead;
-      s2.lookahead = 0;
-      s2.match_length = s2.prev_length = MIN_MATCH - 1;
-      s2.match_available = 0;
+      s3.strstart += s3.lookahead;
+      s3.block_start = s3.strstart;
+      s3.insert = s3.lookahead;
+      s3.lookahead = 0;
+      s3.match_length = s3.prev_length = MIN_MATCH - 1;
+      s3.match_available = 0;
       strm.next_in = next;
       strm.input = input;
       strm.avail_in = avail;
-      s2.wrap = wrap;
+      s3.wrap = wrap;
       return Z_OK;
     };
     module.exports.deflateInit = deflateInit;
@@ -82144,15 +82431,15 @@ var require_SVGPathData = __commonJS({
         for (var e2 = 0; e2 < t2.length; e2++) if ("number" != typeof t2[e2]) throw new Error("assertNumbers arguments[" + e2 + "] is not a number. " + typeof t2[e2] + " == typeof " + t2[e2]);
         return true;
       }
-      var s2 = Math.PI;
+      var s3 = Math.PI;
       function u(t2, r2, e2) {
         t2.lArcFlag = 0 === t2.lArcFlag ? 0 : 1, t2.sweepFlag = 0 === t2.sweepFlag ? 0 : 1;
         var a2 = t2.rX, i2 = t2.rY, o2 = t2.x, u2 = t2.y;
         a2 = Math.abs(t2.rX), i2 = Math.abs(t2.rY);
-        var h2 = n3([(r2 - o2) / 2, (e2 - u2) / 2], -t2.xRot / 180 * s2), c2 = h2[0], m2 = h2[1], y2 = Math.pow(c2, 2) / Math.pow(a2, 2) + Math.pow(m2, 2) / Math.pow(i2, 2);
+        var h2 = n3([(r2 - o2) / 2, (e2 - u2) / 2], -t2.xRot / 180 * s3), c2 = h2[0], m2 = h2[1], y2 = Math.pow(c2, 2) / Math.pow(a2, 2) + Math.pow(m2, 2) / Math.pow(i2, 2);
         1 < y2 && (a2 *= Math.sqrt(y2), i2 *= Math.sqrt(y2)), t2.rX = a2, t2.rY = i2;
-        var p2 = Math.pow(a2, 2) * Math.pow(m2, 2) + Math.pow(i2, 2) * Math.pow(c2, 2), f2 = (t2.lArcFlag !== t2.sweepFlag ? 1 : -1) * Math.sqrt(Math.max(0, (Math.pow(a2, 2) * Math.pow(i2, 2) - p2) / p2)), T2 = a2 * m2 / i2 * f2, O2 = -i2 * c2 / a2 * f2, l2 = n3([T2, O2], t2.xRot / 180 * s2);
-        t2.cX = l2[0] + (r2 + o2) / 2, t2.cY = l2[1] + (e2 + u2) / 2, t2.phi1 = Math.atan2((m2 - O2) / i2, (c2 - T2) / a2), t2.phi2 = Math.atan2((-m2 - O2) / i2, (-c2 - T2) / a2), 0 === t2.sweepFlag && t2.phi2 > t2.phi1 && (t2.phi2 -= 2 * s2), 1 === t2.sweepFlag && t2.phi2 < t2.phi1 && (t2.phi2 += 2 * s2), t2.phi1 *= 180 / s2, t2.phi2 *= 180 / s2;
+        var p2 = Math.pow(a2, 2) * Math.pow(m2, 2) + Math.pow(i2, 2) * Math.pow(c2, 2), f2 = (t2.lArcFlag !== t2.sweepFlag ? 1 : -1) * Math.sqrt(Math.max(0, (Math.pow(a2, 2) * Math.pow(i2, 2) - p2) / p2)), T2 = a2 * m2 / i2 * f2, O2 = -i2 * c2 / a2 * f2, l2 = n3([T2, O2], t2.xRot / 180 * s3);
+        t2.cX = l2[0] + (r2 + o2) / 2, t2.cY = l2[1] + (e2 + u2) / 2, t2.phi1 = Math.atan2((m2 - O2) / i2, (c2 - T2) / a2), t2.phi2 = Math.atan2((-m2 - O2) / i2, (-c2 - T2) / a2), 0 === t2.sweepFlag && t2.phi2 > t2.phi1 && (t2.phi2 -= 2 * s3), 1 === t2.sweepFlag && t2.phi2 < t2.phi1 && (t2.phi2 += 2 * s3), t2.phi1 *= 180 / s3, t2.phi2 *= 180 / s3;
       }
       function h(t2, r2, e2) {
         o(t2, r2, e2);
@@ -82167,18 +82454,18 @@ var require_SVGPathData = __commonJS({
         return (1 - e2) * t2 + e2 * r2;
       }
       function y(t2, r2, e2, a2) {
-        return t2 + Math.cos(a2 / 180 * s2) * r2 + Math.sin(a2 / 180 * s2) * e2;
+        return t2 + Math.cos(a2 / 180 * s3) * r2 + Math.sin(a2 / 180 * s3) * e2;
       }
       function p(t2, r2, e2, a2) {
-        var i2 = 1e-6, n4 = r2 - t2, o2 = e2 - r2, s3 = 3 * n4 + 3 * (a2 - e2) - 6 * o2, u2 = 6 * (o2 - n4), h2 = 3 * n4;
-        return Math.abs(s3) < i2 ? [-h2 / u2] : (function(t3, r3, e3) {
+        var i2 = 1e-6, n4 = r2 - t2, o2 = e2 - r2, s4 = 3 * n4 + 3 * (a2 - e2) - 6 * o2, u2 = 6 * (o2 - n4), h2 = 3 * n4;
+        return Math.abs(s4) < i2 ? [-h2 / u2] : (function(t3, r3, e3) {
           void 0 === e3 && (e3 = 1e-6);
           var a3 = t3 * t3 / 4 - r3;
           if (a3 < -e3) return [];
           if (a3 <= e3) return [-t3 / 2];
           var i3 = Math.sqrt(a3);
           return [-t3 / 2 - i3, -t3 / 2 + i3];
-        })(u2 / s3, h2 / s3, i2);
+        })(u2 / s4, h2 / s4, i2);
       }
       function f(t2, r2, e2, a2, i2) {
         var n4 = 1 - i2;
@@ -82215,13 +82502,13 @@ var require_SVGPathData = __commonJS({
             return n4.type & N.CLOSE_PATH && (r3 = a3, e3 = i3), void 0 !== n4.x && (r3 = n4.relative ? r3 + n4.x : n4.x), void 0 !== n4.y && (e3 = n4.relative ? e3 + n4.y : n4.y), n4.type & N.MOVE_TO && (a3 = r3, i3 = e3), o2;
           };
         }
-        function s3(t3, r3, e3, a3, n4, s4) {
-          return o(t3, r3, e3, a3, n4, s4), i2((function(i3, o2, u2, h2) {
+        function s4(t3, r3, e3, a3, n4, s5) {
+          return o(t3, r3, e3, a3, n4, s5), i2((function(i3, o2, u2, h2) {
             var c2 = i3.x1, m2 = i3.x2, y2 = i3.relative && !isNaN(h2), p2 = void 0 !== i3.x ? i3.x : y2 ? 0 : o2, f2 = void 0 !== i3.y ? i3.y : y2 ? 0 : u2;
             function T3(t4) {
               return t4 * t4;
             }
-            i3.type & N.HORIZ_LINE_TO && 0 !== r3 && (i3.type = N.LINE_TO, i3.y = i3.relative ? 0 : u2), i3.type & N.VERT_LINE_TO && 0 !== e3 && (i3.type = N.LINE_TO, i3.x = i3.relative ? 0 : o2), void 0 !== i3.x && (i3.x = i3.x * t3 + f2 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y && (i3.y = p2 * r3 + i3.y * a3 + (y2 ? 0 : s4)), void 0 !== i3.x1 && (i3.x1 = i3.x1 * t3 + i3.y1 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y1 && (i3.y1 = c2 * r3 + i3.y1 * a3 + (y2 ? 0 : s4)), void 0 !== i3.x2 && (i3.x2 = i3.x2 * t3 + i3.y2 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y2 && (i3.y2 = m2 * r3 + i3.y2 * a3 + (y2 ? 0 : s4));
+            i3.type & N.HORIZ_LINE_TO && 0 !== r3 && (i3.type = N.LINE_TO, i3.y = i3.relative ? 0 : u2), i3.type & N.VERT_LINE_TO && 0 !== e3 && (i3.type = N.LINE_TO, i3.x = i3.relative ? 0 : o2), void 0 !== i3.x && (i3.x = i3.x * t3 + f2 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y && (i3.y = p2 * r3 + i3.y * a3 + (y2 ? 0 : s5)), void 0 !== i3.x1 && (i3.x1 = i3.x1 * t3 + i3.y1 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y1 && (i3.y1 = c2 * r3 + i3.y1 * a3 + (y2 ? 0 : s5)), void 0 !== i3.x2 && (i3.x2 = i3.x2 * t3 + i3.y2 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y2 && (i3.y2 = m2 * r3 + i3.y2 * a3 + (y2 ? 0 : s5));
             var O2 = t3 * a3 - r3 * e3;
             if (void 0 !== i3.xRot && (1 !== t3 || 0 !== r3 || 0 !== e3 || 1 !== a3)) if (0 === O2) delete i3.rX, delete i3.rY, delete i3.xRot, delete i3.lArcFlag, delete i3.sweepFlag, i3.type = N.LINE_TO;
             else {
@@ -82250,43 +82537,43 @@ var require_SVGPathData = __commonJS({
             return t3.relative || (void 0 !== t3.x1 && (t3.x1 -= r3), void 0 !== t3.y1 && (t3.y1 -= e3), void 0 !== t3.x2 && (t3.x2 -= r3), void 0 !== t3.y2 && (t3.y2 -= e3), void 0 !== t3.x && (t3.x -= r3), void 0 !== t3.y && (t3.y -= e3), t3.relative = true), t3;
           }));
         }, t2.NORMALIZE_HVZ = function(t3, r3, e3) {
-          return void 0 === t3 && (t3 = true), void 0 === r3 && (r3 = true), void 0 === e3 && (e3 = true), i2((function(a3, i3, n4, o2, s4) {
+          return void 0 === t3 && (t3 = true), void 0 === r3 && (r3 = true), void 0 === e3 && (e3 = true), i2((function(a3, i3, n4, o2, s5) {
             if (isNaN(o2) && !(a3.type & N.MOVE_TO)) throw new Error("path must start with moveto");
-            return r3 && a3.type & N.HORIZ_LINE_TO && (a3.type = N.LINE_TO, a3.y = a3.relative ? 0 : n4), e3 && a3.type & N.VERT_LINE_TO && (a3.type = N.LINE_TO, a3.x = a3.relative ? 0 : i3), t3 && a3.type & N.CLOSE_PATH && (a3.type = N.LINE_TO, a3.x = a3.relative ? o2 - i3 : o2, a3.y = a3.relative ? s4 - n4 : s4), a3.type & N.ARC && (0 === a3.rX || 0 === a3.rY) && (a3.type = N.LINE_TO, delete a3.rX, delete a3.rY, delete a3.xRot, delete a3.lArcFlag, delete a3.sweepFlag), a3;
+            return r3 && a3.type & N.HORIZ_LINE_TO && (a3.type = N.LINE_TO, a3.y = a3.relative ? 0 : n4), e3 && a3.type & N.VERT_LINE_TO && (a3.type = N.LINE_TO, a3.x = a3.relative ? 0 : i3), t3 && a3.type & N.CLOSE_PATH && (a3.type = N.LINE_TO, a3.x = a3.relative ? o2 - i3 : o2, a3.y = a3.relative ? s5 - n4 : s5), a3.type & N.ARC && (0 === a3.rX || 0 === a3.rY) && (a3.type = N.LINE_TO, delete a3.rX, delete a3.rY, delete a3.xRot, delete a3.lArcFlag, delete a3.sweepFlag), a3;
           }));
         }, t2.NORMALIZE_ST = e2, t2.QT_TO_C = a2, t2.INFO = i2, t2.SANITIZE = function(t3) {
           void 0 === t3 && (t3 = 0), o(t3);
           var r3 = NaN, e3 = NaN, a3 = NaN, n4 = NaN;
-          return i2((function(i3, o2, s4, u2, h2) {
+          return i2((function(i3, o2, s5, u2, h2) {
             var c2 = Math.abs, m2 = false, y2 = 0, p2 = 0;
-            if (i3.type & N.SMOOTH_CURVE_TO && (y2 = isNaN(r3) ? 0 : o2 - r3, p2 = isNaN(e3) ? 0 : s4 - e3), i3.type & (N.CURVE_TO | N.SMOOTH_CURVE_TO) ? (r3 = i3.relative ? o2 + i3.x2 : i3.x2, e3 = i3.relative ? s4 + i3.y2 : i3.y2) : (r3 = NaN, e3 = NaN), i3.type & N.SMOOTH_QUAD_TO ? (a3 = isNaN(a3) ? o2 : 2 * o2 - a3, n4 = isNaN(n4) ? s4 : 2 * s4 - n4) : i3.type & N.QUAD_TO ? (a3 = i3.relative ? o2 + i3.x1 : i3.x1, n4 = i3.relative ? s4 + i3.y1 : i3.y2) : (a3 = NaN, n4 = NaN), i3.type & N.LINE_COMMANDS || i3.type & N.ARC && (0 === i3.rX || 0 === i3.rY || !i3.lArcFlag) || i3.type & N.CURVE_TO || i3.type & N.SMOOTH_CURVE_TO || i3.type & N.QUAD_TO || i3.type & N.SMOOTH_QUAD_TO) {
-              var f2 = void 0 === i3.x ? 0 : i3.relative ? i3.x : i3.x - o2, T3 = void 0 === i3.y ? 0 : i3.relative ? i3.y : i3.y - s4;
-              y2 = isNaN(a3) ? void 0 === i3.x1 ? y2 : i3.relative ? i3.x : i3.x1 - o2 : a3 - o2, p2 = isNaN(n4) ? void 0 === i3.y1 ? p2 : i3.relative ? i3.y : i3.y1 - s4 : n4 - s4;
-              var O2 = void 0 === i3.x2 ? 0 : i3.relative ? i3.x : i3.x2 - o2, l2 = void 0 === i3.y2 ? 0 : i3.relative ? i3.y : i3.y2 - s4;
+            if (i3.type & N.SMOOTH_CURVE_TO && (y2 = isNaN(r3) ? 0 : o2 - r3, p2 = isNaN(e3) ? 0 : s5 - e3), i3.type & (N.CURVE_TO | N.SMOOTH_CURVE_TO) ? (r3 = i3.relative ? o2 + i3.x2 : i3.x2, e3 = i3.relative ? s5 + i3.y2 : i3.y2) : (r3 = NaN, e3 = NaN), i3.type & N.SMOOTH_QUAD_TO ? (a3 = isNaN(a3) ? o2 : 2 * o2 - a3, n4 = isNaN(n4) ? s5 : 2 * s5 - n4) : i3.type & N.QUAD_TO ? (a3 = i3.relative ? o2 + i3.x1 : i3.x1, n4 = i3.relative ? s5 + i3.y1 : i3.y2) : (a3 = NaN, n4 = NaN), i3.type & N.LINE_COMMANDS || i3.type & N.ARC && (0 === i3.rX || 0 === i3.rY || !i3.lArcFlag) || i3.type & N.CURVE_TO || i3.type & N.SMOOTH_CURVE_TO || i3.type & N.QUAD_TO || i3.type & N.SMOOTH_QUAD_TO) {
+              var f2 = void 0 === i3.x ? 0 : i3.relative ? i3.x : i3.x - o2, T3 = void 0 === i3.y ? 0 : i3.relative ? i3.y : i3.y - s5;
+              y2 = isNaN(a3) ? void 0 === i3.x1 ? y2 : i3.relative ? i3.x : i3.x1 - o2 : a3 - o2, p2 = isNaN(n4) ? void 0 === i3.y1 ? p2 : i3.relative ? i3.y : i3.y1 - s5 : n4 - s5;
+              var O2 = void 0 === i3.x2 ? 0 : i3.relative ? i3.x : i3.x2 - o2, l2 = void 0 === i3.y2 ? 0 : i3.relative ? i3.y : i3.y2 - s5;
               c2(f2) <= t3 && c2(T3) <= t3 && c2(y2) <= t3 && c2(p2) <= t3 && c2(O2) <= t3 && c2(l2) <= t3 && (m2 = true);
             }
-            return i3.type & N.CLOSE_PATH && c2(o2 - u2) <= t3 && c2(s4 - h2) <= t3 && (m2 = true), m2 ? [] : i3;
+            return i3.type & N.CLOSE_PATH && c2(o2 - u2) <= t3 && c2(s5 - h2) <= t3 && (m2 = true), m2 ? [] : i3;
           }));
-        }, t2.MATRIX = s3, t2.ROTATE = function(t3, r3, e3) {
+        }, t2.MATRIX = s4, t2.ROTATE = function(t3, r3, e3) {
           void 0 === r3 && (r3 = 0), void 0 === e3 && (e3 = 0), o(t3, r3, e3);
           var a3 = Math.sin(t3), i3 = Math.cos(t3);
-          return s3(i3, a3, -a3, i3, r3 - r3 * i3 + e3 * a3, e3 - r3 * a3 - e3 * i3);
+          return s4(i3, a3, -a3, i3, r3 - r3 * i3 + e3 * a3, e3 - r3 * a3 - e3 * i3);
         }, t2.TRANSLATE = function(t3, r3) {
-          return void 0 === r3 && (r3 = 0), o(t3, r3), s3(1, 0, 0, 1, t3, r3);
+          return void 0 === r3 && (r3 = 0), o(t3, r3), s4(1, 0, 0, 1, t3, r3);
         }, t2.SCALE = function(t3, r3) {
-          return void 0 === r3 && (r3 = t3), o(t3, r3), s3(t3, 0, 0, r3, 0, 0);
+          return void 0 === r3 && (r3 = t3), o(t3, r3), s4(t3, 0, 0, r3, 0, 0);
         }, t2.SKEW_X = function(t3) {
-          return o(t3), s3(1, 0, Math.atan(t3), 1, 0, 0);
+          return o(t3), s4(1, 0, Math.atan(t3), 1, 0, 0);
         }, t2.SKEW_Y = function(t3) {
-          return o(t3), s3(1, Math.atan(t3), 0, 1, 0, 0);
+          return o(t3), s4(1, Math.atan(t3), 0, 1, 0, 0);
         }, t2.X_AXIS_SYMMETRY = function(t3) {
-          return void 0 === t3 && (t3 = 0), o(t3), s3(-1, 0, 0, 1, t3, 0);
+          return void 0 === t3 && (t3 = 0), o(t3), s4(-1, 0, 0, 1, t3, 0);
         }, t2.Y_AXIS_SYMMETRY = function(t3) {
-          return void 0 === t3 && (t3 = 0), o(t3), s3(1, 0, 0, -1, 0, t3);
+          return void 0 === t3 && (t3 = 0), o(t3), s4(1, 0, 0, -1, 0, t3);
         }, t2.A_TO_C = function() {
           return i2((function(t3, r3, e3) {
             return N.ARC === t3.type ? (function(t4, r4, e4) {
-              var a3, i3, o2, s4;
+              var a3, i3, o2, s5;
               t4.cX || u(t4, r4, e4);
               for (var h2 = Math.min(t4.phi1, t4.phi2), y2 = Math.max(t4.phi1, t4.phi2) - h2, p2 = Math.ceil(y2 / 90), f2 = new Array(p2), T3 = r4, O2 = e4, l2 = 0; l2 < p2; l2++) {
                 var v2 = m(t4.phi1, t4.phi2, l2 / p2), _2 = m(t4.phi1, t4.phi2, (l2 + 1) / p2), d2 = _2 - v2, x = 4 / 3 * Math.tan(d2 * c / 4), A2 = [Math.cos(v2 * c) - x * Math.sin(v2 * c), Math.sin(v2 * c) + x * Math.cos(v2 * c)], E = A2[0], C5 = A2[1], M = [Math.cos(_2 * c), Math.sin(_2 * c)], R3 = M[0], S2 = M[1], g = [R3 + x * Math.sin(_2 * c), S2 - x * Math.cos(_2 * c)], I = g[0], V = g[1];
@@ -82295,7 +82582,7 @@ var require_SVGPathData = __commonJS({
                   var a4 = n3([r5 * t4.rX, e5 * t4.rY], t4.xRot), i4 = a4[0], o3 = a4[1];
                   return [t4.cX + i4, t4.cY + o3];
                 };
-                a3 = D(E, C5), f2[l2].x1 = a3[0], f2[l2].y1 = a3[1], i3 = D(I, V), f2[l2].x2 = i3[0], f2[l2].y2 = i3[1], o2 = D(R3, S2), f2[l2].x = o2[0], f2[l2].y = o2[1], t4.relative && (f2[l2].x1 -= T3, f2[l2].y1 -= O2, f2[l2].x2 -= T3, f2[l2].y2 -= O2, f2[l2].x -= T3, f2[l2].y -= O2), T3 = (s4 = [f2[l2].x, f2[l2].y])[0], O2 = s4[1];
+                a3 = D(E, C5), f2[l2].x1 = a3[0], f2[l2].y1 = a3[1], i3 = D(I, V), f2[l2].x2 = i3[0], f2[l2].y2 = i3[1], o2 = D(R3, S2), f2[l2].x = o2[0], f2[l2].y = o2[1], t4.relative && (f2[l2].x1 -= T3, f2[l2].y1 -= O2, f2[l2].x2 -= T3, f2[l2].y2 -= O2, f2[l2].x -= T3, f2[l2].y -= O2), T3 = (s5 = [f2[l2].x, f2[l2].y])[0], O2 = s5[1];
               }
               return f2;
             })(t3, t3.relative ? 0 : r3, t3.relative ? 0 : e3) : t3;
@@ -82309,8 +82596,8 @@ var require_SVGPathData = __commonJS({
             var r3 = {};
             for (var e3 in t4) r3[e3] = t4[e3];
             return r3;
-          }, n4 = r2(), o2 = a2(), s4 = e2(), c2 = i2((function(r3, e3, a3) {
-            var i3 = s4(o2(n4(t3(r3))));
+          }, n4 = r2(), o2 = a2(), s5 = e2(), c2 = i2((function(r3, e3, a3) {
+            var i3 = s5(o2(n4(t3(r3))));
             function m2(t4) {
               t4 > c2.maxX && (c2.maxX = t4), t4 < c2.minX && (c2.minX = t4);
             }
@@ -82400,8 +82687,8 @@ var require_SVGPathData = __commonJS({
           for (var a2 = function(t4) {
             r3.push(t4), e2.curArgs.length = 0, e2.canParseCommandOrComma = true;
           }, i2 = 0; i2 < t3.length; i2++) {
-            var n4 = t3[i2], o2 = !(this.curCommandType !== N.ARC || 3 !== this.curArgs.length && 4 !== this.curArgs.length || 1 !== this.curNumber.length || "0" !== this.curNumber && "1" !== this.curNumber), s3 = v(n4) && ("0" === this.curNumber && "0" === n4 || o2);
-            if (!v(n4) || s3) if ("e" !== n4 && "E" !== n4) if ("-" !== n4 && "+" !== n4 || !this.curNumberHasExp || this.curNumberHasExpDigits) if ("." !== n4 || this.curNumberHasExp || this.curNumberHasDecimal || o2) {
+            var n4 = t3[i2], o2 = !(this.curCommandType !== N.ARC || 3 !== this.curArgs.length && 4 !== this.curArgs.length || 1 !== this.curNumber.length || "0" !== this.curNumber && "1" !== this.curNumber), s4 = v(n4) && ("0" === this.curNumber && "0" === n4 || o2);
+            if (!v(n4) || s4) if ("e" !== n4 && "E" !== n4) if ("-" !== n4 && "+" !== n4 || !this.curNumberHasExp || this.curNumberHasExpDigits) if ("." !== n4 || this.curNumberHasExp || this.curNumberHasDecimal || o2) {
               if (this.curNumber && -1 !== this.curCommandType) {
                 var u2 = Number(this.curNumber);
                 if (isNaN(u2)) throw new SyntaxError("Invalid number ending at " + i2);
@@ -82413,7 +82700,7 @@ var require_SVGPathData = __commonJS({
                 this.curArgs.push(u2), this.curArgs.length === d[this.curCommandType] && (N.HORIZ_LINE_TO === this.curCommandType ? a2({ type: N.HORIZ_LINE_TO, relative: this.curCommandRelative, x: u2 }) : N.VERT_LINE_TO === this.curCommandType ? a2({ type: N.VERT_LINE_TO, relative: this.curCommandRelative, y: u2 }) : this.curCommandType === N.MOVE_TO || this.curCommandType === N.LINE_TO || this.curCommandType === N.SMOOTH_QUAD_TO ? (a2({ type: this.curCommandType, relative: this.curCommandRelative, x: this.curArgs[0], y: this.curArgs[1] }), N.MOVE_TO === this.curCommandType && (this.curCommandType = N.LINE_TO)) : this.curCommandType === N.CURVE_TO ? a2({ type: N.CURVE_TO, relative: this.curCommandRelative, x1: this.curArgs[0], y1: this.curArgs[1], x2: this.curArgs[2], y2: this.curArgs[3], x: this.curArgs[4], y: this.curArgs[5] }) : this.curCommandType === N.SMOOTH_CURVE_TO ? a2({ type: N.SMOOTH_CURVE_TO, relative: this.curCommandRelative, x2: this.curArgs[0], y2: this.curArgs[1], x: this.curArgs[2], y: this.curArgs[3] }) : this.curCommandType === N.QUAD_TO ? a2({ type: N.QUAD_TO, relative: this.curCommandRelative, x1: this.curArgs[0], y1: this.curArgs[1], x: this.curArgs[2], y: this.curArgs[3] }) : this.curCommandType === N.ARC && a2({ type: N.ARC, relative: this.curCommandRelative, rX: this.curArgs[0], rY: this.curArgs[1], xRot: this.curArgs[2], lArcFlag: this.curArgs[3], sweepFlag: this.curArgs[4], x: this.curArgs[5], y: this.curArgs[6] })), this.curNumber = "", this.curNumberHasExpDigits = false, this.curNumberHasExp = false, this.curNumberHasDecimal = false, this.canParseCommandOrComma = true;
               }
               if (!l(n4)) if ("," === n4 && this.canParseCommandOrComma) this.canParseCommandOrComma = false;
-              else if ("+" !== n4 && "-" !== n4 && "." !== n4) if (s3) this.curNumber = n4, this.curNumberHasDecimal = false;
+              else if ("+" !== n4 && "-" !== n4 && "." !== n4) if (s4) this.curNumber = n4, this.curNumberHasDecimal = false;
               else {
                 if (0 !== this.curArgs.length) throw new SyntaxError("Unterminated command at index " + i2 + ".");
                 if (!this.canParseCommandOrComma) throw new SyntaxError('Unexpected character "' + n4 + '" at index ' + i2 + ". Command cannot follow comma");
@@ -84361,7 +84648,7 @@ var require_lib5 = __commonJS({
       }, {
         key: "setViewBox",
         value: function setViewBox(_ref2) {
-          var document2 = _ref2.document, ctx = _ref2.ctx, aspectRatio = _ref2.aspectRatio, width = _ref2.width, desiredWidth = _ref2.desiredWidth, height = _ref2.height, desiredHeight = _ref2.desiredHeight, _ref2$minX = _ref2.minX, minX = _ref2$minX === void 0 ? 0 : _ref2$minX, _ref2$minY = _ref2.minY, minY = _ref2$minY === void 0 ? 0 : _ref2$minY, refX = _ref2.refX, refY = _ref2.refY, _ref2$clip = _ref2.clip, clip3 = _ref2$clip === void 0 ? false : _ref2$clip, _ref2$clipX = _ref2.clipX, clipX = _ref2$clipX === void 0 ? 0 : _ref2$clipX, _ref2$clipY = _ref2.clipY, clipY = _ref2$clipY === void 0 ? 0 : _ref2$clipY;
+          var document2 = _ref2.document, ctx = _ref2.ctx, aspectRatio = _ref2.aspectRatio, width = _ref2.width, desiredWidth = _ref2.desiredWidth, height = _ref2.height, desiredHeight = _ref2.desiredHeight, _ref2$minX = _ref2.minX, minX = _ref2$minX === void 0 ? 0 : _ref2$minX, _ref2$minY = _ref2.minY, minY = _ref2$minY === void 0 ? 0 : _ref2$minY, refX = _ref2.refX, refY = _ref2.refY, _ref2$clip = _ref2.clip, clip4 = _ref2$clip === void 0 ? false : _ref2$clip, _ref2$clipX = _ref2.clipX, clipX = _ref2$clipX === void 0 ? 0 : _ref2$clipX, _ref2$clipY = _ref2.clipY, clipY = _ref2$clipY === void 0 ? 0 : _ref2$clipY;
           var cleanAspectRatio = compressSpaces(aspectRatio).replace(/^defer\s/, "");
           var _cleanAspectRatio$spl = cleanAspectRatio.split(" "), _cleanAspectRatio$spl2 = _slicedToArray__default["default"](_cleanAspectRatio$spl, 2), aspectRatioAlign = _cleanAspectRatio$spl2[0], aspectRatioMeetOrSlice = _cleanAspectRatio$spl2[1];
           var align = aspectRatioAlign || "xMidYMid";
@@ -84386,7 +84673,7 @@ var require_lib5 = __commonJS({
           if (hasRefs) {
             ctx.translate(-scaleMin * refXProp.getPixels("x"), -scaleMin * refYProp.getPixels("y"));
           }
-          if (clip3) {
+          if (clip4) {
             var scaledClipX = scaleMin * clipX;
             var scaledClipY = scaleMin * clipY;
             ctx.beginPath();
@@ -85191,9 +85478,9 @@ var require_lib5 = __commonJS({
           }
           var clipPathStyleProp = this.getStyle("clip-path", false, true);
           if (clipPathStyleProp.hasValue()) {
-            var clip3 = clipPathStyleProp.getDefinition();
-            if (clip3) {
-              clip3.apply(ctx);
+            var clip4 = clipPathStyleProp.getDefinition();
+            if (clip4) {
+              clip4.apply(ctx);
             }
           }
         }
@@ -86313,11 +86600,11 @@ var require_lib5 = __commonJS({
             rX *= Math.sqrt(l);
             rY *= Math.sqrt(l);
           }
-          var s2 = (lArcFlag === sweepFlag ? -1 : 1) * Math.sqrt((Math.pow(rX, 2) * Math.pow(rY, 2) - Math.pow(rX, 2) * Math.pow(currp.y, 2) - Math.pow(rY, 2) * Math.pow(currp.x, 2)) / (Math.pow(rX, 2) * Math.pow(currp.y, 2) + Math.pow(rY, 2) * Math.pow(currp.x, 2)));
-          if (isNaN(s2)) {
-            s2 = 0;
+          var s3 = (lArcFlag === sweepFlag ? -1 : 1) * Math.sqrt((Math.pow(rX, 2) * Math.pow(rY, 2) - Math.pow(rX, 2) * Math.pow(currp.y, 2) - Math.pow(rY, 2) * Math.pow(currp.x, 2)) / (Math.pow(rX, 2) * Math.pow(currp.y, 2) + Math.pow(rY, 2) * Math.pow(currp.x, 2)));
+          if (isNaN(s3)) {
+            s3 = 0;
           }
-          var cpp = new Point(s2 * rX * currp.y / rY, s2 * -rY * currp.x / rX);
+          var cpp = new Point(s3 * rX * currp.y / rY, s3 * -rY * currp.x / rX);
           var centp = new Point((current.x + currentPoint.x) / 2 + Math.cos(xAxisRotation) * cpp.x - Math.sin(xAxisRotation) * cpp.y, (current.y + currentPoint.y) / 2 + Math.sin(xAxisRotation) * cpp.x + Math.cos(xAxisRotation) * cpp.y);
           var a1 = vectorsAngle([1, 0], [(currp.x - cpp.x) / rX, (currp.y - cpp.y) / rY]);
           var u = [(currp.x - cpp.x) / rX, (currp.y - cpp.y) / rY];
@@ -86959,7 +87246,7 @@ var require_lib5 = __commonJS({
           var refYAttr = this.getAttribute("refY");
           var viewBoxAttr = this.getAttribute("viewBox");
           var viewBox = viewBoxAttr.hasValue() ? toNumbers(viewBoxAttr.getString()) : null;
-          var clip3 = !this.root && this.getStyle("overflow").getValue("hidden") !== "visible";
+          var clip4 = !this.root && this.getStyle("overflow").getValue("hidden") !== "visible";
           var minX = 0;
           var minY = 0;
           var clipX = 0;
@@ -86999,7 +87286,7 @@ var require_lib5 = __commonJS({
             minY,
             refX: refXAttr.getValue(),
             refY: refYAttr.getValue(),
-            clip: clip3,
+            clip: clip4,
             clipX,
             clipY
           });
@@ -88226,7 +88513,7 @@ var require_lib5 = __commonJS({
         throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
       }
       var normalCompletion = true, didErr = false, err;
-      return { s: function s2() {
+      return { s: function s3() {
         it = it.call(o);
       }, n: function n3() {
         var step = it.next();
@@ -88570,7 +88857,7 @@ var require_lib5 = __commonJS({
         throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
       }
       var normalCompletion = true, didErr = false, err;
-      return { s: function s2() {
+      return { s: function s3() {
         it = it.call(o);
       }, n: function n3() {
         var step = it.next();
@@ -89262,21 +89549,21 @@ var require_lib5 = __commonJS({
               precision,
               points: []
             };
-            var s2 = 0;
+            var s3 = 0;
             for (var l = 0; l <= fullLen; l += precision) {
               var p0 = this.getPointOnPath(l);
               var p1 = this.getPointOnPath(l + precision);
               if (!p0 || !p1) {
                 continue;
               }
-              s2 += this.getLineLength(p0.x, p0.y, p1.x, p1.y);
-              if (s2 >= step) {
+              s3 += this.getLineLength(p0.x, p0.y, p1.x, p1.y);
+              if (s3 >= step) {
                 this.equidistantCache.points.push({
                   x: p0.x,
                   y: p0.y,
                   distance: l
                 });
-                s2 -= step;
+                s3 -= step;
               }
             }
           }
@@ -89824,8 +90111,8 @@ var require_lib5 = __commonJS({
         switch (_this.getAttribute("type").getString("matrix")) {
           // http://www.w3.org/TR/SVG/filters.html#feColorMatrixElement
           case "saturate": {
-            var s2 = matrix[0];
-            matrix = [0.213 + 0.787 * s2, 0.715 - 0.715 * s2, 0.072 - 0.072 * s2, 0, 0, 0.213 - 0.213 * s2, 0.715 + 0.285 * s2, 0.072 - 0.072 * s2, 0, 0, 0.213 - 0.213 * s2, 0.715 - 0.715 * s2, 0.072 + 0.928 * s2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1];
+            var s3 = matrix[0];
+            matrix = [0.213 + 0.787 * s3, 0.715 - 0.715 * s3, 0.072 - 0.072 * s3, 0, 0, 0.213 - 0.213 * s3, 0.715 + 0.285 * s3, 0.072 - 0.072 * s3, 0, 0, 0.213 - 0.213 * s3, 0.715 - 0.715 * s3, 0.072 + 0.928 * s3, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1];
             break;
           }
           case "hueRotate": {
@@ -90934,7 +91221,7 @@ var require_jspdf_node_min = __commonJS({
     function o() {
       r.console && "function" == typeof r.console.log && r.console.log.apply(r.console, arguments);
     }
-    var s2 = { log: o, warn: function(t2) {
+    var s3 = { log: o, warn: function(t2) {
       r.console && ("function" == typeof r.console.warn ? r.console.warn.apply(r.console, arguments) : o.call(null, arguments));
     }, error: function(t2) {
       r.console && ("function" == typeof r.console.error ? r.console.error.apply(r.console, arguments) : o(t2));
@@ -90997,16 +91284,16 @@ var require_jspdf_node_min = __commonJS({
     function L(t2, e2) {
       var r2, n4, i2, a2;
       if (t2 !== r2) {
-        for (var o2 = (i2 = t2, a2 = 1 + (256 / t2.length | 0), new Array(a2 + 1).join(i2)), s3 = [], c2 = 0; c2 < 256; c2++) s3[c2] = c2;
+        for (var o2 = (i2 = t2, a2 = 1 + (256 / t2.length | 0), new Array(a2 + 1).join(i2)), s4 = [], c2 = 0; c2 < 256; c2++) s4[c2] = c2;
         var u2 = 0;
         for (c2 = 0; c2 < 256; c2++) {
-          var l2 = s3[c2];
-          u2 = (u2 + l2 + o2.charCodeAt(c2)) % 256, s3[c2] = s3[u2], s3[u2] = l2;
+          var l2 = s4[c2];
+          u2 = (u2 + l2 + o2.charCodeAt(c2)) % 256, s4[c2] = s4[u2], s4[u2] = l2;
         }
-        r2 = t2, n4 = s3;
-      } else s3 = n4;
+        r2 = t2, n4 = s4;
+      } else s4 = n4;
       var h2 = e2.length, f2 = 0, d2 = 0, p2 = "";
-      for (c2 = 0; c2 < h2; c2++) d2 = (d2 + (l2 = s3[f2 = (f2 + 1) % 256])) % 256, s3[f2] = s3[d2], s3[d2] = l2, o2 = s3[(s3[f2] + s3[d2]) % 256], p2 += String.fromCharCode(e2.charCodeAt(c2) ^ o2);
+      for (c2 = 0; c2 < h2; c2++) d2 = (d2 + (l2 = s4[f2 = (f2 + 1) % 256])) % 256, s4[f2] = s4[d2], s4[d2] = l2, o2 = s4[(s4[f2] + s4[d2]) % 256], p2 += String.fromCharCode(e2.charCodeAt(c2) ^ o2);
       return p2;
     }
     var x = { print: 4, modify: 8, copy: 16, "annot-forms": 32 };
@@ -91047,7 +91334,7 @@ var require_jspdf_node_min = __commonJS({
             try {
               c2[0].apply(t2, i2);
             } catch (u2) {
-              r.console && s2.error("jsPDF PubSub Error", u2.message, u2);
+              r.console && s3.error("jsPDF PubSub Error", u2.message, u2);
             }
             c2[1] && a2.push(o2);
           }
@@ -91324,15 +91611,15 @@ var require_jspdf_node_min = __commonJS({
         var e3 = t3.sx * this.sx + t3.shy * this.shx, r2 = t3.sx * this.shy + t3.shy * this.sy, n4 = t3.shx * this.sx + t3.sy * this.shx, i3 = t3.shx * this.shy + t3.sy * this.sy, a2 = t3.tx * this.sx + t3.ty * this.shx + this.tx, o3 = t3.tx * this.shy + t3.ty * this.sy + this.ty;
         return new Ut2(e3, r2, n4, i3, a2, o3);
       }, Ut2.prototype.decompose = function() {
-        var t3 = this.sx, e3 = this.shy, r2 = this.shx, n4 = this.sy, i3 = this.tx, a2 = this.ty, o3 = Math.sqrt(t3 * t3 + e3 * e3), s3 = (t3 /= o3) * r2 + (e3 /= o3) * n4;
-        r2 -= t3 * s3, n4 -= e3 * s3;
+        var t3 = this.sx, e3 = this.shy, r2 = this.shx, n4 = this.sy, i3 = this.tx, a2 = this.ty, o3 = Math.sqrt(t3 * t3 + e3 * e3), s4 = (t3 /= o3) * r2 + (e3 /= o3) * n4;
+        r2 -= t3 * s4, n4 -= e3 * s4;
         var c3 = Math.sqrt(r2 * r2 + n4 * n4);
-        return s3 /= c3, t3 * (n4 /= c3) < e3 * (r2 /= c3) && (t3 = -t3, e3 = -e3, s3 = -s3, o3 = -o3), { scale: new Ut2(o3, 0, 0, c3, 0, 0), translate: new Ut2(1, 0, 0, 1, i3, a2), rotate: new Ut2(t3, e3, -e3, t3, 0, 0), skew: new Ut2(1, 0, s3, 1, 0, 0) };
+        return s4 /= c3, t3 * (n4 /= c3) < e3 * (r2 /= c3) && (t3 = -t3, e3 = -e3, s4 = -s4, o3 = -o3), { scale: new Ut2(o3, 0, 0, c3, 0, 0), translate: new Ut2(1, 0, 0, 1, i3, a2), rotate: new Ut2(t3, e3, -e3, t3, 0, 0), skew: new Ut2(1, 0, s4, 1, 0, 0) };
       }, Ut2.prototype.toString = function(t3) {
         return this.join(" ");
       }, Ut2.prototype.inversed = function() {
-        var t3 = this.sx, e3 = this.shy, r2 = this.shx, n4 = this.sy, i3 = this.tx, a2 = this.ty, o3 = 1 / (t3 * n4 - e3 * r2), s3 = n4 * o3, c3 = -e3 * o3, u3 = -r2 * o3, l3 = t3 * o3;
-        return new Ut2(s3, c3, u3, l3, -s3 * i3 - u3 * a2, -c3 * i3 - l3 * a2);
+        var t3 = this.sx, e3 = this.shy, r2 = this.shx, n4 = this.sy, i3 = this.tx, a2 = this.ty, o3 = 1 / (t3 * n4 - e3 * r2), s4 = n4 * o3, c3 = -e3 * o3, u3 = -r2 * o3, l3 = t3 * o3;
+        return new Ut2(s4, c3, u3, l3, -s4 * i3 - u3 * a2, -c3 * i3 - l3 * a2);
       }, Ut2.prototype.applyToPoint = function(t3) {
         var e3 = t3.x * this.sx + t3.y * this.shx + this.tx, r2 = t3.x * this.shy + t3.y * this.sy + this.ty;
         return new fr(e3, r2);
@@ -91384,7 +91671,7 @@ var require_jspdf_node_min = __commonJS({
       }, te2 = v2.__private__.encodeColorString = function(t3) {
         var e3;
         "string" == typeof t3 && (t3 = { ch1: t3 });
-        var r2 = t3.ch1, i3 = t3.ch2, a2 = t3.ch3, o3 = t3.ch4, s3 = "draw" === t3.pdfColorType ? ["G", "RG", "K"] : ["g", "rg", "k"];
+        var r2 = t3.ch1, i3 = t3.ch2, a2 = t3.ch3, o3 = t3.ch4, s4 = "draw" === t3.pdfColorType ? ["G", "RG", "K"] : ["g", "rg", "k"];
         if ("string" == typeof r2 && "#" !== r2.charAt(0)) {
           var c3 = new n3(r2);
           if (c3.ok) r2 = c3.toHex();
@@ -91394,20 +91681,20 @@ var require_jspdf_node_min = __commonJS({
           var u3 = parseInt(r2.substr(1), 16);
           r2 = u3 >> 16 & 255, i3 = u3 >> 8 & 255, a2 = 255 & u3;
         }
-        if (void 0 === i3 || void 0 === o3 && r2 === i3 && i3 === a2) e3 = "string" == typeof r2 ? r2 + " " + s3[0] : 2 === t3.precision ? R4(r2 / 255) + " " + s3[0] : D2(r2 / 255) + " " + s3[0];
+        if (void 0 === i3 || void 0 === o3 && r2 === i3 && i3 === a2) e3 = "string" == typeof r2 ? r2 + " " + s4[0] : 2 === t3.precision ? R4(r2 / 255) + " " + s4[0] : D2(r2 / 255) + " " + s4[0];
         else if (void 0 === o3 || "object" == typeof o3) {
-          if (o3 && !isNaN(o3.a) && 0 === o3.a) return ["1.", "1.", "1.", s3[1]].join(" ");
-          e3 = "string" == typeof r2 ? [r2, i3, a2, s3[1]].join(" ") : 2 === t3.precision ? [R4(r2 / 255), R4(i3 / 255), R4(a2 / 255), s3[1]].join(" ") : [D2(r2 / 255), D2(i3 / 255), D2(a2 / 255), s3[1]].join(" ");
-        } else e3 = "string" == typeof r2 ? [r2, i3, a2, o3, s3[2]].join(" ") : 2 === t3.precision ? [R4(r2), R4(i3), R4(a2), R4(o3), s3[2]].join(" ") : [D2(r2), D2(i3), D2(a2), D2(o3), s3[2]].join(" ");
+          if (o3 && !isNaN(o3.a) && 0 === o3.a) return ["1.", "1.", "1.", s4[1]].join(" ");
+          e3 = "string" == typeof r2 ? [r2, i3, a2, s4[1]].join(" ") : 2 === t3.precision ? [R4(r2 / 255), R4(i3 / 255), R4(a2 / 255), s4[1]].join(" ") : [D2(r2 / 255), D2(i3 / 255), D2(a2 / 255), s4[1]].join(" ");
+        } else e3 = "string" == typeof r2 ? [r2, i3, a2, o3, s4[2]].join(" ") : 2 === t3.precision ? [R4(r2), R4(i3), R4(a2), R4(o3), s4[2]].join(" ") : [D2(r2), D2(i3), D2(a2), D2(o3), s4[2]].join(" ");
         return e3;
       }, ee2 = v2.__private__.getFilters = function() {
         return l2;
       }, re2 = v2.__private__.putStream = function(t3) {
-        var e3 = (t3 = t3 || {}).data || "", r2 = t3.filters || ee2(), n4 = t3.alreadyAppliedFilters || [], i3 = t3.addLength1 || false, a2 = e3.length, o3 = t3.objectId, s3 = function(t4) {
+        var e3 = (t3 = t3 || {}).data || "", r2 = t3.filters || ee2(), n4 = t3.alreadyAppliedFilters || [], i3 = t3.addLength1 || false, a2 = e3.length, o3 = t3.objectId, s4 = function(t4) {
           return t4;
         };
         if (null !== p2 && void 0 === o3) throw new Error("ObjectId must be passed to putStream for file encryption");
-        null !== p2 && (s3 = Fe.encryptor(o3, 0));
+        null !== p2 && (s4 = Fe.encryptor(o3, 0));
         var c3 = {};
         true === r2 && (r2 = ["FlateEncode"]);
         var u3 = t3.additionalKeyValues || [], l3 = (c3 = void 0 !== j.API.processDataByFilters ? j.API.processDataByFilters(e3, r2) : { data: e3, reverseChain: [] }).reverseChain + (Array.isArray(n4) ? n4.join(" ") : n4.toString());
@@ -91421,7 +91708,7 @@ var require_jspdf_node_min = __commonJS({
         }
         ct2("<<");
         for (var g3 = 0; g3 < u3.length; g3++) ct2("/" + u3[g3].key + " " + u3[g3].value);
-        ct2(">>"), 0 !== c3.data.length && (ct2("stream"), ct2(s3(c3.data)), ct2("endstream"));
+        ct2(">>"), 0 !== c3.data.length && (ct2("stream"), ct2(s4(c3.data)), ct2("endstream"));
       }, ne2 = v2.__private__.putPage = function(t3) {
         var e3 = t3.number, r2 = t3.data, n4 = t3.objId, i3 = t3.contentsObjId;
         Xt2(n4, true), ct2("<</Type /Page"), ct2("/Parent " + t3.rootDictionaryObjId + " 0 R"), ct2("/Resources " + t3.resourceDictionaryObjId + " 0 R"), ct2("/MediaBox [" + parseFloat(q2(t3.mediaBox.bottomLeftX)) + " " + parseFloat(q2(t3.mediaBox.bottomLeftY)) + " " + q2(t3.mediaBox.topRightX) + " " + q2(t3.mediaBox.topRightY) + "]"), null !== t3.cropBox && ct2("/CropBox [" + q2(t3.cropBox.bottomLeftX) + " " + q2(t3.cropBox.bottomLeftY) + " " + q2(t3.cropBox.topRightX) + " " + q2(t3.cropBox.topRightY) + "]"), null !== t3.bleedBox && ct2("/BleedBox [" + q2(t3.bleedBox.bottomLeftX) + " " + q2(t3.bleedBox.bottomLeftY) + " " + q2(t3.bleedBox.topRightX) + " " + q2(t3.bleedBox.topRightY) + "]"), null !== t3.trimBox && ct2("/TrimBox [" + q2(t3.trimBox.bottomLeftX) + " " + q2(t3.trimBox.bottomLeftY) + " " + q2(t3.trimBox.topRightX) + " " + q2(t3.trimBox.topRightY) + "]"), null !== t3.artBox && ct2("/ArtBox [" + q2(t3.artBox.bottomLeftX) + " " + q2(t3.artBox.bottomLeftY) + " " + q2(t3.artBox.topRightX) + " " + q2(t3.artBox.topRightY) + "]"), "number" == typeof t3.userUnit && 1 !== t3.userUnit && ct2("/UserUnit " + t3.userUnit), Et2.publish("putPage", { objId: n4, pageContext: Mt2[e3], pageNumber: e3, page: r2 }), ct2("/Contents " + i3 + " 0 R"), ct2(">>"), ct2("endobj");
@@ -91456,12 +91743,12 @@ var require_jspdf_node_min = __commonJS({
             var o3 = { offset: 1, color: t4[t4.length - 1].color };
             t4.push(o3);
           }
-          for (var s3 = "", c3 = 0, u3 = 0; u3 < n5.length; u3++) {
+          for (var s4 = "", c3 = 0, u3 = 0; u3 < n5.length; u3++) {
             for (r3 = n5[u3]; r3 > t4[c3 + 1].offset; ) c3++;
             var l3 = t4[c3].offset, h3 = (r3 - l3) / (t4[c3 + 1].offset - l3), f3 = t4[c3].color, d3 = t4[c3 + 1].color;
-            s3 += Z2(Math.round((1 - h3) * f3[0] + h3 * d3[0]).toString(16)) + Z2(Math.round((1 - h3) * f3[1] + h3 * d3[1]).toString(16)) + Z2(Math.round((1 - h3) * f3[2] + h3 * d3[2]).toString(16));
+            s4 += Z2(Math.round((1 - h3) * f3[0] + h3 * d3[0]).toString(16)) + Z2(Math.round((1 - h3) * f3[1] + h3 * d3[1]).toString(16)) + Z2(Math.round((1 - h3) * f3[2] + h3 * d3[2]).toString(16));
           }
-          return s3.trim();
+          return s4.trim();
         })(t3.colors, e3), i3 = [];
         i3.push({ key: "FunctionType", value: "0" }), i3.push({ key: "Domain", value: "[0.0 1.0]" }), i3.push({ key: "Size", value: "[" + e3 + "]" }), i3.push({ key: "BitsPerSample", value: "8" }), i3.push({ key: "Range", value: "[0.0 1.0 0.0 1.0 0.0 1.0]" }), i3.push({ key: "Decode", value: "[0.0 1.0 0.0 1.0 0.0 1.0]" }), re2({ data: n4, additionalKeyValues: i3, alreadyAppliedFilters: ["/ASCIIHexDecode"], objectId: r2 }), ct2("endobj"), t3.objectNumber = Yt2(), ct2("<< /ShadingType " + t3.type), ct2("/ColorSpace /DeviceRGB");
         var a2 = "/Coords [" + q2(parseFloat(t3.coords[0])) + " " + q2(parseFloat(t3.coords[1])) + " ";
@@ -91511,24 +91798,24 @@ var require_jspdf_node_min = __commonJS({
         return Et2.publish("addFont", { font: a2, instance: this }), Pt2[a2.id] = a2, he2(a2), a2.id;
       }, de2 = v2.__private__.pdfEscape = v2.pdfEscape = function(t3, e3) {
         return (function(t4, e4) {
-          var r2, n4, i3, a2, o3, s3, c3, u3, l3;
+          var r2, n4, i3, a2, o3, s4, c3, u3, l3;
           if (i3 = (e4 = e4 || {}).sourceEncoding || "Unicode", o3 = e4.outputEncoding, (e4.autoencode || o3) && Pt2[Lt2].metadata && Pt2[Lt2].metadata[i3] && Pt2[Lt2].metadata[i3].encoding && (a2 = Pt2[Lt2].metadata[i3].encoding, !o3 && Pt2[Lt2].encoding && (o3 = Pt2[Lt2].encoding), !o3 && a2.codePages && (o3 = a2.codePages[0]), "string" == typeof o3 && (o3 = a2[o3]), o3)) {
-            for (c3 = false, s3 = [], r2 = 0, n4 = t4.length; r2 < n4; r2++) (u3 = o3[t4.charCodeAt(r2)]) ? s3.push(String.fromCharCode(u3)) : s3.push(t4[r2]), s3[r2].charCodeAt(0) >> 8 && (c3 = true);
-            t4 = s3.join("");
+            for (c3 = false, s4 = [], r2 = 0, n4 = t4.length; r2 < n4; r2++) (u3 = o3[t4.charCodeAt(r2)]) ? s4.push(String.fromCharCode(u3)) : s4.push(t4[r2]), s4[r2].charCodeAt(0) >> 8 && (c3 = true);
+            t4 = s4.join("");
           }
           for (r2 = t4.length; void 0 === c3 && 0 !== r2; ) t4.charCodeAt(r2 - 1) >> 8 && (c3 = true), r2--;
           if (!c3) return t4;
-          for (s3 = e4.noBOM ? [] : [254, 255], r2 = 0, n4 = t4.length; r2 < n4; r2++) {
+          for (s4 = e4.noBOM ? [] : [254, 255], r2 = 0, n4 = t4.length; r2 < n4; r2++) {
             if ((l3 = (u3 = t4.charCodeAt(r2)) >> 8) >> 8) throw new Error("Character at position " + r2 + " of string '" + t4 + "' exceeds 16bits. Cannot be encoded into UCS-2 BE");
-            s3.push(l3), s3.push(u3 - (l3 << 8));
+            s4.push(l3), s4.push(u3 - (l3 << 8));
           }
-          return String.fromCharCode.apply(void 0, s3);
+          return String.fromCharCode.apply(void 0, s4);
         })(t3, e3).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
       }, pe2 = v2.__private__.beginPage = function(t3) {
         it2[++qt2] = [], Mt2[qt2] = { objId: 0, contentsObjId: 0, userUnit: Number(h2), artBox: null, bleedBox: null, cropBox: null, trimBox: null, mediaBox: { bottomLeftX: 0, bottomLeftY: 0, topRightX: Number(t3[0]), topRightY: Number(t3[1]) } }, ve2(qt2), st2(it2[K2]);
       }, ge2 = function(t3, e3) {
         var r2, n4, a2;
-        switch (i2 = e3 || i2, "string" == typeof t3 && (r2 = N2(t3.toLowerCase()), Array.isArray(r2) && (n4 = r2[0], a2 = r2[1])), Array.isArray(t3) && (n4 = t3[0] * xt2, a2 = t3[1] * xt2), isNaN(n4) && (n4 = c2[0], a2 = c2[1]), (n4 > 14400 || a2 > 14400) && (s2.warn("A page in a PDF can not be wider or taller than 14400 userUnit. jsPDF limits the width/height to 14400"), n4 = Math.min(14400, n4), a2 = Math.min(14400, a2)), c2 = [n4, a2], i2.substr(0, 1)) {
+        switch (i2 = e3 || i2, "string" == typeof t3 && (r2 = N2(t3.toLowerCase()), Array.isArray(r2) && (n4 = r2[0], a2 = r2[1])), Array.isArray(t3) && (n4 = t3[0] * xt2, a2 = t3[1] * xt2), isNaN(n4) && (n4 = c2[0], a2 = c2[1]), (n4 > 14400 || a2 > 14400) && (s3.warn("A page in a PDF can not be wider or taller than 14400 userUnit. jsPDF limits the width/height to 14400"), n4 = Math.min(14400, n4), a2 = Math.min(14400, a2)), c2 = [n4, a2], i2.substr(0, 1)) {
           case "l":
             a2 > n4 && (c2 = [a2, n4]);
             break;
@@ -91544,7 +91831,7 @@ var require_jspdf_node_min = __commonJS({
         return it2.length - 1;
       }, ye2 = function(t3, e3, r2) {
         var n4, i3 = void 0;
-        return r2 = r2 || {}, t3 = void 0 !== t3 ? t3 : Pt2[Lt2].fontName, e3 = void 0 !== e3 ? e3 : Pt2[Lt2].fontStyle, n4 = t3.toLowerCase(), void 0 !== kt2[n4] && void 0 !== kt2[n4][e3] ? i3 = kt2[n4][e3] : void 0 !== kt2[t3] && void 0 !== kt2[t3][e3] ? i3 = kt2[t3][e3] : false === r2.disableWarning && s2.warn("Unable to look up font label for font '" + t3 + "', '" + e3 + "'. Refer to getFontList() for available fonts."), i3 || r2.noFallback || null == (i3 = kt2.times[e3]) && (i3 = kt2.times.normal), i3;
+        return r2 = r2 || {}, t3 = void 0 !== t3 ? t3 : Pt2[Lt2].fontName, e3 = void 0 !== e3 ? e3 : Pt2[Lt2].fontStyle, n4 = t3.toLowerCase(), void 0 !== kt2[n4] && void 0 !== kt2[n4][e3] ? i3 = kt2[n4][e3] : void 0 !== kt2[t3] && void 0 !== kt2[t3][e3] ? i3 = kt2[t3][e3] : false === r2.disableWarning && s3.warn("Unable to look up font label for font '" + t3 + "', '" + e3 + "'. Refer to getFontList() for available fonts."), i3 || r2.noFallback || null == (i3 = kt2.times[e3]) && (i3 = kt2.times.normal), i3;
       }, we2 = v2.__private__.putInfo = function() {
         var t3 = Yt2(), e3 = function(t4) {
           return t4;
@@ -91631,7 +91918,7 @@ var require_jspdf_node_min = __commonJS({
           case "bloburi":
           case "bloburl":
             if (void 0 !== r.URL && "function" == typeof r.URL.createObjectURL) return r.URL && r.URL.createObjectURL(_e(Se())) || void 0;
-            s2.warn("bloburl is not supported by your system, because URL.createObjectURL is not supported by your browser.");
+            s3.warn("bloburl is not supported by your system, because URL.createObjectURL is not supported by your browser.");
             break;
           case "datauristring":
           case "dataurlstring":
@@ -91747,12 +92034,12 @@ var require_jspdf_node_min = __commonJS({
       }, v2.deletePage = function() {
         return me2.apply(this, arguments), this;
       }, v2.__private__.text = v2.text = function(t3, e3, r2, n4, i3) {
-        var a2, o3, s3, c3, u3, l3, h3, f3, d3, p3 = (n4 = n4 || {}).scope || this;
+        var a2, o3, s4, c3, u3, l3, h3, f3, d3, p3 = (n4 = n4 || {}).scope || this;
         if ("number" == typeof t3 && "number" == typeof e3 && ("string" == typeof r2 || Array.isArray(r2))) {
           var g3 = r2;
           r2 = e3, e3 = t3, t3 = g3;
         }
-        if (arguments[3] instanceof Ut2 == 0 ? (s3 = arguments[4], c3 = arguments[5], "object" == typeof (h3 = arguments[3]) && null !== h3 || ("string" == typeof s3 && (c3 = s3, s3 = null), "string" == typeof h3 && (c3 = h3, h3 = null), "number" == typeof h3 && (s3 = h3, h3 = null), n4 = { flags: h3, angle: s3, align: c3 })) : (M2("The transform parameter of text() with a Matrix value"), d3 = i3), isNaN(e3) || isNaN(r2) || null == t3) throw new Error("Invalid arguments passed to jsPDF.text");
+        if (arguments[3] instanceof Ut2 == 0 ? (s4 = arguments[4], c3 = arguments[5], "object" == typeof (h3 = arguments[3]) && null !== h3 || ("string" == typeof s4 && (c3 = s4, s4 = null), "string" == typeof h3 && (c3 = h3, h3 = null), "number" == typeof h3 && (s4 = h3, h3 = null), n4 = { flags: h3, angle: s4, align: c3 })) : (M2("The transform parameter of text() with a Matrix value"), d3 = i3), isNaN(e3) || isNaN(r2) || null == t3) throw new Error("Invalid arguments passed to jsPDF.text");
         if (0 === t3.length) return p3;
         var v3, b3 = "", y3 = "number" == typeof n4.lineHeightFactor ? n4.lineHeightFactor : Ge, w3 = p3.internal.scaleFactor;
         function N3(t4) {
@@ -91766,7 +92053,7 @@ var require_jspdf_node_min = __commonJS({
           var r3;
           if ("string" == typeof t4) r3 = e4(t4)[0];
           else if (Array.isArray(t4)) {
-            for (var n5, i4, a3 = t4.concat(), o4 = [], s4 = a3.length; s4--; ) "string" == typeof (n5 = a3.shift()) ? o4.push(e4(n5)[0]) : Array.isArray(n5) && "string" == typeof n5[0] && (i4 = e4(n5[0], n5[1], n5[2]), o4.push([i4[0], i4[1], i4[2]]));
+            for (var n5, i4, a3 = t4.concat(), o4 = [], s5 = a3.length; s5--; ) "string" == typeof (n5 = a3.shift()) ? o4.push(e4(n5)[0]) : Array.isArray(n5) && "string" == typeof n5[0] && (i4 = e4(n5[0], n5[1], n5[2]), o4.push([i4[0], i4[1], i4[2]]));
             r3 = o4;
           }
           return r3;
@@ -91797,11 +92084,11 @@ var require_jspdf_node_min = __commonJS({
         }
         if ((l3 = n4.maxWidth || 0) > 0 && ("string" == typeof t3 ? t3 = p3.splitTextToSize(t3, l3) : "[object Array]" === Object.prototype.toString.call(t3) && (t3 = t3.reduce(function(t4, e4) {
           return t4.concat(p3.splitTextToSize(e4, l3));
-        }, []))), a2 = { text: t3, x: e3, y: r2, options: n4, mutex: { pdfEscape: de2, activeFontKey: Lt2, fonts: Pt2, activeFontSize: ft2 } }, Et2.publish("preProcessText", a2), t3 = a2.text, s3 = (n4 = a2.options).angle, d3 instanceof Ut2 == 0 && s3 && "number" == typeof s3) {
-          s3 *= Math.PI / 180, 0 === n4.rotationDirection && (s3 = -s3), k2 === x2 && (s3 = -s3);
-          var O3 = Math.cos(s3), B3 = Math.sin(s3);
+        }, []))), a2 = { text: t3, x: e3, y: r2, options: n4, mutex: { pdfEscape: de2, activeFontKey: Lt2, fonts: Pt2, activeFontSize: ft2 } }, Et2.publish("preProcessText", a2), t3 = a2.text, s4 = (n4 = a2.options).angle, d3 instanceof Ut2 == 0 && s4 && "number" == typeof s4) {
+          s4 *= Math.PI / 180, 0 === n4.rotationDirection && (s4 = -s4), k2 === x2 && (s4 = -s4);
+          var O3 = Math.cos(s4), B3 = Math.sin(s4);
           d3 = new Ut2(O3, B3, -B3, O3, 0, 0);
-        } else s3 && s3 instanceof Ut2 && (d3 = s3);
+        } else s4 && s4 instanceof Ut2 && (d3 = s4);
         k2 !== x2 || d3 || (d3 = Wt2), void 0 !== (u3 = n4.charSpace || sr) && (b3 += q2(T2(u3)) + " Tc\n", this.setCharSpace(this.getCharSpace() || 0)), void 0 !== (f3 = n4.horizontalScale) && (b3 += q2(100 * f3) + " Tz\n"), n4.lang;
         var E3 = -1, R5 = void 0 !== n4.renderingMode ? n4.renderingMode : n4.stroke, D3 = p3.internal.getCurrentPageInfo().pageContext;
         switch (R5) {
@@ -91997,9 +92284,9 @@ var require_jspdf_node_min = __commonJS({
         if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n4) || !Be(i3)) throw new Error("Invalid arguments passed to jsPDF.line");
         return k2 === L2 ? this.lines([[r2 - t3, n4 - e3]], t3, e3, [1, 1], i3 || "S") : this.lines([[r2 - t3, n4 - e3]], t3, e3, [1, 1]).stroke();
       }, v2.__private__.lines = v2.lines = function(t3, e3, r2, n4, i3, a2) {
-        var o3, s3, c3, u3, l3, h3, f3, d3, p3, g3, m3, v3;
+        var o3, s4, c3, u3, l3, h3, f3, d3, p3, g3, m3, v3;
         if ("number" == typeof t3 && (v3 = r2, r2 = e3, e3 = t3, t3 = v3), n4 = n4 || [1, 1], a2 = a2 || false, isNaN(e3) || isNaN(r2) || !Array.isArray(t3) || !Array.isArray(n4) || !Be(i3) || "boolean" != typeof a2) throw new Error("Invalid arguments passed to jsPDF.lines");
-        for (Ue(e3, r2), o3 = n4[0], s3 = n4[1], u3 = t3.length, g3 = e3, m3 = r2, c3 = 0; c3 < u3; c3++) 2 === (l3 = t3[c3]).length ? (g3 = l3[0] * o3 + g3, m3 = l3[1] * s3 + m3, He(g3, m3)) : (h3 = l3[0] * o3 + g3, f3 = l3[1] * s3 + m3, d3 = l3[2] * o3 + g3, p3 = l3[3] * s3 + m3, g3 = l3[4] * o3 + g3, m3 = l3[5] * s3 + m3, We(h3, f3, d3, p3, g3, m3));
+        for (Ue(e3, r2), o3 = n4[0], s4 = n4[1], u3 = t3.length, g3 = e3, m3 = r2, c3 = 0; c3 < u3; c3++) 2 === (l3 = t3[c3]).length ? (g3 = l3[0] * o3 + g3, m3 = l3[1] * s4 + m3, He(g3, m3)) : (h3 = l3[0] * o3 + g3, f3 = l3[1] * s4 + m3, d3 = l3[2] * o3 + g3, p3 = l3[3] * s4 + m3, g3 = l3[4] * o3 + g3, m3 = l3[5] * s4 + m3, We(h3, f3, d3, p3, g3, m3));
         return a2 && Me(), Re(i3), this;
       }, v2.path = function(t3) {
         for (var e3 = 0; e3 < t3.length; e3++) {
@@ -92027,8 +92314,8 @@ var require_jspdf_node_min = __commonJS({
         return this.lines([[r2 - t3, n4 - e3], [i3 - r2, a2 - n4], [t3 - i3, e3 - a2]], t3, e3, [1, 1], o3, true), this;
       }, v2.__private__.roundedRect = v2.roundedRect = function(t3, e3, r2, n4, i3, a2, o3) {
         if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n4) || isNaN(i3) || isNaN(a2) || !Be(o3)) throw new Error("Invalid arguments passed to jsPDF.roundedRect");
-        var s3 = 4 / 3 * (Math.SQRT2 - 1);
-        return i3 = Math.min(i3, 0.5 * r2), a2 = Math.min(a2, 0.5 * n4), this.lines([[r2 - 2 * i3, 0], [i3 * s3, 0, i3, a2 - a2 * s3, i3, a2], [0, n4 - 2 * a2], [0, a2 * s3, -i3 * s3, a2, -i3, a2], [2 * i3 - r2, 0], [-i3 * s3, 0, -i3, -a2 * s3, -i3, -a2], [0, 2 * a2 - n4], [0, -a2 * s3, i3 * s3, -a2, i3, -a2]], t3 + i3, e3, [1, 1], o3, true), this;
+        var s4 = 4 / 3 * (Math.SQRT2 - 1);
+        return i3 = Math.min(i3, 0.5 * r2), a2 = Math.min(a2, 0.5 * n4), this.lines([[r2 - 2 * i3, 0], [i3 * s4, 0, i3, a2 - a2 * s4, i3, a2], [0, n4 - 2 * a2], [0, a2 * s4, -i3 * s4, a2, -i3, a2], [2 * i3 - r2, 0], [-i3 * s4, 0, -i3, -a2 * s4, -i3, -a2], [0, 2 * a2 - n4], [0, -a2 * s4, i3 * s4, -a2, i3, -a2]], t3 + i3, e3, [1, 1], o3, true), this;
       }, v2.__private__.ellipse = v2.ellipse = function(t3, e3, r2, n4, i3) {
         if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n4) || !Be(i3)) throw new Error("Invalid arguments passed to jsPDF.ellipse");
         var a2 = 4 / 3 * (Math.SQRT2 - 1) * r2, o3 = 4 / 3 * (Math.SQRT2 - 1) * n4;
@@ -92353,8 +92640,8 @@ var require_jspdf_node_min = __commonJS({
       return U(t2, e2 - 1);
     };
     var Y = C5.__acroform__.calculateCoordinates = function(t2, e2) {
-      var r2 = e2.internal.getHorizontalCoordinate, n4 = e2.internal.getVerticalCoordinate, i2 = t2[0], a2 = t2[1], o2 = t2[2], s3 = t2[3], c2 = {};
-      return c2.lowerLeft_X = r2(i2) || 0, c2.lowerLeft_Y = n4(a2 + s3) || 0, c2.upperRight_X = r2(i2 + o2) || 0, c2.upperRight_Y = n4(a2) || 0, [Number(M(c2.lowerLeft_X)), Number(M(c2.lowerLeft_Y)), Number(M(c2.upperRight_X)), Number(M(c2.upperRight_Y))];
+      var r2 = e2.internal.getHorizontalCoordinate, n4 = e2.internal.getVerticalCoordinate, i2 = t2[0], a2 = t2[1], o2 = t2[2], s4 = t2[3], c2 = {};
+      return c2.lowerLeft_X = r2(i2) || 0, c2.lowerLeft_Y = n4(a2 + s4) || 0, c2.upperRight_X = r2(i2 + o2) || 0, c2.upperRight_Y = n4(a2) || 0, [Number(M(c2.lowerLeft_X)), Number(M(c2.lowerLeft_Y)), Number(M(c2.upperRight_X)), Number(M(c2.upperRight_Y))];
     };
     var J = function(t2) {
       if (t2.appearanceStreamContent) return t2.appearanceStreamContent;
@@ -92370,12 +92657,12 @@ var require_jspdf_node_min = __commonJS({
       i2 = t2.multiline ? i2.map((t3) => t3.split("\n")) : i2.map((t3) => [t3]);
       var a2 = r2, o2 = mt.internal.getHeight(t2) || 0;
       o2 = o2 < 0 ? -o2 : o2;
-      var s3 = mt.internal.getWidth(t2) || 0;
-      s3 = s3 < 0 ? -s3 : s3;
+      var s4 = mt.internal.getWidth(t2) || 0;
+      s4 = s4 < 0 ? -s4 : s4;
       var c2 = function(e3, r3, n5) {
         if (e3 + 1 < i2.length) {
           var a3 = r3 + " " + i2[e3 + 1][0];
-          return K(a3, t2, n5).width <= s3 - 4;
+          return K(a3, t2, n5).width <= s4 - 4;
         }
         return false;
       };
@@ -92384,7 +92671,7 @@ var require_jspdf_node_min = __commonJS({
         e2 = "", a2--;
         var u2, l2, h2 = K("3", t2, a2).height, f2 = t2.multiline ? o2 - a2 : (o2 - h2) / 2, d2 = f2 += 2, p2 = 0, g2 = 0, m2 = 0;
         if (a2 <= 0) {
-          e2 = "(...) Tj\n", e2 += "% Width of Text: " + K(e2, t2, a2 = 12).width + ", FieldWidth:" + s3 + "\n";
+          e2 = "(...) Tj\n", e2 += "% Width of Text: " + K(e2, t2, a2 = 12).width + ", FieldWidth:" + s4 + "\n";
           break;
         }
         var v2 = "", b2 = 0;
@@ -92425,10 +92712,10 @@ var require_jspdf_node_min = __commonJS({
           }
           switch (x2 = " " == x2.substr(x2.length - 1) ? x2.substr(0, x2.length - 1) : x2, l2 = K(x2, t2, a2).width, t2.textAlign) {
             case "right":
-              u2 = s3 - l2 - 2;
+              u2 = s4 - l2 - 2;
               break;
             case "center":
-              u2 = (s3 - l2) / 2;
+              u2 = (s4 - l2) / 2;
               break;
             default:
               u2 = 2;
@@ -92620,11 +92907,11 @@ var require_jspdf_node_min = __commonJS({
       }, set: function(t3) {
         o2 = t3;
       } });
-      var s3 = 0;
+      var s4 = 0;
       Object.defineProperty(this, "fontSize", { enumerable: true, configurable: true, get: function() {
-        return s3;
+        return s4;
       }, set: function(t3) {
-        s3 = t3;
+        s4 = t3;
       } });
       var c2 = void 0;
       Object.defineProperty(this, "maxFontSize", { enumerable: true, configurable: true, get: function() {
@@ -92968,8 +93255,8 @@ var require_jspdf_node_min = __commonJS({
     }, YesNormal: function(t2) {
       var e2 = T(t2);
       e2.scope = t2.scope;
-      var r2 = t2.scope.internal.getFont(t2.fontName, t2.fontStyle).id, n4 = t2.scope.__private__.encodeColorString(t2.color), i2 = [], a2 = mt.internal.getHeight(t2), o2 = mt.internal.getWidth(t2), s3 = X2(t2, t2.caption);
-      return i2.push("1 g"), i2.push("0 0 " + M(o2) + " " + M(a2) + " re"), i2.push("f"), i2.push("q"), i2.push("0 0 1 rg"), i2.push("0 0 " + M(o2 - 1) + " " + M(a2 - 1) + " re"), i2.push("W"), i2.push("n"), i2.push("0 g"), i2.push("BT"), i2.push("/" + r2 + " " + M(s3.fontSize) + " Tf " + n4), i2.push(s3.text), i2.push("ET"), i2.push("Q"), e2.stream = i2.join("\n"), e2;
+      var r2 = t2.scope.internal.getFont(t2.fontName, t2.fontStyle).id, n4 = t2.scope.__private__.encodeColorString(t2.color), i2 = [], a2 = mt.internal.getHeight(t2), o2 = mt.internal.getWidth(t2), s4 = X2(t2, t2.caption);
+      return i2.push("1 g"), i2.push("0 0 " + M(o2) + " " + M(a2) + " re"), i2.push("f"), i2.push("q"), i2.push("0 0 1 rg"), i2.push("0 0 " + M(o2 - 1) + " " + M(a2 - 1) + " re"), i2.push("W"), i2.push("n"), i2.push("0 g"), i2.push("BT"), i2.push("/" + r2 + " " + M(s4.fontSize) + " Tf " + n4), i2.push(s4.text), i2.push("ET"), i2.push("Q"), e2.stream = i2.join("\n"), e2;
     }, OffPushDown: function(t2) {
       var e2 = T(t2);
       e2.scope = t2.scope;
@@ -93063,8 +93350,8 @@ var require_jspdf_node_min = __commonJS({
               for (var n4 in t4 || (e5.internal.newObjectDeferredBegin(e5.internal.acroformPlugin.acroFormDictionaryRoot.objId, true), e5.internal.acroformPlugin.acroFormDictionaryRoot.putStream()), t4 = t4 || e5.internal.acroformPlugin.acroFormDictionaryRoot.Kids) if (t4.hasOwnProperty(n4)) {
                 var i2 = t4[n4], a2 = [], o2 = i2.Rect;
                 if (i2.Rect && (i2.Rect = Y(i2.Rect, e5)), e5.internal.newObjectDeferredBegin(i2.objId, true), i2.DA = mt.createDefaultAppearanceStream(i2), "object" == typeof i2 && "function" == typeof i2.getKeyValueListForStream && (a2 = i2.getKeyValueListForStream()), i2.Rect = o2, i2.hasAppearanceStream && !i2.appearanceStreamContent) {
-                  var s3 = J(i2);
-                  a2.push({ key: "AP", value: "<</N " + s3 + ">>" }), e5.internal.acroformPlugin.xForms.push(s3);
+                  var s4 = J(i2);
+                  a2.push({ key: "AP", value: "<</N " + s4 + ">>" }), e5.internal.acroformPlugin.xForms.push(s4);
                 }
                 if (i2.appearanceStreamContent) {
                   var c2 = "";
@@ -93106,24 +93393,24 @@ var require_jspdf_node_min = __commonJS({
       var e2 = "addImage_";
       t2.__addimage__ = {};
       var r2 = "UNKNOWN", n4 = { PNG: [[137, 80, 78, 71]], TIFF: [[77, 77, 0, 42], [73, 73, 42, 0]], JPEG: [[255, 216, 255, 224, void 0, void 0, 74, 70, 73, 70, 0], [255, 216, 255, 225, void 0, void 0, 69, 120, 105, 102, 0, 0], [255, 216, 255, 219], [255, 216, 255, 238]], JPEG2000: [[0, 0, 0, 12, 106, 80, 32, 32]], GIF87a: [[71, 73, 70, 56, 55, 97]], GIF89a: [[71, 73, 70, 56, 57, 97]], WEBP: [[82, 73, 70, 70, void 0, void 0, void 0, void 0, 87, 69, 66, 80]], BMP: [[66, 77], [66, 65], [67, 73], [67, 80], [73, 67], [80, 84]] }, a2 = t2.__addimage__.getImageFileTypeByImageData = function(t3, e3) {
-        var i2, a3, o3, s4, c3, u3 = r2;
+        var i2, a3, o3, s5, c3, u3 = r2;
         if ("RGBA" === (e3 = e3 || r2) || void 0 !== t3.data && t3.data instanceof Uint8ClampedArray && "height" in t3 && "width" in t3) return "RGBA";
         if (x2(t3)) for (c3 in n4) for (o3 = n4[c3], i2 = 0; i2 < o3.length; i2 += 1) {
-          for (s4 = true, a3 = 0; a3 < o3[i2].length; a3 += 1) if (void 0 !== o3[i2][a3] && o3[i2][a3] !== t3[a3]) {
-            s4 = false;
+          for (s5 = true, a3 = 0; a3 < o3[i2].length; a3 += 1) if (void 0 !== o3[i2][a3] && o3[i2][a3] !== t3[a3]) {
+            s5 = false;
             break;
           }
-          if (true === s4) {
+          if (true === s5) {
             u3 = c3;
             break;
           }
         }
         else for (c3 in n4) for (o3 = n4[c3], i2 = 0; i2 < o3.length; i2 += 1) {
-          for (s4 = true, a3 = 0; a3 < o3[i2].length; a3 += 1) if (void 0 !== o3[i2][a3] && o3[i2][a3] !== t3.charCodeAt(a3)) {
-            s4 = false;
+          for (s5 = true, a3 = 0; a3 < o3[i2].length; a3 += 1) if (void 0 !== o3[i2][a3] && o3[i2][a3] !== t3.charCodeAt(a3)) {
+            s5 = false;
             break;
           }
-          if (true === s4) {
+          if (true === s5) {
             u3 = c3;
             break;
           }
@@ -93134,7 +93421,7 @@ var require_jspdf_node_min = __commonJS({
         t3.objectId = this.internal.newObject();
         var i2 = [];
         if (i2.push({ key: "Type", value: "/XObject" }), i2.push({ key: "Subtype", value: "/Image" }), i2.push({ key: "Width", value: t3.width }), i2.push({ key: "Height", value: t3.height }), t3.colorSpace === b2.INDEXED ? i2.push({ key: "ColorSpace", value: "[/Indexed /DeviceRGB " + (t3.palette.length / 3 - 1) + " " + ("sMask" in t3 && void 0 !== t3.sMask ? t3.objectId + 2 : t3.objectId + 1) + " 0 R]" }) : (i2.push({ key: "ColorSpace", value: "/" + t3.colorSpace }), t3.colorSpace === b2.DEVICE_CMYK && i2.push({ key: "Decode", value: "[1 0 1 0 1 0 1 0]" })), i2.push({ key: "BitsPerComponent", value: t3.bitsPerComponent }), "decodeParameters" in t3 && void 0 !== t3.decodeParameters && i2.push({ key: "DecodeParms", value: "<<" + t3.decodeParameters + ">>" }), "transparency" in t3 && Array.isArray(t3.transparency) && t3.transparency.length > 0) {
-          for (var a3 = "", s4 = 0, c3 = t3.transparency.length; s4 < c3; s4++) a3 += t3.transparency[s4] + " " + t3.transparency[s4] + " ";
+          for (var a3 = "", s5 = 0, c3 = t3.transparency.length; s5 < c3; s5++) a3 += t3.transparency[s5] + " " + t3.transparency[s5] + " ";
           i2.push({ key: "Mask", value: "[" + a3 + "]" });
         }
         void 0 !== t3.sMask && i2.push({ key: "SMask", value: t3.objectId + 1 + " 0 R" });
@@ -93147,14 +93434,14 @@ var require_jspdf_node_min = __commonJS({
           var l3 = this.internal.newObject();
           r3({ data: S3(new Uint8Array(t3.palette)), objectId: l3 }), e3("endobj");
         }
-      }, s3 = function() {
+      }, s4 = function() {
         var t3 = this.internal.collections[e2 + "images"];
         for (var r3 in t3) o2.call(this, t3[r3]);
       }, c2 = function() {
         var t3, r3 = this.internal.collections[e2 + "images"], n5 = this.internal.write;
         for (var i2 in r3) n5("/I" + (t3 = r3[i2]).index, t3.objectId, "0", "R");
       }, u2 = function() {
-        this.internal.collections[e2 + "images"] || (this.internal.collections[e2 + "images"] = {}, this.internal.events.subscribe("putResources", s3), this.internal.events.subscribe("putXobjectDict", c2));
+        this.internal.collections[e2 + "images"] || (this.internal.collections[e2 + "images"] = {}, this.internal.events.subscribe("putResources", s4), this.internal.events.subscribe("putXobjectDict", c2));
       }, l2 = function() {
         var t3 = this.internal.collections[e2 + "images"];
         return u2.call(this), t3;
@@ -93194,14 +93481,14 @@ var require_jspdf_node_min = __commonJS({
       }, m2 = function(t3, e3, r3) {
         return t3 || e3 || (t3 = -96, e3 = -96), t3 < 0 && (t3 = -1 * r3.width * 72 / t3 / this.internal.scaleFactor), e3 < 0 && (e3 = -1 * r3.height * 72 / e3 / this.internal.scaleFactor), 0 === t3 && (t3 = e3 * r3.width / r3.height), 0 === e3 && (e3 = t3 * r3.height / r3.width), [t3, e3];
       }, v2 = function(t3, e3, r3, n5, i2, a3) {
-        var o3 = m2.call(this, r3, n5, i2), s4 = this.internal.getCoordinateString, c3 = this.internal.getVerticalCoordinateString, u3 = l2.call(this);
+        var o3 = m2.call(this, r3, n5, i2), s5 = this.internal.getCoordinateString, c3 = this.internal.getVerticalCoordinateString, u3 = l2.call(this);
         if (r3 = o3[0], n5 = o3[1], u3[i2.index] = i2, a3) {
           a3 *= Math.PI / 180;
           var h3 = Math.cos(a3), f3 = Math.sin(a3), d3 = function(t4) {
             return t4.toFixed(4);
           }, p3 = [d3(h3), d3(f3), d3(-1 * f3), d3(h3), 0, 0, "cm"];
         }
-        this.internal.write("q"), a3 ? (this.internal.write([1, "0", "0", 1, s4(t3), c3(e3 + n5), "cm"].join(" ")), this.internal.write(p3.join(" ")), this.internal.write([s4(r3), "0", "0", s4(n5), "0", "0", "cm"].join(" "))) : this.internal.write([s4(r3), "0", "0", s4(n5), s4(t3), c3(e3 + n5), "cm"].join(" ")), this.isAdvancedAPI() && this.internal.write([1, 0, 0, -1, 0, 0, "cm"].join(" ")), this.internal.write("/I" + i2.index + " Do"), this.internal.write("Q");
+        this.internal.write("q"), a3 ? (this.internal.write([1, "0", "0", 1, s5(t3), c3(e3 + n5), "cm"].join(" ")), this.internal.write(p3.join(" ")), this.internal.write([s5(r3), "0", "0", s5(n5), "0", "0", "cm"].join(" "))) : this.internal.write([s5(r3), "0", "0", s5(n5), s5(t3), c3(e3 + n5), "cm"].join(" ")), this.isAdvancedAPI() && this.internal.write([1, 0, 0, -1, 0, 0, "cm"].join(" ")), this.internal.write("/I" + i2.index + " Do"), this.internal.write("Q");
       }, b2 = t2.color_spaces = { DEVICE_RGB: "DeviceRGB", DEVICE_GRAY: "DeviceGray", DEVICE_CMYK: "DeviceCMYK", CAL_GREY: "CalGray", CAL_RGB: "CalRGB", LAB: "Lab", ICC_BASED: "ICCBased", INDEXED: "Indexed", PATTERN: "Pattern", SEPARATION: "Separation", DEVICE_N: "DeviceN" };
       t2.decode = { DCT_DECODE: "DCTDecode", FLATE_DECODE: "FlateDecode", LZW_DECODE: "LZWDecode", JPX_DECODE: "JPXDecode", JBIG2_DECODE: "JBIG2Decode", ASCII85_DECODE: "ASCII85Decode", ASCII_HEX_DECODE: "ASCIIHexDecode", RUN_LENGTH_DECODE: "RunLengthDecode", CCITT_FAX_DECODE: "CCITTFaxDecode" };
       var y2 = t2.image_compression = { NONE: "NONE", FAST: "FAST", MEDIUM: "MEDIUM", SLOW: "SLOW" }, w2 = t2.__addimage__.sHashCode = function(t3) {
@@ -93232,19 +93519,19 @@ var require_jspdf_node_min = __commonJS({
         return e3;
       };
       t2.addImage = function() {
-        var t3, e3, n5, i2, a3, o3, s4, c3, l3;
-        if ("number" == typeof arguments[1] ? (e3 = r2, n5 = arguments[1], i2 = arguments[2], a3 = arguments[3], o3 = arguments[4], s4 = arguments[5], c3 = arguments[6], l3 = arguments[7]) : (e3 = arguments[1], n5 = arguments[2], i2 = arguments[3], a3 = arguments[4], o3 = arguments[5], s4 = arguments[6], c3 = arguments[7], l3 = arguments[8]), "object" == typeof (t3 = arguments[0]) && !d2(t3) && "imageData" in t3) {
+        var t3, e3, n5, i2, a3, o3, s5, c3, l3;
+        if ("number" == typeof arguments[1] ? (e3 = r2, n5 = arguments[1], i2 = arguments[2], a3 = arguments[3], o3 = arguments[4], s5 = arguments[5], c3 = arguments[6], l3 = arguments[7]) : (e3 = arguments[1], n5 = arguments[2], i2 = arguments[3], a3 = arguments[4], o3 = arguments[5], s5 = arguments[6], c3 = arguments[7], l3 = arguments[8]), "object" == typeof (t3 = arguments[0]) && !d2(t3) && "imageData" in t3) {
           var h3 = t3;
-          t3 = h3.imageData, e3 = h3.format || e3 || r2, n5 = h3.x || n5 || 0, i2 = h3.y || i2 || 0, a3 = h3.w || h3.width || a3, o3 = h3.h || h3.height || o3, s4 = h3.alias || s4, c3 = h3.compression || c3, l3 = h3.rotation || h3.angle || l3;
+          t3 = h3.imageData, e3 = h3.format || e3 || r2, n5 = h3.x || n5 || 0, i2 = h3.y || i2 || 0, a3 = h3.w || h3.width || a3, o3 = h3.h || h3.height || o3, s5 = h3.alias || s5, c3 = h3.compression || c3, l3 = h3.rotation || h3.angle || l3;
         }
         var f3 = this.internal.getFilters();
         if (void 0 === c3 && -1 !== f3.indexOf("FlateEncode") && (c3 = "SLOW"), isNaN(n5) || isNaN(i2)) throw new Error("Invalid coordinates passed to jsPDF.addImage");
         u2.call(this);
-        var p3 = _2.call(this, t3, e3, s4, c3);
+        var p3 = _2.call(this, t3, e3, s5, c3);
         return v2.call(this, n5, i2, a3, o3, p3, l3), this;
       };
       var _2 = function(e3, n5, i2, o3) {
-        var s4, c3, u3;
+        var s5, c3, u3;
         if ("string" == typeof e3 && a2(e3) === r2) {
           e3 = unescape(e3);
           var l3 = P2(e3, false);
@@ -93253,10 +93540,10 @@ var require_jspdf_node_min = __commonJS({
         if (d2(e3) && (e3 = p2(e3, n5)), n5 = a2(e3, n5), !f2(n5)) throw new Error("addImage does not support files of type '" + n5 + "', please ensure that a plugin for '" + n5 + "' support is added.");
         if ((null == (u3 = i2) || 0 === u3.length) && (i2 = (function(t3) {
           return "string" == typeof t3 || x2(t3) ? w2(t3) : x2(t3.data) ? w2(t3.data) : null;
-        })(e3)), (s4 = g2.call(this, i2)) || (e3 instanceof Uint8Array || "RGBA" === n5 || (c3 = e3, e3 = A3(e3)), s4 = this["process" + n5.toUpperCase()](e3, h2.call(this), i2, (function(e4) {
+        })(e3)), (s5 = g2.call(this, i2)) || (e3 instanceof Uint8Array || "RGBA" === n5 || (c3 = e3, e3 = A3(e3)), s5 = this["process" + n5.toUpperCase()](e3, h2.call(this), i2, (function(e4) {
           return e4 && "string" == typeof e4 && (e4 = e4.toUpperCase()), e4 in t2.image_compression ? e4 : y2.NONE;
-        })(o3), c3)), !s4) throw new Error("An unknown error occurred whilst processing the image.");
-        return s4;
+        })(o3), c3)), !s5) throw new Error("An unknown error occurred whilst processing the image.");
+        return s5;
       }, P2 = t2.__addimage__.convertBase64ToBinaryString = function(t3, e3) {
         e3 = "boolean" != typeof e3 || e3;
         var r3, n5 = "";
@@ -93290,7 +93577,7 @@ var require_jspdf_node_min = __commonJS({
       j.API.events.push(["addPage", function(t3) {
         this.internal.getPageInfo(t3.pageNumber).pageContext.annotations = [];
       }]), t2.events.push(["putPage", function(t3) {
-        for (var r2, n4, i2, a2 = this.internal.getCoordinateString, o2 = this.internal.getVerticalCoordinateString, s3 = this.internal.getPageInfoByObjId(t3.objId), c2 = t3.pageContext.annotations, u2 = false, l2 = 0; l2 < c2.length && !u2; l2++) switch ((r2 = c2[l2]).type) {
+        for (var r2, n4, i2, a2 = this.internal.getCoordinateString, o2 = this.internal.getVerticalCoordinateString, s4 = this.internal.getPageInfoByObjId(t3.objId), c2 = t3.pageContext.annotations, u2 = false, l2 = 0; l2 < c2.length && !u2; l2++) switch ((r2 = c2[l2]).type) {
           case "link":
             (e2(r2.options.url) || e2(r2.options.pageNumber)) && (u2 = true);
             break;
@@ -93310,7 +93597,7 @@ var require_jspdf_node_min = __commonJS({
                 break;
               case "text":
                 var p2 = this.internal.newAdditionalObject(), g2 = this.internal.newAdditionalObject(), m2 = this.internal.getEncryptor(p2.objId), v2 = r2.title || "Note";
-                i2 = "<</Type /Annot /Subtype /Text " + (n4 = "/Rect [" + a2(r2.bounds.x) + " " + o2(r2.bounds.y + r2.bounds.h) + " " + a2(r2.bounds.x + r2.bounds.w) + " " + o2(r2.bounds.y) + "] ") + "/Contents (" + f2(m2(r2.contents)) + ")", i2 += " /Popup " + g2.objId + " 0 R", i2 += " /P " + s3.objId + " 0 R", i2 += " /T (" + f2(m2(v2)) + ") >>", p2.content = i2;
+                i2 = "<</Type /Annot /Subtype /Text " + (n4 = "/Rect [" + a2(r2.bounds.x) + " " + o2(r2.bounds.y + r2.bounds.h) + " " + a2(r2.bounds.x + r2.bounds.w) + " " + o2(r2.bounds.y) + "] ") + "/Contents (" + f2(m2(r2.contents)) + ")", i2 += " /Popup " + g2.objId + " 0 R", i2 += " /P " + s4.objId + " 0 R", i2 += " /T (" + f2(m2(v2)) + ") >>", p2.content = i2;
                 var b2 = p2.objId + " 0 R";
                 i2 = "<</Type /Annot /Subtype /Popup " + (n4 = "/Rect [" + a2(r2.bounds.x + 30) + " " + o2(r2.bounds.y + r2.bounds.h) + " " + a2(r2.bounds.x + r2.bounds.w + 30) + " " + o2(r2.bounds.y) + "] ") + " /Parent " + b2, r2.open && (i2 += " /Open true"), i2 += " >>", g2.content = i2, this.internal.write(p2.objId, "0 R", g2.objId, "0 R");
                 break;
@@ -93355,17 +93642,17 @@ var require_jspdf_node_min = __commonJS({
             e3.pageContext.annotations.push(t3);
         }
       }, t2.link = function(t3, e3, r2, n4, i2) {
-        var a2 = this.internal.getCurrentPageInfo(), o2 = this.internal.getCoordinateString, s3 = this.internal.getVerticalCoordinateString;
-        a2.pageContext.annotations.push({ finalBounds: { x: o2(t3), y: s3(e3), w: o2(t3 + r2), h: s3(e3 + n4) }, options: i2, type: "link" });
+        var a2 = this.internal.getCurrentPageInfo(), o2 = this.internal.getCoordinateString, s4 = this.internal.getVerticalCoordinateString;
+        a2.pageContext.annotations.push({ finalBounds: { x: o2(t3), y: s4(e3), w: o2(t3 + r2), h: s4(e3 + n4) }, options: i2, type: "link" });
       }, t2.textWithLink = function(t3, e3, r2, n4) {
-        var i2, a2, o2 = this.getTextWidth(t3), s3 = this.internal.getLineHeight() / this.internal.scaleFactor;
+        var i2, a2, o2 = this.getTextWidth(t3), s4 = this.internal.getLineHeight() / this.internal.scaleFactor;
         if (void 0 !== n4.maxWidth) {
           var { maxWidth: c2 } = n4;
           a2 = c2;
           var u2 = this.splitTextToSize(t3, a2).length;
-          i2 = Math.ceil(s3 * u2);
-        } else a2 = o2, i2 = s3;
-        return this.text(t3, e3, r2, n4), r2 += 0.2 * s3, "center" === n4.align && (e3 -= o2 / 2), "right" === n4.align && (e3 -= o2), this.link(e3, r2 - s3, a2, i2, n4), o2;
+          i2 = Math.ceil(s4 * u2);
+        } else a2 = o2, i2 = s4;
+        return this.text(t3, e3, r2, n4), r2 += 0.2 * s4, "center" === n4.align && (e3 -= o2 / 2), "right" === n4.align && (e3 -= o2), this.link(e3, r2 - s4, a2, i2, n4), o2;
       }, t2.getTextWidth = function(t3) {
         var e3 = this.internal.getFontSize();
         return this.getStringUnitWidth(t3) * e3 / this.internal.scaleFactor;
@@ -93384,7 +93671,7 @@ var require_jspdf_node_min = __commonJS({
         return void 0 !== e2[t3.charCodeAt(0)];
       }, o2 = t2.__arabicParser__.isArabicLetter = function(t3) {
         return "string" == typeof t3 && /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+$/.test(t3);
-      }, s3 = t2.__arabicParser__.isArabicEndLetter = function(t3) {
+      }, s4 = t2.__arabicParser__.isArabicEndLetter = function(t3) {
         return o2(t3) && a2(t3) && e2[t3.charCodeAt(0)].length <= 2;
       }, c2 = t2.__arabicParser__.isArabicAlfLetter = function(t3) {
         return o2(t3) && i2.indexOf(t3.charCodeAt(0)) >= 0;
@@ -93409,11 +93696,11 @@ var require_jspdf_node_min = __commonJS({
         return void 0 !== t3 && void 0 !== n4[t3.charCodeAt(0)];
       };
       var f2 = t2.__arabicParser__.getCorrectForm = function(t3, e3, r3) {
-        return o2(t3) ? false === a2(t3) ? -1 : !u2(t3) || !o2(e3) && !o2(r3) || !o2(r3) && s3(e3) || s3(t3) && !o2(e3) || s3(t3) && c2(e3) || s3(t3) && s3(e3) ? 0 : l2(t3) && o2(e3) && !s3(e3) && o2(r3) && u2(r3) ? 3 : s3(t3) || !o2(r3) ? 1 : 2 : -1;
+        return o2(t3) ? false === a2(t3) ? -1 : !u2(t3) || !o2(e3) && !o2(r3) || !o2(r3) && s4(e3) || s4(t3) && !o2(e3) || s4(t3) && c2(e3) || s4(t3) && s4(e3) ? 0 : l2(t3) && o2(e3) && !s4(e3) && o2(r3) && u2(r3) ? 3 : s4(t3) || !o2(r3) ? 1 : 2 : -1;
       }, d2 = function(t3) {
-        var r3 = 0, n5 = 0, i3 = 0, a3 = "", s4 = "", c3 = "", u3 = (t3 = t3 || "").split("\\s+"), l3 = [];
+        var r3 = 0, n5 = 0, i3 = 0, a3 = "", s5 = "", c3 = "", u3 = (t3 = t3 || "").split("\\s+"), l3 = [];
         for (r3 = 0; r3 < u3.length; r3 += 1) {
-          for (l3.push(""), n5 = 0; n5 < u3[r3].length; n5 += 1) a3 = u3[r3][n5], s4 = u3[r3][n5 - 1], c3 = u3[r3][n5 + 1], o2(a3) ? (i3 = f2(a3, s4, c3), l3[r3] += -1 !== i3 ? String.fromCharCode(e2[a3.charCodeAt(0)][i3]) : a3) : l3[r3] += a3;
+          for (l3.push(""), n5 = 0; n5 < u3[r3].length; n5 += 1) a3 = u3[r3][n5], s5 = u3[r3][n5 - 1], c3 = u3[r3][n5 + 1], o2(a3) ? (i3 = f2(a3, s5, c3), l3[r3] += -1 !== i3 ? String.fromCharCode(e2[a3.charCodeAt(0)][i3]) : a3) : l3[r3] += a3;
           l3[r3] = h2(l3[r3]);
         }
         return l3.join(" ");
@@ -93571,7 +93858,7 @@ var require_jspdf_node_min = __commonJS({
         return n4.call(this), this.internal.__cell__.headerFunction = "function" == typeof t3 ? t3 : void 0, this;
       }, t2.getTextDimensions = function(t3, e3) {
         n4.call(this);
-        var r3 = (e3 = e3 || {}).fontSize || this.getFontSize(), i3 = e3.font || this.getFont(), a3 = e3.scaleFactor || this.internal.scaleFactor, o3 = 0, s4 = 0, c2 = 0, u2 = this;
+        var r3 = (e3 = e3 || {}).fontSize || this.getFontSize(), i3 = e3.font || this.getFont(), a3 = e3.scaleFactor || this.internal.scaleFactor, o3 = 0, s5 = 0, c2 = 0, u2 = this;
         if (!Array.isArray(t3) && "string" != typeof t3) {
           if ("number" != typeof t3) throw new Error("getTextDimensions expects text-parameter to be of type String or type Number or an Array of Strings.");
           t3 = String(t3);
@@ -93581,7 +93868,7 @@ var require_jspdf_node_min = __commonJS({
           return t4.concat(u2.splitTextToSize(e4, l2));
         }, [])) : t3 = Array.isArray(t3) ? t3 : [t3];
         for (var h2 = 0; h2 < t3.length; h2++) o3 < (c2 = this.getStringUnitWidth(t3[h2], { font: i3 }) * r3) && (o3 = c2);
-        return 0 !== o3 && (s4 = t3.length), { w: o3 /= a3, h: Math.max((s4 * r3 * this.getLineHeightFactor() - r3 * (this.getLineHeightFactor() - 1)) / a3, 0) };
+        return 0 !== o3 && (s5 = t3.length), { w: o3 /= a3, h: Math.max((s5 * r3 * this.getLineHeightFactor() - r3 * (this.getLineHeightFactor() - 1)) / a3, 0) };
       }, t2.cellAddPage = function() {
         n4.call(this), this.addPage();
         var t3 = this.internal.__cell__.margins || e2;
@@ -93590,8 +93877,8 @@ var require_jspdf_node_min = __commonJS({
       var o2 = t2.cell = function() {
         var t3;
         t3 = arguments[0] instanceof a2 ? arguments[0] : new a2(arguments[0], arguments[1], arguments[2], arguments[3], arguments[4], arguments[5], arguments[6]), n4.call(this);
-        var i3 = this.internal.__cell__.lastCell, o3 = this.internal.__cell__.padding, s4 = this.internal.__cell__.margins || e2, c2 = this.internal.__cell__.tableHeaderRow, u2 = this.internal.__cell__.printHeaders;
-        return void 0 !== i3.lineNumber && (i3.lineNumber === t3.lineNumber ? (t3.x = (i3.x || 0) + (i3.width || 0), t3.y = i3.y || 0) : i3.y + i3.height + t3.height + s4.bottom > this.getPageHeight() ? (this.cellAddPage(), t3.y = s4.top, u2 && c2 && (this.printHeaderRow(t3.lineNumber, true), t3.y += c2[0].height)) : t3.y = i3.y + i3.height || t3.y), void 0 !== t3.text[0] && (this.rect(t3.x, t3.y, t3.width, t3.height, true === r2 ? "FD" : void 0), "right" === t3.align ? this.text(t3.text, t3.x + t3.width - o3, t3.y + o3, { align: "right", baseline: "top" }) : "center" === t3.align ? this.text(t3.text, t3.x + t3.width / 2, t3.y + o3, { align: "center", baseline: "top", maxWidth: t3.width - o3 - o3 }) : this.text(t3.text, t3.x + o3, t3.y + o3, { align: "left", baseline: "top", maxWidth: t3.width - o3 - o3 })), this.internal.__cell__.lastCell = t3, this;
+        var i3 = this.internal.__cell__.lastCell, o3 = this.internal.__cell__.padding, s5 = this.internal.__cell__.margins || e2, c2 = this.internal.__cell__.tableHeaderRow, u2 = this.internal.__cell__.printHeaders;
+        return void 0 !== i3.lineNumber && (i3.lineNumber === t3.lineNumber ? (t3.x = (i3.x || 0) + (i3.width || 0), t3.y = i3.y || 0) : i3.y + i3.height + t3.height + s5.bottom > this.getPageHeight() ? (this.cellAddPage(), t3.y = s5.top, u2 && c2 && (this.printHeaderRow(t3.lineNumber, true), t3.y += c2[0].height)) : t3.y = i3.y + i3.height || t3.y), void 0 !== t3.text[0] && (this.rect(t3.x, t3.y, t3.width, t3.height, true === r2 ? "FD" : void 0), "right" === t3.align ? this.text(t3.text, t3.x + t3.width - o3, t3.y + o3, { align: "right", baseline: "top" }) : "center" === t3.align ? this.text(t3.text, t3.x + t3.width / 2, t3.y + o3, { align: "center", baseline: "top", maxWidth: t3.width - o3 - o3 }) : this.text(t3.text, t3.x + o3, t3.y + o3, { align: "left", baseline: "top", maxWidth: t3.width - o3 - o3 })), this.internal.__cell__.lastCell = t3, this;
       };
       t2.table = function(t3, r3, c2, u2, l2) {
         if (n4.call(this), !c2) throw new Error("No data for PDF table.");
@@ -93618,7 +93905,7 @@ var require_jspdf_node_min = __commonJS({
         if (x2) {
           var F2 = {};
           for (h2 = 0; h2 < g2.length; h2 += 1) F2[g2[h2]] = {}, F2[g2[h2]].text = m2[h2], F2[g2[h2]].align = v2[h2];
-          var I2 = s3.call(this, F2, y2);
+          var I2 = s4.call(this, F2, y2);
           N2 = g2.map(function(e3) {
             return new a2(t3, r3, y2[e3], I2, F2[e3].text, void 0, F2[e3].align);
           }), this.setTableHeaderRow(N2), this.printHeaderRow(1, false);
@@ -93628,7 +93915,7 @@ var require_jspdf_node_min = __commonJS({
         }, {});
         for (h2 = 0; h2 < c2.length; h2 += 1) {
           "rowStart" in l2 && l2.rowStart instanceof Function && l2.rowStart({ row: h2, data: c2[h2] }, this);
-          var C6 = s3.call(this, c2[h2], y2);
+          var C6 = s4.call(this, c2[h2], y2);
           for (d2 = 0; d2 < g2.length; d2 += 1) {
             var O2 = c2[h2][g2[d2]];
             "cellStart" in l2 && l2.cellStart instanceof Function && l2.cellStart({ row: h2, col: d2, data: O2 }, this), o2.call(this, new a2(t3, r3, y2[g2[d2]], C6, O2, h2 + 2, j2[g2[d2]]));
@@ -93636,7 +93923,7 @@ var require_jspdf_node_min = __commonJS({
         }
         return this.internal.__cell__.table_x = t3, this.internal.__cell__.table_y = r3, this;
       };
-      var s3 = function(t3, e3) {
+      var s4 = function(t3, e3) {
         var r3 = this.internal.__cell__.padding, n5 = this.internal.__cell__.table_font_size, i3 = this.internal.scaleFactor;
         return Object.keys(t3).map(function(n6) {
           var i4 = t3[n6];
@@ -93653,8 +93940,8 @@ var require_jspdf_node_min = __commonJS({
         if (n4.call(this), !this.internal.__cell__.tableHeaderRow) throw new Error("Property tableHeaderRow does not exist.");
         var i3;
         if (r2 = true, "function" == typeof this.internal.__cell__.headerFunction) {
-          var s4 = this.internal.__cell__.headerFunction(this, this.internal.__cell__.pages);
-          this.internal.__cell__.lastCell = new a2(s4[0], s4[1], s4[2], s4[3], void 0, -1);
+          var s5 = this.internal.__cell__.headerFunction(this, this.internal.__cell__.pages);
+          this.internal.__cell__.lastCell = new a2(s5[0], s5[1], s5[2], s5[3], void 0, -1);
         }
         this.setFont(void 0, "bold");
         for (var c2 = [], u2 = 0; u2 < this.internal.__cell__.tableHeaderRow.length; u2 += 1) {
@@ -93714,33 +94001,33 @@ var require_jspdf_node_min = __commonJS({
     var Tt;
     var zt = ["times"];
     function Ut(e2, r2, n4, i2, a2) {
-      let o2 = 4, s3 = Vt;
+      let o2 = 4, s4 = Vt;
       switch (a2) {
         case j.API.image_compression.FAST:
-          o2 = 1, s3 = Wt;
+          o2 = 1, s4 = Wt;
           break;
         case j.API.image_compression.MEDIUM:
-          o2 = 6, s3 = Gt;
+          o2 = 6, s4 = Gt;
           break;
         case j.API.image_compression.SLOW:
-          o2 = 9, s3 = Yt;
+          o2 = 9, s4 = Yt;
       }
       e2 = (function(t2, e3, r3, n5) {
         const i3 = t2.length / e3, a3 = new Uint8Array(t2.length + i3), o3 = [Ht, Wt, Vt, Gt, Yt];
-        let s4;
+        let s5;
         for (let c3 = 0; c3 < i3; c3 += 1) {
           const i4 = c3 * e3, u2 = t2.subarray(i4, i4 + e3);
-          if (n5) a3.set(n5(u2, r3, s4), i4 + c3);
+          if (n5) a3.set(n5(u2, r3, s5), i4 + c3);
           else {
             const t3 = o3.length, e4 = [];
-            for (let i5 = 0; i5 < t3; i5 += 1) e4[i5] = o3[i5](u2, r3, s4);
+            for (let i5 = 0; i5 < t3; i5 += 1) e4[i5] = o3[i5](u2, r3, s5);
             const n6 = Xt(e4.concat());
             a3.set(e4[n6], i4 + c3);
           }
-          s4 = u2;
+          s5 = u2;
         }
         return a3;
-      })(e2, r2, Math.ceil(n4 * i2 / 8), s3);
+      })(e2, r2, Math.ceil(n4 * i2 / 8), s4);
       const c2 = t.zlibSync(e2, { level: o2 });
       return j.API.__addimage__.arrayBufferToBinaryString(c2);
     }
@@ -93802,12 +94089,12 @@ var require_jspdf_node_min = __commonJS({
       return Zt(t2, i2) >> a2 & o2;
     }
     function $t(t2, e2, r2, n4) {
-      const i2 = r2 * n4, a2 = Math.floor(i2 / 8), o2 = 16 - (i2 - 8 * a2 + n4), s3 = (1 << n4) - 1, c2 = (e2 & s3) << o2;
+      const i2 = r2 * n4, a2 = Math.floor(i2 / 8), o2 = 16 - (i2 - 8 * a2 + n4), s4 = (1 << n4) - 1, c2 = (e2 & s4) << o2;
       !(function(t3, e3, r3) {
         if (e3 + 1 < t3.byteLength) return void t3.setUint16(e3, r3, false);
         const n5 = r3 >> 8 & 255;
         t3.setUint8(e3, n5);
-      })(t2, a2, Zt(t2, a2) & ~(s3 << o2) & 65535 | c2);
+      })(t2, a2, Zt(t2, a2) & ~(s4 << o2) & 65535 | c2);
     }
     function Zt(t2, e2) {
       return e2 + 1 < t2.byteLength ? t2.getUint16(e2, false) : t2.getUint8(e2) << 8;
@@ -93817,8 +94104,8 @@ var require_jspdf_node_min = __commonJS({
       if (71 !== t2[e2++] || 73 !== t2[e2++] || 70 !== t2[e2++] || 56 !== t2[e2++] || 56 != (t2[e2++] + 1 & 253) || 97 !== t2[e2++]) throw new Error("Invalid GIF 87a/89a header.");
       var r2 = t2[e2++] | t2[e2++] << 8, n4 = t2[e2++] | t2[e2++] << 8, i2 = t2[e2++], a2 = i2 >> 7, o2 = 1 << 1 + (7 & i2);
       t2[e2++], t2[e2++];
-      var s3 = null, c2 = null;
-      a2 && (s3 = e2, c2 = o2, e2 += 3 * o2);
+      var s4 = null, c2 = null;
+      a2 && (s4 = e2, c2 = o2, e2 += 3 * o2);
       var u2 = true, l2 = [], h2 = 0, f2 = null, d2 = 0, p2 = null;
       for (this.width = r2, this.height = n4; u2 && e2 < t2.length; ) switch (t2[e2++]) {
         case 33:
@@ -93848,7 +94135,7 @@ var require_jspdf_node_min = __commonJS({
           }
           break;
         case 44:
-          var m2 = t2[e2++] | t2[e2++] << 8, v2 = t2[e2++] | t2[e2++] << 8, b2 = t2[e2++] | t2[e2++] << 8, y2 = t2[e2++] | t2[e2++] << 8, w2 = t2[e2++], N2 = w2 >> 6 & 1, L2 = 1 << 1 + (7 & w2), x2 = s3, A3 = c2, S3 = false;
+          var m2 = t2[e2++] | t2[e2++] << 8, v2 = t2[e2++] | t2[e2++] << 8, b2 = t2[e2++] | t2[e2++] << 8, y2 = t2[e2++] | t2[e2++] << 8, w2 = t2[e2++], N2 = w2 >> 6 & 1, L2 = 1 << 1 + (7 & w2), x2 = s4, A3 = c2, S3 = false;
           w2 >> 7 && (S3 = true, x2 = e2, A3 = L2, e2 += 3 * L2);
           var _2 = e2;
           for (e2++; ; ) {
@@ -93875,7 +94162,7 @@ var require_jspdf_node_min = __commonJS({
       }, this.decodeAndBlitFrameBGRA = function(e3, n5) {
         var i3 = this.frameInfo(e3), a3 = i3.width * i3.height, o3 = new Uint8Array(a3);
         te(t2, i3.data_offset, o3, a3);
-        var s4 = i3.palette_offset, c3 = i3.transparent_index;
+        var s5 = i3.palette_offset, c3 = i3.transparent_index;
         null === c3 && (c3 = 256);
         var u3 = i3.width, l3 = r2 - u3, h3 = u3, f3 = 4 * (i3.y * r2 + i3.x), d3 = 4 * ((i3.y + i3.height) * r2 + i3.x), p3 = f3, g3 = 4 * l3;
         true === i3.interlaced && (g3 += 4 * r2 * 7);
@@ -93883,7 +94170,7 @@ var require_jspdf_node_min = __commonJS({
           var y3 = o3[v3];
           if (0 === h3 && (h3 = u3, (p3 += g3) >= d3 && (g3 = 4 * l3 + 4 * r2 * (m3 - 1), p3 = f3 + (u3 + l3) * (m3 << 1), m3 >>= 1)), y3 === c3) p3 += 4;
           else {
-            var w3 = t2[s4 + 3 * y3], N3 = t2[s4 + 3 * y3 + 1], L3 = t2[s4 + 3 * y3 + 2];
+            var w3 = t2[s5 + 3 * y3], N3 = t2[s5 + 3 * y3 + 1], L3 = t2[s5 + 3 * y3 + 2];
             n5[p3++] = L3, n5[p3++] = N3, n5[p3++] = w3, n5[p3++] = 255;
           }
           --h3;
@@ -93891,7 +94178,7 @@ var require_jspdf_node_min = __commonJS({
       }, this.decodeAndBlitFrameRGBA = function(e3, n5) {
         var i3 = this.frameInfo(e3), a3 = i3.width * i3.height, o3 = new Uint8Array(a3);
         te(t2, i3.data_offset, o3, a3);
-        var s4 = i3.palette_offset, c3 = i3.transparent_index;
+        var s5 = i3.palette_offset, c3 = i3.transparent_index;
         null === c3 && (c3 = 256);
         var u3 = i3.width, l3 = r2 - u3, h3 = u3, f3 = 4 * (i3.y * r2 + i3.x), d3 = 4 * ((i3.y + i3.height) * r2 + i3.x), p3 = f3, g3 = 4 * l3;
         true === i3.interlaced && (g3 += 4 * r2 * 7);
@@ -93899,7 +94186,7 @@ var require_jspdf_node_min = __commonJS({
           var y3 = o3[v3];
           if (0 === h3 && (h3 = u3, (p3 += g3) >= d3 && (g3 = 4 * l3 + 4 * r2 * (m3 - 1), p3 = f3 + (u3 + l3) * (m3 << 1), m3 >>= 1)), y3 === c3) p3 += 4;
           else {
-            var w3 = t2[s4 + 3 * y3], N3 = t2[s4 + 3 * y3 + 1], L3 = t2[s4 + 3 * y3 + 2];
+            var w3 = t2[s5 + 3 * y3], N3 = t2[s5 + 3 * y3 + 1], L3 = t2[s5 + 3 * y3 + 2];
             n5[p3++] = w3, n5[p3++] = N3, n5[p3++] = L3, n5[p3++] = 255;
           }
           --h3;
@@ -93915,17 +94202,17 @@ var require_jspdf_node_min = __commonJS({
           if (v2 === o2) break;
           for (var b2 = v2 < c2 ? v2 : m2, y2 = 0, w2 = b2; w2 > a2; ) w2 = g2[w2] >> 8, ++y2;
           var N2 = w2;
-          if (d2 + y2 + (b2 !== v2 ? 1 : 0) > n4) return void s2.log("Warning, gif stream longer than expected.");
+          if (d2 + y2 + (b2 !== v2 ? 1 : 0) > n4) return void s3.log("Warning, gif stream longer than expected.");
           r2[d2++] = N2;
           var L2 = d2 += y2;
           for (b2 !== v2 && (r2[d2++] = N2), w2 = b2; y2--; ) w2 = g2[w2], r2[--L2] = 255 & w2, w2 >>= 8;
           null !== m2 && c2 < 4096 && (g2[c2++] = m2 << 8 | N2, c2 >= l2 + 1 && u2 < 12 && (++u2, l2 = l2 << 1 | 1)), m2 = v2;
         } else c2 = o2 + 1, l2 = (1 << (u2 = i2 + 1)) - 1, m2 = null;
       }
-      return d2 !== n4 && s2.log("Warning, gif stream shorter than expected."), r2;
+      return d2 !== n4 && s3.log("Warning, gif stream shorter than expected."), r2;
     }
     function ee(t2) {
-      var e2, r2, n4, i2, a2, o2 = Math.floor, s3 = new Array(64), c2 = new Array(64), u2 = new Array(64), l2 = new Array(64), h2 = new Array(65535), f2 = new Array(65535), d2 = new Array(64), p2 = new Array(64), g2 = [], m2 = 0, v2 = 7, b2 = new Array(64), y2 = new Array(64), w2 = new Array(64), N2 = new Array(256), L2 = new Array(2048), x2 = [0, 1, 5, 6, 14, 15, 27, 28, 2, 4, 7, 13, 16, 26, 29, 42, 3, 8, 12, 17, 25, 30, 41, 43, 9, 11, 18, 24, 31, 40, 44, 53, 10, 19, 23, 32, 39, 45, 52, 54, 20, 22, 33, 38, 46, 51, 55, 60, 21, 34, 37, 47, 50, 56, 59, 61, 35, 36, 48, 49, 57, 58, 62, 63], A3 = [0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], S3 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], _2 = [0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125], P2 = [1, 2, 3, 0, 4, 17, 5, 18, 33, 49, 65, 6, 19, 81, 97, 7, 34, 113, 20, 50, 129, 145, 161, 8, 35, 66, 177, 193, 21, 82, 209, 240, 36, 51, 98, 114, 130, 9, 10, 22, 23, 24, 25, 26, 37, 38, 39, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250], k2 = [0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], F2 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], I2 = [0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 119], j2 = [0, 1, 2, 3, 17, 4, 5, 33, 49, 6, 18, 65, 81, 7, 97, 113, 19, 34, 50, 129, 8, 20, 66, 145, 161, 177, 193, 9, 35, 51, 82, 240, 21, 98, 114, 209, 10, 22, 36, 52, 225, 37, 241, 23, 24, 25, 26, 38, 39, 40, 41, 42, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 226, 227, 228, 229, 230, 231, 232, 233, 234, 242, 243, 244, 245, 246, 247, 248, 249, 250];
+      var e2, r2, n4, i2, a2, o2 = Math.floor, s4 = new Array(64), c2 = new Array(64), u2 = new Array(64), l2 = new Array(64), h2 = new Array(65535), f2 = new Array(65535), d2 = new Array(64), p2 = new Array(64), g2 = [], m2 = 0, v2 = 7, b2 = new Array(64), y2 = new Array(64), w2 = new Array(64), N2 = new Array(256), L2 = new Array(2048), x2 = [0, 1, 5, 6, 14, 15, 27, 28, 2, 4, 7, 13, 16, 26, 29, 42, 3, 8, 12, 17, 25, 30, 41, 43, 9, 11, 18, 24, 31, 40, 44, 53, 10, 19, 23, 32, 39, 45, 52, 54, 20, 22, 33, 38, 46, 51, 55, 60, 21, 34, 37, 47, 50, 56, 59, 61, 35, 36, 48, 49, 57, 58, 62, 63], A3 = [0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], S3 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], _2 = [0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125], P2 = [1, 2, 3, 0, 4, 17, 5, 18, 33, 49, 65, 6, 19, 81, 97, 7, 34, 113, 20, 50, 129, 145, 161, 8, 35, 66, 177, 193, 21, 82, 209, 240, 36, 51, 98, 114, 130, 9, 10, 22, 23, 24, 25, 26, 37, 38, 39, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250], k2 = [0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], F2 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], I2 = [0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 119], j2 = [0, 1, 2, 3, 17, 4, 5, 33, 49, 6, 18, 65, 81, 7, 97, 113, 19, 34, 50, 129, 8, 20, 66, 145, 161, 177, 193, 9, 35, 51, 82, 240, 21, 98, 114, 209, 10, 22, 36, 52, 225, 37, 241, 23, 24, 25, 26, 38, 39, 40, 41, 42, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 226, 227, 228, 229, 230, 231, 232, 233, 234, 242, 243, 244, 245, 246, 247, 248, 249, 250];
       function C6(t3, e3) {
         for (var r3 = 0, n5 = 0, i3 = new Array(), a3 = 1; a3 <= 16; a3++) {
           for (var o3 = 1; o3 <= t3[a3]; o3++) i3[e3[n5]] = [], i3[e3[n5]][0] = r3, i3[e3[n5]][1] = a3, n5++, r3++;
@@ -93943,11 +94230,11 @@ var require_jspdf_node_min = __commonJS({
         B2(t3 >> 8 & 255), B2(255 & t3);
       }
       function M2(t3, e3, r3, n5, i3) {
-        for (var a3, o3 = i3[0], s4 = i3[240], c3 = (function(t4, e4) {
-          var r4, n6, i4, a4, o4, s5, c4, u4, l4, h3, f3 = 0;
+        for (var a3, o3 = i3[0], s5 = i3[240], c3 = (function(t4, e4) {
+          var r4, n6, i4, a4, o4, s6, c4, u4, l4, h3, f3 = 0;
           for (l4 = 0; l4 < 8; ++l4) {
-            r4 = t4[f3], n6 = t4[f3 + 1], i4 = t4[f3 + 2], a4 = t4[f3 + 3], o4 = t4[f3 + 4], s5 = t4[f3 + 5], c4 = t4[f3 + 6];
-            var p3 = r4 + (u4 = t4[f3 + 7]), g4 = r4 - u4, m4 = n6 + c4, v4 = n6 - c4, b4 = i4 + s5, y4 = i4 - s5, w4 = a4 + o4, N3 = a4 - o4, L3 = p3 + w4, x3 = p3 - w4, A4 = m4 + b4, S4 = m4 - b4;
+            r4 = t4[f3], n6 = t4[f3 + 1], i4 = t4[f3 + 2], a4 = t4[f3 + 3], o4 = t4[f3 + 4], s6 = t4[f3 + 5], c4 = t4[f3 + 6];
+            var p3 = r4 + (u4 = t4[f3 + 7]), g4 = r4 - u4, m4 = n6 + c4, v4 = n6 - c4, b4 = i4 + s6, y4 = i4 - s6, w4 = a4 + o4, N3 = a4 - o4, L3 = p3 + w4, x3 = p3 - w4, A4 = m4 + b4, S4 = m4 - b4;
             t4[f3] = L3 + A4, t4[f3 + 4] = L3 - A4;
             var _3 = 0.707106781 * (S4 + x3);
             t4[f3 + 2] = x3 + _3, t4[f3 + 6] = x3 - _3;
@@ -93955,8 +94242,8 @@ var require_jspdf_node_min = __commonJS({
             t4[f3 + 5] = C7 + k3, t4[f3 + 3] = C7 - k3, t4[f3 + 1] = j3 + F3, t4[f3 + 7] = j3 - F3, f3 += 8;
           }
           for (f3 = 0, l4 = 0; l4 < 8; ++l4) {
-            r4 = t4[f3], n6 = t4[f3 + 8], i4 = t4[f3 + 16], a4 = t4[f3 + 24], o4 = t4[f3 + 32], s5 = t4[f3 + 40], c4 = t4[f3 + 48];
-            var O3 = r4 + (u4 = t4[f3 + 56]), B3 = r4 - u4, q3 = n6 + c4, M3 = n6 - c4, E3 = i4 + s5, R4 = i4 - s5, D2 = a4 + o4, T2 = a4 - o4, z2 = O3 + D2, U2 = O3 - D2, H2 = q3 + E3, W2 = q3 - E3;
+            r4 = t4[f3], n6 = t4[f3 + 8], i4 = t4[f3 + 16], a4 = t4[f3 + 24], o4 = t4[f3 + 32], s6 = t4[f3 + 40], c4 = t4[f3 + 48];
+            var O3 = r4 + (u4 = t4[f3 + 56]), B3 = r4 - u4, q3 = n6 + c4, M3 = n6 - c4, E3 = i4 + s6, R4 = i4 - s6, D2 = a4 + o4, T2 = a4 - o4, z2 = O3 + D2, U2 = O3 - D2, H2 = q3 + E3, W2 = q3 - E3;
             t4[f3] = z2 + H2, t4[f3 + 32] = z2 - H2;
             var V2 = 0.707106781 * (W2 + U2);
             t4[f3 + 16] = U2 + V2, t4[f3 + 48] = U2 - V2;
@@ -93975,7 +94262,7 @@ var require_jspdf_node_min = __commonJS({
           var y3 = v3 - b3;
           if (y3 >= 16) {
             m3 = y3 >> 4;
-            for (var w3 = 1; w3 <= m3; ++w3) O2(s4);
+            for (var w3 = 1; w3 <= m3; ++w3) O2(s5);
             y3 &= 15;
           }
           a3 = 32767 + p2[v3], O2(i3[(y3 << 4) + f2[a3]]), O2(h2[a3]), v3++;
@@ -93986,19 +94273,19 @@ var require_jspdf_node_min = __commonJS({
         t3 = Math.min(Math.max(t3, 1), 100), a2 != t3 && ((function(t4) {
           for (var e3 = [16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99], r3 = 0; r3 < 64; r3++) {
             var n5 = o2((e3[r3] * t4 + 50) / 100);
-            n5 = Math.min(Math.max(n5, 1), 255), s3[x2[r3]] = n5;
+            n5 = Math.min(Math.max(n5, 1), 255), s4[x2[r3]] = n5;
           }
           for (var i3 = [17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99, 47, 66, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99], a3 = 0; a3 < 64; a3++) {
             var h3 = o2((i3[a3] * t4 + 50) / 100);
             h3 = Math.min(Math.max(h3, 1), 255), c2[x2[a3]] = h3;
           }
-          for (var f3 = [1, 1.387039845, 1.306562965, 1.175875602, 1, 0.785694958, 0.5411961, 0.275899379], d3 = 0, p3 = 0; p3 < 8; p3++) for (var g3 = 0; g3 < 8; g3++) u2[d3] = 1 / (s3[x2[d3]] * f3[p3] * f3[g3] * 8), l2[d3] = 1 / (c2[x2[d3]] * f3[p3] * f3[g3] * 8), d3++;
+          for (var f3 = [1, 1.387039845, 1.306562965, 1.175875602, 1, 0.785694958, 0.5411961, 0.275899379], d3 = 0, p3 = 0; p3 < 8; p3++) for (var g3 = 0; g3 < 8; g3++) u2[d3] = 1 / (s4[x2[d3]] * f3[p3] * f3[g3] * 8), l2[d3] = 1 / (c2[x2[d3]] * f3[p3] * f3[g3] * 8), d3++;
         })(t3 < 50 ? Math.floor(5e3 / t3) : Math.floor(200 - 2 * t3)), a2 = t3);
       }
       this.encode = function(t3, a3) {
         a3 && E2(a3), g2 = new Array(), m2 = 0, v2 = 7, q2(65496), q2(65504), q2(16), B2(74), B2(70), B2(73), B2(70), B2(0), B2(1), B2(1), B2(0), q2(1), q2(1), B2(0), B2(0), (function() {
           q2(65499), q2(132), B2(0);
-          for (var t4 = 0; t4 < 64; t4++) B2(s3[t4]);
+          for (var t4 = 0; t4 < 64; t4++) B2(s4[t4]);
           B2(1);
           for (var e3 = 0; e3 < 64; e3++) B2(c2[e3]);
         })(), (function(t4, e3) {
@@ -94015,7 +94302,7 @@ var require_jspdf_node_min = __commonJS({
           for (var a4 = 0; a4 <= 11; a4++) B2(F2[a4]);
           B2(17);
           for (var o4 = 0; o4 < 16; o4++) B2(I2[o4 + 1]);
-          for (var s4 = 0; s4 <= 161; s4++) B2(j2[s4]);
+          for (var s5 = 0; s5 <= 161; s5++) B2(j2[s5]);
         })(), q2(65498), q2(12), B2(3), B2(1), B2(0), B2(2), B2(17), B2(3), B2(17), B2(0), B2(63), B2(0);
         var o3 = 0, h3 = 0, f3 = 0;
         m2 = 0, v2 = 7, this.encode.displayName = "_encode_";
@@ -94068,7 +94355,7 @@ var require_jspdf_node_min = __commonJS({
         for (var r3 = [], n5 = 0; n5 < t3; n5++) r3.push(new e3());
         return r3;
       }
-      function s3(t3, e3) {
+      function s4(t3, e3) {
         var r3 = [];
         return (function t4(r4, n5, i3) {
           for (var a3 = i3[n5], o3 = 0; o3 < a3 && (r4.push(i3.length > n5 + 1 ? [] : new e3()), !(i3.length < n5 + 1)); o3++) t4(r4[o3], n5 + 1, i3);
@@ -94087,9 +94374,9 @@ var require_jspdf_node_min = __commonJS({
           } while (0 < i3);
         }
         function l3(t4, r3, n5, i3, o3) {
-          if (e2(2328 >= o3), 512 >= o3) var s4 = a2(512);
-          else if (null == (s4 = a2(o3))) return 0;
-          return (function(t5, r4, n6, i4, o4, s5) {
+          if (e2(2328 >= o3), 512 >= o3) var s5 = a2(512);
+          else if (null == (s5 = a2(o3))) return 0;
+          return (function(t5, r4, n6, i4, o4, s6) {
             var l4, f4, d4 = r4, p4 = 1 << n6, g4 = a2(16), m4 = a2(16);
             for (e2(0 != o4), e2(null != i4), e2(null != t5), e2(0 < n6), f4 = 0; f4 < o4; ++f4) {
               if (15 < i4[f4]) return 0;
@@ -94100,12 +94387,12 @@ var require_jspdf_node_min = __commonJS({
               if (g4[l4] > 1 << l4) return 0;
               m4[l4 + 1] = m4[l4] + g4[l4];
             }
-            for (f4 = 0; f4 < o4; ++f4) l4 = i4[f4], 0 < i4[f4] && (s5[m4[l4]++] = f4);
-            if (1 == m4[15]) return (i4 = new h3()).g = 0, i4.value = s5[0], u3(t5, d4, 1, p4, i4), p4;
+            for (f4 = 0; f4 < o4; ++f4) l4 = i4[f4], 0 < i4[f4] && (s6[m4[l4]++] = f4);
+            if (1 == m4[15]) return (i4 = new h3()).g = 0, i4.value = s6[0], u3(t5, d4, 1, p4, i4), p4;
             var v4, b4 = -1, y4 = p4 - 1, w4 = 0, N4 = 1, L4 = 1, x4 = 1 << n6;
             for (f4 = 0, l4 = 1, o4 = 2; l4 <= n6; ++l4, o4 <<= 1) {
               if (N4 += L4 <<= 1, 0 > (L4 -= g4[l4])) return 0;
-              for (; 0 < g4[l4]; --g4[l4]) (i4 = new h3()).g = l4, i4.value = s5[f4++], u3(t5, d4 + w4, o4, x4, i4), w4 = c3(w4, l4);
+              for (; 0 < g4[l4]; --g4[l4]) (i4 = new h3()).g = l4, i4.value = s6[f4++], u3(t5, d4 + w4, o4, x4, i4), w4 = c3(w4, l4);
             }
             for (l4 = n6 + 1, o4 = 2; 15 >= l4; ++l4, o4 <<= 1) {
               if (N4 += L4 <<= 1, 0 > (L4 -= g4[l4])) return 0;
@@ -94114,11 +94401,11 @@ var require_jspdf_node_min = __commonJS({
                   for (d4 += x4, v4 = 1 << (b4 = l4) - n6; 15 > b4 && !(0 >= (v4 -= g4[b4])); ) ++b4, v4 <<= 1;
                   p4 += x4 = 1 << (v4 = b4 - n6), t5[r4 + (b4 = w4 & y4)].g = v4 + n6, t5[r4 + b4].value = d4 - r4 - b4;
                 }
-                i4.g = l4 - n6, i4.value = s5[f4++], u3(t5, d4 + (w4 >> n6), o4, x4, i4), w4 = c3(w4, l4);
+                i4.g = l4 - n6, i4.value = s6[f4++], u3(t5, d4 + (w4 >> n6), o4, x4, i4), w4 = c3(w4, l4);
               }
             }
             return N4 != 2 * m4[15] - 1 ? 0 : p4;
-          })(t4, r3, n5, i3, o3, s4);
+          })(t4, r3, n5, i3, o3, s5);
         }
         function h3() {
           this.value = this.g = 0;
@@ -94221,11 +94508,11 @@ var require_jspdf_node_min = __commonJS({
           return ((4278255360 & t4) + (4278255360 & e3) >>> 0 & 4278255360) + ((16711935 & t4) + (16711935 & e3) >>> 0 & 16711935) >>> 0;
         }
         function D2(e3, r3) {
-          t3[r3] = function(r4, n5, i3, a3, o3, s4, c4) {
+          t3[r3] = function(r4, n5, i3, a3, o3, s5, c4) {
             var u4;
             for (u4 = 0; u4 < o3; ++u4) {
-              var l4 = t3[e3](s4[c4 + u4 - 1], i3, a3 + u4);
-              s4[c4 + u4] = R4(r4[n5 + u4], l4);
+              var l4 = t3[e3](s5[c4 + u4 - 1], i3, a3 + u4);
+              s5[c4 + u4] = R4(r4[n5 + u4], l4);
             }
           };
         }
@@ -94250,7 +94537,7 @@ var require_jspdf_node_min = __commonJS({
         function G2(t4, e3, r3, n5, i3) {
           var a3;
           for (a3 = 0; a3 < r3; ++a3) {
-            var o3 = t4[e3 + a3], s4 = o3 >> 8 & 255, c4 = 16711935 & (c4 = (c4 = 16711935 & o3) + ((s4 << 16) + s4));
+            var o3 = t4[e3 + a3], s5 = o3 >> 8 & 255, c4 = 16711935 & (c4 = (c4 = 16711935 & o3) + ((s5 << 16) + s5));
             n5[i3 + a3] = (4278255360 & o3) + c4 >>> 0;
           }
         }
@@ -94260,20 +94547,20 @@ var require_jspdf_node_min = __commonJS({
         function J2(t4, e3, r3, n5, i3, a3) {
           var o3;
           for (o3 = 0; o3 < n5; ++o3) {
-            var s4 = e3[r3 + o3], c4 = s4 >>> 8, u4 = s4, l4 = 255 & (l4 = (l4 = s4 >>> 16) + ((t4.jd << 24 >> 24) * (c4 << 24 >> 24) >>> 5));
-            u4 = 255 & (u4 = (u4 += (t4.hd << 24 >> 24) * (c4 << 24 >> 24) >>> 5) + ((t4.ud << 24 >> 24) * (l4 << 24 >> 24) >>> 5)), i3[a3 + o3] = (4278255360 & s4) + (l4 << 16) + u4;
+            var s5 = e3[r3 + o3], c4 = s5 >>> 8, u4 = s5, l4 = 255 & (l4 = (l4 = s5 >>> 16) + ((t4.jd << 24 >> 24) * (c4 << 24 >> 24) >>> 5));
+            u4 = 255 & (u4 = (u4 += (t4.hd << 24 >> 24) * (c4 << 24 >> 24) >>> 5) + ((t4.ud << 24 >> 24) * (l4 << 24 >> 24) >>> 5)), i3[a3 + o3] = (4278255360 & s5) + (l4 << 16) + u4;
           }
         }
         function X3(e3, r3, n5, i3, a3) {
-          t3[r3] = function(t4, e4, r4, n6, o3, s4, c4, u4, l4) {
-            for (n6 = c4; n6 < u4; ++n6) for (c4 = 0; c4 < l4; ++c4) o3[s4++] = a3(r4[i3(t4[e4++])]);
-          }, t3[e3] = function(e4, r4, o3, s4, c4, u4, l4) {
+          t3[r3] = function(t4, e4, r4, n6, o3, s5, c4, u4, l4) {
+            for (n6 = c4; n6 < u4; ++n6) for (c4 = 0; c4 < l4; ++c4) o3[s5++] = a3(r4[i3(t4[e4++])]);
+          }, t3[e3] = function(e4, r4, o3, s5, c4, u4, l4) {
             var h4 = 8 >> e4.b, f4 = e4.Ea, d4 = e4.K[0], p4 = e4.w;
             if (8 > h4) for (e4 = (1 << e4.b) - 1, p4 = (1 << h4) - 1; r4 < o3; ++r4) {
               var g4, m4 = 0;
-              for (g4 = 0; g4 < f4; ++g4) g4 & e4 || (m4 = i3(s4[c4++])), u4[l4++] = a3(d4[m4 & p4]), m4 >>= h4;
+              for (g4 = 0; g4 < f4; ++g4) g4 & e4 || (m4 = i3(s5[c4++])), u4[l4++] = a3(d4[m4 & p4]), m4 >>= h4;
             }
-            else t3["VP8LMapColor" + n5](s4, c4, d4, p4, u4, l4, r4, o3, f4);
+            else t3["VP8LMapColor" + n5](s5, c4, d4, p4, u4, l4, r4, o3, f4);
           };
         }
         function K2(t4, e3, r3, n5, i3) {
@@ -94335,19 +94622,19 @@ var require_jspdf_node_min = __commonJS({
           return alert("todo:WebPSamplerProcessPlane"), t4.T;
         }
         function lt2(t4, e3) {
-          var r3 = t4.T, i3 = e3.ba.f.RGBA, a3 = i3.eb, o3 = i3.fb + t4.ka * i3.A, s4 = mi[e3.ba.S], c4 = t4.y, u4 = t4.O, l4 = t4.f, h4 = t4.N, f4 = t4.ea, d4 = t4.W, p4 = e3.cc, g4 = e3.dc, m4 = e3.Mc, v4 = e3.Nc, b4 = t4.ka, y4 = t4.ka + t4.T, w4 = t4.U, N4 = w4 + 1 >> 1;
-          for (0 == b4 ? s4(c4, u4, null, null, l4, h4, f4, d4, l4, h4, f4, d4, a3, o3, null, null, w4) : (s4(e3.ec, e3.fc, c4, u4, p4, g4, m4, v4, l4, h4, f4, d4, a3, o3 - i3.A, a3, o3, w4), ++r3); b4 + 2 < y4; b4 += 2) p4 = l4, g4 = h4, m4 = f4, v4 = d4, h4 += t4.Rc, d4 += t4.Rc, o3 += 2 * i3.A, s4(c4, (u4 += 2 * t4.fa) - t4.fa, c4, u4, p4, g4, m4, v4, l4, h4, f4, d4, a3, o3 - i3.A, a3, o3, w4);
-          return u4 += t4.fa, t4.j + y4 < t4.o ? (n4(e3.ec, e3.fc, c4, u4, w4), n4(e3.cc, e3.dc, l4, h4, N4), n4(e3.Mc, e3.Nc, f4, d4, N4), r3--) : 1 & y4 || s4(c4, u4, null, null, l4, h4, f4, d4, l4, h4, f4, d4, a3, o3 + i3.A, null, null, w4), r3;
+          var r3 = t4.T, i3 = e3.ba.f.RGBA, a3 = i3.eb, o3 = i3.fb + t4.ka * i3.A, s5 = mi[e3.ba.S], c4 = t4.y, u4 = t4.O, l4 = t4.f, h4 = t4.N, f4 = t4.ea, d4 = t4.W, p4 = e3.cc, g4 = e3.dc, m4 = e3.Mc, v4 = e3.Nc, b4 = t4.ka, y4 = t4.ka + t4.T, w4 = t4.U, N4 = w4 + 1 >> 1;
+          for (0 == b4 ? s5(c4, u4, null, null, l4, h4, f4, d4, l4, h4, f4, d4, a3, o3, null, null, w4) : (s5(e3.ec, e3.fc, c4, u4, p4, g4, m4, v4, l4, h4, f4, d4, a3, o3 - i3.A, a3, o3, w4), ++r3); b4 + 2 < y4; b4 += 2) p4 = l4, g4 = h4, m4 = f4, v4 = d4, h4 += t4.Rc, d4 += t4.Rc, o3 += 2 * i3.A, s5(c4, (u4 += 2 * t4.fa) - t4.fa, c4, u4, p4, g4, m4, v4, l4, h4, f4, d4, a3, o3 - i3.A, a3, o3, w4);
+          return u4 += t4.fa, t4.j + y4 < t4.o ? (n4(e3.ec, e3.fc, c4, u4, w4), n4(e3.cc, e3.dc, l4, h4, N4), n4(e3.Mc, e3.Nc, f4, d4, N4), r3--) : 1 & y4 || s5(c4, u4, null, null, l4, h4, f4, d4, l4, h4, f4, d4, a3, o3 + i3.A, null, null, w4), r3;
         }
         function ht2(t4, r3, n5) {
           var i3 = t4.F, a3 = [t4.J];
           if (null != i3) {
-            var o3 = t4.U, s4 = r3.ba.S, c4 = s4 == Dn || s4 == Wn;
+            var o3 = t4.U, s5 = r3.ba.S, c4 = s5 == Dn || s5 == Wn;
             r3 = r3.ba.f.RGBA;
             var u4 = [0], l4 = t4.ka;
             u4[0] = t4.T, t4.Kb && (0 == l4 ? --u4[0] : (--l4, a3[0] -= t4.width), t4.j + t4.ka + t4.T == t4.o && (u4[0] = t4.o - t4.j - l4));
             var h4 = r3.eb;
-            l4 = r3.fb + l4 * r3.A, t4 = An(i3, a3[0], t4.width, o3, u4, h4, l4 + (c4 ? 0 : 3), r3.A), e2(n5 == u4), t4 && nt2(s4) && Ln(h4, l4, c4, o3, u4, r3.A);
+            l4 = r3.fb + l4 * r3.A, t4 = An(i3, a3[0], t4.width, o3, u4, h4, l4 + (c4 ? 0 : 3), r3.A), e2(n5 == u4), t4 && nt2(s5) && Ln(h4, l4, c4, o3, u4, r3.A);
           }
           return 0;
         }
@@ -94402,7 +94689,7 @@ var require_jspdf_node_min = __commonJS({
           return e2((r3 = 0 == i3 ? 0 : t4.vc[t4.md * (n5 >> i3) + (r3 >> i3)]) < t4.Wb), t4.Ya[r3];
         }
         function Nt2(t4, r3, i3, a3) {
-          var o3 = t4.ab, s4 = t4.c * r3, c4 = t4.C;
+          var o3 = t4.ab, s5 = t4.c * r3, c4 = t4.C;
           r3 = c4 + r3;
           var u4 = i3, l4 = a3;
           for (a3 = t4.Ta, i3 = t4.Ua; 0 < o3--; ) {
@@ -94439,12 +94726,12 @@ var require_jspdf_node_min = __commonJS({
             }
             u4 = a3, l4 = i3;
           }
-          l4 != i3 && n4(a3, i3, u4, l4, s4);
+          l4 != i3 && n4(a3, i3, u4, l4, s5);
         }
         function Lt2(t4, r3) {
           var n5 = t4.V, i3 = t4.Ba + t4.c * t4.C, a3 = r3 - t4.C;
           if (e2(r3 <= t4.l.o), e2(16 >= a3), 0 < a3) {
-            var o3 = t4.l, s4 = t4.Ta, c4 = t4.Ua, u4 = o3.width;
+            var o3 = t4.l, s5 = t4.Ta, c4 = t4.Ua, u4 = o3.width;
             if (Nt2(t4, a3, n5, i3), a3 = c4 = [c4], e2((n5 = t4.C) < (i3 = r3)), e2(o3.v < o3.va), i3 > o3.o && (i3 = o3.o), n5 < o3.j) {
               var l4 = o3.j - n5;
               n5 = o3.j, a3[0] += l4 * u4;
@@ -94453,7 +94740,7 @@ var require_jspdf_node_min = __commonJS({
               if (c4 = c4[0], 11 > (n5 = t4.ca).S) {
                 var h4 = n5.f.RGBA, f4 = (i3 = n5.S, a3 = o3.U, o3 = o3.T, l4 = h4.eb, h4.A), d4 = o3;
                 for (h4 = h4.fb + t4.Ma * h4.A; 0 < d4--; ) {
-                  var p4 = s4, g4 = c4, m4 = a3, v4 = l4, b4 = h4;
+                  var p4 = s5, g4 = c4, m4 = a3, v4 = l4, b4 = h4;
                   switch (i3) {
                     case qn:
                       Zr(p4, g4, m4, v4, b4);
@@ -94511,20 +94798,20 @@ var require_jspdf_node_min = __commonJS({
         }
         function At2(t4, r3, n5, i3, a3, o3) {
           if (0 != t4.Z) {
-            var s4 = t4.qd, c4 = t4.rd;
-            for (e2(null != gi[t4.Z]); r3 < n5; ++r3) gi[t4.Z](s4, c4, i3, a3, i3, a3, o3), s4 = i3, c4 = a3, a3 += o3;
-            t4.qd = s4, t4.rd = c4;
+            var s5 = t4.qd, c4 = t4.rd;
+            for (e2(null != gi[t4.Z]); r3 < n5; ++r3) gi[t4.Z](s5, c4, i3, a3, i3, a3, o3), s5 = i3, c4 = a3, a3 += o3;
+            t4.qd = s5, t4.rd = c4;
           }
         }
         function St2(t4, r3) {
           var n5 = t4.l.ma, i3 = 0 == n5.Z || 1 == n5.Z ? t4.l.j : t4.C;
           if (i3 = t4.C < i3 ? i3 : t4.C, e2(r3 <= t4.l.o), r3 > i3) {
-            var a3 = t4.l.width, o3 = n5.ca, s4 = n5.tb + a3 * i3, c4 = t4.V, u4 = t4.Ba + t4.c * i3, l4 = t4.gc;
-            e2(1 == t4.ab), e2(3 == l4[0].hc), Jr(l4[0], i3, r3, c4, u4, o3, s4), At2(n5, i3, r3, o3, s4, a3);
+            var a3 = t4.l.width, o3 = n5.ca, s5 = n5.tb + a3 * i3, c4 = t4.V, u4 = t4.Ba + t4.c * i3, l4 = t4.gc;
+            e2(1 == t4.ab), e2(3 == l4[0].hc), Jr(l4[0], i3, r3, c4, u4, o3, s5), At2(n5, i3, r3, o3, s5, a3);
           }
           t4.C = t4.Ma = r3;
         }
-        function _t2(t4, r3, n5, i3, a3, o3, s4) {
+        function _t2(t4, r3, n5, i3, a3, o3, s5) {
           var c4 = t4.$ / i3, u4 = t4.$ % i3, l4 = t4.m, h4 = t4.s, f4 = n5 + t4.$, d4 = f4;
           a3 = n5 + i3 * a3;
           var p4 = n5 + i3 * o3, g4 = 280 + h4.ua, m4 = t4.Pb ? c4 : 16777216, v4 = 0 < h4.ua ? h4.Wa : null, b4 = h4.wc, y4 = f4 < p4 ? wt2(h4, u4, c4) : null;
@@ -94549,12 +94836,12 @@ var require_jspdf_node_min = __commonJS({
                   if (S3(l4), w4 = bt2(y4.G[1], y4.H[1], l4), S3(l4), _3 = bt2(y4.G[2], y4.H[2], l4), P3 = bt2(y4.G[3], y4.H[3], l4), l4.h) break;
                   r3[f4] = (P3 << 24 | w4 << 16 | N4 << 8 | _3) >>> 0;
                 }
-                if (w4 = false, ++f4, ++u4 >= i3 && (u4 = 0, ++c4, null != s4 && c4 <= o3 && !(c4 % 16) && s4(t4, c4), null != v4)) for (; d4 < f4; ) N4 = r3[d4++], v4.X[(506832829 * N4 & 4294967295) >>> v4.Mb] = N4;
+                if (w4 = false, ++f4, ++u4 >= i3 && (u4 = 0, ++c4, null != s5 && c4 <= o3 && !(c4 % 16) && s5(t4, c4), null != v4)) for (; d4 < f4; ) N4 = r3[d4++], v4.X[(506832829 * N4 & 4294967295) >>> v4.Mb] = N4;
               } else if (280 > N4) {
                 if (N4 = mt2(N4 - 256, l4), _3 = bt2(y4.G[4], y4.H[4], l4), S3(l4), _3 = vt2(i3, _3 = mt2(_3, l4)), l4.h) break;
                 if (f4 - n5 < _3 || a3 - f4 < N4) break t;
                 for (P3 = 0; P3 < N4; ++P3) r3[f4 + P3] = r3[f4 + P3 - _3];
-                for (f4 += N4, u4 += N4; u4 >= i3; ) u4 -= i3, ++c4, null != s4 && c4 <= o3 && !(c4 % 16) && s4(t4, c4);
+                for (f4 += N4, u4 += N4; u4 >= i3; ) u4 -= i3, ++c4, null != s5 && c4 <= o3 && !(c4 % 16) && s5(t4, c4);
                 if (e2(f4 <= a3), u4 & b4 && (y4 = wt2(h4, u4, c4)), null != v4) for (; d4 < f4; ) N4 = r3[d4++], v4.X[(506832829 * N4 & 4294967295) >>> v4.Mb] = N4;
               } else {
                 if (!(N4 < g4)) break t;
@@ -94566,7 +94853,7 @@ var require_jspdf_node_min = __commonJS({
             if (t4.Pb && l4.h && f4 < a3) e2(t4.m.h), t4.a = 5, t4.m = t4.wd, t4.$ = t4.xd, 0 < t4.s.ua && B2(t4.s.vb, t4.s.Wa);
             else {
               if (l4.h) break t;
-              null != s4 && s4(t4, c4 > o3 ? o3 : c4), t4.a = 0, t4.$ = f4 - n5;
+              null != s5 && s5(t4, c4 > o3 ? o3 : c4), t4.a = 0, t4.$ = f4 - n5;
             }
             return 1;
           }
@@ -94581,11 +94868,11 @@ var require_jspdf_node_min = __commonJS({
           var e3 = new ar();
           return null == e3 ? null : (e3.a = 0, e3.xb = pi, rt2("Predictor", "VP8LPredictors"), rt2("Predictor", "VP8LPredictors_C"), rt2("PredictorAdd", "VP8LPredictorsAdd"), rt2("PredictorAdd", "VP8LPredictorsAdd_C"), Vr = G2, $r = J2, Zr = K2, Qr = $2, tn = Z2, en = Q2, rn = tt2, t3.VP8LMapColor32b = Yr, t3.VP8LMapColor8b = Xr, e3);
         }
-        function Ft2(t4, r3, n5, s4, c4) {
-          var u4 = 1, f4 = [t4], p4 = [r3], g4 = s4.m, m4 = s4.s, v4 = null, b4 = 0;
+        function Ft2(t4, r3, n5, s5, c4) {
+          var u4 = 1, f4 = [t4], p4 = [r3], g4 = s5.m, m4 = s5.s, v4 = null, b4 = 0;
           t: for (; ; ) {
             if (n5) for (; u4 && y3(g4, 1); ) {
-              var w4 = f4, N4 = p4, x4 = s4, _3 = 1, P3 = x4.m, k3 = x4.gc[x4.ab], F3 = y3(P3, 2);
+              var w4 = f4, N4 = p4, x4 = s5, _3 = 1, P3 = x4.m, k3 = x4.gc[x4.ab], F3 = y3(P3, 2);
               if (x4.Oc & 1 << F3) u4 = 0;
               else {
                 switch (x4.Oc |= 1 << F3, k3.hc = F3, k3.Ea = w4[0], k3.nc = N4[0], k3.K = [null], ++x4.ab, e2(4 >= x4.ab), F3) {
@@ -94616,12 +94903,12 @@ var require_jspdf_node_min = __commonJS({
               }
             }
             if (f4 = f4[0], p4 = p4[0], u4 && y3(g4, 1) && !(u4 = 1 <= (b4 = y3(g4, 4)) && 11 >= b4)) {
-              s4.a = 3;
+              s5.a = 3;
               break t;
             }
             var H3;
             if (H3 = u4) e: {
-              var W3, V3, G3, Y3 = s4, J3 = f4, X4 = p4, K3 = b4, $3 = n5, Z3 = Y3.m, Q3 = Y3.s, tt3 = [null], et3 = 1, rt3 = 0, nt3 = Zn[K3];
+              var W3, V3, G3, Y3 = s5, J3 = f4, X4 = p4, K3 = b4, $3 = n5, Z3 = Y3.m, Q3 = Y3.s, tt3 = [null], et3 = 1, rt3 = 0, nt3 = Zn[K3];
               r: for (; ; ) {
                 if ($3 && y3(Z3, 1)) {
                   var it3 = y3(Z3, 3) + 2, at3 = E2(J3, it3), ot3 = E2(X4, it3), st3 = at3 * ot3;
@@ -94709,28 +94996,28 @@ var require_jspdf_node_min = __commonJS({
               H3 = 0;
             }
             if (!(u4 = H3)) {
-              s4.a = 3;
+              s5.a = 3;
               break t;
             }
             if (0 < b4) {
               if (m4.ua = 1 << b4, !O2(m4.Wa, b4)) {
-                s4.a = 1, u4 = 0;
+                s5.a = 1, u4 = 0;
                 break t;
               }
             } else m4.ua = 0;
-            var de3 = s4, pe3 = f4, ge3 = p4, me3 = de3.s, ve3 = me3.xc;
+            var de3 = s5, pe3 = f4, ge3 = p4, me3 = de3.s, ve3 = me3.xc;
             if (de3.c = pe3, de3.i = ge3, me3.md = E2(pe3, ve3), me3.wc = 0 == ve3 ? -1 : (1 << ve3) - 1, n5) {
-              s4.xb = di;
+              s5.xb = di;
               break t;
             }
             if (null == (v4 = a2(f4 * p4))) {
-              s4.a = 1, u4 = 0;
+              s5.a = 1, u4 = 0;
               break t;
             }
-            u4 = (u4 = _t2(s4, v4, 0, f4, p4, p4, null)) && !g4.h;
+            u4 = (u4 = _t2(s5, v4, 0, f4, p4, p4, null)) && !g4.h;
             break t;
           }
-          return u4 ? (null != c4 ? c4[0] = v4 : (e2(null == v4), e2(n5)), s4.$ = 0, n5 || Pt2(m4)) : Pt2(m4), u4;
+          return u4 ? (null != c4 ? c4[0] = v4 : (e2(null == v4), e2(n5)), s5.$ = 0, n5 || Pt2(m4)) : Pt2(m4), u4;
         }
         function It2(t4, r3) {
           var n5 = t4.c * t4.i, i3 = n5 + r3 + 16 * r3;
@@ -94739,8 +95026,8 @@ var require_jspdf_node_min = __commonJS({
         function jt2(t4, r3) {
           var n5 = t4.C, i3 = r3 - n5, a3 = t4.V, o3 = t4.Ba + t4.c * n5;
           for (e2(r3 <= t4.l.o); 0 < i3; ) {
-            var s4 = 16 < i3 ? 16 : i3, c4 = t4.l.ma, u4 = t4.l.width, l4 = u4 * s4, h4 = c4.ca, f4 = c4.tb + u4 * n5, d4 = t4.Ta, p4 = t4.Ua;
-            Nt2(t4, s4, a3, o3), Sn(d4, p4, h4, f4, l4), At2(c4, n5, n5 + s4, h4, f4, u4), i3 -= s4, a3 += s4 * t4.c, n5 += s4;
+            var s5 = 16 < i3 ? 16 : i3, c4 = t4.l.ma, u4 = t4.l.width, l4 = u4 * s5, h4 = c4.ca, f4 = c4.tb + u4 * n5, d4 = t4.Ta, p4 = t4.Ua;
+            Nt2(t4, s5, a3, o3), Sn(d4, p4, h4, f4, l4), At2(c4, n5, n5 + s5, h4, f4, u4), i3 -= s5, a3 += s5 * t4.c, n5 += s5;
           }
           e2(n5 == r3), t4.C = t4.Ma = r3;
         }
@@ -94762,7 +95049,7 @@ var require_jspdf_node_min = __commonJS({
           })();
         }
         function Mt2() {
-          this.jb = a2(3), this.Wc = s3([4, 8], qt2), this.Xc = s3([4, 17], qt2);
+          this.jb = a2(3), this.Wc = s4([4, 8], qt2), this.Xc = s4([4, 17], qt2);
         }
         function Et2() {
           this.Pc = this.wb = this.Tb = this.zd = 0, this.vd = new a2(4), this.od = new a2(4);
@@ -94786,7 +95073,7 @@ var require_jspdf_node_min = __commonJS({
           this.y = a2(16), this.f = a2(8), this.ea = a2(8);
         }
         function Wt2() {
-          this.cb = this.a = 0, this.sc = "", this.m = new w3(), this.Od = new Ct2(), this.Kc = new Ot2(), this.ed = new Et2(), this.Qa = new Bt2(), this.Ic = this.$c = this.Aa = 0, this.D = new Ut2(), this.Xb = this.Va = this.Hb = this.zb = this.yb = this.Ub = this.za = 0, this.Jc = o2(8, w3), this.ia = 0, this.pb = o2(4, Tt2), this.Pa = new Mt2(), this.Bd = this.kc = 0, this.Ac = [], this.Bc = 0, this.zc = [0, 0, 0, 0], this.Gd = Array(new Ht2()), this.Hd = 0, this.rb = Array(new Dt2()), this.sb = 0, this.wa = Array(new Rt2()), this.Y = 0, this.oc = [], this.pc = 0, this.sa = [], this.ta = 0, this.qa = [], this.ra = 0, this.Ha = [], this.B = this.R = this.Ia = 0, this.Ec = [], this.M = this.ja = this.Vb = this.Fc = 0, this.ya = Array(new zt2()), this.L = this.aa = 0, this.gd = s3([4, 2], Rt2), this.ga = null, this.Fa = [], this.Cc = this.qc = this.P = 0, this.Gb = [], this.Uc = 0, this.mb = [], this.nb = 0, this.rc = [], this.Ga = this.Vc = 0;
+          this.cb = this.a = 0, this.sc = "", this.m = new w3(), this.Od = new Ct2(), this.Kc = new Ot2(), this.ed = new Et2(), this.Qa = new Bt2(), this.Ic = this.$c = this.Aa = 0, this.D = new Ut2(), this.Xb = this.Va = this.Hb = this.zb = this.yb = this.Ub = this.za = 0, this.Jc = o2(8, w3), this.ia = 0, this.pb = o2(4, Tt2), this.Pa = new Mt2(), this.Bd = this.kc = 0, this.Ac = [], this.Bc = 0, this.zc = [0, 0, 0, 0], this.Gd = Array(new Ht2()), this.Hd = 0, this.rb = Array(new Dt2()), this.sb = 0, this.wa = Array(new Rt2()), this.Y = 0, this.oc = [], this.pc = 0, this.sa = [], this.ta = 0, this.qa = [], this.ra = 0, this.Ha = [], this.B = this.R = this.Ia = 0, this.Ec = [], this.M = this.ja = this.Vb = this.Fc = 0, this.ya = Array(new zt2()), this.L = this.aa = 0, this.gd = s4([4, 2], Rt2), this.ga = null, this.Fa = [], this.Cc = this.qc = this.P = 0, this.Gb = [], this.Uc = 0, this.mb = [], this.nb = 0, this.rc = [], this.Ga = this.Vc = 0;
         }
         function Vt2(t4, e3) {
           return 0 > t4 ? 0 : t4 > e3 ? e3 : t4;
@@ -94809,32 +95096,32 @@ var require_jspdf_node_min = __commonJS({
           if (t4.a = 0, t4.sc = "OK", null == r3) return Jt2(t4, 2, "null VP8Io passed to VP8GetHeaders()");
           var n5 = r3.data, a3 = r3.w, o3 = r3.ha;
           if (4 > o3) return Jt2(t4, 7, "Truncated header.");
-          var s4 = n5[a3 + 0] | n5[a3 + 1] << 8 | n5[a3 + 2] << 16, c4 = t4.Od;
-          if (c4.Rb = !(1 & s4), c4.td = s4 >> 1 & 7, c4.yd = s4 >> 4 & 1, c4.ub = s4 >> 5, 3 < c4.td) return Jt2(t4, 3, "Incorrect keyframe parameters.");
+          var s5 = n5[a3 + 0] | n5[a3 + 1] << 8 | n5[a3 + 2] << 16, c4 = t4.Od;
+          if (c4.Rb = !(1 & s5), c4.td = s5 >> 1 & 7, c4.yd = s5 >> 4 & 1, c4.ub = s5 >> 5, 3 < c4.td) return Jt2(t4, 3, "Incorrect keyframe parameters.");
           if (!c4.yd) return Jt2(t4, 4, "Frame not displayable.");
           a3 += 3, o3 -= 3;
           var u4 = t4.Kc;
           if (c4.Rb) {
             if (7 > o3) return Jt2(t4, 7, "cannot parse picture header");
             if (!Xt2(n5, a3, o3)) return Jt2(t4, 3, "Bad code word");
-            u4.c = 16383 & (n5[a3 + 4] << 8 | n5[a3 + 3]), u4.Td = n5[a3 + 4] >> 6, u4.i = 16383 & (n5[a3 + 6] << 8 | n5[a3 + 5]), u4.Ud = n5[a3 + 6] >> 6, a3 += 7, o3 -= 7, t4.za = u4.c + 15 >> 4, t4.Ub = u4.i + 15 >> 4, r3.width = u4.c, r3.height = u4.i, r3.Da = 0, r3.j = 0, r3.v = 0, r3.va = r3.width, r3.o = r3.height, r3.da = 0, r3.ib = r3.width, r3.hb = r3.height, r3.U = r3.width, r3.T = r3.height, i2((s4 = t4.Pa).jb, 0, 255, s4.jb.length), e2(null != (s4 = t4.Qa)), s4.Cb = 0, s4.Bb = 0, s4.Fb = 1, i2(s4.Zb, 0, 0, s4.Zb.length), i2(s4.Lb, 0, 0, s4.Lb);
+            u4.c = 16383 & (n5[a3 + 4] << 8 | n5[a3 + 3]), u4.Td = n5[a3 + 4] >> 6, u4.i = 16383 & (n5[a3 + 6] << 8 | n5[a3 + 5]), u4.Ud = n5[a3 + 6] >> 6, a3 += 7, o3 -= 7, t4.za = u4.c + 15 >> 4, t4.Ub = u4.i + 15 >> 4, r3.width = u4.c, r3.height = u4.i, r3.Da = 0, r3.j = 0, r3.v = 0, r3.va = r3.width, r3.o = r3.height, r3.da = 0, r3.ib = r3.width, r3.hb = r3.height, r3.U = r3.width, r3.T = r3.height, i2((s5 = t4.Pa).jb, 0, 255, s5.jb.length), e2(null != (s5 = t4.Qa)), s5.Cb = 0, s5.Bb = 0, s5.Fb = 1, i2(s5.Zb, 0, 0, s5.Zb.length), i2(s5.Lb, 0, 0, s5.Lb);
           }
           if (c4.ub > o3) return Jt2(t4, 7, "bad partition length");
-          p3(s4 = t4.m, n5, a3, c4.ub), a3 += c4.ub, o3 -= c4.ub, c4.Rb && (u4.Ld = P2(s4), u4.Kd = P2(s4)), u4 = t4.Qa;
+          p3(s5 = t4.m, n5, a3, c4.ub), a3 += c4.ub, o3 -= c4.ub, c4.Rb && (u4.Ld = P2(s5), u4.Kd = P2(s5)), u4 = t4.Qa;
           var l4, h4 = t4.Pa;
-          if (e2(null != s4), e2(null != u4), u4.Cb = P2(s4), u4.Cb) {
-            if (u4.Bb = P2(s4), P2(s4)) {
-              for (u4.Fb = P2(s4), l4 = 0; 4 > l4; ++l4) u4.Zb[l4] = P2(s4) ? m3(s4, 7) : 0;
-              for (l4 = 0; 4 > l4; ++l4) u4.Lb[l4] = P2(s4) ? m3(s4, 6) : 0;
+          if (e2(null != s5), e2(null != u4), u4.Cb = P2(s5), u4.Cb) {
+            if (u4.Bb = P2(s5), P2(s5)) {
+              for (u4.Fb = P2(s5), l4 = 0; 4 > l4; ++l4) u4.Zb[l4] = P2(s5) ? m3(s5, 7) : 0;
+              for (l4 = 0; 4 > l4; ++l4) u4.Lb[l4] = P2(s5) ? m3(s5, 6) : 0;
             }
-            if (u4.Bb) for (l4 = 0; 3 > l4; ++l4) h4.jb[l4] = P2(s4) ? g3(s4, 8) : 255;
+            if (u4.Bb) for (l4 = 0; 3 > l4; ++l4) h4.jb[l4] = P2(s5) ? g3(s5, 8) : 255;
           } else u4.Bb = 0;
-          if (s4.Ka) return Jt2(t4, 3, "cannot parse segment header");
-          if ((u4 = t4.ed).zd = P2(s4), u4.Tb = g3(s4, 6), u4.wb = g3(s4, 3), u4.Pc = P2(s4), u4.Pc && P2(s4)) {
-            for (h4 = 0; 4 > h4; ++h4) P2(s4) && (u4.vd[h4] = m3(s4, 6));
-            for (h4 = 0; 4 > h4; ++h4) P2(s4) && (u4.od[h4] = m3(s4, 6));
+          if (s5.Ka) return Jt2(t4, 3, "cannot parse segment header");
+          if ((u4 = t4.ed).zd = P2(s5), u4.Tb = g3(s5, 6), u4.wb = g3(s5, 3), u4.Pc = P2(s5), u4.Pc && P2(s5)) {
+            for (h4 = 0; 4 > h4; ++h4) P2(s5) && (u4.vd[h4] = m3(s5, 6));
+            for (h4 = 0; 4 > h4; ++h4) P2(s5) && (u4.od[h4] = m3(s5, 6));
           }
-          if (t4.L = 0 == u4.Tb ? 0 : u4.zd ? 1 : 2, s4.Ka) return Jt2(t4, 3, "cannot parse filter header");
+          if (t4.L = 0 == u4.Tb ? 0 : u4.zd ? 1 : 2, s5.Ka) return Jt2(t4, 3, "cannot parse filter header");
           var f4 = o3;
           if (o3 = l4 = a3, a3 = l4 + f4, u4 = f4, t4.Xb = (1 << g3(t4.m, 2)) - 1, f4 < 3 * (h4 = t4.Xb)) n5 = 7;
           else {
@@ -94860,27 +95147,27 @@ var require_jspdf_node_min = __commonJS({
             b4.Sc[0] = ti[Vt2(v4 + o3, 127)], b4.Sc[1] = ei[Vt2(v4 + 0, 127)], b4.Eb[0] = 2 * ti[Vt2(v4 + a3, 127)], b4.Eb[1] = 101581 * ei[Vt2(v4 + u4, 127)] >> 16, 8 > b4.Eb[1] && (b4.Eb[1] = 8), b4.Qc[0] = ti[Vt2(v4 + h4, 117)], b4.Qc[1] = ei[Vt2(v4 + l4, 127)], b4.lc = v4 + l4;
           }
           if (!c4.Rb) return Jt2(t4, 4, "Not a key frame.");
-          for (P2(s4), c4 = t4.Pa, n5 = 0; 4 > n5; ++n5) {
-            for (o3 = 0; 8 > o3; ++o3) for (a3 = 0; 3 > a3; ++a3) for (u4 = 0; 11 > u4; ++u4) h4 = k2(s4, ci[n5][o3][a3][u4]) ? g3(s4, 8) : oi[n5][o3][a3][u4], c4.Wc[n5][o3].Yb[a3][u4] = h4;
+          for (P2(s5), c4 = t4.Pa, n5 = 0; 4 > n5; ++n5) {
+            for (o3 = 0; 8 > o3; ++o3) for (a3 = 0; 3 > a3; ++a3) for (u4 = 0; 11 > u4; ++u4) h4 = k2(s5, ci[n5][o3][a3][u4]) ? g3(s5, 8) : oi[n5][o3][a3][u4], c4.Wc[n5][o3].Yb[a3][u4] = h4;
             for (o3 = 0; 17 > o3; ++o3) c4.Xc[n5][o3] = c4.Wc[n5][ui[o3]];
           }
-          return t4.kc = P2(s4), t4.kc && (t4.Bd = g3(s4, 8)), t4.cb = 1;
+          return t4.kc = P2(s5), t4.kc && (t4.Bd = g3(s5, 8)), t4.cb = 1;
         }
         function $t2(t4, e3, r3, n5, i3, a3, o3) {
-          var s4 = e3[i3].Yb[r3];
+          var s5 = e3[i3].Yb[r3];
           for (r3 = 0; 16 > i3; ++i3) {
-            if (!k2(t4, s4[r3 + 0])) return i3;
-            for (; !k2(t4, s4[r3 + 1]); ) if (s4 = e3[++i3].Yb[0], r3 = 0, 16 == i3) return 16;
+            if (!k2(t4, s5[r3 + 0])) return i3;
+            for (; !k2(t4, s5[r3 + 1]); ) if (s5 = e3[++i3].Yb[0], r3 = 0, 16 == i3) return 16;
             var c4 = e3[i3 + 1].Yb;
-            if (k2(t4, s4[r3 + 2])) {
+            if (k2(t4, s5[r3 + 2])) {
               var u4 = t4, l4 = 0;
-              if (k2(u4, (f4 = s4)[(h4 = r3) + 3])) if (k2(u4, f4[h4 + 6])) {
-                for (s4 = 0, h4 = 2 * (l4 = k2(u4, f4[h4 + 8])) + (f4 = k2(u4, f4[h4 + 9 + l4])), l4 = 0, f4 = ni[h4]; f4[s4]; ++s4) l4 += l4 + k2(u4, f4[s4]);
+              if (k2(u4, (f4 = s5)[(h4 = r3) + 3])) if (k2(u4, f4[h4 + 6])) {
+                for (s5 = 0, h4 = 2 * (l4 = k2(u4, f4[h4 + 8])) + (f4 = k2(u4, f4[h4 + 9 + l4])), l4 = 0, f4 = ni[h4]; f4[s5]; ++s5) l4 += l4 + k2(u4, f4[s5]);
                 l4 += 3 + (8 << h4);
               } else k2(u4, f4[h4 + 7]) ? (l4 = 7 + 2 * k2(u4, 165), l4 += k2(u4, 145)) : l4 = 5 + k2(u4, 159);
               else l4 = k2(u4, f4[h4 + 4]) ? 3 + k2(u4, f4[h4 + 5]) : 2;
-              s4 = c4[2];
-            } else l4 = 1, s4 = c4[1];
+              s5 = c4[2];
+            } else l4 = 1, s5 = c4[1];
             c4 = o3 + ii[i3], 0 > (u4 = t4).b && _2(u4);
             var h4, f4 = u4.b, d4 = (h4 = u4.Ca >> 1) - (u4.I >> f4) >> 31;
             --u4.b, u4.Ca += d4, u4.Ca |= 1, u4.I -= (h4 + 1 & d4) << f4, a3[c4] = ((l4 ^ d4) - d4) * n5[(0 < i3) + 0];
@@ -94901,16 +95188,16 @@ var require_jspdf_node_min = __commonJS({
           return (20091 * t4 >> 16) + t4;
         }
         function re2(t4, e3, r3, n5) {
-          var i3, o3 = 0, s4 = a2(16);
+          var i3, o3 = 0, s5 = a2(16);
           for (i3 = 0; 4 > i3; ++i3) {
             var c4 = t4[e3 + 0] + t4[e3 + 8], u4 = t4[e3 + 0] - t4[e3 + 8], l4 = (35468 * t4[e3 + 4] >> 16) - ee2(t4[e3 + 12]), h4 = ee2(t4[e3 + 4]) + (35468 * t4[e3 + 12] >> 16);
-            s4[o3 + 0] = c4 + h4, s4[o3 + 1] = u4 + l4, s4[o3 + 2] = u4 - l4, s4[o3 + 3] = c4 - h4, o3 += 4, e3++;
+            s5[o3 + 0] = c4 + h4, s5[o3 + 1] = u4 + l4, s5[o3 + 2] = u4 - l4, s5[o3 + 3] = c4 - h4, o3 += 4, e3++;
           }
-          for (i3 = o3 = 0; 4 > i3; ++i3) c4 = (t4 = s4[o3 + 0] + 4) + s4[o3 + 8], u4 = t4 - s4[o3 + 8], l4 = (35468 * s4[o3 + 4] >> 16) - ee2(s4[o3 + 12]), Qt2(r3, n5, 0, 0, c4 + (h4 = ee2(s4[o3 + 4]) + (35468 * s4[o3 + 12] >> 16))), Qt2(r3, n5, 1, 0, u4 + l4), Qt2(r3, n5, 2, 0, u4 - l4), Qt2(r3, n5, 3, 0, c4 - h4), o3++, n5 += 32;
+          for (i3 = o3 = 0; 4 > i3; ++i3) c4 = (t4 = s5[o3 + 0] + 4) + s5[o3 + 8], u4 = t4 - s5[o3 + 8], l4 = (35468 * s5[o3 + 4] >> 16) - ee2(s5[o3 + 12]), Qt2(r3, n5, 0, 0, c4 + (h4 = ee2(s5[o3 + 4]) + (35468 * s5[o3 + 12] >> 16))), Qt2(r3, n5, 1, 0, u4 + l4), Qt2(r3, n5, 2, 0, u4 - l4), Qt2(r3, n5, 3, 0, c4 - h4), o3++, n5 += 32;
         }
         function ne2(t4, e3, r3, n5) {
-          var i3 = t4[e3 + 0] + 4, a3 = 35468 * t4[e3 + 4] >> 16, o3 = ee2(t4[e3 + 4]), s4 = 35468 * t4[e3 + 1] >> 16;
-          te2(r3, n5, 0, i3 + o3, t4 = ee2(t4[e3 + 1]), s4), te2(r3, n5, 1, i3 + a3, t4, s4), te2(r3, n5, 2, i3 - a3, t4, s4), te2(r3, n5, 3, i3 - o3, t4, s4);
+          var i3 = t4[e3 + 0] + 4, a3 = 35468 * t4[e3 + 4] >> 16, o3 = ee2(t4[e3 + 4]), s5 = 35468 * t4[e3 + 1] >> 16;
+          te2(r3, n5, 0, i3 + o3, t4 = ee2(t4[e3 + 1]), s5), te2(r3, n5, 1, i3 + a3, t4, s5), te2(r3, n5, 2, i3 - a3, t4, s5), te2(r3, n5, 3, i3 - o3, t4, s5);
         }
         function ie2(t4, e3, r3, n5, i3) {
           re2(t4, e3, r3, n5), i3 && re2(t4, e3 + 16, r3, n5 + 4);
@@ -94928,16 +95215,16 @@ var require_jspdf_node_min = __commonJS({
         function ce2(t4, e3, r3, n5) {
           var i3, o3 = a2(16);
           for (i3 = 0; 4 > i3; ++i3) {
-            var s4 = t4[e3 + 0 + i3] + t4[e3 + 12 + i3], c4 = t4[e3 + 4 + i3] + t4[e3 + 8 + i3], u4 = t4[e3 + 4 + i3] - t4[e3 + 8 + i3], l4 = t4[e3 + 0 + i3] - t4[e3 + 12 + i3];
-            o3[0 + i3] = s4 + c4, o3[8 + i3] = s4 - c4, o3[4 + i3] = l4 + u4, o3[12 + i3] = l4 - u4;
+            var s5 = t4[e3 + 0 + i3] + t4[e3 + 12 + i3], c4 = t4[e3 + 4 + i3] + t4[e3 + 8 + i3], u4 = t4[e3 + 4 + i3] - t4[e3 + 8 + i3], l4 = t4[e3 + 0 + i3] - t4[e3 + 12 + i3];
+            o3[0 + i3] = s5 + c4, o3[8 + i3] = s5 - c4, o3[4 + i3] = l4 + u4, o3[12 + i3] = l4 - u4;
           }
-          for (i3 = 0; 4 > i3; ++i3) s4 = (t4 = o3[0 + 4 * i3] + 3) + o3[3 + 4 * i3], c4 = o3[1 + 4 * i3] + o3[2 + 4 * i3], u4 = o3[1 + 4 * i3] - o3[2 + 4 * i3], l4 = t4 - o3[3 + 4 * i3], r3[n5 + 0] = s4 + c4 >> 3, r3[n5 + 16] = l4 + u4 >> 3, r3[n5 + 32] = s4 - c4 >> 3, r3[n5 + 48] = l4 - u4 >> 3, n5 += 64;
+          for (i3 = 0; 4 > i3; ++i3) s5 = (t4 = o3[0 + 4 * i3] + 3) + o3[3 + 4 * i3], c4 = o3[1 + 4 * i3] + o3[2 + 4 * i3], u4 = o3[1 + 4 * i3] - o3[2 + 4 * i3], l4 = t4 - o3[3 + 4 * i3], r3[n5 + 0] = s5 + c4 >> 3, r3[n5 + 16] = l4 + u4 >> 3, r3[n5 + 32] = s5 - c4 >> 3, r3[n5 + 48] = l4 - u4 >> 3, n5 += 64;
         }
         function ue2(t4, e3, r3) {
           var n5, i3 = e3 - 32, a3 = On, o3 = 255 - t4[i3 - 1];
           for (n5 = 0; n5 < r3; ++n5) {
-            var s4, c4 = a3, u4 = o3 + t4[e3 - 1];
-            for (s4 = 0; s4 < r3; ++s4) t4[e3 + s4] = c4[u4 + t4[i3 + s4]];
+            var s5, c4 = a3, u4 = o3 + t4[e3 - 1];
+            for (s5 = 0; s5 < r3; ++s5) t4[e3 + s5] = c4[u4 + t4[i3 + s5]];
             e3 += 32;
           }
         }
@@ -94997,28 +95284,28 @@ var require_jspdf_node_min = __commonJS({
           for (n5 >>= 3, r3 = 0; 4 > r3; ++r3) i2(t4, e3 + 32 * r3, n5, 4);
         }
         function Ae2(t4, e3) {
-          var r3 = t4[e3 - 1 + 0], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 - 32], o3 = t4[e3 + 0 - 32], s4 = t4[e3 + 1 - 32], c4 = t4[e3 + 2 - 32], u4 = t4[e3 + 3 - 32];
-          t4[e3 + 0 + 96] = we2(n5, i3, t4[e3 - 1 + 96]), t4[e3 + 1 + 96] = t4[e3 + 0 + 64] = we2(r3, n5, i3), t4[e3 + 2 + 96] = t4[e3 + 1 + 64] = t4[e3 + 0 + 32] = we2(a3, r3, n5), t4[e3 + 3 + 96] = t4[e3 + 2 + 64] = t4[e3 + 1 + 32] = t4[e3 + 0 + 0] = we2(o3, a3, r3), t4[e3 + 3 + 64] = t4[e3 + 2 + 32] = t4[e3 + 1 + 0] = we2(s4, o3, a3), t4[e3 + 3 + 32] = t4[e3 + 2 + 0] = we2(c4, s4, o3), t4[e3 + 3 + 0] = we2(u4, c4, s4);
+          var r3 = t4[e3 - 1 + 0], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 - 32], o3 = t4[e3 + 0 - 32], s5 = t4[e3 + 1 - 32], c4 = t4[e3 + 2 - 32], u4 = t4[e3 + 3 - 32];
+          t4[e3 + 0 + 96] = we2(n5, i3, t4[e3 - 1 + 96]), t4[e3 + 1 + 96] = t4[e3 + 0 + 64] = we2(r3, n5, i3), t4[e3 + 2 + 96] = t4[e3 + 1 + 64] = t4[e3 + 0 + 32] = we2(a3, r3, n5), t4[e3 + 3 + 96] = t4[e3 + 2 + 64] = t4[e3 + 1 + 32] = t4[e3 + 0 + 0] = we2(o3, a3, r3), t4[e3 + 3 + 64] = t4[e3 + 2 + 32] = t4[e3 + 1 + 0] = we2(s5, o3, a3), t4[e3 + 3 + 32] = t4[e3 + 2 + 0] = we2(c4, s5, o3), t4[e3 + 3 + 0] = we2(u4, c4, s5);
         }
         function Se(t4, e3) {
-          var r3 = t4[e3 + 1 - 32], n5 = t4[e3 + 2 - 32], i3 = t4[e3 + 3 - 32], a3 = t4[e3 + 4 - 32], o3 = t4[e3 + 5 - 32], s4 = t4[e3 + 6 - 32], c4 = t4[e3 + 7 - 32];
-          t4[e3 + 0 + 0] = we2(t4[e3 + 0 - 32], r3, n5), t4[e3 + 1 + 0] = t4[e3 + 0 + 32] = we2(r3, n5, i3), t4[e3 + 2 + 0] = t4[e3 + 1 + 32] = t4[e3 + 0 + 64] = we2(n5, i3, a3), t4[e3 + 3 + 0] = t4[e3 + 2 + 32] = t4[e3 + 1 + 64] = t4[e3 + 0 + 96] = we2(i3, a3, o3), t4[e3 + 3 + 32] = t4[e3 + 2 + 64] = t4[e3 + 1 + 96] = we2(a3, o3, s4), t4[e3 + 3 + 64] = t4[e3 + 2 + 96] = we2(o3, s4, c4), t4[e3 + 3 + 96] = we2(s4, c4, c4);
+          var r3 = t4[e3 + 1 - 32], n5 = t4[e3 + 2 - 32], i3 = t4[e3 + 3 - 32], a3 = t4[e3 + 4 - 32], o3 = t4[e3 + 5 - 32], s5 = t4[e3 + 6 - 32], c4 = t4[e3 + 7 - 32];
+          t4[e3 + 0 + 0] = we2(t4[e3 + 0 - 32], r3, n5), t4[e3 + 1 + 0] = t4[e3 + 0 + 32] = we2(r3, n5, i3), t4[e3 + 2 + 0] = t4[e3 + 1 + 32] = t4[e3 + 0 + 64] = we2(n5, i3, a3), t4[e3 + 3 + 0] = t4[e3 + 2 + 32] = t4[e3 + 1 + 64] = t4[e3 + 0 + 96] = we2(i3, a3, o3), t4[e3 + 3 + 32] = t4[e3 + 2 + 64] = t4[e3 + 1 + 96] = we2(a3, o3, s5), t4[e3 + 3 + 64] = t4[e3 + 2 + 96] = we2(o3, s5, c4), t4[e3 + 3 + 96] = we2(s5, c4, c4);
         }
         function _e(t4, e3) {
-          var r3 = t4[e3 - 1 + 0], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 - 32], o3 = t4[e3 + 0 - 32], s4 = t4[e3 + 1 - 32], c4 = t4[e3 + 2 - 32], u4 = t4[e3 + 3 - 32];
-          t4[e3 + 0 + 0] = t4[e3 + 1 + 64] = a3 + o3 + 1 >> 1, t4[e3 + 1 + 0] = t4[e3 + 2 + 64] = o3 + s4 + 1 >> 1, t4[e3 + 2 + 0] = t4[e3 + 3 + 64] = s4 + c4 + 1 >> 1, t4[e3 + 3 + 0] = c4 + u4 + 1 >> 1, t4[e3 + 0 + 96] = we2(i3, n5, r3), t4[e3 + 0 + 64] = we2(n5, r3, a3), t4[e3 + 0 + 32] = t4[e3 + 1 + 96] = we2(r3, a3, o3), t4[e3 + 1 + 32] = t4[e3 + 2 + 96] = we2(a3, o3, s4), t4[e3 + 2 + 32] = t4[e3 + 3 + 96] = we2(o3, s4, c4), t4[e3 + 3 + 32] = we2(s4, c4, u4);
+          var r3 = t4[e3 - 1 + 0], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 - 32], o3 = t4[e3 + 0 - 32], s5 = t4[e3 + 1 - 32], c4 = t4[e3 + 2 - 32], u4 = t4[e3 + 3 - 32];
+          t4[e3 + 0 + 0] = t4[e3 + 1 + 64] = a3 + o3 + 1 >> 1, t4[e3 + 1 + 0] = t4[e3 + 2 + 64] = o3 + s5 + 1 >> 1, t4[e3 + 2 + 0] = t4[e3 + 3 + 64] = s5 + c4 + 1 >> 1, t4[e3 + 3 + 0] = c4 + u4 + 1 >> 1, t4[e3 + 0 + 96] = we2(i3, n5, r3), t4[e3 + 0 + 64] = we2(n5, r3, a3), t4[e3 + 0 + 32] = t4[e3 + 1 + 96] = we2(r3, a3, o3), t4[e3 + 1 + 32] = t4[e3 + 2 + 96] = we2(a3, o3, s5), t4[e3 + 2 + 32] = t4[e3 + 3 + 96] = we2(o3, s5, c4), t4[e3 + 3 + 32] = we2(s5, c4, u4);
         }
         function Pe(t4, e3) {
-          var r3 = t4[e3 + 0 - 32], n5 = t4[e3 + 1 - 32], i3 = t4[e3 + 2 - 32], a3 = t4[e3 + 3 - 32], o3 = t4[e3 + 4 - 32], s4 = t4[e3 + 5 - 32], c4 = t4[e3 + 6 - 32], u4 = t4[e3 + 7 - 32];
-          t4[e3 + 0 + 0] = r3 + n5 + 1 >> 1, t4[e3 + 1 + 0] = t4[e3 + 0 + 64] = n5 + i3 + 1 >> 1, t4[e3 + 2 + 0] = t4[e3 + 1 + 64] = i3 + a3 + 1 >> 1, t4[e3 + 3 + 0] = t4[e3 + 2 + 64] = a3 + o3 + 1 >> 1, t4[e3 + 0 + 32] = we2(r3, n5, i3), t4[e3 + 1 + 32] = t4[e3 + 0 + 96] = we2(n5, i3, a3), t4[e3 + 2 + 32] = t4[e3 + 1 + 96] = we2(i3, a3, o3), t4[e3 + 3 + 32] = t4[e3 + 2 + 96] = we2(a3, o3, s4), t4[e3 + 3 + 64] = we2(o3, s4, c4), t4[e3 + 3 + 96] = we2(s4, c4, u4);
+          var r3 = t4[e3 + 0 - 32], n5 = t4[e3 + 1 - 32], i3 = t4[e3 + 2 - 32], a3 = t4[e3 + 3 - 32], o3 = t4[e3 + 4 - 32], s5 = t4[e3 + 5 - 32], c4 = t4[e3 + 6 - 32], u4 = t4[e3 + 7 - 32];
+          t4[e3 + 0 + 0] = r3 + n5 + 1 >> 1, t4[e3 + 1 + 0] = t4[e3 + 0 + 64] = n5 + i3 + 1 >> 1, t4[e3 + 2 + 0] = t4[e3 + 1 + 64] = i3 + a3 + 1 >> 1, t4[e3 + 3 + 0] = t4[e3 + 2 + 64] = a3 + o3 + 1 >> 1, t4[e3 + 0 + 32] = we2(r3, n5, i3), t4[e3 + 1 + 32] = t4[e3 + 0 + 96] = we2(n5, i3, a3), t4[e3 + 2 + 32] = t4[e3 + 1 + 96] = we2(i3, a3, o3), t4[e3 + 3 + 32] = t4[e3 + 2 + 96] = we2(a3, o3, s5), t4[e3 + 3 + 64] = we2(o3, s5, c4), t4[e3 + 3 + 96] = we2(s5, c4, u4);
         }
         function ke(t4, e3) {
           var r3 = t4[e3 - 1 + 0], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 + 96];
           t4[e3 + 0 + 0] = r3 + n5 + 1 >> 1, t4[e3 + 2 + 0] = t4[e3 + 0 + 32] = n5 + i3 + 1 >> 1, t4[e3 + 2 + 32] = t4[e3 + 0 + 64] = i3 + a3 + 1 >> 1, t4[e3 + 1 + 0] = we2(r3, n5, i3), t4[e3 + 3 + 0] = t4[e3 + 1 + 32] = we2(n5, i3, a3), t4[e3 + 3 + 32] = t4[e3 + 1 + 64] = we2(i3, a3, a3), t4[e3 + 3 + 64] = t4[e3 + 2 + 64] = t4[e3 + 0 + 96] = t4[e3 + 1 + 96] = t4[e3 + 2 + 96] = t4[e3 + 3 + 96] = a3;
         }
         function Fe(t4, e3) {
-          var r3 = t4[e3 - 1 + 0], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 + 96], o3 = t4[e3 - 1 - 32], s4 = t4[e3 + 0 - 32], c4 = t4[e3 + 1 - 32], u4 = t4[e3 + 2 - 32];
-          t4[e3 + 0 + 0] = t4[e3 + 2 + 32] = r3 + o3 + 1 >> 1, t4[e3 + 0 + 32] = t4[e3 + 2 + 64] = n5 + r3 + 1 >> 1, t4[e3 + 0 + 64] = t4[e3 + 2 + 96] = i3 + n5 + 1 >> 1, t4[e3 + 0 + 96] = a3 + i3 + 1 >> 1, t4[e3 + 3 + 0] = we2(s4, c4, u4), t4[e3 + 2 + 0] = we2(o3, s4, c4), t4[e3 + 1 + 0] = t4[e3 + 3 + 32] = we2(r3, o3, s4), t4[e3 + 1 + 32] = t4[e3 + 3 + 64] = we2(n5, r3, o3), t4[e3 + 1 + 64] = t4[e3 + 3 + 96] = we2(i3, n5, r3), t4[e3 + 1 + 96] = we2(a3, i3, n5);
+          var r3 = t4[e3 - 1 + 0], n5 = t4[e3 - 1 + 32], i3 = t4[e3 - 1 + 64], a3 = t4[e3 - 1 + 96], o3 = t4[e3 - 1 - 32], s5 = t4[e3 + 0 - 32], c4 = t4[e3 + 1 - 32], u4 = t4[e3 + 2 - 32];
+          t4[e3 + 0 + 0] = t4[e3 + 2 + 32] = r3 + o3 + 1 >> 1, t4[e3 + 0 + 32] = t4[e3 + 2 + 64] = n5 + r3 + 1 >> 1, t4[e3 + 0 + 64] = t4[e3 + 2 + 96] = i3 + n5 + 1 >> 1, t4[e3 + 0 + 96] = a3 + i3 + 1 >> 1, t4[e3 + 3 + 0] = we2(s5, c4, u4), t4[e3 + 2 + 0] = we2(o3, s5, c4), t4[e3 + 1 + 0] = t4[e3 + 3 + 32] = we2(r3, o3, s5), t4[e3 + 1 + 32] = t4[e3 + 3 + 64] = we2(n5, r3, o3), t4[e3 + 1 + 64] = t4[e3 + 3 + 96] = we2(i3, n5, r3), t4[e3 + 1 + 96] = we2(a3, i3, n5);
         }
         function Ie(t4, e3) {
           var r3;
@@ -95062,8 +95349,8 @@ var require_jspdf_node_min = __commonJS({
           return 4 * Bn[255 + t4[e3 - r3] - t4[e3 + 0]] + Bn[255 + t4[e3 - 2 * r3] - t4[e3 + r3]] <= n5;
         }
         function Te(t4, e3, r3, n5, i3) {
-          var a3 = t4[e3 - 3 * r3], o3 = t4[e3 - 2 * r3], s4 = t4[e3 - r3], c4 = t4[e3 + 0], u4 = t4[e3 + r3], l4 = t4[e3 + 2 * r3], h4 = t4[e3 + 3 * r3];
-          return 4 * Bn[255 + s4 - c4] + Bn[255 + o3 - u4] > n5 ? 0 : Bn[255 + t4[e3 - 4 * r3] - a3] <= i3 && Bn[255 + a3 - o3] <= i3 && Bn[255 + o3 - s4] <= i3 && Bn[255 + h4 - l4] <= i3 && Bn[255 + l4 - u4] <= i3 && Bn[255 + u4 - c4] <= i3;
+          var a3 = t4[e3 - 3 * r3], o3 = t4[e3 - 2 * r3], s5 = t4[e3 - r3], c4 = t4[e3 + 0], u4 = t4[e3 + r3], l4 = t4[e3 + 2 * r3], h4 = t4[e3 + 3 * r3];
+          return 4 * Bn[255 + s5 - c4] + Bn[255 + o3 - u4] > n5 ? 0 : Bn[255 + t4[e3 - 4 * r3] - a3] <= i3 && Bn[255 + a3 - o3] <= i3 && Bn[255 + o3 - s5] <= i3 && Bn[255 + h4 - l4] <= i3 && Bn[255 + l4 - u4] <= i3 && Bn[255 + u4 - c4] <= i3;
         }
         function ze(t4, e3, r3, n5) {
           var i3 = 2 * n5 + 1;
@@ -95081,9 +95368,9 @@ var require_jspdf_node_min = __commonJS({
           var i3;
           for (i3 = 3; 0 < i3; --i3) Ue(t4, e3 += 4, r3, n5);
         }
-        function Ve(t4, e3, r3, n5, i3, a3, o3, s4) {
+        function Ve(t4, e3, r3, n5, i3, a3, o3, s5) {
           for (a3 = 2 * a3 + 1; 0 < i3--; ) {
-            if (Te(t4, e3, r3, a3, o3)) if (Re(t4, e3, r3, s4)) Ee(t4, e3, r3);
+            if (Te(t4, e3, r3, a3, o3)) if (Re(t4, e3, r3, s5)) Ee(t4, e3, r3);
             else {
               var c4 = t4, u4 = e3, l4 = r3, h4 = c4[u4 - 2 * l4], f4 = c4[u4 - l4], d4 = c4[u4 + 0], p4 = c4[u4 + l4], g4 = c4[u4 + 2 * l4], m4 = 27 * (b4 = jn[1020 + 3 * (d4 - f4) + jn[1020 + h4 - p4]]) + 63 >> 7, v4 = 18 * b4 + 63 >> 7, b4 = 9 * b4 + 63 >> 7;
               c4[u4 - 3 * l4] = On[255 + c4[u4 - 3 * l4] + b4], c4[u4 - 2 * l4] = On[255 + h4 + v4], c4[u4 - l4] = On[255 + f4 + m4], c4[u4 + 0] = On[255 + d4 - m4], c4[u4 + l4] = On[255 + p4 - v4], c4[u4 + 2 * l4] = On[255 + g4 - b4];
@@ -95091,9 +95378,9 @@ var require_jspdf_node_min = __commonJS({
             e3 += n5;
           }
         }
-        function Ge(t4, e3, r3, n5, i3, a3, o3, s4) {
+        function Ge(t4, e3, r3, n5, i3, a3, o3, s5) {
           for (a3 = 2 * a3 + 1; 0 < i3--; ) {
-            if (Te(t4, e3, r3, a3, o3)) if (Re(t4, e3, r3, s4)) Ee(t4, e3, r3);
+            if (Te(t4, e3, r3, a3, o3)) if (Re(t4, e3, r3, s5)) Ee(t4, e3, r3);
             else {
               var c4 = t4, u4 = e3, l4 = r3, h4 = c4[u4 - l4], f4 = c4[u4 + 0], d4 = c4[u4 + l4], p4 = Cn[112 + (4 + (g4 = 3 * (f4 - h4)) >> 3)], g4 = Cn[112 + (g4 + 3 >> 3)], m4 = p4 + 1 >> 1;
               c4[u4 - 2 * l4] = On[255 + c4[u4 - 2 * l4] + m4], c4[u4 - l4] = On[255 + h4 + g4], c4[u4 + 0] = On[255 + f4 - p4], c4[u4 + l4] = On[255 + d4 - m4];
@@ -95115,17 +95402,17 @@ var require_jspdf_node_min = __commonJS({
           var o3;
           for (o3 = 3; 0 < o3; --o3) Ge(t4, e3 += 4, 1, r3, 16, n5, i3, a3);
         }
-        function $e(t4, e3, r3, n5, i3, a3, o3, s4) {
-          Ve(t4, e3, i3, 1, 8, a3, o3, s4), Ve(r3, n5, i3, 1, 8, a3, o3, s4);
+        function $e(t4, e3, r3, n5, i3, a3, o3, s5) {
+          Ve(t4, e3, i3, 1, 8, a3, o3, s5), Ve(r3, n5, i3, 1, 8, a3, o3, s5);
         }
-        function Ze(t4, e3, r3, n5, i3, a3, o3, s4) {
-          Ve(t4, e3, 1, i3, 8, a3, o3, s4), Ve(r3, n5, 1, i3, 8, a3, o3, s4);
+        function Ze(t4, e3, r3, n5, i3, a3, o3, s5) {
+          Ve(t4, e3, 1, i3, 8, a3, o3, s5), Ve(r3, n5, 1, i3, 8, a3, o3, s5);
         }
-        function Qe(t4, e3, r3, n5, i3, a3, o3, s4) {
-          Ge(t4, e3 + 4 * i3, i3, 1, 8, a3, o3, s4), Ge(r3, n5 + 4 * i3, i3, 1, 8, a3, o3, s4);
+        function Qe(t4, e3, r3, n5, i3, a3, o3, s5) {
+          Ge(t4, e3 + 4 * i3, i3, 1, 8, a3, o3, s5), Ge(r3, n5 + 4 * i3, i3, 1, 8, a3, o3, s5);
         }
-        function tr(t4, e3, r3, n5, i3, a3, o3, s4) {
-          Ge(t4, e3 + 4, 1, i3, 8, a3, o3, s4), Ge(r3, n5 + 4, 1, i3, 8, a3, o3, s4);
+        function tr(t4, e3, r3, n5, i3, a3, o3, s5) {
+          Ge(t4, e3 + 4, 1, i3, 8, a3, o3, s5), Ge(r3, n5 + 4, 1, i3, 8, a3, o3, s5);
         }
         function er() {
           this.ba = new ot2(), this.ec = [], this.cc = [], this.Mc = [], this.Dc = this.Nc = this.dc = this.fc = 0, this.Oa = new ct2(), this.memory = 0, this.Ib = "OutputFunc", this.Jb = "OutputAlphaFunc", this.Nd = "OutputRowFunc";
@@ -95149,19 +95436,19 @@ var require_jspdf_node_min = __commonJS({
           for (t4 = null == t4 ? 0 : t4[e3 + 0], e3 = 0; e3 < o3; ++e3) i3[a3 + e3] = t4 + r3[n5 + e3] & 255, t4 = i3[a3 + e3];
         }
         function cr(t4, e3, r3, n5, i3, a3, o3) {
-          var s4;
+          var s5;
           if (null == t4) sr(null, null, r3, n5, i3, a3, o3);
-          else for (s4 = 0; s4 < o3; ++s4) i3[a3 + s4] = t4[e3 + s4] + r3[n5 + s4] & 255;
+          else for (s5 = 0; s5 < o3; ++s5) i3[a3 + s5] = t4[e3 + s5] + r3[n5 + s5] & 255;
         }
         function ur(t4, e3, r3, n5, i3, a3, o3) {
           if (null == t4) sr(null, null, r3, n5, i3, a3, o3);
           else {
-            var s4, c4 = t4[e3 + 0], u4 = c4, l4 = c4;
-            for (s4 = 0; s4 < o3; ++s4) u4 = l4 + (c4 = t4[e3 + s4]) - u4, l4 = r3[n5 + s4] + (-256 & u4 ? 0 > u4 ? 0 : 255 : u4) & 255, u4 = c4, i3[a3 + s4] = l4;
+            var s5, c4 = t4[e3 + 0], u4 = c4, l4 = c4;
+            for (s5 = 0; s5 < o3; ++s5) u4 = l4 + (c4 = t4[e3 + s5]) - u4, l4 = r3[n5 + s5] + (-256 & u4 ? 0 > u4 ? 0 : 255 : u4) & 255, u4 = c4, i3[a3 + s5] = l4;
           }
         }
         function lr(t4, r3, i3, o3) {
-          var s4 = r3.width, c4 = r3.o;
+          var s5 = r3.width, c4 = r3.o;
           if (e2(null != t4 && null != r3), 0 > i3 || 0 >= o3 || i3 + o3 > c4) return null;
           if (!t4.Cc) {
             if (null == t4.ga) {
@@ -95238,14 +95525,14 @@ var require_jspdf_node_min = __commonJS({
             if (!o3) return null;
             if (t4.Cc && (null != (o3 = t4.ga) && (o3.mc = null), t4.ga = null, 0 < t4.Ga)) return alert("todo:WebPDequantizeLevels"), null;
           }
-          return t4.nb + i3 * s4;
+          return t4.nb + i3 * s5;
         }
         function hr(t4, e3, r3, n5, i3, a3) {
           for (; 0 < i3--; ) {
-            var o3, s4 = t4, c4 = e3 + (r3 ? 1 : 0), u4 = t4, l4 = e3 + (r3 ? 0 : 3);
+            var o3, s5 = t4, c4 = e3 + (r3 ? 1 : 0), u4 = t4, l4 = e3 + (r3 ? 0 : 3);
             for (o3 = 0; o3 < n5; ++o3) {
               var h4 = u4[l4 + 4 * o3];
-              255 != h4 && (h4 *= 32897, s4[c4 + 4 * o3 + 0] = s4[c4 + 4 * o3 + 0] * h4 >> 23, s4[c4 + 4 * o3 + 1] = s4[c4 + 4 * o3 + 1] * h4 >> 23, s4[c4 + 4 * o3 + 2] = s4[c4 + 4 * o3 + 2] * h4 >> 23);
+              255 != h4 && (h4 *= 32897, s5[c4 + 4 * o3 + 0] = s5[c4 + 4 * o3 + 0] * h4 >> 23, s5[c4 + 4 * o3 + 1] = s5[c4 + 4 * o3 + 1] * h4 >> 23, s5[c4 + 4 * o3 + 2] = s5[c4 + 4 * o3 + 2] * h4 >> 23);
             }
             e3 += a3;
           }
@@ -95254,20 +95541,20 @@ var require_jspdf_node_min = __commonJS({
           for (; 0 < n5--; ) {
             var a3;
             for (a3 = 0; a3 < r3; ++a3) {
-              var o3 = t4[e3 + 2 * a3 + 0], s4 = 15 & (u4 = t4[e3 + 2 * a3 + 1]), c4 = 4369 * s4, u4 = (240 & u4 | u4 >> 4) * c4 >> 16;
-              t4[e3 + 2 * a3 + 0] = (240 & o3 | o3 >> 4) * c4 >> 16 & 240 | (15 & o3 | o3 << 4) * c4 >> 16 >> 4 & 15, t4[e3 + 2 * a3 + 1] = 240 & u4 | s4;
+              var o3 = t4[e3 + 2 * a3 + 0], s5 = 15 & (u4 = t4[e3 + 2 * a3 + 1]), c4 = 4369 * s5, u4 = (240 & u4 | u4 >> 4) * c4 >> 16;
+              t4[e3 + 2 * a3 + 0] = (240 & o3 | o3 >> 4) * c4 >> 16 & 240 | (15 & o3 | o3 << 4) * c4 >> 16 >> 4 & 15, t4[e3 + 2 * a3 + 1] = 240 & u4 | s5;
             }
             e3 += i3;
           }
         }
-        function dr(t4, e3, r3, n5, i3, a3, o3, s4) {
+        function dr(t4, e3, r3, n5, i3, a3, o3, s5) {
           var c4, u4, l4 = 255;
           for (u4 = 0; u4 < i3; ++u4) {
             for (c4 = 0; c4 < n5; ++c4) {
               var h4 = t4[e3 + c4];
               a3[o3 + 4 * c4] = h4, l4 &= h4;
             }
-            e3 += r3, o3 += s4;
+            e3 += r3, o3 += s5;
           }
           return 255 != l4;
         }
@@ -95279,12 +95566,12 @@ var require_jspdf_node_min = __commonJS({
           Ln = hr, xn = fr, An = dr, Sn = pr;
         }
         function mr(r3, n5, i3) {
-          t3[r3] = function(t4, r4, a3, o3, s4, c4, u4, l4, h4, f4, d4, p4, g4, m4, v4, b4, y4) {
-            var w4, N4 = y4 - 1 >> 1, L4 = s4[c4 + 0] | u4[l4 + 0] << 16, x4 = h4[f4 + 0] | d4[p4 + 0] << 16;
+          t3[r3] = function(t4, r4, a3, o3, s5, c4, u4, l4, h4, f4, d4, p4, g4, m4, v4, b4, y4) {
+            var w4, N4 = y4 - 1 >> 1, L4 = s5[c4 + 0] | u4[l4 + 0] << 16, x4 = h4[f4 + 0] | d4[p4 + 0] << 16;
             e2(null != t4);
             var A5 = 3 * L4 + x4 + 131074 >> 2;
             for (n5(t4[r4 + 0], 255 & A5, A5 >> 16, g4, m4), null != a3 && (A5 = 3 * x4 + L4 + 131074 >> 2, n5(a3[o3 + 0], 255 & A5, A5 >> 16, v4, b4)), w4 = 1; w4 <= N4; ++w4) {
-              var S4 = s4[c4 + w4] | u4[l4 + w4] << 16, _3 = h4[f4 + w4] | d4[p4 + w4] << 16, P3 = L4 + S4 + x4 + _3 + 524296, k3 = P3 + 2 * (S4 + x4) >> 3;
+              var S4 = s5[c4 + w4] | u4[l4 + w4] << 16, _3 = h4[f4 + w4] | d4[p4 + w4] << 16, P3 = L4 + S4 + x4 + _3 + 524296, k3 = P3 + 2 * (S4 + x4) >> 3;
               A5 = k3 + L4 >> 1, L4 = (P3 = P3 + 2 * (L4 + _3) >> 3) + S4 >> 1, n5(t4[r4 + 2 * w4 - 1], 255 & A5, A5 >> 16, g4, m4 + (2 * w4 - 1) * i3), n5(t4[r4 + 2 * w4 - 0], 255 & L4, L4 >> 16, g4, m4 + (2 * w4 - 0) * i3), null != a3 && (A5 = P3 + x4 >> 1, L4 = k3 + _3 >> 1, n5(a3[o3 + 2 * w4 - 1], 255 & A5, A5 >> 16, v4, b4 + (2 * w4 - 1) * i3), n5(a3[o3 + 2 * w4 + 0], 255 & L4, L4 >> 16, v4, b4 + (2 * w4 + 0) * i3)), L4 = S4, x4 = _3;
             }
             1 & y4 || (A5 = 3 * L4 + x4 + 131074 >> 2, n5(t4[r4 + y4 - 1], 255 & A5, A5 >> 16, g4, m4 + (y4 - 1) * i3), null != a3 && (A5 = 3 * x4 + L4 + 131074 >> 2, n5(a3[o3 + y4 - 1], 255 & A5, A5 >> 16, v4, b4 + (y4 - 1) * i3)));
@@ -95329,9 +95616,9 @@ var require_jspdf_node_min = __commonJS({
           Lr(t4, e3, r3, n5, i3), n5[i3 + 3] = 255;
         }
         function Fr(e3, r3, n5) {
-          t3[e3] = function(t4, e4, i3, a3, o3, s4, c4, u4, l4) {
-            for (var h4 = u4 + (-2 & l4) * n5; u4 != h4; ) r3(t4[e4 + 0], i3[a3 + 0], o3[s4 + 0], c4, u4), r3(t4[e4 + 1], i3[a3 + 0], o3[s4 + 0], c4, u4 + n5), e4 += 2, ++a3, ++s4, u4 += 2 * n5;
-            1 & l4 && r3(t4[e4 + 0], i3[a3 + 0], o3[s4 + 0], c4, u4);
+          t3[e3] = function(t4, e4, i3, a3, o3, s5, c4, u4, l4) {
+            for (var h4 = u4 + (-2 & l4) * n5; u4 != h4; ) r3(t4[e4 + 0], i3[a3 + 0], o3[s5 + 0], c4, u4), r3(t4[e4 + 1], i3[a3 + 0], o3[s5 + 0], c4, u4 + n5), e4 += 2, ++a3, ++s5, u4 += 2 * n5;
+            1 & l4 && r3(t4[e4 + 0], i3[a3 + 0], o3[s5 + 0], c4, u4);
           };
         }
         function Ir(t4, e3, r3) {
@@ -95350,7 +95637,7 @@ var require_jspdf_node_min = __commonJS({
           }
         }
         function Cr(t4, e3) {
-          var r3, a3, o3 = e3.M, s4 = e3.Nb, c4 = t4.oc, u4 = t4.pc + 40, l4 = t4.oc, h4 = t4.pc + 584, f4 = t4.oc, d4 = t4.pc + 600;
+          var r3, a3, o3 = e3.M, s5 = e3.Nb, c4 = t4.oc, u4 = t4.pc + 40, l4 = t4.oc, h4 = t4.pc + 584, f4 = t4.oc, d4 = t4.pc + 600;
           for (r3 = 0; 16 > r3; ++r3) c4[u4 + 32 * r3 - 1] = 129;
           for (r3 = 0; 8 > r3; ++r3) l4[h4 + 32 * r3 - 1] = 129, f4[d4 + 32 * r3 - 1] = 129;
           for (0 < o3 ? c4[u4 - 1 - 32] = l4[h4 - 1 - 32] = f4[d4 - 1 - 32] = 129 : (i2(c4, u4 - 32 - 1, 127, 21), i2(l4, h4 - 32 - 1, 127, 9), i2(f4, d4 - 32 - 1, 127, 9)), a3 = 0; a3 < t4.za; ++a3) {
@@ -95365,11 +95652,11 @@ var require_jspdf_node_min = __commonJS({
               for (0 < o3 && (a3 >= t4.za - 1 ? i2(y4, w4, g4[m4].y[15], 4) : n4(y4, w4, g4[m4 + 1].y, 0, 4)), r3 = 0; 4 > r3; r3++) y4[w4 + 128 + r3] = y4[w4 + 256 + r3] = y4[w4 + 384 + r3] = y4[w4 + 0 + r3];
               for (r3 = 0; 16 > r3; ++r3, b4 <<= 2) y4 = c4, w4 = u4 + Ei[r3], hi[p4.Ob[r3]](y4, w4), jr(b4, v4, 16 * +r3, y4, w4);
             } else if (y4 = Ir(a3, o3, p4.Ob[0]), li[y4](c4, u4), 0 != b4) for (r3 = 0; 16 > r3; ++r3, b4 <<= 2) jr(b4, v4, 16 * +r3, c4, u4 + Ei[r3]);
-            for (r3 = p4.Gc, y4 = Ir(a3, o3, p4.Dd), fi[y4](l4, h4), fi[y4](f4, d4), b4 = v4, y4 = l4, w4 = h4, 255 & (p4 = 0 | r3) && (170 & p4 ? sn(b4, 256, y4, w4) : un(b4, 256, y4, w4)), p4 = f4, b4 = d4, 255 & (r3 >>= 8) && (170 & r3 ? sn(v4, 320, p4, b4) : un(v4, 320, p4, b4)), o3 < t4.Ub - 1 && (n4(g4[m4].y, 0, c4, u4 + 480, 16), n4(g4[m4].f, 0, l4, h4 + 224, 8), n4(g4[m4].ea, 0, f4, d4 + 224, 8)), r3 = 8 * s4 * t4.B, g4 = t4.sa, m4 = t4.ta + 16 * a3 + 16 * s4 * t4.R, v4 = t4.qa, p4 = t4.ra + 8 * a3 + r3, b4 = t4.Ha, y4 = t4.Ia + 8 * a3 + r3, r3 = 0; 16 > r3; ++r3) n4(g4, m4 + r3 * t4.R, c4, u4 + 32 * r3, 16);
+            for (r3 = p4.Gc, y4 = Ir(a3, o3, p4.Dd), fi[y4](l4, h4), fi[y4](f4, d4), b4 = v4, y4 = l4, w4 = h4, 255 & (p4 = 0 | r3) && (170 & p4 ? sn(b4, 256, y4, w4) : un(b4, 256, y4, w4)), p4 = f4, b4 = d4, 255 & (r3 >>= 8) && (170 & r3 ? sn(v4, 320, p4, b4) : un(v4, 320, p4, b4)), o3 < t4.Ub - 1 && (n4(g4[m4].y, 0, c4, u4 + 480, 16), n4(g4[m4].f, 0, l4, h4 + 224, 8), n4(g4[m4].ea, 0, f4, d4 + 224, 8)), r3 = 8 * s5 * t4.B, g4 = t4.sa, m4 = t4.ta + 16 * a3 + 16 * s5 * t4.R, v4 = t4.qa, p4 = t4.ra + 8 * a3 + r3, b4 = t4.Ha, y4 = t4.Ia + 8 * a3 + r3, r3 = 0; 16 > r3; ++r3) n4(g4, m4 + r3 * t4.R, c4, u4 + 32 * r3, 16);
             for (r3 = 0; 8 > r3; ++r3) n4(v4, p4 + r3 * t4.B, l4, h4 + 32 * r3, 8), n4(b4, y4 + r3 * t4.B, f4, d4 + 32 * r3, 8);
           }
         }
-        function Or(t4, n5, i3, a3, o3, s4, c4, u4, l4) {
+        function Or(t4, n5, i3, a3, o3, s5, c4, u4, l4) {
           var h4 = [0], f4 = [0], d4 = 0, p4 = null != l4 ? l4.kd : 0, g4 = null != l4 ? l4 : new rr();
           if (null == t4 || 12 > i3) return 7;
           g4.data = t4, g4.w = n5, g4.ha = i3, n5 = [n5], i3 = [i3], g4.gb = [g4.gb];
@@ -95422,7 +95709,7 @@ var require_jspdf_node_min = __commonJS({
             }
             if (d4 = d4[0], m4 = m4[0], 0 != y4) return y4;
             if (b4 = !!(2 & m4), !w4 && d4) return 3;
-            if (null != s4 && (s4[0] = !!(16 & m4)), null != c4 && (c4[0] = b4), null != u4 && (u4[0] = 0), c4 = h4[0], m4 = f4[0], d4 && b4 && null == l4) {
+            if (null != s5 && (s5[0] = !!(16 & m4)), null != c4 && (c4[0] = b4), null != u4 && (u4[0] = 0), c4 = h4[0], m4 = f4[0], d4 && b4 && null == l4) {
               y4 = 0;
               break;
             }
@@ -95488,7 +95775,7 @@ var require_jspdf_node_min = __commonJS({
                 y4 = 7;
                 break;
               }
-              u4 = c4, p4 = m4, b4 = s4, null == t4 || 5 > i3 ? t4 = 0 : 5 <= i3 && 47 == t4[n5 + 0] && !(t4[n5 + 4] >> 5) ? (w4 = [0], k3 = [0], x4 = [0], v3(A5 = new N3(), t4, n5, i3), gt2(A5, w4, k3, x4) ? (null != u4 && (u4[0] = w4[0]), null != p4 && (p4[0] = k3[0]), null != b4 && (b4[0] = x4[0]), t4 = 1) : t4 = 0) : t4 = 0;
+              u4 = c4, p4 = m4, b4 = s5, null == t4 || 5 > i3 ? t4 = 0 : 5 <= i3 && 47 == t4[n5 + 0] && !(t4[n5 + 4] >> 5) ? (w4 = [0], k3 = [0], x4 = [0], v3(A5 = new N3(), t4, n5, i3), gt2(A5, w4, k3, x4) ? (null != u4 && (u4[0] = w4[0]), null != p4 && (p4[0] = k3[0]), null != b4 && (b4[0] = x4[0]), t4 = 1) : t4 = 0) : t4 = 0;
             } else {
               if (10 > i3) {
                 y4 = 7;
@@ -95501,13 +95788,13 @@ var require_jspdf_node_min = __commonJS({
             null != l4 && (l4[0] = g4, l4.offset = n5 - l4.w, e2(4294967286 > n5 - l4.w), e2(l4.offset == l4.ha - i3));
             break;
           }
-          return 0 == y4 || 7 == y4 && d4 && null == l4 ? (null != s4 && (s4[0] |= null != g4.na && 0 < g4.na.length), null != a3 && (a3[0] = c4), null != o3 && (o3[0] = m4), 0) : y4;
+          return 0 == y4 || 7 == y4 && d4 && null == l4 ? (null != s5 && (s5[0] |= null != g4.na && 0 < g4.na.length), null != a3 && (a3[0] = c4), null != o3 && (o3[0] = m4), 0) : y4;
         }
         function Br(t4, e3, r3) {
-          var n5 = e3.width, i3 = e3.height, a3 = 0, o3 = 0, s4 = n5, c4 = i3;
-          if (e3.Da = null != t4 && 0 < t4.Da, e3.Da && (s4 = t4.cd, c4 = t4.bd, a3 = t4.v, o3 = t4.j, 11 > r3 || (a3 &= -2, o3 &= -2), 0 > a3 || 0 > o3 || 0 >= s4 || 0 >= c4 || a3 + s4 > n5 || o3 + c4 > i3)) return 0;
-          if (e3.v = a3, e3.j = o3, e3.va = a3 + s4, e3.o = o3 + c4, e3.U = s4, e3.T = c4, e3.da = null != t4 && 0 < t4.da, e3.da) {
-            if (!M2(s4, c4, r3 = [t4.ib], a3 = [t4.hb])) return 0;
+          var n5 = e3.width, i3 = e3.height, a3 = 0, o3 = 0, s5 = n5, c4 = i3;
+          if (e3.Da = null != t4 && 0 < t4.Da, e3.Da && (s5 = t4.cd, c4 = t4.bd, a3 = t4.v, o3 = t4.j, 11 > r3 || (a3 &= -2, o3 &= -2), 0 > a3 || 0 > o3 || 0 >= s5 || 0 >= c4 || a3 + s5 > n5 || o3 + c4 > i3)) return 0;
+          if (e3.v = a3, e3.j = o3, e3.va = a3 + s5, e3.o = o3 + c4, e3.U = s5, e3.T = c4, e3.da = null != t4 && 0 < t4.da, e3.da) {
+            if (!M2(s5, c4, r3 = [t4.ib], a3 = [t4.hb])) return 0;
             e3.ib = r3[0], e3.hb = a3[0];
           }
           return e3.ob = null != t4 && t4.ob, e3.Kb = null == t4 || !t4.Sd, e3.da && (e3.ob = e3.ib < 3 * n5 / 4 && e3.hb < 3 * i3 / 4, e3.Kb = 0), 1;
@@ -95524,8 +95811,8 @@ var require_jspdf_node_min = __commonJS({
           if (null == n5 || 0 >= t4 || 0 >= e3) return 2;
           if (null != r3) {
             if (r3.Da) {
-              var i3 = r3.cd, o3 = r3.bd, s4 = -2 & r3.v, c4 = -2 & r3.j;
-              if (0 > s4 || 0 > c4 || 0 >= i3 || 0 >= o3 || s4 + i3 > t4 || c4 + o3 > e3) return 2;
+              var i3 = r3.cd, o3 = r3.bd, s5 = -2 & r3.v, c4 = -2 & r3.j;
+              if (0 > s5 || 0 > c4 || 0 >= i3 || 0 >= o3 || s5 + i3 > t4 || c4 + o3 > e3) return 2;
               t4 = i3, e3 = o3;
             }
             if (r3.da) {
@@ -95539,19 +95826,19 @@ var require_jspdf_node_min = __commonJS({
             if (t4 = n5.S, 0 >= u4 || 0 >= l4 || !(t4 >= qn && 13 > t4)) t4 = 2;
             else {
               if (0 >= n5.Rd && null == n5.sd) {
-                s4 = o3 = i3 = e3 = 0;
+                s5 = o3 = i3 = e3 = 0;
                 var h4 = (c4 = u4 * zi[t4]) * l4;
-                if (11 > t4 || (o3 = (l4 + 1) / 2 * (e3 = (u4 + 1) / 2), 12 == t4 && (s4 = (i3 = u4) * l4)), null == (l4 = a2(h4 + 2 * o3 + s4))) {
+                if (11 > t4 || (o3 = (l4 + 1) / 2 * (e3 = (u4 + 1) / 2), 12 == t4 && (s5 = (i3 = u4) * l4)), null == (l4 = a2(h4 + 2 * o3 + s5))) {
                   t4 = 1;
                   break t;
                 }
-                n5.sd = l4, 11 > t4 ? ((u4 = n5.f.RGBA).eb = l4, u4.fb = 0, u4.A = c4, u4.size = h4) : ((u4 = n5.f.kb).y = l4, u4.O = 0, u4.fa = c4, u4.Fd = h4, u4.f = l4, u4.N = 0 + h4, u4.Ab = e3, u4.Cd = o3, u4.ea = l4, u4.W = 0 + h4 + o3, u4.Db = e3, u4.Ed = o3, 12 == t4 && (u4.F = l4, u4.J = 0 + h4 + 2 * o3), u4.Tc = s4, u4.lb = i3);
+                n5.sd = l4, 11 > t4 ? ((u4 = n5.f.RGBA).eb = l4, u4.fb = 0, u4.A = c4, u4.size = h4) : ((u4 = n5.f.kb).y = l4, u4.O = 0, u4.fa = c4, u4.Fd = h4, u4.f = l4, u4.N = 0 + h4, u4.Ab = e3, u4.Cd = o3, u4.ea = l4, u4.W = 0 + h4 + o3, u4.Db = e3, u4.Ed = o3, 12 == t4 && (u4.F = l4, u4.J = 0 + h4 + 2 * o3), u4.Tc = s5, u4.lb = i3);
               }
-              if (e3 = 1, i3 = n5.S, o3 = n5.width, s4 = n5.height, i3 >= qn && 13 > i3) if (11 > i3) t4 = n5.f.RGBA, e3 &= (c4 = Math.abs(t4.A)) * (s4 - 1) + o3 <= t4.size, e3 &= c4 >= o3 * zi[i3], e3 &= null != t4.eb;
+              if (e3 = 1, i3 = n5.S, o3 = n5.width, s5 = n5.height, i3 >= qn && 13 > i3) if (11 > i3) t4 = n5.f.RGBA, e3 &= (c4 = Math.abs(t4.A)) * (s5 - 1) + o3 <= t4.size, e3 &= c4 >= o3 * zi[i3], e3 &= null != t4.eb;
               else {
-                t4 = n5.f.kb, c4 = (o3 + 1) / 2, h4 = (s4 + 1) / 2, u4 = Math.abs(t4.fa), l4 = Math.abs(t4.Ab);
-                var f4 = Math.abs(t4.Db), d4 = Math.abs(t4.lb), p4 = d4 * (s4 - 1) + o3;
-                e3 &= u4 * (s4 - 1) + o3 <= t4.Fd, e3 &= l4 * (h4 - 1) + c4 <= t4.Cd, e3 = (e3 &= f4 * (h4 - 1) + c4 <= t4.Ed) & u4 >= o3 & l4 >= c4 & f4 >= c4, e3 &= null != t4.y, e3 &= null != t4.f, e3 &= null != t4.ea, 12 == i3 && (e3 &= d4 >= o3, e3 &= p4 <= t4.Tc, e3 &= null != t4.F);
+                t4 = n5.f.kb, c4 = (o3 + 1) / 2, h4 = (s5 + 1) / 2, u4 = Math.abs(t4.fa), l4 = Math.abs(t4.Ab);
+                var f4 = Math.abs(t4.Db), d4 = Math.abs(t4.lb), p4 = d4 * (s5 - 1) + o3;
+                e3 &= u4 * (s5 - 1) + o3 <= t4.Fd, e3 &= l4 * (h4 - 1) + c4 <= t4.Cd, e3 = (e3 &= f4 * (h4 - 1) + c4 <= t4.Ed) & u4 >= o3 & l4 >= c4 & f4 >= c4, e3 &= null != t4.y, e3 &= null != t4.f, e3 &= null != t4.ea, 12 == i3 && (e3 &= d4 >= o3, e3 &= p4 <= t4.Tc, e3 &= null != t4.F);
               }
               else e3 = 0;
               t4 = e3 ? 0 : 2;
@@ -95611,16 +95898,16 @@ var require_jspdf_node_min = __commonJS({
         var vi = t3.UpsampleRgbLinePair, bi = t3.UpsampleBgrLinePair, yi = t3.UpsampleRgbaLinePair, wi = t3.UpsampleBgraLinePair, Ni = t3.UpsampleArgbLinePair, Li = t3.UpsampleRgba4444LinePair, xi = t3.UpsampleRgb565LinePair, Ai = 16, Si = 1 << Ai - 1, _i = -227, Pi = 482, ki = 6, Fi = (256 << ki) - 1, Ii = 0, ji = a2(256), Ci = a2(256), Oi = a2(256), Bi = a2(256), qi = a2(Pi - _i), Mi = a2(Pi - _i);
         Fr("YuvToRgbRow", Lr, 3), Fr("YuvToBgrRow", xr, 3), Fr("YuvToRgbaRow", kr, 4), Fr("YuvToBgraRow", Pr, 4), Fr("YuvToArgbRow", _r, 4), Fr("YuvToRgba4444Row", Sr, 2), Fr("YuvToRgb565Row", Ar, 2);
         var Ei = [0, 4, 8, 12, 128, 132, 136, 140, 256, 260, 264, 268, 384, 388, 392, 396], Ri = [0, 2, 8], Di = [8, 7, 6, 4, 4, 2, 2, 2, 1, 1, 1, 1], Ti = 1;
-        this.WebPDecodeRGBA = function(t4, r3, s4, c4, u4) {
+        this.WebPDecodeRGBA = function(t4, r3, s5, c4, u4) {
           var l4 = Mn, h4 = new er(), f4 = new ot2();
           h4.ba = f4, f4.S = l4, f4.width = [f4.width], f4.height = [f4.height];
           var d4 = f4.width, p4 = f4.height, g4 = new st2();
           if (null == g4 || null == t4) var m4 = 2;
-          else e2(null != g4), m4 = Or(t4, r3, s4, g4.width, g4.height, g4.Pd, g4.Qd, g4.format, null);
+          else e2(null != g4), m4 = Or(t4, r3, s5, g4.width, g4.height, g4.Pd, g4.Qd, g4.format, null);
           if (0 != m4 ? d4 = 0 : (null != d4 && (d4[0] = g4.width[0]), null != p4 && (p4[0] = g4.height[0]), d4 = 1), d4) {
             f4.width = f4.width[0], f4.height = f4.height[0], null != c4 && (c4[0] = f4.width), null != u4 && (u4[0] = f4.height);
             t: {
-              if (c4 = new Gt2(), (u4 = new rr()).data = t4, u4.w = r3, u4.ha = s4, u4.kd = 1, r3 = [0], e2(null != u4), (0 == (t4 = Or(u4.data, u4.w, u4.ha, null, null, null, r3, null, u4)) || 7 == t4) && r3[0] && (t4 = 4), 0 == (r3 = t4)) {
+              if (c4 = new Gt2(), (u4 = new rr()).data = t4, u4.w = r3, u4.ha = s5, u4.kd = 1, r3 = [0], e2(null != u4), (0 == (t4 = Or(u4.data, u4.w, u4.ha, null, null, null, r3, null, u4)) || 7 == t4) && r3[0] && (t4 = 4), 0 == (r3 = t4)) {
                 if (e2(null != h4), c4.data = u4.data, c4.w = u4.w + u4.offset, c4.ha = u4.ha - u4.offset, c4.put = dt2, c4.ac = ft2, c4.bc = pt4, c4.ma = h4, u4.xa) {
                   if (null == (t4 = kt2())) {
                     h4 = 1;
@@ -95648,20 +95935,20 @@ var require_jspdf_node_min = __commonJS({
                             c4 = 0;
                             break e;
                           }
-                          if (e2(null != c4.s.yc), e2(null != c4.s.Ya), e2(0 < c4.s.Wb), e2(null != (s4 = c4.l)), e2(null != (u4 = s4.ma)), 0 != c4.xb) {
-                            if (c4.ca = u4.ba, c4.tb = u4.tb, e2(null != c4.ca), !Br(u4.Oa, s4, Rn)) {
+                          if (e2(null != c4.s.yc), e2(null != c4.s.Ya), e2(0 < c4.s.Wb), e2(null != (s5 = c4.l)), e2(null != (u4 = s5.ma)), 0 != c4.xb) {
+                            if (c4.ca = u4.ba, c4.tb = u4.tb, e2(null != c4.ca), !Br(u4.Oa, s5, Rn)) {
                               c4.a = 2;
                               break r;
                             }
-                            if (!It2(c4, s4.width)) break r;
-                            if (s4.da) break r;
-                            if ((s4.da || nt2(c4.ca.S)) && gr(), 11 > c4.ca.S || (alert("todo:WebPInitConvertARGBToYUV"), null != c4.ca.f.kb.F && gr()), c4.Pb && 0 < c4.s.ua && null == c4.s.vb.X && !O2(c4.s.vb, c4.s.Wa.Xa)) {
+                            if (!It2(c4, s5.width)) break r;
+                            if (s5.da) break r;
+                            if ((s5.da || nt2(c4.ca.S)) && gr(), 11 > c4.ca.S || (alert("todo:WebPInitConvertARGBToYUV"), null != c4.ca.f.kb.F && gr()), c4.Pb && 0 < c4.s.ua && null == c4.s.vb.X && !O2(c4.s.vb, c4.s.Wa.Xa)) {
                               c4.a = 1;
                               break r;
                             }
                             c4.xb = 0;
                           }
-                          if (!_t2(c4, c4.V, c4.Ba, c4.c, c4.i, s4.o, Lt2)) break r;
+                          if (!_t2(c4, c4.V, c4.Ba, c4.c, c4.i, s5.o, Lt2)) break r;
                           u4.Dc = c4.Ma, c4 = 1;
                           break e;
                         }
@@ -95678,12 +95965,12 @@ var require_jspdf_node_min = __commonJS({
                   }
                   if (t4.Fa = u4.na, t4.P = u4.P, t4.qc = u4.Sa, Kt2(t4, c4)) {
                     if (0 == (r3 = Mr(c4.width, c4.height, h4.Oa, h4.ba))) {
-                      if (t4.Aa = 0, s4 = h4.Oa, e2(null != (u4 = t4)), null != s4) {
-                        if (0 < (d4 = 0 > (d4 = s4.Md) ? 0 : 100 < d4 ? 255 : 255 * d4 / 100)) {
+                      if (t4.Aa = 0, s5 = h4.Oa, e2(null != (u4 = t4)), null != s5) {
+                        if (0 < (d4 = 0 > (d4 = s5.Md) ? 0 : 100 < d4 ? 255 : 255 * d4 / 100)) {
                           for (p4 = g4 = 0; 4 > p4; ++p4) 12 > (m4 = u4.pb[p4]).lc && (m4.ia = d4 * Di[0 > m4.lc ? 0 : m4.lc] >> 3), g4 |= m4.ia;
                           g4 && (alert("todo:VP8InitRandom"), u4.ia = 1);
                         }
-                        u4.Ga = s4.Id, 100 < u4.Ga ? u4.Ga = 100 : 0 > u4.Ga && (u4.Ga = 0);
+                        u4.Ga = s5.Id, 100 < u4.Ga ? u4.Ga = 100 : 0 > u4.Ga && (u4.Ga = 0);
                       }
                       (function(t5, r4) {
                         if (null == t5) return 0;
@@ -95691,17 +95978,17 @@ var require_jspdf_node_min = __commonJS({
                         if (!t5.cb && !Kt2(t5, r4)) return 0;
                         if (e2(t5.cb), null == r4.ac || r4.ac(r4)) {
                           r4.ob && (t5.L = 0);
-                          var s5 = Ri[t5.L];
-                          if (2 == t5.L ? (t5.yb = 0, t5.zb = 0) : (t5.yb = r4.v - s5 >> 4, t5.zb = r4.j - s5 >> 4, 0 > t5.yb && (t5.yb = 0), 0 > t5.zb && (t5.zb = 0)), t5.Va = r4.o + 15 + s5 >> 4, t5.Hb = r4.va + 15 + s5 >> 4, t5.Hb > t5.za && (t5.Hb = t5.za), t5.Va > t5.Ub && (t5.Va = t5.Ub), 0 < t5.L) {
+                          var s6 = Ri[t5.L];
+                          if (2 == t5.L ? (t5.yb = 0, t5.zb = 0) : (t5.yb = r4.v - s6 >> 4, t5.zb = r4.j - s6 >> 4, 0 > t5.yb && (t5.yb = 0), 0 > t5.zb && (t5.zb = 0)), t5.Va = r4.o + 15 + s6 >> 4, t5.Hb = r4.va + 15 + s6 >> 4, t5.Hb > t5.za && (t5.Hb = t5.za), t5.Va > t5.Ub && (t5.Va = t5.Ub), 0 < t5.L) {
                             var c5 = t5.ed;
-                            for (s5 = 0; 4 > s5; ++s5) {
+                            for (s6 = 0; 4 > s6; ++s6) {
                               var u5;
                               if (t5.Qa.Cb) {
-                                var l5 = t5.Qa.Lb[s5];
+                                var l5 = t5.Qa.Lb[s6];
                                 t5.Qa.Fb || (l5 += c5.Tb);
                               } else l5 = c5.Tb;
                               for (u5 = 0; 1 >= u5; ++u5) {
-                                var h5 = t5.gd[s5][u5], f5 = l5;
+                                var h5 = t5.gd[s6][u5], f5 = l5;
                                 if (c5.Pc && (f5 += c5.vd[0], u5 && (f5 += c5.od[0])), 0 < (f5 = 0 > f5 ? 0 : 63 < f5 ? 63 : f5)) {
                                   var d5 = f5;
                                   0 < c5.wb && (d5 = 4 < c5.wb ? d5 >> 2 : d5 >> 1) > 9 - c5.wb && (d5 = 9 - c5.wb), 1 > d5 && (d5 = 1), h5.dd = d5, h5.tc = 2 * f5 + d5, h5.ld = 40 <= f5 ? 2 : 15 <= f5 ? 1 : 0;
@@ -95710,40 +95997,40 @@ var require_jspdf_node_min = __commonJS({
                               }
                             }
                           }
-                          s5 = 0;
-                        } else Jt2(t5, 6, "Frame setup failed"), s5 = t5.a;
-                        if (s5 = 0 == s5) {
-                          if (s5) {
+                          s6 = 0;
+                        } else Jt2(t5, 6, "Frame setup failed"), s6 = t5.a;
+                        if (s6 = 0 == s6) {
+                          if (s6) {
                             t5.$c = 0, 0 < t5.Aa || (t5.Ic = Ti);
                             e: {
-                              s5 = t5.Ic, c5 = 4 * (d5 = t5.za);
+                              s6 = t5.Ic, c5 = 4 * (d5 = t5.za);
                               var p5 = 32 * d5, g5 = d5 + 1, m5 = 0 < t5.L ? d5 * (0 < t5.Aa ? 2 : 1) : 0, v4 = (2 == t5.Aa ? 2 : 1) * d5;
-                              if ((h5 = c5 + 832 + (u5 = 3 * (16 * s5 + Ri[t5.L]) / 2 * p5) + (l5 = null != t5.Fa && 0 < t5.Fa.length ? t5.Kc.c * t5.Kc.i : 0)) != h5) s5 = 0;
+                              if ((h5 = c5 + 832 + (u5 = 3 * (16 * s6 + Ri[t5.L]) / 2 * p5) + (l5 = null != t5.Fa && 0 < t5.Fa.length ? t5.Kc.c * t5.Kc.i : 0)) != h5) s6 = 0;
                               else {
                                 if (h5 > t5.Vb) {
                                   if (t5.Vb = 0, t5.Ec = a2(h5), t5.Fc = 0, null == t5.Ec) {
-                                    s5 = Jt2(t5, 1, "no memory during frame initialization.");
+                                    s6 = Jt2(t5, 1, "no memory during frame initialization.");
                                     break e;
                                   }
                                   t5.Vb = h5;
                                 }
-                                h5 = t5.Ec, f5 = t5.Fc, t5.Ac = h5, t5.Bc = f5, f5 += c5, t5.Gd = o2(p5, Ht2), t5.Hd = 0, t5.rb = o2(g5 + 1, Dt2), t5.sb = 1, t5.wa = m5 ? o2(m5, Rt2) : null, t5.Y = 0, t5.D.Nb = 0, t5.D.wa = t5.wa, t5.D.Y = t5.Y, 0 < t5.Aa && (t5.D.Y += d5), e2(true), t5.oc = h5, t5.pc = f5, f5 += 832, t5.ya = o2(v4, zt2), t5.aa = 0, t5.D.ya = t5.ya, t5.D.aa = t5.aa, 2 == t5.Aa && (t5.D.aa += d5), t5.R = 16 * d5, t5.B = 8 * d5, d5 = (p5 = Ri[t5.L]) * t5.R, p5 = p5 / 2 * t5.B, t5.sa = h5, t5.ta = f5 + d5, t5.qa = t5.sa, t5.ra = t5.ta + 16 * s5 * t5.R + p5, t5.Ha = t5.qa, t5.Ia = t5.ra + 8 * s5 * t5.B + p5, t5.$c = 0, f5 += u5, t5.mb = l5 ? h5 : null, t5.nb = l5 ? f5 : null, e2(f5 + l5 <= t5.Fc + t5.Vb), Zt2(t5), i2(t5.Ac, t5.Bc, 0, c5), s5 = 1;
+                                h5 = t5.Ec, f5 = t5.Fc, t5.Ac = h5, t5.Bc = f5, f5 += c5, t5.Gd = o2(p5, Ht2), t5.Hd = 0, t5.rb = o2(g5 + 1, Dt2), t5.sb = 1, t5.wa = m5 ? o2(m5, Rt2) : null, t5.Y = 0, t5.D.Nb = 0, t5.D.wa = t5.wa, t5.D.Y = t5.Y, 0 < t5.Aa && (t5.D.Y += d5), e2(true), t5.oc = h5, t5.pc = f5, f5 += 832, t5.ya = o2(v4, zt2), t5.aa = 0, t5.D.ya = t5.ya, t5.D.aa = t5.aa, 2 == t5.Aa && (t5.D.aa += d5), t5.R = 16 * d5, t5.B = 8 * d5, d5 = (p5 = Ri[t5.L]) * t5.R, p5 = p5 / 2 * t5.B, t5.sa = h5, t5.ta = f5 + d5, t5.qa = t5.sa, t5.ra = t5.ta + 16 * s6 * t5.R + p5, t5.Ha = t5.qa, t5.Ia = t5.ra + 8 * s6 * t5.B + p5, t5.$c = 0, f5 += u5, t5.mb = l5 ? h5 : null, t5.nb = l5 ? f5 : null, e2(f5 + l5 <= t5.Fc + t5.Vb), Zt2(t5), i2(t5.Ac, t5.Bc, 0, c5), s6 = 1;
                               }
                             }
-                            if (s5) {
+                            if (s6) {
                               if (r4.ka = 0, r4.y = t5.sa, r4.O = t5.ta, r4.f = t5.qa, r4.N = t5.ra, r4.ea = t5.Ha, r4.Vd = t5.Ia, r4.fa = t5.R, r4.Rc = t5.B, r4.F = null, r4.J = 0, !In) {
-                                for (s5 = -255; 255 >= s5; ++s5) _n[255 + s5] = 0 > s5 ? -s5 : s5;
-                                for (s5 = -1020; 1020 >= s5; ++s5) Pn[1020 + s5] = -128 > s5 ? -128 : 127 < s5 ? 127 : s5;
-                                for (s5 = -112; 112 >= s5; ++s5) kn[112 + s5] = -16 > s5 ? -16 : 15 < s5 ? 15 : s5;
-                                for (s5 = -255; 510 >= s5; ++s5) Fn[255 + s5] = 0 > s5 ? 0 : 255 < s5 ? 255 : s5;
+                                for (s6 = -255; 255 >= s6; ++s6) _n[255 + s6] = 0 > s6 ? -s6 : s6;
+                                for (s6 = -1020; 1020 >= s6; ++s6) Pn[1020 + s6] = -128 > s6 ? -128 : 127 < s6 ? 127 : s6;
+                                for (s6 = -112; 112 >= s6; ++s6) kn[112 + s6] = -16 > s6 ? -16 : 15 < s6 ? 15 : s6;
+                                for (s6 = -255; 510 >= s6; ++s6) Fn[255 + s6] = 0 > s6 ? 0 : 255 < s6 ? 255 : s6;
                                 In = 1;
                               }
-                              nn = ce2, an = ie2, sn = ae2, cn = oe2, un = se2, on = ne2, ln = Ye, hn = Je, fn = $e, dn = Ze, pn = Xe, gn = Ke, mn = Qe, vn = tr, bn = ze, yn = Ue, wn = He, Nn = We, hi[0] = xe2, hi[1] = le2, hi[2] = Ne2, hi[3] = Le2, hi[4] = Ae2, hi[5] = _e, hi[6] = Se, hi[7] = Pe, hi[8] = Fe, hi[9] = ke, li[0] = me2, li[1] = fe2, li[2] = de2, li[3] = pe2, li[4] = ve2, li[5] = be2, li[6] = ye2, fi[0] = Oe, fi[1] = he2, fi[2] = Ie, fi[3] = je, fi[4] = qe, fi[5] = Be, fi[6] = Me, s5 = 1;
-                            } else s5 = 0;
+                              nn = ce2, an = ie2, sn = ae2, cn = oe2, un = se2, on = ne2, ln = Ye, hn = Je, fn = $e, dn = Ze, pn = Xe, gn = Ke, mn = Qe, vn = tr, bn = ze, yn = Ue, wn = He, Nn = We, hi[0] = xe2, hi[1] = le2, hi[2] = Ne2, hi[3] = Le2, hi[4] = Ae2, hi[5] = _e, hi[6] = Se, hi[7] = Pe, hi[8] = Fe, hi[9] = ke, li[0] = me2, li[1] = fe2, li[2] = de2, li[3] = pe2, li[4] = ve2, li[5] = be2, li[6] = ye2, fi[0] = Oe, fi[1] = he2, fi[2] = Ie, fi[3] = je, fi[4] = qe, fi[5] = Be, fi[6] = Me, s6 = 1;
+                            } else s6 = 0;
                           }
-                          s5 && (s5 = (function(t6, r5) {
+                          s6 && (s6 = (function(t6, r5) {
                             for (t6.M = 0; t6.M < t6.Va; ++t6.M) {
-                              var o3, s6 = t6.Jc[t6.M & t6.Xb], c6 = t6.m, u6 = t6;
+                              var o3, s7 = t6.Jc[t6.M & t6.Xb], c6 = t6.m, u6 = t6;
                               for (o3 = 0; o3 < u6.za; ++o3) {
                                 var l6 = c6, h6 = u6, f6 = h6.Ac, d6 = h6.Bc + 4 * o3, p6 = h6.zc, g6 = h6.ya[h6.aa + o3];
                                 if (h6.Qa.Bb ? g6.$b = k2(l6, h6.Pa.jb[0]) ? 2 + k2(l6, h6.Pa.jb[2]) : k2(l6, h6.Pa.jb[1]) : g6.$b = 0, h6.kc && (g6.Ad = k2(l6, h6.Bd)), g6.Za = !k2(l6, 145) + 0, g6.Za) {
@@ -95762,7 +96049,7 @@ var require_jspdf_node_min = __commonJS({
                               }
                               if (u6.m.Ka) return Jt2(t6, 7, "Premature end-of-partition0 encountered.");
                               for (; t6.ja < t6.za; ++t6.ja) {
-                                if (u6 = s6, l6 = (c6 = t6).rb[c6.sb - 1], f6 = c6.rb[c6.sb + c6.ja], o3 = c6.ya[c6.aa + c6.ja], d6 = c6.kc ? o3.Ad : 0) l6.la = f6.la = 0, o3.Za || (l6.Na = f6.Na = 0), o3.Hc = 0, o3.Gc = 0, o3.ia = 0;
+                                if (u6 = s7, l6 = (c6 = t6).rb[c6.sb - 1], f6 = c6.rb[c6.sb + c6.ja], o3 = c6.ya[c6.aa + c6.ja], d6 = c6.kc ? o3.Ad : 0) l6.la = f6.la = 0, o3.Za || (l6.Na = f6.Na = 0), o3.Hc = 0, o3.Gc = 0, o3.ia = 0;
                                 else {
                                   var N4, L4;
                                   if (l6 = f6, f6 = u6, d6 = c6.Pa.Xc, p6 = c6.ya[c6.aa + c6.ja], g6 = c6.pb[p6.$b], h6 = p6.ad, m6 = 0, v5 = c6.rb[c6.sb - 1], y4 = b4 = 0, i2(h6, m6, 0, 384), p6.Za) var x4 = 0, A5 = d6[3];
@@ -95793,8 +96080,8 @@ var require_jspdf_node_min = __commonJS({
                                 }
                                 if (0 < c6.L && (c6.wa[c6.Y + c6.ja] = c6.gd[o3.$b][o3.Za], c6.wa[c6.Y + c6.ja].La |= !d6), u6.Ka) return Jt2(t6, 7, "Premature end-of-file encountered.");
                               }
-                              if (Zt2(t6), c6 = r5, u6 = 1, o3 = (s6 = t6).D, l6 = 0 < s6.L && s6.M >= s6.zb && s6.M <= s6.Va, 0 == s6.Aa) e: {
-                                if (o3.M = s6.M, o3.uc = l6, Cr(s6, o3), u6 = 1, o3 = (L4 = s6.D).Nb, l6 = (y4 = Ri[s6.L]) * s6.R, f6 = y4 / 2 * s6.B, w4 = 16 * o3 * s6.R, _3 = 8 * o3 * s6.B, d6 = s6.sa, p6 = s6.ta - l6 + w4, g6 = s6.qa, h6 = s6.ra - f6 + _3, m6 = s6.Ha, v5 = s6.Ia - f6 + _3, F3 = 0 == (P3 = L4.M), b4 = P3 >= s6.Va - 1, 2 == s6.Aa && Cr(s6, L4), L4.uc) for (I3 = (S4 = s6).D.M, e2(S4.D.uc), L4 = S4.yb; L4 < S4.Hb; ++L4) {
+                              if (Zt2(t6), c6 = r5, u6 = 1, o3 = (s7 = t6).D, l6 = 0 < s7.L && s7.M >= s7.zb && s7.M <= s7.Va, 0 == s7.Aa) e: {
+                                if (o3.M = s7.M, o3.uc = l6, Cr(s7, o3), u6 = 1, o3 = (L4 = s7.D).Nb, l6 = (y4 = Ri[s7.L]) * s7.R, f6 = y4 / 2 * s7.B, w4 = 16 * o3 * s7.R, _3 = 8 * o3 * s7.B, d6 = s7.sa, p6 = s7.ta - l6 + w4, g6 = s7.qa, h6 = s7.ra - f6 + _3, m6 = s7.Ha, v5 = s7.Ia - f6 + _3, F3 = 0 == (P3 = L4.M), b4 = P3 >= s7.Va - 1, 2 == s7.Aa && Cr(s7, L4), L4.uc) for (I3 = (S4 = s7).D.M, e2(S4.D.uc), L4 = S4.yb; L4 < S4.Hb; ++L4) {
                                   x4 = L4, A5 = I3;
                                   var j3 = (C7 = (z3 = S4).D).Nb;
                                   N4 = z3.R;
@@ -95805,21 +96092,21 @@ var require_jspdf_node_min = __commonJS({
                                     j3 = C7.ld, 0 < x4 && (hn(O3, B3, N4, M3 + 4, q3, j3), dn(R5, D3, T3, z3, E3, M3 + 4, q3, j3)), C7.La && (gn(O3, B3, N4, M3, q3, j3), vn(R5, D3, T3, z3, E3, M3, q3, j3)), 0 < A5 && (ln(O3, B3, N4, M3 + 4, q3, j3), fn(R5, D3, T3, z3, E3, M3 + 4, q3, j3)), C7.La && (pn(O3, B3, N4, M3, q3, j3), mn(R5, D3, T3, z3, E3, M3, q3, j3));
                                   }
                                 }
-                                if (s6.ia && alert("todo:DitherRow"), null != c6.put) {
-                                  if (L4 = 16 * P3, P3 = 16 * (P3 + 1), F3 ? (c6.y = s6.sa, c6.O = s6.ta + w4, c6.f = s6.qa, c6.N = s6.ra + _3, c6.ea = s6.Ha, c6.W = s6.Ia + _3) : (L4 -= y4, c6.y = d6, c6.O = p6, c6.f = g6, c6.N = h6, c6.ea = m6, c6.W = v5), b4 || (P3 -= y4), P3 > c6.o && (P3 = c6.o), c6.F = null, c6.J = null, null != s6.Fa && 0 < s6.Fa.length && L4 < P3 && (c6.J = lr(s6, c6, L4, P3 - L4), c6.F = s6.mb, null == c6.F && 0 == c6.F.length)) {
-                                    u6 = Jt2(s6, 3, "Could not decode alpha data.");
+                                if (s7.ia && alert("todo:DitherRow"), null != c6.put) {
+                                  if (L4 = 16 * P3, P3 = 16 * (P3 + 1), F3 ? (c6.y = s7.sa, c6.O = s7.ta + w4, c6.f = s7.qa, c6.N = s7.ra + _3, c6.ea = s7.Ha, c6.W = s7.Ia + _3) : (L4 -= y4, c6.y = d6, c6.O = p6, c6.f = g6, c6.N = h6, c6.ea = m6, c6.W = v5), b4 || (P3 -= y4), P3 > c6.o && (P3 = c6.o), c6.F = null, c6.J = null, null != s7.Fa && 0 < s7.Fa.length && L4 < P3 && (c6.J = lr(s7, c6, L4, P3 - L4), c6.F = s7.mb, null == c6.F && 0 == c6.F.length)) {
+                                    u6 = Jt2(s7, 3, "Could not decode alpha data.");
                                     break e;
                                   }
-                                  L4 < c6.j && (y4 = c6.j - L4, L4 = c6.j, e2(!(1 & y4)), c6.O += s6.R * y4, c6.N += s6.B * (y4 >> 1), c6.W += s6.B * (y4 >> 1), null != c6.F && (c6.J += c6.width * y4)), L4 < P3 && (c6.O += c6.v, c6.N += c6.v >> 1, c6.W += c6.v >> 1, null != c6.F && (c6.J += c6.v), c6.ka = L4 - c6.j, c6.U = c6.va - c6.v, c6.T = P3 - L4, u6 = c6.put(c6));
+                                  L4 < c6.j && (y4 = c6.j - L4, L4 = c6.j, e2(!(1 & y4)), c6.O += s7.R * y4, c6.N += s7.B * (y4 >> 1), c6.W += s7.B * (y4 >> 1), null != c6.F && (c6.J += c6.width * y4)), L4 < P3 && (c6.O += c6.v, c6.N += c6.v >> 1, c6.W += c6.v >> 1, null != c6.F && (c6.J += c6.v), c6.ka = L4 - c6.j, c6.U = c6.va - c6.v, c6.T = P3 - L4, u6 = c6.put(c6));
                                 }
-                                o3 + 1 != s6.Ic || b4 || (n4(s6.sa, s6.ta - l6, d6, p6 + 16 * s6.R, l6), n4(s6.qa, s6.ra - f6, g6, h6 + 8 * s6.B, f6), n4(s6.Ha, s6.Ia - f6, m6, v5 + 8 * s6.B, f6));
+                                o3 + 1 != s7.Ic || b4 || (n4(s7.sa, s7.ta - l6, d6, p6 + 16 * s7.R, l6), n4(s7.qa, s7.ra - f6, g6, h6 + 8 * s7.B, f6), n4(s7.Ha, s7.Ia - f6, m6, v5 + 8 * s7.B, f6));
                               }
                               if (!u6) return Jt2(t6, 6, "Output aborted.");
                             }
                             return 1;
-                          })(t5, r4)), null != r4.bc && r4.bc(r4), s5 &= 1;
+                          })(t5, r4)), null != r4.bc && r4.bc(r4), s6 &= 1;
                         }
-                        return s5 ? (t5.cb = 0, s5) : 0;
+                        return s6 ? (t5.cb = 0, s6) : 0;
                       })(t4, c4) || (r3 = t4.a);
                     }
                   } else r3 = t4.a;
@@ -95867,10 +96154,10 @@ var require_jspdf_node_min = __commonJS({
           return false;
         })(t3, e3)) {
           for (f2(t3, e3 += 4), e3 += 8; e3 < t3.length; ) {
-            var s4 = u2(t3, e3), c3 = f2(t3, e3 += 4);
+            var s5 = u2(t3, e3), c3 = f2(t3, e3 += 4);
             e3 += 4;
             var d3 = c3 + (1 & c3);
-            switch (s4) {
+            switch (s5) {
               case "VP8 ":
               case "VP8L":
                 void 0 === r3.frames[n5] && (r3.frames[n5] = {}), (m3 = r3.frames[n5]).src_off = i3 ? o3 : e3 - 8, m3.src_size = a3 + c3 + 8, n5++, i3 && (i3 = false, a3 = 0, o3 = 0);
@@ -95890,7 +96177,7 @@ var require_jspdf_node_min = __commonJS({
                 var g3, m3;
                 (m3 = r3.frames[n5] = {}).offset_x = 2 * h2(t3, e3), e3 += 3, m3.offset_y = 2 * h2(t3, e3), e3 += 3, m3.width = 1 + h2(t3, e3), e3 += 3, m3.height = 1 + h2(t3, e3), e3 += 3, m3.duration = h2(t3, e3), e3 += 3, g3 = t3[e3++], m3.dispose = 1 & g3, m3.blend = g3 >> 1 & 1;
             }
-            "ANMF" != s4 && (e3 += d3);
+            "ANMF" != s5 && (e3 += d3);
           }
           return r3;
         }
@@ -95956,11 +96243,11 @@ var require_jspdf_node_min = __commonJS({
         }, set: function(t4) {
           o3 = t4;
         } });
-        var s3 = 0;
+        var s4 = 0;
         Object.defineProperty(this, "lastBreak", { get: function() {
-          return s3;
+          return s4;
         }, set: function(t4) {
-          s3 = t4;
+          s4 = t4;
         } });
         var c3 = [];
         Object.defineProperty(this, "pageBreaks", { get: function() {
@@ -96033,7 +96320,7 @@ var require_jspdf_node_min = __commonJS({
             e4[5];
             var a4 = e4[6], o4 = /^([.\d]+)((?:%|in|[cem]m|ex|p[ctx]))$/i.exec(i4)[2];
             i4 = "px" === o4 ? Math.floor(parseFloat(i4) * this.pdf.internal.scaleFactor) : "em" === o4 ? Math.floor(parseFloat(i4) * this.pdf.getFontSize()) : Math.floor(parseFloat(i4) * this.pdf.internal.scaleFactor), this.pdf.setFontSize(i4);
-            var s4 = (function(t5) {
+            var s5 = (function(t5) {
               var e5, r5, n6 = [], i5 = t5.trim();
               if ("" === i5) return zt;
               if (i5 in kt) return [kt[i5]];
@@ -96081,17 +96368,17 @@ var require_jspdf_node_min = __commonJS({
                   })(r5);
                   l3 = (function(t6) {
                     for (var e6 = {}, r6 = 0; r6 < t6.length; ++r6) {
-                      var n7 = St(t6[r6]), i6 = n7.family, a5 = n7.stretch, o5 = n7.style, s5 = n7.weight;
-                      e6[i6] = e6[i6] || {}, e6[i6][a5] = e6[i6][a5] || {}, e6[i6][a5][o5] = e6[i6][a5][o5] || {}, e6[i6][a5][o5][s5] = n7;
+                      var n7 = St(t6[r6]), i6 = n7.family, a5 = n7.stretch, o5 = n7.style, s6 = n7.weight;
+                      e6[i6] = e6[i6] || {}, e6[i6][a5] = e6[i6][a5] || {}, e6[i6][a5][o5] = e6[i6][a5][o5] || {}, e6[i6][a5][o5][s6] = n7;
                     }
                     return e6;
                   })(i5.concat(e5)), d3 = n6;
                 }
                 return l3;
-              })(this.pdf, this.fontFaces), u4 = s4.map(function(t5) {
+              })(this.pdf, this.fontFaces), u4 = s5.map(function(t5) {
                 return { family: t5, stretch: "normal", weight: n5, style: r4 };
               }), h3 = (function(t5, e5, r5) {
-                for (var n6 = (r5 = r5 || {}).defaultFontFamily || "times", i5 = Object.assign({}, Pt, r5.genericFontFamilies || {}), a5 = null, o5 = null, s5 = 0; s5 < e5.length; ++s5) if (i5[(a5 = St(e5[s5])).family] && (a5.family = i5[a5.family]), t5.hasOwnProperty(a5.family)) {
+                for (var n6 = (r5 = r5 || {}).defaultFontFamily || "times", i5 = Object.assign({}, Pt, r5.genericFontFamilies || {}), a5 = null, o5 = null, s6 = 0; s6 < e5.length; ++s6) if (i5[(a5 = St(e5[s6])).family] && (a5.family = i5[a5.family]), t5.hasOwnProperty(a5.family)) {
                   o5 = t5[a5.family];
                   break;
                 }
@@ -96119,20 +96406,20 @@ var require_jspdf_node_min = __commonJS({
             } else {
               var f3 = "";
               ("bold" === n5 || parseInt(n5, 10) >= 700 || "bold" === r4) && (f3 = "bold"), "italic" === r4 && (f3 += "italic"), 0 === f3.length && (f3 = "normal");
-              for (var p3 = "", g4 = { arial: "Helvetica", Arial: "Helvetica", verdana: "Helvetica", Verdana: "Helvetica", helvetica: "Helvetica", Helvetica: "Helvetica", "sans-serif": "Helvetica", fixed: "Courier", monospace: "Courier", terminal: "Courier", cursive: "Times", fantasy: "Times", serif: "Times" }, m3 = 0; m3 < s4.length; m3++) {
-                if (void 0 !== this.pdf.internal.getFont(s4[m3], f3, { noFallback: true, disableWarning: true })) {
-                  p3 = s4[m3];
+              for (var p3 = "", g4 = { arial: "Helvetica", Arial: "Helvetica", verdana: "Helvetica", Verdana: "Helvetica", helvetica: "Helvetica", Helvetica: "Helvetica", "sans-serif": "Helvetica", fixed: "Courier", monospace: "Courier", terminal: "Courier", cursive: "Times", fantasy: "Times", serif: "Times" }, m3 = 0; m3 < s5.length; m3++) {
+                if (void 0 !== this.pdf.internal.getFont(s5[m3], f3, { noFallback: true, disableWarning: true })) {
+                  p3 = s5[m3];
                   break;
                 }
-                if ("bolditalic" === f3 && void 0 !== this.pdf.internal.getFont(s4[m3], "bold", { noFallback: true, disableWarning: true })) p3 = s4[m3], f3 = "bold";
-                else if (void 0 !== this.pdf.internal.getFont(s4[m3], "normal", { noFallback: true, disableWarning: true })) {
-                  p3 = s4[m3], f3 = "normal";
+                if ("bolditalic" === f3 && void 0 !== this.pdf.internal.getFont(s5[m3], "bold", { noFallback: true, disableWarning: true })) p3 = s5[m3], f3 = "bold";
+                else if (void 0 !== this.pdf.internal.getFont(s5[m3], "normal", { noFallback: true, disableWarning: true })) {
+                  p3 = s5[m3], f3 = "normal";
                   break;
                 }
               }
               if ("" === p3) {
-                for (var v3 = 0; v3 < s4.length; v3++) if (g4[s4[v3]]) {
-                  p3 = g4[s4[v3]];
+                for (var v3 = 0; v3 < s5.length; v3++) if (g4[s5[v3]]) {
+                  p3 = g4[s5[v3]];
                   break;
                 }
               }
@@ -96172,7 +96459,7 @@ var require_jspdf_node_min = __commonJS({
       }, d2.prototype.beginPath = function() {
         this.path = [{ type: "begin" }];
       }, d2.prototype.moveTo = function(t3, e3) {
-        if (isNaN(t3) || isNaN(e3)) throw s2.error("jsPDF.context2d.moveTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.moveTo");
+        if (isNaN(t3) || isNaN(e3)) throw s3.error("jsPDF.context2d.moveTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.moveTo");
         var r3 = this.ctx.transform.applyToPoint(new c2(t3, e3));
         this.path.push({ type: "mt", x: r3.x, y: r3.y }), this.ctx.lastPoint = new c2(t3, e3);
       }, d2.prototype.closePath = function() {
@@ -96183,21 +96470,21 @@ var require_jspdf_node_min = __commonJS({
         }
         this.path.push({ type: "close" }), this.ctx.lastPoint = new c2(t3.x, t3.y);
       }, d2.prototype.lineTo = function(t3, e3) {
-        if (isNaN(t3) || isNaN(e3)) throw s2.error("jsPDF.context2d.lineTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.lineTo");
+        if (isNaN(t3) || isNaN(e3)) throw s3.error("jsPDF.context2d.lineTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.lineTo");
         var r3 = this.ctx.transform.applyToPoint(new c2(t3, e3));
         this.path.push({ type: "lt", x: r3.x, y: r3.y }), this.ctx.lastPoint = new c2(r3.x, r3.y);
       }, d2.prototype.clip = function() {
         this.ctx.clip_path = JSON.parse(JSON.stringify(this.path)), L2.call(this, null, true);
       }, d2.prototype.quadraticCurveTo = function(t3, e3, r3, n4) {
-        if (isNaN(r3) || isNaN(n4) || isNaN(t3) || isNaN(e3)) throw s2.error("jsPDF.context2d.quadraticCurveTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.quadraticCurveTo");
+        if (isNaN(r3) || isNaN(n4) || isNaN(t3) || isNaN(e3)) throw s3.error("jsPDF.context2d.quadraticCurveTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.quadraticCurveTo");
         var i3 = this.ctx.transform.applyToPoint(new c2(r3, n4)), a3 = this.ctx.transform.applyToPoint(new c2(t3, e3));
         this.path.push({ type: "qct", x1: a3.x, y1: a3.y, x: i3.x, y: i3.y }), this.ctx.lastPoint = new c2(i3.x, i3.y);
       }, d2.prototype.bezierCurveTo = function(t3, e3, r3, n4, i3, a3) {
-        if (isNaN(i3) || isNaN(a3) || isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s2.error("jsPDF.context2d.bezierCurveTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.bezierCurveTo");
+        if (isNaN(i3) || isNaN(a3) || isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s3.error("jsPDF.context2d.bezierCurveTo: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.bezierCurveTo");
         var o3 = this.ctx.transform.applyToPoint(new c2(i3, a3)), u3 = this.ctx.transform.applyToPoint(new c2(t3, e3)), l3 = this.ctx.transform.applyToPoint(new c2(r3, n4));
         this.path.push({ type: "bct", x1: u3.x, y1: u3.y, x2: l3.x, y2: l3.y, x: o3.x, y: o3.y }), this.ctx.lastPoint = new c2(o3.x, o3.y);
       }, d2.prototype.arc = function(t3, e3, r3, n4, i3, a3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4) || isNaN(i3)) throw s2.error("jsPDF.context2d.arc: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.arc");
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4) || isNaN(i3)) throw s3.error("jsPDF.context2d.arc: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.arc");
         if (a3 = Boolean(a3), !this.ctx.transform.isIdentity) {
           var o3 = this.ctx.transform.applyToPoint(new c2(t3, e3));
           t3 = o3.x, e3 = o3.y;
@@ -96208,19 +96495,19 @@ var require_jspdf_node_min = __commonJS({
       }, d2.prototype.arcTo = function(t3, e3, r3, n4, i3) {
         throw new Error("arcTo not implemented.");
       }, d2.prototype.rect = function(t3, e3, r3, n4) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s2.error("jsPDF.context2d.rect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.rect");
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s3.error("jsPDF.context2d.rect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.rect");
         this.moveTo(t3, e3), this.lineTo(t3 + r3, e3), this.lineTo(t3 + r3, e3 + n4), this.lineTo(t3, e3 + n4), this.lineTo(t3, e3), this.lineTo(t3 + r3, e3), this.lineTo(t3, e3);
       }, d2.prototype.fillRect = function(t3, e3, r3, n4) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s2.error("jsPDF.context2d.fillRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.fillRect");
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s3.error("jsPDF.context2d.fillRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.fillRect");
         if (!g2.call(this)) {
           var i3 = {};
           "butt" !== this.lineCap && (i3.lineCap = this.lineCap, this.lineCap = "butt"), "miter" !== this.lineJoin && (i3.lineJoin = this.lineJoin, this.lineJoin = "miter"), this.beginPath(), this.rect(t3, e3, r3, n4), this.fill(), i3.hasOwnProperty("lineCap") && (this.lineCap = i3.lineCap), i3.hasOwnProperty("lineJoin") && (this.lineJoin = i3.lineJoin);
         }
       }, d2.prototype.strokeRect = function(t3, e3, r3, n4) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s2.error("jsPDF.context2d.strokeRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.strokeRect");
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s3.error("jsPDF.context2d.strokeRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.strokeRect");
         m2.call(this) || (this.beginPath(), this.rect(t3, e3, r3, n4), this.stroke());
       }, d2.prototype.clearRect = function(t3, e3, r3, n4) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s2.error("jsPDF.context2d.clearRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.clearRect");
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s3.error("jsPDF.context2d.clearRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.clearRect");
         this.ignoreClearRect || (this.fillStyle = "#ffffff", this.fillRect(t3, e3, r3, n4));
       }, d2.prototype.save = function(t3) {
         t3 = "boolean" != typeof t3 || t3;
@@ -96247,8 +96534,8 @@ var require_jspdf_node_min = __commonJS({
           else if (null !== (o3 = /rgba\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/.exec(t3))) e3 = parseInt(o3[1]), r3 = parseInt(o3[2]), i3 = parseInt(o3[3]), a3 = parseFloat(o3[4]);
           else {
             if (a3 = 1, "string" == typeof t3 && "#" !== t3.charAt(0)) {
-              var s3 = new n3(t3);
-              t3 = s3.ok ? s3.toHex() : "#000000";
+              var s4 = new n3(t3);
+              t3 = s4.ok ? s4.toHex() : "#000000";
             }
             4 === t3.length ? (e3 = t3.substring(1, 2), e3 += e3, r3 = t3.substring(2, 3), r3 += r3, i3 = t3.substring(3, 4), i3 += i3) : (e3 = t3.substring(1, 3), r3 = t3.substring(3, 5), i3 = t3.substring(5, 7)), e3 = parseInt(e3, 16), r3 = parseInt(r3, 16), i3 = parseInt(i3, 16);
           }
@@ -96260,20 +96547,20 @@ var require_jspdf_node_min = __commonJS({
         return Boolean(this.ctx.isStrokeTransparent || 0 == this.globalAlpha);
       };
       d2.prototype.fillText = function(t3, e3, r3, n4) {
-        if (isNaN(e3) || isNaN(r3) || "string" != typeof t3) throw s2.error("jsPDF.context2d.fillText: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.fillText");
+        if (isNaN(e3) || isNaN(r3) || "string" != typeof t3) throw s3.error("jsPDF.context2d.fillText: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.fillText");
         if (n4 = isNaN(n4) ? void 0 : n4, !g2.call(this)) {
           var i3 = M2(this.ctx.transform.rotation), a3 = this.ctx.transform.scaleX;
           I2.call(this, { text: t3, x: e3, y: r3, scale: a3, angle: i3, align: this.textAlign, maxWidth: n4 });
         }
       }, d2.prototype.strokeText = function(t3, e3, r3, n4) {
-        if (isNaN(e3) || isNaN(r3) || "string" != typeof t3) throw s2.error("jsPDF.context2d.strokeText: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.strokeText");
+        if (isNaN(e3) || isNaN(r3) || "string" != typeof t3) throw s3.error("jsPDF.context2d.strokeText: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.strokeText");
         if (!m2.call(this)) {
           n4 = isNaN(n4) ? void 0 : n4;
           var i3 = M2(this.ctx.transform.rotation), a3 = this.ctx.transform.scaleX;
           I2.call(this, { text: t3, x: e3, y: r3, scale: a3, renderingMode: "stroke", angle: i3, align: this.textAlign, maxWidth: n4 });
         }
       }, d2.prototype.measureText = function(t3) {
-        if ("string" != typeof t3) throw s2.error("jsPDF.context2d.measureText: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.measureText");
+        if ("string" != typeof t3) throw s3.error("jsPDF.context2d.measureText: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.measureText");
         var e3 = this.pdf, r3 = this.pdf.internal.scaleFactor, n4 = e3.internal.getFontSize(), i3 = e3.getStringUnitWidth(t3) * n4 / e3.internal.scaleFactor;
         return new function(t4) {
           var e4 = (t4 = t4 || {}).width || 0;
@@ -96282,19 +96569,19 @@ var require_jspdf_node_min = __commonJS({
           } }), this;
         }({ width: i3 *= Math.round(96 * r3 / 72 * 1e4) / 1e4 });
       }, d2.prototype.scale = function(t3, e3) {
-        if (isNaN(t3) || isNaN(e3)) throw s2.error("jsPDF.context2d.scale: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.scale");
+        if (isNaN(t3) || isNaN(e3)) throw s3.error("jsPDF.context2d.scale: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.scale");
         var r3 = new l2(t3, 0, 0, e3, 0, 0);
         this.ctx.transform = this.ctx.transform.multiply(r3);
       }, d2.prototype.rotate = function(t3) {
-        if (isNaN(t3)) throw s2.error("jsPDF.context2d.rotate: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.rotate");
+        if (isNaN(t3)) throw s3.error("jsPDF.context2d.rotate: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.rotate");
         var e3 = new l2(Math.cos(t3), Math.sin(t3), -Math.sin(t3), Math.cos(t3), 0, 0);
         this.ctx.transform = this.ctx.transform.multiply(e3);
       }, d2.prototype.translate = function(t3, e3) {
-        if (isNaN(t3) || isNaN(e3)) throw s2.error("jsPDF.context2d.translate: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.translate");
+        if (isNaN(t3) || isNaN(e3)) throw s3.error("jsPDF.context2d.translate: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.translate");
         var r3 = new l2(1, 0, 0, 1, t3, e3);
         this.ctx.transform = this.ctx.transform.multiply(r3);
       }, d2.prototype.transform = function(t3, e3, r3, n4, i3, a3) {
-        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4) || isNaN(i3) || isNaN(a3)) throw s2.error("jsPDF.context2d.transform: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.transform");
+        if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4) || isNaN(i3) || isNaN(a3)) throw s3.error("jsPDF.context2d.transform: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.transform");
         var o3 = new l2(t3, e3, r3, n4, i3, a3);
         this.ctx.transform = this.ctx.transform.multiply(o3);
       }, d2.prototype.setTransform = function(t3, e3, r3, n4, i3, a3) {
@@ -96303,9 +96590,9 @@ var require_jspdf_node_min = __commonJS({
       var v2 = function() {
         return this.margin[0] > 0 || this.margin[1] > 0 || this.margin[2] > 0 || this.margin[3] > 0;
       };
-      d2.prototype.drawImage = function(t3, e3, r3, n4, i3, a3, o3, s3, c3) {
+      d2.prototype.drawImage = function(t3, e3, r3, n4, i3, a3, o3, s4, c3) {
         var h3 = this.pdf.getImageProperties(t3), f3 = 1, d3 = 1, p3 = 1, g3 = 1;
-        void 0 !== n4 && void 0 !== s3 && (p3 = s3 / n4, g3 = c3 / i3, f3 = h3.width / n4 * s3 / n4, d3 = h3.height / i3 * c3 / i3), void 0 === a3 && (a3 = e3, o3 = r3, e3 = 0, r3 = 0), void 0 !== n4 && void 0 === s3 && (s3 = n4, c3 = i3), void 0 === n4 && void 0 === s3 && (s3 = h3.width, c3 = h3.height);
+        void 0 !== n4 && void 0 !== s4 && (p3 = s4 / n4, g3 = c3 / i3, f3 = h3.width / n4 * s4 / n4, d3 = h3.height / i3 * c3 / i3), void 0 === a3 && (a3 = e3, o3 = r3, e3 = 0, r3 = 0), void 0 !== n4 && void 0 === s4 && (s4 = n4, c3 = i3), void 0 === n4 && void 0 === s4 && (s4 = h3.width, c3 = h3.height);
         var m3 = this.ctx.transform.decompose(), y3 = M2(m3.rotate.shx), L3 = new l2(), A4 = (L3 = (L3 = (L3 = L3.multiply(m3.translate)).multiply(m3.skew)).multiply(m3.scale)).applyToRectangle(new u2(a3 - e3 * p3, o3 - r3 * g3, n4 * f3, i3 * d3));
         if (this.autoPaging) {
           for (var S4, _3 = b2.call(this, A4), P3 = [], k3 = 0; k3 < _3.length; k3 += 1) -1 === P3.indexOf(_3[k3]) && P3.push(_3[k3]);
@@ -96348,7 +96635,7 @@ var require_jspdf_node_min = __commonJS({
           case "rect":
             n4.push(Math.floor((t3.y + i3) / r3) + 1), n4.push(Math.floor((t3.y + t3.h + i3) / r3) + 1);
         }
-        for (var s3 = 0; s3 < n4.length; s3 += 1) for (; this.pdf.internal.getNumberOfPages() < n4[s3]; ) y2.call(this);
+        for (var s4 = 0; s4 < n4.length; s4 += 1) for (; this.pdf.internal.getNumberOfPages() < n4[s4]; ) y2.call(this);
         return n4;
       }, y2 = function() {
         var t3 = this.fillStyle, e3 = this.strokeStyle, r3 = this.font, n4 = this.lineCap, i3 = this.lineWidth, a3 = this.lineJoin;
@@ -96368,13 +96655,13 @@ var require_jspdf_node_min = __commonJS({
           return t4 - e3;
         });
       }, L2 = function(t3, e3) {
-        var r3 = this.fillStyle, n4 = this.strokeStyle, i3 = this.lineCap, a3 = this.lineWidth, o3 = Math.abs(a3 * this.ctx.transform.scaleX), s3 = this.lineJoin;
+        var r3 = this.fillStyle, n4 = this.strokeStyle, i3 = this.lineCap, a3 = this.lineWidth, o3 = Math.abs(a3 * this.ctx.transform.scaleX), s4 = this.lineJoin;
         if (this.autoPaging) {
           for (var c3, u3, l3 = JSON.parse(JSON.stringify(this.path)), h3 = JSON.parse(JSON.stringify(this.path)), f3 = [], d3 = 0; d3 < h3.length; d3++) if (void 0 !== h3[d3].x) for (var p3 = b2.call(this, h3[d3]), g3 = 0; g3 < p3.length; g3 += 1) -1 === f3.indexOf(p3[g3]) && f3.push(p3[g3]);
           for (var m3 = 0; m3 < f3.length; m3++) for (; this.pdf.internal.getNumberOfPages() < f3[m3]; ) y2.call(this);
           N2(f3);
           for (var L3 = f3[0], A4 = f3[f3.length - 1], S4 = L3; S4 < A4 + 1; S4++) {
-            this.pdf.setPage(S4), this.fillStyle = r3, this.strokeStyle = n4, this.lineCap = i3, this.lineWidth = o3, this.lineJoin = s3;
+            this.pdf.setPage(S4), this.fillStyle = r3, this.strokeStyle = n4, this.lineCap = i3, this.lineWidth = o3, this.lineJoin = s4;
             var _3 = this.pdf.internal.pageSize.width - this.margin[3] - this.margin[1], P3 = 1 === S4 ? this.posY + this.margin[0] : this.margin[0], k3 = this.pdf.internal.pageSize.height - this.posY - this.margin[0] - this.margin[2], F3 = this.pdf.internal.pageSize.height - this.margin[0] - this.margin[2], I3 = 1 === S4 ? 0 : k3 + (S4 - 2) * F3;
             if (0 !== this.ctx.clip_path.length) {
               var j3 = this.path;
@@ -96391,8 +96678,8 @@ var require_jspdf_node_min = __commonJS({
       }, x2 = function(t3, e3) {
         if (("stroke" !== t3 || e3 || !m2.call(this)) && ("stroke" === t3 || e3 || !g2.call(this))) {
           for (var r3, n4, i3 = [], a3 = this.path, o3 = 0; o3 < a3.length; o3++) {
-            var s3 = a3[o3];
-            switch (s3.type) {
+            var s4 = a3[o3];
+            switch (s4.type) {
               case "begin":
                 i3.push({ begin: true });
                 break;
@@ -96400,26 +96687,26 @@ var require_jspdf_node_min = __commonJS({
                 i3.push({ close: true });
                 break;
               case "mt":
-                i3.push({ start: s3, deltas: [], abs: [] });
+                i3.push({ start: s4, deltas: [], abs: [] });
                 break;
               case "lt":
                 var c3 = i3.length;
-                if (a3[o3 - 1] && !isNaN(a3[o3 - 1].x) && (r3 = [s3.x - a3[o3 - 1].x, s3.y - a3[o3 - 1].y], c3 > 0)) {
+                if (a3[o3 - 1] && !isNaN(a3[o3 - 1].x) && (r3 = [s4.x - a3[o3 - 1].x, s4.y - a3[o3 - 1].y], c3 > 0)) {
                   for (; c3 >= 0; c3--) if (true !== i3[c3 - 1].close && true !== i3[c3 - 1].begin) {
-                    i3[c3 - 1].deltas.push(r3), i3[c3 - 1].abs.push(s3);
+                    i3[c3 - 1].deltas.push(r3), i3[c3 - 1].abs.push(s4);
                     break;
                   }
                 }
                 break;
               case "bct":
-                r3 = [s3.x1 - a3[o3 - 1].x, s3.y1 - a3[o3 - 1].y, s3.x2 - a3[o3 - 1].x, s3.y2 - a3[o3 - 1].y, s3.x - a3[o3 - 1].x, s3.y - a3[o3 - 1].y], i3[i3.length - 1].deltas.push(r3);
+                r3 = [s4.x1 - a3[o3 - 1].x, s4.y1 - a3[o3 - 1].y, s4.x2 - a3[o3 - 1].x, s4.y2 - a3[o3 - 1].y, s4.x - a3[o3 - 1].x, s4.y - a3[o3 - 1].y], i3[i3.length - 1].deltas.push(r3);
                 break;
               case "qct":
-                var u3 = a3[o3 - 1].x + 2 / 3 * (s3.x1 - a3[o3 - 1].x), l3 = a3[o3 - 1].y + 2 / 3 * (s3.y1 - a3[o3 - 1].y), h3 = s3.x + 2 / 3 * (s3.x1 - s3.x), f3 = s3.y + 2 / 3 * (s3.y1 - s3.y), d3 = s3.x, p3 = s3.y;
+                var u3 = a3[o3 - 1].x + 2 / 3 * (s4.x1 - a3[o3 - 1].x), l3 = a3[o3 - 1].y + 2 / 3 * (s4.y1 - a3[o3 - 1].y), h3 = s4.x + 2 / 3 * (s4.x1 - s4.x), f3 = s4.y + 2 / 3 * (s4.y1 - s4.y), d3 = s4.x, p3 = s4.y;
                 r3 = [u3 - a3[o3 - 1].x, l3 - a3[o3 - 1].y, h3 - a3[o3 - 1].x, f3 - a3[o3 - 1].y, d3 - a3[o3 - 1].x, p3 - a3[o3 - 1].y], i3[i3.length - 1].deltas.push(r3);
                 break;
               case "arc":
-                i3.push({ deltas: [], abs: [], arc: true }), Array.isArray(i3[i3.length - 1].abs) && i3[i3.length - 1].abs.push(s3);
+                i3.push({ deltas: [], abs: [], arc: true }), Array.isArray(i3[i3.length - 1].abs) && i3[i3.length - 1].abs.push(s4);
             }
           }
           n4 = e3 ? null : "stroke" === t3 ? "stroke" : "fill";
@@ -96464,12 +96751,12 @@ var require_jspdf_node_min = __commonJS({
       }, d2.prototype.createRadialGradient = function() {
         return this.createLinearGradient();
       };
-      var _2 = function(t3, e3, r3, n4, i3, a3, o3, s3, c3) {
+      var _2 = function(t3, e3, r3, n4, i3, a3, o3, s4, c3) {
         for (var u3 = B2.call(this, r3, n4, i3, a3), l3 = 0; l3 < u3.length; l3++) {
           var h3 = u3[l3];
           0 === l3 && (c3 ? F2.call(this, h3.x1 + t3, h3.y1 + e3) : j2.call(this, h3.x1 + t3, h3.y1 + e3)), O2.call(this, t3, e3, h3.x2, h3.y2, h3.x3, h3.y3, h3.x4, h3.y4);
         }
-        s3 ? k2.call(this) : P2.call(this, o3);
+        s4 ? k2.call(this) : P2.call(this, o3);
       }, P2 = function(t3) {
         switch (t3) {
           case "stroke":
@@ -96495,11 +96782,11 @@ var require_jspdf_node_min = __commonJS({
           default:
             e3 = "left";
         }
-        var r3, n4, i3, a3 = this.pdf.getTextDimensions(t3.text), o3 = A3.call(this, t3.y), s3 = S3.call(this, o3) - a3.h, h3 = this.ctx.transform.applyToPoint(new c2(t3.x, o3));
+        var r3, n4, i3, a3 = this.pdf.getTextDimensions(t3.text), o3 = A3.call(this, t3.y), s4 = S3.call(this, o3) - a3.h, h3 = this.ctx.transform.applyToPoint(new c2(t3.x, o3));
         if (this.autoPaging) {
           var f3 = this.ctx.transform.decompose(), d3 = new l2();
           d3 = (d3 = (d3 = d3.multiply(f3.translate)).multiply(f3.skew)).multiply(f3.scale);
-          for (var p3 = this.ctx.transform.applyToRectangle(new u2(t3.x, o3, a3.w, a3.h)), g3 = d3.applyToRectangle(new u2(t3.x, s3, a3.w, a3.h)), m3 = b2.call(this, g3), y3 = [], L3 = 0; L3 < m3.length; L3 += 1) -1 === y3.indexOf(m3[L3]) && y3.push(m3[L3]);
+          for (var p3 = this.ctx.transform.applyToRectangle(new u2(t3.x, o3, a3.w, a3.h)), g3 = d3.applyToRectangle(new u2(t3.x, s4, a3.w, a3.h)), m3 = b2.call(this, g3), y3 = [], L3 = 0; L3 < m3.length; L3 += 1) -1 === y3.indexOf(m3[L3]) && y3.push(m3[L3]);
           N2(y3);
           for (var _3 = y3[0], P3 = y3[y3.length - 1], k3 = _3; k3 < P3 + 1; k3++) {
             this.pdf.setPage(k3);
@@ -96525,27 +96812,27 @@ var require_jspdf_node_min = __commonJS({
         n4 = n4 || 0, a3 = a3 || 0, this.pdf.internal.out(r2(t3 + n4) + " " + i2(e3 + a3) + " l");
       }, C6 = function(t3, e3, r3) {
         return this.pdf.lines(t3, e3, r3, null, null);
-      }, O2 = function(t3, r3, n4, i3, s3, c3, u3, l3) {
-        this.pdf.internal.out([e2(a2(n4 + t3)), e2(o2(i3 + r3)), e2(a2(s3 + t3)), e2(o2(c3 + r3)), e2(a2(u3 + t3)), e2(o2(l3 + r3)), "c"].join(" "));
+      }, O2 = function(t3, r3, n4, i3, s4, c3, u3, l3) {
+        this.pdf.internal.out([e2(a2(n4 + t3)), e2(o2(i3 + r3)), e2(a2(s4 + t3)), e2(o2(c3 + r3)), e2(a2(u3 + t3)), e2(o2(l3 + r3)), "c"].join(" "));
       }, B2 = function(t3, e3, r3, n4) {
         for (var i3 = 2 * Math.PI, a3 = Math.PI / 2; e3 > r3; ) e3 -= i3;
         var o3 = Math.abs(r3 - e3);
         o3 < i3 && n4 && (o3 = i3 - o3);
-        for (var s3 = [], c3 = n4 ? -1 : 1, u3 = e3; o3 > 1e-5; ) {
+        for (var s4 = [], c3 = n4 ? -1 : 1, u3 = e3; o3 > 1e-5; ) {
           var l3 = u3 + c3 * Math.min(o3, a3);
-          s3.push(q2.call(this, t3, u3, l3)), o3 -= Math.abs(l3 - u3), u3 = l3;
+          s4.push(q2.call(this, t3, u3, l3)), o3 -= Math.abs(l3 - u3), u3 = l3;
         }
-        return s3;
+        return s4;
       }, q2 = function(t3, e3, r3) {
-        var n4 = (r3 - e3) / 2, i3 = t3 * Math.cos(n4), a3 = t3 * Math.sin(n4), o3 = i3, s3 = -a3, c3 = o3 * o3 + s3 * s3, u3 = c3 + o3 * i3 + s3 * a3, l3 = 4 / 3 * (Math.sqrt(2 * c3 * u3) - u3) / (o3 * a3 - s3 * i3), h3 = o3 - l3 * s3, f3 = s3 + l3 * o3, d3 = h3, p3 = -f3, g3 = n4 + e3, m3 = Math.cos(g3), v3 = Math.sin(g3);
+        var n4 = (r3 - e3) / 2, i3 = t3 * Math.cos(n4), a3 = t3 * Math.sin(n4), o3 = i3, s4 = -a3, c3 = o3 * o3 + s4 * s4, u3 = c3 + o3 * i3 + s4 * a3, l3 = 4 / 3 * (Math.sqrt(2 * c3 * u3) - u3) / (o3 * a3 - s4 * i3), h3 = o3 - l3 * s4, f3 = s4 + l3 * o3, d3 = h3, p3 = -f3, g3 = n4 + e3, m3 = Math.cos(g3), v3 = Math.sin(g3);
         return { x1: t3 * Math.cos(e3), y1: t3 * Math.sin(e3), x2: h3 * m3 - f3 * v3, y2: h3 * v3 + f3 * m3, x3: d3 * m3 - p3 * v3, y3: d3 * v3 + p3 * m3, x4: t3 * Math.cos(r3), y4: t3 * Math.sin(r3) };
       }, M2 = function(t3) {
         return 180 * t3 / Math.PI;
       }, E2 = function(t3, e3, r3, n4, i3, a3) {
-        var o3 = t3 + 0.5 * (r3 - t3), s3 = e3 + 0.5 * (n4 - e3), c3 = i3 + 0.5 * (r3 - i3), l3 = a3 + 0.5 * (n4 - a3), h3 = Math.min(t3, i3, o3, c3), f3 = Math.max(t3, i3, o3, c3), d3 = Math.min(e3, a3, s3, l3), p3 = Math.max(e3, a3, s3, l3);
+        var o3 = t3 + 0.5 * (r3 - t3), s4 = e3 + 0.5 * (n4 - e3), c3 = i3 + 0.5 * (r3 - i3), l3 = a3 + 0.5 * (n4 - a3), h3 = Math.min(t3, i3, o3, c3), f3 = Math.max(t3, i3, o3, c3), d3 = Math.min(e3, a3, s4, l3), p3 = Math.max(e3, a3, s4, l3);
         return new u2(h3, d3, f3 - h3, p3 - d3);
-      }, R4 = function(t3, e3, r3, n4, i3, a3, o3, s3) {
-        var c3, l3, h3, f3, d3, p3, g3, m3, v3, b3, y3, w3, N3, L3, x3 = r3 - t3, A4 = n4 - e3, S4 = i3 - r3, _3 = a3 - n4, P3 = o3 - i3, k3 = s3 - a3;
+      }, R4 = function(t3, e3, r3, n4, i3, a3, o3, s4) {
+        var c3, l3, h3, f3, d3, p3, g3, m3, v3, b3, y3, w3, N3, L3, x3 = r3 - t3, A4 = n4 - e3, S4 = i3 - r3, _3 = a3 - n4, P3 = o3 - i3, k3 = s4 - a3;
         for (l3 = 0; l3 < 41; l3++) v3 = (g3 = (h3 = t3 + (c3 = l3 / 40) * x3) + c3 * ((d3 = r3 + c3 * S4) - h3)) + c3 * (d3 + c3 * (i3 + c3 * P3 - d3) - g3), b3 = (m3 = (f3 = e3 + c3 * A4) + c3 * ((p3 = n4 + c3 * _3) - f3)) + c3 * (p3 + c3 * (a3 + c3 * k3 - p3) - m3), 0 == l3 ? (y3 = v3, w3 = b3, N3 = v3, L3 = b3) : (y3 = Math.min(y3, v3), w3 = Math.min(w3, b3), N3 = Math.max(N3, v3), L3 = Math.max(L3, b3));
         return new u2(Math.round(y3), Math.round(w3), Math.round(N3 - y3), Math.round(L3 - w3));
       }, D2 = function() {
@@ -96564,17 +96851,17 @@ var require_jspdf_node_min = __commonJS({
      */
     (function(e2) {
       var r2 = function(t2) {
-        var e3, r3, n5, i3, a3, o3, s3, c2, u2, l2;
-        for (/[^\x00-\xFF]/.test(t2), r3 = [], n5 = 0, i3 = (t2 += e3 = "\0\0\0\0".slice(t2.length % 4 || 4)).length; i3 > n5; n5 += 4) 0 !== (a3 = (t2.charCodeAt(n5) << 24) + (t2.charCodeAt(n5 + 1) << 16) + (t2.charCodeAt(n5 + 2) << 8) + t2.charCodeAt(n5 + 3)) ? (o3 = (a3 = ((a3 = ((a3 = ((a3 = (a3 - (l2 = a3 % 85)) / 85) - (u2 = a3 % 85)) / 85) - (c2 = a3 % 85)) / 85) - (s3 = a3 % 85)) / 85) % 85, r3.push(o3 + 33, s3 + 33, c2 + 33, u2 + 33, l2 + 33)) : r3.push(122);
+        var e3, r3, n5, i3, a3, o3, s4, c2, u2, l2;
+        for (/[^\x00-\xFF]/.test(t2), r3 = [], n5 = 0, i3 = (t2 += e3 = "\0\0\0\0".slice(t2.length % 4 || 4)).length; i3 > n5; n5 += 4) 0 !== (a3 = (t2.charCodeAt(n5) << 24) + (t2.charCodeAt(n5 + 1) << 16) + (t2.charCodeAt(n5 + 2) << 8) + t2.charCodeAt(n5 + 3)) ? (o3 = (a3 = ((a3 = ((a3 = ((a3 = (a3 - (l2 = a3 % 85)) / 85) - (u2 = a3 % 85)) / 85) - (c2 = a3 % 85)) / 85) - (s4 = a3 % 85)) / 85) % 85, r3.push(o3 + 33, s4 + 33, c2 + 33, u2 + 33, l2 + 33)) : r3.push(122);
         return (function(t3, e4) {
           for (var r4 = e4; r4 > 0; r4--) t3.pop();
         })(r3, e3.length), String.fromCharCode.apply(String, r3) + "~>";
       }, n4 = function(t2) {
-        var e3, r3, n5, i3, a3, o3 = String, s3 = "length", c2 = 255, u2 = "charCodeAt", l2 = "slice", h2 = "replace";
-        for (t2[l2](-2), t2 = t2[l2](0, -2)[h2](/\s/g, "")[h2]("z", "!!!!!"), n5 = [], i3 = 0, a3 = (t2 += e3 = "uuuuu"[l2](t2[s3] % 5 || 5))[s3]; a3 > i3; i3 += 5) r3 = 52200625 * (t2[u2](i3) - 33) + 614125 * (t2[u2](i3 + 1) - 33) + 7225 * (t2[u2](i3 + 2) - 33) + 85 * (t2[u2](i3 + 3) - 33) + (t2[u2](i3 + 4) - 33), n5.push(c2 & r3 >> 24, c2 & r3 >> 16, c2 & r3 >> 8, c2 & r3);
+        var e3, r3, n5, i3, a3, o3 = String, s4 = "length", c2 = 255, u2 = "charCodeAt", l2 = "slice", h2 = "replace";
+        for (t2[l2](-2), t2 = t2[l2](0, -2)[h2](/\s/g, "")[h2]("z", "!!!!!"), n5 = [], i3 = 0, a3 = (t2 += e3 = "uuuuu"[l2](t2[s4] % 5 || 5))[s4]; a3 > i3; i3 += 5) r3 = 52200625 * (t2[u2](i3) - 33) + 614125 * (t2[u2](i3 + 1) - 33) + 7225 * (t2[u2](i3 + 2) - 33) + 85 * (t2[u2](i3 + 3) - 33) + (t2[u2](i3 + 4) - 33), n5.push(c2 & r3 >> 24, c2 & r3 >> 16, c2 & r3 >> 8, c2 & r3);
         return (function(t3, e4) {
           for (var r4 = e4; r4 > 0; r4--) t3.pop();
-        })(n5, e3[s3]), o3.fromCharCode.apply(o3, n5);
+        })(n5, e3[s4]), o3.fromCharCode.apply(o3, n5);
       }, i2 = function(t2) {
         return t2.split("").map(function(t3) {
           return ("0" + t3.charCodeAt().toString(16)).slice(-2);
@@ -96591,8 +96878,8 @@ var require_jspdf_node_min = __commonJS({
         }, "");
       };
       e2.processDataByFilters = function(t2, e3) {
-        var s3 = 0, c2 = t2 || "", u2 = [];
-        for ("string" == typeof (e3 = e3 || []) && (e3 = [e3]), s3 = 0; s3 < e3.length; s3 += 1) switch (e3[s3]) {
+        var s4 = 0, c2 = t2 || "", u2 = [];
+        for ("string" == typeof (e3 = e3 || []) && (e3 = [e3]), s4 = 0; s4 < e3.length; s4 += 1) switch (e3[s4]) {
           case "ASCII85Decode":
           case "/ASCII85Decode":
             c2 = n4(c2), u2.push("/ASCII85Encode");
@@ -96614,7 +96901,7 @@ var require_jspdf_node_min = __commonJS({
             c2 = o2(c2), u2.push("/FlateDecode");
             break;
           default:
-            throw new Error('The filter: "' + e3[s3] + '" is not implemented');
+            throw new Error('The filter: "' + e3[s4] + '" is not implemented');
         }
         return { data: c2, reverseChain: u2.reverse().join(" ") };
       };
@@ -96718,14 +97005,14 @@ var require_jspdf_node_min = __commonJS({
         return 1 === t3.nodeType && ("CANVAS" === t3.nodeName ? (r2.width = t3.width, r2.height = t3.height, r2.getContext("2d").drawImage(t3, 0, 0)) : "TEXTAREA" !== t3.nodeName && "SELECT" !== t3.nodeName || (r2.value = t3.value), r2.addEventListener("load", function() {
           r2.scrollTop = t3.scrollTop, r2.scrollLeft = t3.scrollLeft;
         }, true)), r2;
-      }, s3 = function t3(e3) {
+      }, s4 = function t3(e3) {
         var r2 = Object.assign(t3.convert(Promise.resolve()), JSON.parse(JSON.stringify(t3.template))), n5 = t3.convert(Promise.resolve(), r2);
         return (n5 = n5.setProgress(1, t3, 1, [t3])).set(e3);
       };
-      (s3.prototype = Object.create(Promise.prototype)).constructor = s3, s3.convert = function(t3, e3) {
-        return t3.__proto__ = e3 || s3.prototype, t3;
-      }, s3.template = { prop: { src: null, container: null, overlay: null, canvas: null, img: null, pdf: null, pageSize: null, callback: function() {
-      } }, progress: { val: 0, state: null, n: 0, stack: [] }, opt: { filename: "file.pdf", margin: [0, 0, 0, 0], enableLinks: true, x: 0, y: 0, html2canvas: {}, jsPDF: {}, backgroundColor: "transparent" } }, s3.prototype.from = function(t3, e3) {
+      (s4.prototype = Object.create(Promise.prototype)).constructor = s4, s4.convert = function(t3, e3) {
+        return t3.__proto__ = e3 || s4.prototype, t3;
+      }, s4.template = { prop: { src: null, container: null, overlay: null, canvas: null, img: null, pdf: null, pageSize: null, callback: function() {
+      } }, progress: { val: 0, state: null, n: 0, stack: [] }, opt: { filename: "file.pdf", margin: [0, 0, 0, 0], enableLinks: true, x: 0, y: 0, html2canvas: {}, jsPDF: {}, backgroundColor: "transparent" } }, s4.prototype.from = function(t3, e3) {
         return this.then(function() {
           switch (e3 = e3 || (function(t4) {
             switch (i2(t4)) {
@@ -96751,7 +97038,7 @@ var require_jspdf_node_min = __commonJS({
               return this.error("Unknown source type.");
           }
         });
-      }, s3.prototype.to = function(t3) {
+      }, s4.prototype.to = function(t3) {
         switch (t3) {
           case "container":
             return this.toContainer();
@@ -96764,7 +97051,7 @@ var require_jspdf_node_min = __commonJS({
           default:
             return this.error("Invalid target.");
         }
-      }, s3.prototype.toContainer = function() {
+      }, s4.prototype.toContainer = function() {
         return this.thenList([function() {
           return this.prop.src || this.error("Cannot duplicate - no source HTML.");
         }, function() {
@@ -96773,7 +97060,7 @@ var require_jspdf_node_min = __commonJS({
           var t3 = { position: "relative", display: "inline-block", width: ("number" != typeof this.opt.width || isNaN(this.opt.width) || "number" != typeof this.opt.windowWidth || isNaN(this.opt.windowWidth) ? Math.max(this.prop.src.clientWidth, this.prop.src.scrollWidth, this.prop.src.offsetWidth) : this.opt.windowWidth) + "px", left: 0, right: 0, top: 0, margin: "auto", backgroundColor: this.opt.backgroundColor }, e3 = o2(this.prop.src, this.opt.html2canvas.javascriptEnabled);
           "BODY" === e3.tagName && (t3.height = Math.max(document.body.scrollHeight, document.body.offsetHeight, document.documentElement.clientHeight, document.documentElement.scrollHeight, document.documentElement.offsetHeight) + "px"), this.prop.overlay = a2("div", { className: "html2pdf__overlay", style: { position: "fixed", overflow: "hidden", zIndex: 1e3, left: "-100000px", right: 0, bottom: 0, top: 0 } }), this.prop.container = a2("div", { className: "html2pdf__container", style: t3 }), this.prop.container.appendChild(e3), this.prop.container.firstChild.appendChild(a2("div", { style: { clear: "both", border: "0 none transparent", margin: 0, padding: 0, height: 0 } })), this.prop.container.style.float = "none", this.prop.overlay.appendChild(this.prop.container), document.body.appendChild(this.prop.overlay), this.prop.container.firstChild.style.position = "relative", this.prop.container.height = Math.max(this.prop.container.firstChild.clientHeight, this.prop.container.firstChild.scrollHeight, this.prop.container.firstChild.offsetHeight) + "px";
         });
-      }, s3.prototype.toCanvas = function() {
+      }, s4.prototype.toCanvas = function() {
         var t3 = [function() {
           return document.body.contains(this.prop.container) || this.toContainer();
         }];
@@ -96784,45 +97071,45 @@ var require_jspdf_node_min = __commonJS({
           (this.opt.html2canvas.onrendered || function() {
           })(t4), this.prop.canvas = t4, document.body.removeChild(this.prop.overlay);
         });
-      }, s3.prototype.toContext2d = function() {
+      }, s4.prototype.toContext2d = function() {
         var t3 = [function() {
           return document.body.contains(this.prop.container) || this.toContainer();
         }];
         return this.thenList(t3).then(e2).then(function(t4) {
           var e3 = this.opt.jsPDF, r2 = this.opt.fontFaces, n5 = "number" != typeof this.opt.width || isNaN(this.opt.width) || "number" != typeof this.opt.windowWidth || isNaN(this.opt.windowWidth) ? 1 : this.opt.width / this.opt.windowWidth, i3 = Object.assign({ async: true, allowTaint: true, scale: n5, scrollX: this.opt.scrollX || 0, scrollY: this.opt.scrollY || 0, backgroundColor: "#ffffff", imageTimeout: 15e3, logging: true, proxy: null, removeContainer: true, foreignObjectRendering: false, useCORS: false }, this.opt.html2canvas);
           if (delete i3.onrendered, e3.context2d.autoPaging = void 0 === this.opt.autoPaging || this.opt.autoPaging, e3.context2d.posX = this.opt.x, e3.context2d.posY = this.opt.y, e3.context2d.margin = this.opt.margin, e3.context2d.fontFaces = r2, r2) for (var a3 = 0; a3 < r2.length; ++a3) {
-            var o3 = r2[a3], s4 = o3.src.find(function(t5) {
+            var o3 = r2[a3], s5 = o3.src.find(function(t5) {
               return "truetype" === t5.format;
             });
-            s4 && e3.addFont(s4.url, o3.ref.name, o3.ref.style);
+            s5 && e3.addFont(s5.url, o3.ref.name, o3.ref.style);
           }
           return i3.windowHeight = i3.windowHeight || 0, i3.windowHeight = 0 == i3.windowHeight ? Math.max(this.prop.container.clientHeight, this.prop.container.scrollHeight, this.prop.container.offsetHeight) : i3.windowHeight, e3.context2d.save(true), t4(this.prop.container, i3);
         }).then(function(t4) {
           this.opt.jsPDF.context2d.restore(true), (this.opt.html2canvas.onrendered || function() {
           })(t4), this.prop.canvas = t4, document.body.removeChild(this.prop.overlay);
         });
-      }, s3.prototype.toImg = function() {
+      }, s4.prototype.toImg = function() {
         return this.thenList([function() {
           return this.prop.canvas || this.toCanvas();
         }]).then(function() {
           var t3 = this.prop.canvas.toDataURL("image/" + this.opt.image.type, this.opt.image.quality);
           this.prop.img = document.createElement("img"), this.prop.img.src = t3;
         });
-      }, s3.prototype.toPdf = function() {
+      }, s4.prototype.toPdf = function() {
         return this.thenList([function() {
           return this.toContext2d();
         }]).then(function() {
           this.prop.pdf = this.prop.pdf || this.opt.jsPDF;
         });
-      }, s3.prototype.output = function(t3, e3, r2) {
+      }, s4.prototype.output = function(t3, e3, r2) {
         return "img" === (r2 = r2 || "pdf").toLowerCase() || "image" === r2.toLowerCase() ? this.outputImg(t3, e3) : this.outputPdf(t3, e3);
-      }, s3.prototype.outputPdf = function(t3, e3) {
+      }, s4.prototype.outputPdf = function(t3, e3) {
         return this.thenList([function() {
           return this.prop.pdf || this.toPdf();
         }]).then(function() {
           return this.prop.pdf.output(t3, e3);
         });
-      }, s3.prototype.outputImg = function(t3) {
+      }, s4.prototype.outputImg = function(t3) {
         return this.thenList([function() {
           return this.prop.img || this.toImg();
         }]).then(function() {
@@ -96840,22 +97127,22 @@ var require_jspdf_node_min = __commonJS({
               throw 'Image output type "' + t3 + '" is not supported.';
           }
         });
-      }, s3.prototype.save = function(t3) {
+      }, s4.prototype.save = function(t3) {
         return this.thenList([function() {
           return this.prop.pdf || this.toPdf();
         }]).set(t3 ? { filename: t3 } : null).then(function() {
           this.prop.pdf.save(this.opt.filename);
         });
-      }, s3.prototype.doCallback = function() {
+      }, s4.prototype.doCallback = function() {
         return this.thenList([function() {
           return this.prop.pdf || this.toPdf();
         }]).then(function() {
           this.prop.callback(this.prop.pdf);
         });
-      }, s3.prototype.set = function(t3) {
+      }, s4.prototype.set = function(t3) {
         if ("object" !== i2(t3)) return this;
         var e3 = Object.keys(t3 || {}).map(function(e4) {
-          if (e4 in s3.template.prop) return function() {
+          if (e4 in s4.template.prop) return function() {
             this.prop[e4] = t3[e4];
           };
           switch (e4) {
@@ -96876,12 +97163,12 @@ var require_jspdf_node_min = __commonJS({
         return this.then(function() {
           return this.thenList(e3);
         });
-      }, s3.prototype.get = function(t3, e3) {
+      }, s4.prototype.get = function(t3, e3) {
         return this.then(function() {
-          var r2 = t3 in s3.template.prop ? this.prop[t3] : this.opt[t3];
+          var r2 = t3 in s4.template.prop ? this.prop[t3] : this.opt[t3];
           return e3 ? e3(r2) : r2;
         });
-      }, s3.prototype.setMargin = function(t3) {
+      }, s4.prototype.setMargin = function(t3) {
         return this.then(function() {
           switch (i2(t3)) {
             case "number":
@@ -96893,18 +97180,18 @@ var require_jspdf_node_min = __commonJS({
           }
           this.opt.margin = t3;
         }).then(this.setPageSize);
-      }, s3.prototype.setPageSize = function(t3) {
+      }, s4.prototype.setPageSize = function(t3) {
         function e3(t4, e4) {
           return Math.floor(t4 * e4 / 72 * 96);
         }
         return this.then(function() {
           (t3 = t3 || j.getPageSize(this.opt.jsPDF)).hasOwnProperty("inner") || (t3.inner = { width: t3.width - this.opt.margin[1] - this.opt.margin[3], height: t3.height - this.opt.margin[0] - this.opt.margin[2] }, t3.inner.px = { width: e3(t3.inner.width, t3.k), height: e3(t3.inner.height, t3.k) }, t3.inner.ratio = t3.inner.height / t3.inner.width), this.prop.pageSize = t3;
         });
-      }, s3.prototype.setProgress = function(t3, e3, r2, n5) {
+      }, s4.prototype.setProgress = function(t3, e3, r2, n5) {
         return null != t3 && (this.progress.val = t3), null != e3 && (this.progress.state = e3), null != r2 && (this.progress.n = r2), null != n5 && (this.progress.stack = n5), this.progress.ratio = this.progress.val / this.progress.state, this;
-      }, s3.prototype.updateProgress = function(t3, e3, r2, n5) {
+      }, s4.prototype.updateProgress = function(t3, e3, r2, n5) {
         return this.setProgress(t3 ? this.progress.val + t3 : null, e3 || null, r2 ? this.progress.n + r2 : null, n5 ? this.progress.stack.concat(n5) : null);
-      }, s3.prototype.then = function(t3, e3) {
+      }, s4.prototype.then = function(t3, e3) {
         var r2 = this;
         return this.thenCore(t3, e3, function(t4, e4) {
           return r2.updateProgress(null, null, 1, [t4]), Promise.prototype.then.call(this, function(e5) {
@@ -96913,30 +97200,30 @@ var require_jspdf_node_min = __commonJS({
             return r2.updateProgress(1), t5;
           });
         });
-      }, s3.prototype.thenCore = function(t3, e3, r2) {
+      }, s4.prototype.thenCore = function(t3, e3, r2) {
         r2 = r2 || Promise.prototype.then;
         var n5 = this;
         t3 && (t3 = t3.bind(n5)), e3 && (e3 = e3.bind(n5));
-        var i3 = -1 !== Promise.toString().indexOf("[native code]") && "Promise" === Promise.name ? n5 : s3.convert(Object.assign({}, n5), Promise.prototype), a3 = r2.call(i3, t3, e3);
-        return s3.convert(a3, n5.__proto__);
-      }, s3.prototype.thenExternal = function(t3, e3) {
+        var i3 = -1 !== Promise.toString().indexOf("[native code]") && "Promise" === Promise.name ? n5 : s4.convert(Object.assign({}, n5), Promise.prototype), a3 = r2.call(i3, t3, e3);
+        return s4.convert(a3, n5.__proto__);
+      }, s4.prototype.thenExternal = function(t3, e3) {
         return Promise.prototype.then.call(this, t3, e3);
-      }, s3.prototype.thenList = function(t3) {
+      }, s4.prototype.thenList = function(t3) {
         var e3 = this;
         return t3.forEach(function(t4) {
           e3 = e3.thenCore(t4);
         }), e3;
-      }, s3.prototype.catch = function(t3) {
+      }, s4.prototype.catch = function(t3) {
         t3 && (t3 = t3.bind(this));
         var e3 = Promise.prototype.catch.call(this, t3);
-        return s3.convert(e3, this);
-      }, s3.prototype.catchExternal = function(t3) {
+        return s4.convert(e3, this);
+      }, s4.prototype.catchExternal = function(t3) {
         return Promise.prototype.catch.call(this, t3);
-      }, s3.prototype.error = function(t3) {
+      }, s4.prototype.error = function(t3) {
         return this.then(function() {
           throw new Error(t3);
         });
-      }, s3.prototype.using = s3.prototype.set, s3.prototype.saveAs = s3.prototype.save, s3.prototype.export = s3.prototype.output, s3.prototype.run = s3.prototype.then, j.getPageSize = function(t3, e3, r2) {
+      }, s4.prototype.using = s4.prototype.set, s4.prototype.saveAs = s4.prototype.save, s4.prototype.export = s4.prototype.output, s4.prototype.run = s4.prototype.then, j.getPageSize = function(t3, e3, r2) {
         if ("object" == typeof t3) {
           var n5 = t3;
           t3 = n5.orientation, e3 = n5.unit || e3, r2 = n5.format || r2;
@@ -96969,23 +97256,23 @@ var require_jspdf_node_min = __commonJS({
           default:
             throw "Invalid unit: " + e3;
         }
-        var s4, c2 = 0, u2 = 0;
+        var s5, c2 = 0, u2 = 0;
         if (o3.hasOwnProperty(a3)) c2 = o3[a3][1] / i3, u2 = o3[a3][0] / i3;
         else try {
           c2 = r2[1], u2 = r2[0];
         } catch (l2) {
           throw new Error("Invalid format: " + r2);
         }
-        if ("p" === t3 || "portrait" === t3) t3 = "p", u2 > c2 && (s4 = u2, u2 = c2, c2 = s4);
+        if ("p" === t3 || "portrait" === t3) t3 = "p", u2 > c2 && (s5 = u2, u2 = c2, c2 = s5);
         else {
           if ("l" !== t3 && "landscape" !== t3) throw "Invalid orientation: " + t3;
-          t3 = "l", c2 > u2 && (s4 = u2, u2 = c2, c2 = s4);
+          t3 = "l", c2 > u2 && (s5 = u2, u2 = c2, c2 = s5);
         }
         return { width: u2, height: c2, unit: e3, k: i3, orientation: t3 };
       }, t2.html = function(t3, e3) {
         (e3 = e3 || {}).callback = e3.callback || function() {
         }, e3.html2canvas = e3.html2canvas || {}, e3.html2canvas.canvas = e3.html2canvas.canvas || this.canvas, e3.jsPDF = e3.jsPDF || this, e3.fontFaces = e3.fontFaces ? e3.fontFaces.map(St) : null;
-        var r2 = new s3(e3);
+        var r2 = new s4(e3);
         return e3.worker ? r2 : r2.from(t3).doCallback();
       };
     })(j.API), j.API.addJS = function(t2) {
@@ -97008,8 +97295,8 @@ var require_jspdf_node_min = __commonJS({
         if (this.outline.root.children.length > 0) for (var n4 = t3.outline.render().split(/\r\n/), i2 = 0; i2 < n4.length; i2++) {
           var a2 = n4[i2], o2 = r2.exec(a2);
           if (null != o2) {
-            var s3 = o2[1];
-            t3.internal.newObjectDeferredBegin(s3, false);
+            var s4 = o2[1];
+            t3.internal.newObjectDeferredBegin(s4, false);
           }
           t3.internal.write(a2);
         }
@@ -97051,7 +97338,7 @@ var require_jspdf_node_min = __commonJS({
             }
             this.objEnd();
           }
-          for (var s3 = 0; s3 < e3.children.length; s3++) this.renderItems(e3.children[s3]);
+          for (var s4 = 0; s4 < e3.children.length; s4++) this.renderItems(e3.children[s4]);
         }, t3.outline.line = function(t4) {
           this.ctx.val += t4 + "\r\n";
         }, t3.outline.makeRef = function(t4) {
@@ -97076,9 +97363,9 @@ var require_jspdf_node_min = __commonJS({
     (function(t2) {
       var e2 = [192, 193, 194, 195, 196, 197, 198, 199];
       t2.processJPEG = function(t3, r2, n4, i2, a2, o2) {
-        var s3, c2 = this.decode.DCT_DECODE, u2 = null;
+        var s4, c2 = this.decode.DCT_DECODE, u2 = null;
         if ("string" == typeof t3 || this.__addimage__.isArrayBuffer(t3) || this.__addimage__.isArrayBufferView(t3)) {
-          switch (t3 = a2 || t3, t3 = this.__addimage__.isArrayBuffer(t3) ? new Uint8Array(t3) : t3, s3 = (function(t4) {
+          switch (t3 = a2 || t3, t3 = this.__addimage__.isArrayBuffer(t3) ? new Uint8Array(t3) : t3, s4 = (function(t4) {
             for (var r3, n5 = 256 * t4.charCodeAt(4) + t4.charCodeAt(5), i3 = t4.length, a3 = { width: 0, height: 0, numcomponents: 1 }, o3 = 4; o3 < i3; o3 += 2) {
               if (o3 += n5, -1 !== e2.indexOf(t4.charCodeAt(o3 + 1))) {
                 r3 = 256 * t4.charCodeAt(o3 + 5) + t4.charCodeAt(o3 + 6), a3 = { width: 256 * t4.charCodeAt(o3 + 7) + t4.charCodeAt(o3 + 8), height: r3, numcomponents: t4.charCodeAt(o3 + 9) };
@@ -97087,7 +97374,7 @@ var require_jspdf_node_min = __commonJS({
               n5 = 256 * t4.charCodeAt(o3 + 2) + t4.charCodeAt(o3 + 3);
             }
             return a3;
-          })(t3 = this.__addimage__.isArrayBufferView(t3) ? this.__addimage__.arrayBufferToBinaryString(t3) : t3), s3.numcomponents) {
+          })(t3 = this.__addimage__.isArrayBufferView(t3) ? this.__addimage__.arrayBufferToBinaryString(t3) : t3), s4.numcomponents) {
             case 1:
               o2 = this.color_spaces.DEVICE_GRAY;
               break;
@@ -97097,7 +97384,7 @@ var require_jspdf_node_min = __commonJS({
             case 3:
               o2 = this.color_spaces.DEVICE_RGB;
           }
-          u2 = { data: t3, width: s3.width, height: s3.height, colorSpace: o2, bitsPerComponent: 8, filter: c2, index: r2, alias: n4 };
+          u2 = { data: t3, width: s4.width, height: s4.height, colorSpace: o2, bitsPerComponent: 8, filter: c2, index: r2, alias: n4 };
         }
         return u2;
       };
@@ -97128,18 +97415,18 @@ var require_jspdf_node_min = __commonJS({
      */
     j.API.processPNG = function(r2, n4, i2, a2) {
       if (this.__addimage__.isArrayBuffer(r2) && (r2 = new Uint8Array(r2)), !this.__addimage__.isArrayBufferView(r2)) return;
-      const o2 = e.decode(r2, { checkCrc: true }), { width: s3, height: c2, channels: u2, palette: l2, depth: h2 } = o2;
+      const o2 = e.decode(r2, { checkCrc: true }), { width: s4, height: c2, channels: u2, palette: l2, depth: h2 } = o2;
       let f2;
       f2 = l2 && 1 === u2 ? (function(t2) {
         const { width: e2, height: r3, data: n5, palette: i3, depth: a3 } = t2;
-        let o3, s4 = false, c3 = [], u3 = [], l3 = false;
+        let o3, s5 = false, c3 = [], u3 = [], l3 = false;
         let h3 = 0;
         for (let f3 = 0; f3 < i3.length; f3++) {
           const [t3, e3, r4, n6] = i3[f3];
           c3.push(t3, e3, r4), null != n6 && (0 === n6 ? (h3++, u3.length < 1 && u3.push(f3)) : n6 < 255 && (l3 = true));
         }
         if (l3 || h3 > 1) {
-          s4 = true, u3 = void 0;
+          s5 = true, u3 = void 0;
           const t3 = e2 * r3;
           o3 = new Uint8Array(t3);
           const c4 = new DataView(n5.buffer);
@@ -97148,9 +97435,9 @@ var require_jspdf_node_min = __commonJS({
             o3[e3] = r4;
           }
         } else 0 === h3 && (u3 = void 0);
-        return { colorSpace: "Indexed", colorsPerPixel: 1, sMaskBitsPerComponent: s4 ? 8 : void 0, colorBytes: n5, alphaBytes: o3, needSMask: s4, palette: c3, mask: u3 };
+        return { colorSpace: "Indexed", colorsPerPixel: 1, sMaskBitsPerComponent: s5 ? 8 : void 0, colorBytes: n5, alphaBytes: o3, needSMask: s5, palette: c3, mask: u3 };
       })(o2) : 2 === u2 || 4 === u2 ? (function(t2) {
-        const { data: e2, width: r3, height: n5, channels: i3, depth: a3 } = t2, o3 = 2 === i3 ? "DeviceGray" : "DeviceRGB", s4 = i3 - 1, c3 = r3 * n5, u3 = s4, l3 = c3 * u3, h3 = 1 * c3, f3 = Math.ceil(l3 * a3 / 8), d3 = Math.ceil(h3 * a3 / 8), p3 = new Uint8Array(f3), g3 = new Uint8Array(d3), m3 = new DataView(e2.buffer), v3 = new DataView(p3.buffer), b3 = new DataView(g3.buffer);
+        const { data: e2, width: r3, height: n5, channels: i3, depth: a3 } = t2, o3 = 2 === i3 ? "DeviceGray" : "DeviceRGB", s5 = i3 - 1, c3 = r3 * n5, u3 = s5, l3 = c3 * u3, h3 = 1 * c3, f3 = Math.ceil(l3 * a3 / 8), d3 = Math.ceil(h3 * a3 / 8), p3 = new Uint8Array(f3), g3 = new Uint8Array(d3), m3 = new DataView(e2.buffer), v3 = new DataView(p3.buffer), b3 = new DataView(g3.buffer);
         let y3 = false;
         for (let w3 = 0; w3 < c3; w3++) {
           const t3 = w3 * i3;
@@ -97158,7 +97445,7 @@ var require_jspdf_node_min = __commonJS({
           const e3 = Kt(m3, t3 + u3, a3);
           e3 < (1 << a3) - 1 && (y3 = true), $t(b3, e3, 1 * w3, a3);
         }
-        return { colorSpace: o3, colorsPerPixel: s4, sMaskBitsPerComponent: y3 ? a3 : void 0, colorBytes: p3, alphaBytes: g3, needSMask: y3 };
+        return { colorSpace: o3, colorsPerPixel: s5, sMaskBitsPerComponent: y3 ? a3 : void 0, colorBytes: p3, alphaBytes: g3, needSMask: y3 };
       })(o2) : (function(t2) {
         const { data: e2, channels: r3 } = t2, n5 = 1 === r3 ? "DeviceGray" : "DeviceRGB", i3 = "DeviceGray" === n5 ? 1 : 3;
         let a3;
@@ -97186,12 +97473,12 @@ var require_jspdf_node_min = __commonJS({
             e2 = 12;
         }
         return e2;
-      })(a2), N2 = this.decode.FLATE_DECODE, L2 = `/Predictor ${A3} /Colors ${p2} /BitsPerComponent ${h2} /Columns ${s3}`, r2 = Ut(m2, Math.ceil(s3 * p2 * h2 / 8), p2, h2, a2), b2 && (x2 = Ut(v2, Math.ceil(s3 * g2 / 8), 1, g2, a2))) : (N2 = void 0, L2 = void 0, r2 = m2, b2 && (x2 = v2)), (this.__addimage__.isArrayBuffer(r2) || this.__addimage__.isArrayBufferView(r2)) && (r2 = this.__addimage__.arrayBufferToBinaryString(r2)), (x2 && this.__addimage__.isArrayBuffer(x2) || this.__addimage__.isArrayBufferView(x2)) && (x2 = this.__addimage__.arrayBufferToBinaryString(x2)), { alias: i2, data: r2, index: n4, filter: N2, decodeParameters: L2, transparency: w2, palette: y2, sMask: x2, predictor: A3, width: s3, height: c2, bitsPerComponent: h2, sMaskBitsPerComponent: g2, colorSpace: d2 };
+      })(a2), N2 = this.decode.FLATE_DECODE, L2 = `/Predictor ${A3} /Colors ${p2} /BitsPerComponent ${h2} /Columns ${s4}`, r2 = Ut(m2, Math.ceil(s4 * p2 * h2 / 8), p2, h2, a2), b2 && (x2 = Ut(v2, Math.ceil(s4 * g2 / 8), 1, g2, a2))) : (N2 = void 0, L2 = void 0, r2 = m2, b2 && (x2 = v2)), (this.__addimage__.isArrayBuffer(r2) || this.__addimage__.isArrayBufferView(r2)) && (r2 = this.__addimage__.arrayBufferToBinaryString(r2)), (x2 && this.__addimage__.isArrayBuffer(x2) || this.__addimage__.isArrayBufferView(x2)) && (x2 = this.__addimage__.arrayBufferToBinaryString(x2)), { alias: i2, data: r2, index: n4, filter: N2, decodeParameters: L2, transparency: w2, palette: y2, sMask: x2, predictor: A3, width: s4, height: c2, bitsPerComponent: h2, sMaskBitsPerComponent: g2, colorSpace: d2 };
     }, (function(t2) {
       t2.processGIF89A = function(e2, r2, n4, i2) {
-        var a2 = new Qt(e2), o2 = a2.width, s3 = a2.height, c2 = [];
+        var a2 = new Qt(e2), o2 = a2.width, s4 = a2.height, c2 = [];
         a2.decodeAndBlitFrameRGBA(0, c2);
-        var u2 = { data: c2, width: o2, height: s3 }, l2 = new ee(100).encode(u2, 100);
+        var u2 = { data: c2, width: o2, height: s4 }, l2 = new ee(100).encode(u2, 100);
         return t2.processJPEG.call(this, l2, r2, n4, i2);
       }, t2.processGIF87A = t2.processGIF89A;
     })(j.API), re.prototype.parseHeader = function() {
@@ -97210,21 +97497,21 @@ var require_jspdf_node_min = __commonJS({
         var t2 = "bit" + this.bitPP, e2 = this.width * this.height * 4;
         this.data = new Uint8Array(e2), this[t2]();
       } catch (r2) {
-        s2.log("bit decode error:" + r2);
+        s3.log("bit decode error:" + r2);
       }
     }, re.prototype.bit1 = function() {
       var t2, e2 = Math.ceil(this.width / 8), r2 = e2 % 4;
       for (t2 = this.height - 1; t2 >= 0; t2--) {
-        for (var n4 = this.bottom_up ? t2 : this.height - 1 - t2, i2 = 0; i2 < e2; i2++) for (var a2 = this.datav.getUint8(this.pos++, true), o2 = n4 * this.width * 4 + 8 * i2 * 4, s3 = 0; s3 < 8 && 8 * i2 + s3 < this.width; s3++) {
-          var c2 = this.palette[a2 >> 7 - s3 & 1];
-          this.data[o2 + 4 * s3] = c2.blue, this.data[o2 + 4 * s3 + 1] = c2.green, this.data[o2 + 4 * s3 + 2] = c2.red, this.data[o2 + 4 * s3 + 3] = 255;
+        for (var n4 = this.bottom_up ? t2 : this.height - 1 - t2, i2 = 0; i2 < e2; i2++) for (var a2 = this.datav.getUint8(this.pos++, true), o2 = n4 * this.width * 4 + 8 * i2 * 4, s4 = 0; s4 < 8 && 8 * i2 + s4 < this.width; s4++) {
+          var c2 = this.palette[a2 >> 7 - s4 & 1];
+          this.data[o2 + 4 * s4] = c2.blue, this.data[o2 + 4 * s4 + 1] = c2.green, this.data[o2 + 4 * s4 + 2] = c2.red, this.data[o2 + 4 * s4 + 3] = 255;
         }
         0 !== r2 && (this.pos += 4 - r2);
       }
     }, re.prototype.bit4 = function() {
       for (var t2 = Math.ceil(this.width / 2), e2 = t2 % 4, r2 = this.height - 1; r2 >= 0; r2--) {
         for (var n4 = this.bottom_up ? r2 : this.height - 1 - r2, i2 = 0; i2 < t2; i2++) {
-          var a2 = this.datav.getUint8(this.pos++, true), o2 = n4 * this.width * 4 + 2 * i2 * 4, s3 = a2 >> 4, c2 = 15 & a2, u2 = this.palette[s3];
+          var a2 = this.datav.getUint8(this.pos++, true), o2 = n4 * this.width * 4 + 2 * i2 * 4, s4 = a2 >> 4, c2 = 15 & a2, u2 = this.palette[s4];
           if (this.data[o2] = u2.blue, this.data[o2 + 1] = u2.green, this.data[o2 + 2] = u2.red, this.data[o2 + 3] = 255, 2 * i2 + 1 >= this.width) break;
           u2 = this.palette[c2], this.data[o2 + 4] = u2.blue, this.data[o2 + 4 + 1] = u2.green, this.data[o2 + 4 + 2] = u2.red, this.data[o2 + 4 + 3] = 255;
         }
@@ -97246,8 +97533,8 @@ var require_jspdf_node_min = __commonJS({
         for (var n4 = this.bottom_up ? r2 : this.height - 1 - r2, i2 = 0; i2 < this.width; i2++) {
           var a2 = this.datav.getUint16(this.pos, true);
           this.pos += 2;
-          var o2 = (a2 & e2) / e2 * 255 | 0, s3 = (a2 >> 5 & e2) / e2 * 255 | 0, c2 = (a2 >> 10 & e2) / e2 * 255 | 0, u2 = a2 >> 15 ? 255 : 0, l2 = n4 * this.width * 4 + 4 * i2;
-          this.data[l2] = c2, this.data[l2 + 1] = s3, this.data[l2 + 2] = o2, this.data[l2 + 3] = u2;
+          var o2 = (a2 & e2) / e2 * 255 | 0, s4 = (a2 >> 5 & e2) / e2 * 255 | 0, c2 = (a2 >> 10 & e2) / e2 * 255 | 0, u2 = a2 >> 15 ? 255 : 0, l2 = n4 * this.width * 4 + 4 * i2;
+          this.data[l2] = c2, this.data[l2 + 1] = s4, this.data[l2 + 2] = o2, this.data[l2 + 3] = u2;
         }
         this.pos += t2;
       }
@@ -97256,8 +97543,8 @@ var require_jspdf_node_min = __commonJS({
         for (var i2 = this.bottom_up ? n4 : this.height - 1 - n4, a2 = 0; a2 < this.width; a2++) {
           var o2 = this.datav.getUint16(this.pos, true);
           this.pos += 2;
-          var s3 = (o2 & e2) / e2 * 255 | 0, c2 = (o2 >> 5 & r2) / r2 * 255 | 0, u2 = (o2 >> 11) / e2 * 255 | 0, l2 = i2 * this.width * 4 + 4 * a2;
-          this.data[l2] = u2, this.data[l2 + 1] = c2, this.data[l2 + 2] = s3, this.data[l2 + 3] = 255;
+          var s4 = (o2 & e2) / e2 * 255 | 0, c2 = (o2 >> 5 & r2) / r2 * 255 | 0, u2 = (o2 >> 11) / e2 * 255 | 0, l2 = i2 * this.width * 4 + 4 * a2;
+          this.data[l2] = u2, this.data[l2 + 1] = c2, this.data[l2 + 2] = s4, this.data[l2 + 3] = 255;
         }
         this.pos += t2;
       }
@@ -97271,8 +97558,8 @@ var require_jspdf_node_min = __commonJS({
       }
     }, re.prototype.bit32 = function() {
       for (var t2 = this.height - 1; t2 >= 0; t2--) for (var e2 = this.bottom_up ? t2 : this.height - 1 - t2, r2 = 0; r2 < this.width; r2++) {
-        var n4 = this.datav.getUint8(this.pos++, true), i2 = this.datav.getUint8(this.pos++, true), a2 = this.datav.getUint8(this.pos++, true), o2 = this.datav.getUint8(this.pos++, true), s3 = e2 * this.width * 4 + 4 * r2;
-        this.data[s3] = a2, this.data[s3 + 1] = i2, this.data[s3 + 2] = n4, this.data[s3 + 3] = o2;
+        var n4 = this.datav.getUint8(this.pos++, true), i2 = this.datav.getUint8(this.pos++, true), a2 = this.datav.getUint8(this.pos++, true), o2 = this.datav.getUint8(this.pos++, true), s4 = e2 * this.width * 4 + 4 * r2;
+        this.data[s4] = a2, this.data[s4 + 1] = i2, this.data[s4 + 2] = n4, this.data[s4 + 3] = o2;
       }
     }, re.prototype.getData = function() {
       return this.data;
@@ -97285,7 +97572,7 @@ var require_jspdf_node_min = __commonJS({
      */
     (function(t2) {
       t2.processBMP = function(e2, r2, n4, i2) {
-        var a2 = new re(e2, false), o2 = a2.width, s3 = a2.height, c2 = { data: a2.getData(), width: o2, height: s3 }, u2 = new ee(100).encode(c2, 100);
+        var a2 = new re(e2, false), o2 = a2.width, s4 = a2.height, c2 = { data: a2.getData(), width: o2, height: s4 }, u2 = new ee(100).encode(c2, 100);
         return t2.processJPEG.call(this, u2, r2, n4, i2);
       };
     })(j.API), ne.prototype.getData = function() {
@@ -97299,13 +97586,13 @@ var require_jspdf_node_min = __commonJS({
      */
     (function(t2) {
       t2.processWEBP = function(e2, r2, n4, i2) {
-        var a2 = new ne(e2), o2 = a2.width, s3 = a2.height, c2 = { data: a2.getData(), width: o2, height: s3 }, u2 = new ee(100).encode(c2, 100);
+        var a2 = new ne(e2), o2 = a2.width, s4 = a2.height, c2 = { data: a2.getData(), width: o2, height: s4 }, u2 = new ee(100).encode(c2, 100);
         return t2.processJPEG.call(this, u2, r2, n4, i2);
       };
     })(j.API), j.API.processRGBA = function(t2, e2, r2) {
-      for (var n4 = t2.data, i2 = n4.length, a2 = new Uint8Array(i2 / 4 * 3), o2 = new Uint8Array(i2 / 4), s3 = 0, c2 = 0, u2 = 0; u2 < i2; u2 += 4) {
+      for (var n4 = t2.data, i2 = n4.length, a2 = new Uint8Array(i2 / 4 * 3), o2 = new Uint8Array(i2 / 4), s4 = 0, c2 = 0, u2 = 0; u2 < i2; u2 += 4) {
         var l2 = n4[u2], h2 = n4[u2 + 1], f2 = n4[u2 + 2], d2 = n4[u2 + 3];
-        a2[s3++] = l2, a2[s3++] = h2, a2[s3++] = f2, o2[c2++] = d2;
+        a2[s4++] = l2, a2[s4++] = h2, a2[s4++] = f2, o2[c2++] = d2;
       }
       var p2 = this.__addimage__.arrayBufferToBinaryString(a2);
       return { alpha: this.__addimage__.arrayBufferToBinaryString(o2), data: p2, index: e2, alias: r2, colorSpace: "DeviceRGB", bitsPerComponent: 8, width: t2.width, height: t2.height };
@@ -97339,8 +97626,8 @@ var require_jspdf_node_min = __commonJS({
      * ====================================================================
      */
     Mt = j.API, Et = Mt.getCharWidthsArray = function(t2, e2) {
-      var r2, n4, i2 = (e2 = e2 || {}).font || this.internal.getFont(), a2 = e2.fontSize || this.internal.getFontSize(), o2 = e2.charSpace || this.internal.getCharSpace(), s3 = e2.widths ? e2.widths : i2.metadata.Unicode.widths, c2 = s3.fof ? s3.fof : 1, u2 = e2.kerning ? e2.kerning : i2.metadata.Unicode.kerning, l2 = u2.fof ? u2.fof : 1, h2 = false !== e2.doKerning, f2 = 0, d2 = t2.length, p2 = 0, g2 = s3[0] || c2, m2 = [];
-      for (r2 = 0; r2 < d2; r2++) n4 = t2.charCodeAt(r2), "function" == typeof i2.metadata.widthOfString ? m2.push((i2.metadata.widthOfGlyph(i2.metadata.characterToGlyph(n4)) + o2 * (1e3 / a2) || 0) / 1e3) : (f2 = h2 && "object" == typeof u2[n4] && !isNaN(parseInt(u2[n4][p2], 10)) ? u2[n4][p2] / l2 : 0, m2.push((s3[n4] || g2) / c2 + f2)), p2 = n4;
+      var r2, n4, i2 = (e2 = e2 || {}).font || this.internal.getFont(), a2 = e2.fontSize || this.internal.getFontSize(), o2 = e2.charSpace || this.internal.getCharSpace(), s4 = e2.widths ? e2.widths : i2.metadata.Unicode.widths, c2 = s4.fof ? s4.fof : 1, u2 = e2.kerning ? e2.kerning : i2.metadata.Unicode.kerning, l2 = u2.fof ? u2.fof : 1, h2 = false !== e2.doKerning, f2 = 0, d2 = t2.length, p2 = 0, g2 = s4[0] || c2, m2 = [];
+      for (r2 = 0; r2 < d2; r2++) n4 = t2.charCodeAt(r2), "function" == typeof i2.metadata.widthOfString ? m2.push((i2.metadata.widthOfGlyph(i2.metadata.characterToGlyph(n4)) + o2 * (1e3 / a2) || 0) / 1e3) : (f2 = h2 && "object" == typeof u2[n4] && !isNaN(parseInt(u2[n4][p2], 10)) ? u2[n4][p2] / l2 : 0, m2.push((s4[n4] || g2) / c2 + f2)), p2 = n4;
       return m2;
     }, Rt = Mt.getStringUnitWidth = function(t2, e2) {
       var r2 = (e2 = e2 || {}).fontSize || this.internal.getFontSize(), n4 = e2.font || this.internal.getFont(), i2 = e2.charSpace || this.internal.getCharSpace();
@@ -97348,14 +97635,14 @@ var require_jspdf_node_min = __commonJS({
         return t3 + e3;
       }, 0);
     }, Dt = function(t2, e2, r2, n4) {
-      for (var i2 = [], a2 = 0, o2 = t2.length, s3 = 0; a2 !== o2 && s3 + e2[a2] < r2; ) s3 += e2[a2], a2++;
+      for (var i2 = [], a2 = 0, o2 = t2.length, s4 = 0; a2 !== o2 && s4 + e2[a2] < r2; ) s4 += e2[a2], a2++;
       i2.push(t2.slice(0, a2));
       var c2 = a2;
-      for (s3 = 0; a2 !== o2; ) s3 + e2[a2] > n4 && (i2.push(t2.slice(c2, a2)), s3 = 0, c2 = a2), s3 += e2[a2], a2++;
+      for (s4 = 0; a2 !== o2; ) s4 + e2[a2] > n4 && (i2.push(t2.slice(c2, a2)), s4 = 0, c2 = a2), s4 += e2[a2], a2++;
       return c2 !== a2 && i2.push(t2.slice(c2, a2)), i2;
     }, Tt = function(t2, e2, r2) {
       r2 || (r2 = {});
-      var n4, i2, a2, o2, s3, c2, u2, l2 = [], h2 = [l2], f2 = r2.textIndent || 0, d2 = 0, p2 = 0, g2 = t2.split(" "), m2 = Et.apply(this, [" ", r2])[0];
+      var n4, i2, a2, o2, s4, c2, u2, l2 = [], h2 = [l2], f2 = r2.textIndent || 0, d2 = 0, p2 = 0, g2 = t2.split(" "), m2 = Et.apply(this, [" ", r2])[0];
       if (c2 = -1 === r2.lineIndent ? g2[0].length + 2 : r2.lineIndent || 0) {
         var v2 = Array(c2).join(" "), b2 = [];
         g2.map(function(t3) {
@@ -97370,7 +97657,7 @@ var require_jspdf_node_min = __commonJS({
           return t3 + e3;
         }, 0)) > e2 || y2) {
           if (p2 > e2) {
-            for (s3 = Dt.apply(this, [n4, i2, e2 - (f2 + d2), e2]), l2.push(s3.shift()), l2 = [s3.pop()]; s3.length; ) h2.push([s3.shift()]);
+            for (s4 = Dt.apply(this, [n4, i2, e2 - (f2 + d2), e2]), l2.push(s4.shift()), l2 = [s4.pop()]; s4.length; ) h2.push([s4.shift()]);
             p2 = i2.slice(n4.length - (l2[0] ? l2[0].length : 0)).reduce(function(t3, e3) {
               return t3 + e3;
             }, 0);
@@ -97392,8 +97679,8 @@ var require_jspdf_node_min = __commonJS({
       n4 = Array.isArray(t2) ? t2 : String(t2).split(/\r?\n/);
       var o2 = 1 * this.internal.scaleFactor * e2 / i2;
       a2.textIndent = r2.textIndent ? 1 * r2.textIndent * this.internal.scaleFactor / i2 : 0, a2.lineIndent = r2.lineIndent;
-      var s3, c2, u2 = [];
-      for (s3 = 0, c2 = n4.length; s3 < c2; s3++) u2 = u2.concat(Tt.apply(this, [n4[s3], o2, a2]));
+      var s4, c2, u2 = [];
+      for (s4 = 0, c2 = n4.length; s4 < c2; s4++) u2 = u2.concat(Tt.apply(this, [n4[s4], o2, a2]));
       return u2;
     }, /** @license
      jsPDF standard_fonts_metrics plugin
@@ -97424,20 +97711,20 @@ var require_jspdf_node_min = __commonJS({
       for (var e2 = "0123456789abcdef", r2 = "klmnopqrstuvwxyz", n4 = {}, i2 = {}, a2 = 0; a2 < 16; a2++) n4[r2[a2]] = e2[a2], i2[e2[a2]] = r2[a2];
       var o2 = function(t3) {
         return "0x" + parseInt(t3, 10).toString(16);
-      }, s3 = t2.__fontmetrics__.compress = function(t3) {
+      }, s4 = t2.__fontmetrics__.compress = function(t3) {
         var e3, r3, n5, a3, c3 = ["{"];
         for (var u3 in t3) {
           if (e3 = t3[u3], isNaN(parseInt(u3, 10)) ? r3 = "'" + u3 + "'" : (u3 = parseInt(u3, 10), r3 = (r3 = o2(u3).slice(2)).slice(0, -1) + i2[r3.slice(-1)]), "number" == typeof e3) e3 < 0 ? (n5 = o2(e3).slice(3), a3 = "-") : (n5 = o2(e3).slice(2), a3 = ""), n5 = a3 + n5.slice(0, -1) + i2[n5.slice(-1)];
           else {
             if ("object" != typeof e3) throw new Error("Don't know what to do with value type " + typeof e3 + ".");
-            n5 = s3(e3);
+            n5 = s4(e3);
           }
           c3.push(r3 + n5);
         }
         return c3.push("}"), c3.join("");
       }, c2 = t2.__fontmetrics__.uncompress = function(t3) {
         if ("string" != typeof t3) throw new Error("Invalid argument passed to uncompress.");
-        for (var e3, r3, i3, a3, o3 = {}, s4 = 1, c3 = o3, u3 = [], l3 = "", h3 = "", f2 = t3.length - 1, d2 = 1; d2 < f2; d2 += 1) "'" == (a3 = t3[d2]) ? e3 ? (i3 = e3.join(""), e3 = void 0) : e3 = [] : e3 ? e3.push(a3) : "{" == a3 ? (u3.push([c3, i3]), c3 = {}, i3 = void 0) : "}" == a3 ? ((r3 = u3.pop())[0][r3[1]] = c3, i3 = void 0, c3 = r3[0]) : "-" == a3 ? s4 = -1 : void 0 === i3 ? n4.hasOwnProperty(a3) ? (l3 += n4[a3], i3 = parseInt(l3, 16) * s4, s4 = 1, l3 = "") : l3 += a3 : n4.hasOwnProperty(a3) ? (h3 += n4[a3], c3[i3] = parseInt(h3, 16) * s4, s4 = 1, i3 = void 0, h3 = "") : h3 += a3;
+        for (var e3, r3, i3, a3, o3 = {}, s5 = 1, c3 = o3, u3 = [], l3 = "", h3 = "", f2 = t3.length - 1, d2 = 1; d2 < f2; d2 += 1) "'" == (a3 = t3[d2]) ? e3 ? (i3 = e3.join(""), e3 = void 0) : e3 = [] : e3 ? e3.push(a3) : "{" == a3 ? (u3.push([c3, i3]), c3 = {}, i3 = void 0) : "}" == a3 ? ((r3 = u3.pop())[0][r3[1]] = c3, i3 = void 0, c3 = r3[0]) : "-" == a3 ? s5 = -1 : void 0 === i3 ? n4.hasOwnProperty(a3) ? (l3 += n4[a3], i3 = parseInt(l3, 16) * s5, s5 = 1, l3 = "") : l3 += a3 : n4.hasOwnProperty(a3) ? (h3 += n4[a3], c3[i3] = parseInt(h3, 16) * s5, s5 = 1, i3 = void 0, h3 = "") : h3 += a3;
         return o3;
       }, u2 = { codePages: ["WinAnsiEncoding"], WinAnsiEncoding: c2("{19m8n201n9q201o9r201s9l201t9m201u8m201w9n201x9o201y8o202k8q202l8r202m9p202q8p20aw8k203k8t203t8v203u9v2cq8s212m9t15m8w15n9w2dw9s16k8u16l9u17s9z17x8y17y9y}") }, l2 = { Unicode: { Courier: u2, "Courier-Bold": u2, "Courier-BoldOblique": u2, "Courier-Oblique": u2, Helvetica: u2, "Helvetica-Bold": u2, "Helvetica-BoldOblique": u2, "Helvetica-Oblique": u2, "Times-Roman": u2, "Times-Bold": u2, "Times-BoldItalic": u2, "Times-Italic": u2 } }, h2 = { Unicode: { "Courier-Oblique": c2("{'widths'{k3w'fof'6o}'kerning'{'fof'-6o}}"), "Times-BoldItalic": c2("{'widths'{k3o2q4ycx2r201n3m201o6o201s2l201t2l201u2l201w3m201x3m201y3m2k1t2l2r202m2n2n3m2o3m2p5n202q6o2r1w2s2l2t2l2u3m2v3t2w1t2x2l2y1t2z1w3k3m3l3m3m3m3n3m3o3m3p3m3q3m3r3m3s3m203t2l203u2l3v2l3w3t3x3t3y3t3z3m4k5n4l4m4m4m4n4m4o4s4p4m4q4m4r4s4s4y4t2r4u3m4v4m4w3x4x5t4y4s4z4s5k3x5l4s5m4m5n3r5o3x5p4s5q4m5r5t5s4m5t3x5u3x5v2l5w1w5x2l5y3t5z3m6k2l6l3m6m3m6n2w6o3m6p2w6q2l6r3m6s3r6t1w6u1w6v3m6w1w6x4y6y3r6z3m7k3m7l3m7m2r7n2r7o1w7p3r7q2w7r4m7s3m7t2w7u2r7v2n7w1q7x2n7y3t202l3mcl4mal2ram3man3mao3map3mar3mas2lat4uau1uav3maw3way4uaz2lbk2sbl3t'fof'6obo2lbp3tbq3mbr1tbs2lbu1ybv3mbz3mck4m202k3mcm4mcn4mco4mcp4mcq5ycr4mcs4mct4mcu4mcv4mcw2r2m3rcy2rcz2rdl4sdm4sdn4sdo4sdp4sdq4sds4sdt4sdu4sdv4sdw4sdz3mek3mel3mem3men3meo3mep3meq4ser2wes2wet2weu2wev2wew1wex1wey1wez1wfl3rfm3mfn3mfo3mfp3mfq3mfr3tfs3mft3rfu3rfv3rfw3rfz2w203k6o212m6o2dw2l2cq2l3t3m3u2l17s3x19m3m}'kerning'{cl{4qu5kt5qt5rs17ss5ts}201s{201ss}201t{cks4lscmscnscoscpscls2wu2yu201ts}201x{2wu2yu}2k{201ts}2w{4qx5kx5ou5qx5rs17su5tu}2x{17su5tu5ou}2y{4qx5kx5ou5qx5rs17ss5ts}'fof'-6ofn{17sw5tw5ou5qw5rs}7t{cksclscmscnscoscps4ls}3u{17su5tu5os5qs}3v{17su5tu5os5qs}7p{17su5tu}ck{4qu5kt5qt5rs17ss5ts}4l{4qu5kt5qt5rs17ss5ts}cm{4qu5kt5qt5rs17ss5ts}cn{4qu5kt5qt5rs17ss5ts}co{4qu5kt5qt5rs17ss5ts}cp{4qu5kt5qt5rs17ss5ts}6l{4qu5ou5qw5rt17su5tu}5q{ckuclucmucnucoucpu4lu}5r{ckuclucmucnucoucpu4lu}7q{cksclscmscnscoscps4ls}6p{4qu5ou5qw5rt17sw5tw}ek{4qu5ou5qw5rt17su5tu}el{4qu5ou5qw5rt17su5tu}em{4qu5ou5qw5rt17su5tu}en{4qu5ou5qw5rt17su5tu}eo{4qu5ou5qw5rt17su5tu}ep{4qu5ou5qw5rt17su5tu}es{17ss5ts5qs4qu}et{4qu5ou5qw5rt17sw5tw}eu{4qu5ou5qw5rt17ss5ts}ev{17ss5ts5qs4qu}6z{17sw5tw5ou5qw5rs}fm{17sw5tw5ou5qw5rs}7n{201ts}fo{17sw5tw5ou5qw5rs}fp{17sw5tw5ou5qw5rs}fq{17sw5tw5ou5qw5rs}7r{cksclscmscnscoscps4ls}fs{17sw5tw5ou5qw5rs}ft{17su5tu}fu{17su5tu}fv{17su5tu}fw{17su5tu}fz{cksclscmscnscoscps4ls}}}"), "Helvetica-Bold": c2("{'widths'{k3s2q4scx1w201n3r201o6o201s1w201t1w201u1w201w3m201x3m201y3m2k1w2l2l202m2n2n3r2o3r2p5t202q6o2r1s2s2l2t2l2u2r2v3u2w1w2x2l2y1w2z1w3k3r3l3r3m3r3n3r3o3r3p3r3q3r3r3r3s3r203t2l203u2l3v2l3w3u3x3u3y3u3z3x4k6l4l4s4m4s4n4s4o4s4p4m4q3x4r4y4s4s4t1w4u3r4v4s4w3x4x5n4y4s4z4y5k4m5l4y5m4s5n4m5o3x5p4s5q4m5r5y5s4m5t4m5u3x5v2l5w1w5x2l5y3u5z3r6k2l6l3r6m3x6n3r6o3x6p3r6q2l6r3x6s3x6t1w6u1w6v3r6w1w6x5t6y3x6z3x7k3x7l3x7m2r7n3r7o2l7p3x7q3r7r4y7s3r7t3r7u3m7v2r7w1w7x2r7y3u202l3rcl4sal2lam3ran3rao3rap3rar3ras2lat4tau2pav3raw3uay4taz2lbk2sbl3u'fof'6obo2lbp3xbq3rbr1wbs2lbu2obv3rbz3xck4s202k3rcm4scn4sco4scp4scq6ocr4scs4mct4mcu4mcv4mcw1w2m2zcy1wcz1wdl4sdm4ydn4ydo4ydp4ydq4yds4ydt4sdu4sdv4sdw4sdz3xek3rel3rem3ren3reo3rep3req5ter3res3ret3reu3rev3rew1wex1wey1wez1wfl3xfm3xfn3xfo3xfp3xfq3xfr3ufs3xft3xfu3xfv3xfw3xfz3r203k6o212m6o2dw2l2cq2l3t3r3u2l17s4m19m3r}'kerning'{cl{4qs5ku5ot5qs17sv5tv}201t{2ww4wy2yw}201w{2ks}201x{2ww4wy2yw}2k{201ts201xs}2w{7qs4qu5kw5os5qw5rs17su5tu7tsfzs}2x{5ow5qs}2y{7qs4qu5kw5os5qw5rs17su5tu7tsfzs}'fof'-6o7p{17su5tu5ot}ck{4qs5ku5ot5qs17sv5tv}4l{4qs5ku5ot5qs17sv5tv}cm{4qs5ku5ot5qs17sv5tv}cn{4qs5ku5ot5qs17sv5tv}co{4qs5ku5ot5qs17sv5tv}cp{4qs5ku5ot5qs17sv5tv}6l{17st5tt5os}17s{2kwclvcmvcnvcovcpv4lv4wwckv}5o{2kucltcmtcntcotcpt4lt4wtckt}5q{2ksclscmscnscoscps4ls4wvcks}5r{2ks4ws}5t{2kwclvcmvcnvcovcpv4lv4wwckv}eo{17st5tt5os}fu{17su5tu5ot}6p{17ss5ts}ek{17st5tt5os}el{17st5tt5os}em{17st5tt5os}en{17st5tt5os}6o{201ts}ep{17st5tt5os}es{17ss5ts}et{17ss5ts}eu{17ss5ts}ev{17ss5ts}6z{17su5tu5os5qt}fm{17su5tu5os5qt}fn{17su5tu5os5qt}fo{17su5tu5os5qt}fp{17su5tu5os5qt}fq{17su5tu5os5qt}fs{17su5tu5os5qt}ft{17su5tu5ot}7m{5os}fv{17su5tu5ot}fw{17su5tu5ot}}}"), Courier: c2("{'widths'{k3w'fof'6o}'kerning'{'fof'-6o}}"), "Courier-BoldOblique": c2("{'widths'{k3w'fof'6o}'kerning'{'fof'-6o}}"), "Times-Bold": c2("{'widths'{k3q2q5ncx2r201n3m201o6o201s2l201t2l201u2l201w3m201x3m201y3m2k1t2l2l202m2n2n3m2o3m2p6o202q6o2r1w2s2l2t2l2u3m2v3t2w1t2x2l2y1t2z1w3k3m3l3m3m3m3n3m3o3m3p3m3q3m3r3m3s3m203t2l203u2l3v2l3w3t3x3t3y3t3z3m4k5x4l4s4m4m4n4s4o4s4p4m4q3x4r4y4s4y4t2r4u3m4v4y4w4m4x5y4y4s4z4y5k3x5l4y5m4s5n3r5o4m5p4s5q4s5r6o5s4s5t4s5u4m5v2l5w1w5x2l5y3u5z3m6k2l6l3m6m3r6n2w6o3r6p2w6q2l6r3m6s3r6t1w6u2l6v3r6w1w6x5n6y3r6z3m7k3r7l3r7m2w7n2r7o2l7p3r7q3m7r4s7s3m7t3m7u2w7v2r7w1q7x2r7y3o202l3mcl4sal2lam3man3mao3map3mar3mas2lat4uau1yav3maw3tay4uaz2lbk2sbl3t'fof'6obo2lbp3rbr1tbs2lbu2lbv3mbz3mck4s202k3mcm4scn4sco4scp4scq6ocr4scs4mct4mcu4mcv4mcw2r2m3rcy2rcz2rdl4sdm4ydn4ydo4ydp4ydq4yds4ydt4sdu4sdv4sdw4sdz3rek3mel3mem3men3meo3mep3meq4ser2wes2wet2weu2wev2wew1wex1wey1wez1wfl3rfm3mfn3mfo3mfp3mfq3mfr3tfs3mft3rfu3rfv3rfw3rfz3m203k6o212m6o2dw2l2cq2l3t3m3u2l17s4s19m3m}'kerning'{cl{4qt5ks5ot5qy5rw17sv5tv}201t{cks4lscmscnscoscpscls4wv}2k{201ts}2w{4qu5ku7mu5os5qx5ru17su5tu}2x{17su5tu5ou5qs}2y{4qv5kv7mu5ot5qz5ru17su5tu}'fof'-6o7t{cksclscmscnscoscps4ls}3u{17su5tu5os5qu}3v{17su5tu5os5qu}fu{17su5tu5ou5qu}7p{17su5tu5ou5qu}ck{4qt5ks5ot5qy5rw17sv5tv}4l{4qt5ks5ot5qy5rw17sv5tv}cm{4qt5ks5ot5qy5rw17sv5tv}cn{4qt5ks5ot5qy5rw17sv5tv}co{4qt5ks5ot5qy5rw17sv5tv}cp{4qt5ks5ot5qy5rw17sv5tv}6l{17st5tt5ou5qu}17s{ckuclucmucnucoucpu4lu4wu}5o{ckuclucmucnucoucpu4lu4wu}5q{ckzclzcmzcnzcozcpz4lz4wu}5r{ckxclxcmxcnxcoxcpx4lx4wu}5t{ckuclucmucnucoucpu4lu4wu}7q{ckuclucmucnucoucpu4lu}6p{17sw5tw5ou5qu}ek{17st5tt5qu}el{17st5tt5ou5qu}em{17st5tt5qu}en{17st5tt5qu}eo{17st5tt5qu}ep{17st5tt5ou5qu}es{17ss5ts5qu}et{17sw5tw5ou5qu}eu{17sw5tw5ou5qu}ev{17ss5ts5qu}6z{17sw5tw5ou5qu5rs}fm{17sw5tw5ou5qu5rs}fn{17sw5tw5ou5qu5rs}fo{17sw5tw5ou5qu5rs}fp{17sw5tw5ou5qu5rs}fq{17sw5tw5ou5qu5rs}7r{cktcltcmtcntcotcpt4lt5os}fs{17sw5tw5ou5qu5rs}ft{17su5tu5ou5qu}7m{5os}fv{17su5tu5ou5qu}fw{17su5tu5ou5qu}fz{cksclscmscnscoscps4ls}}}"), Symbol: c2("{'widths'{k3uaw4r19m3m2k1t2l2l202m2y2n3m2p5n202q6o3k3m2s2l2t2l2v3r2w1t3m3m2y1t2z1wbk2sbl3r'fof'6o3n3m3o3m3p3m3q3m3r3m3s3m3t3m3u1w3v1w3w3r3x3r3y3r3z2wbp3t3l3m5v2l5x2l5z3m2q4yfr3r7v3k7w1o7x3k}'kerning'{'fof'-6o}}"), Helvetica: c2("{'widths'{k3p2q4mcx1w201n3r201o6o201s1q201t1q201u1q201w2l201x2l201y2l2k1w2l1w202m2n2n3r2o3r2p5t202q6o2r1n2s2l2t2l2u2r2v3u2w1w2x2l2y1w2z1w3k3r3l3r3m3r3n3r3o3r3p3r3q3r3r3r3s3r203t2l203u2l3v1w3w3u3x3u3y3u3z3r4k6p4l4m4m4m4n4s4o4s4p4m4q3x4r4y4s4s4t1w4u3m4v4m4w3r4x5n4y4s4z4y5k4m5l4y5m4s5n4m5o3x5p4s5q4m5r5y5s4m5t4m5u3x5v1w5w1w5x1w5y2z5z3r6k2l6l3r6m3r6n3m6o3r6p3r6q1w6r3r6s3r6t1q6u1q6v3m6w1q6x5n6y3r6z3r7k3r7l3r7m2l7n3m7o1w7p3r7q3m7r4s7s3m7t3m7u3m7v2l7w1u7x2l7y3u202l3rcl4mal2lam3ran3rao3rap3rar3ras2lat4tau2pav3raw3uay4taz2lbk2sbl3u'fof'6obo2lbp3rbr1wbs2lbu2obv3rbz3xck4m202k3rcm4mcn4mco4mcp4mcq6ocr4scs4mct4mcu4mcv4mcw1w2m2ncy1wcz1wdl4sdm4ydn4ydo4ydp4ydq4yds4ydt4sdu4sdv4sdw4sdz3xek3rel3rem3ren3reo3rep3req5ter3mes3ret3reu3rev3rew1wex1wey1wez1wfl3rfm3rfn3rfo3rfp3rfq3rfr3ufs3xft3rfu3rfv3rfw3rfz3m203k6o212m6o2dw2l2cq2l3t3r3u1w17s4m19m3r}'kerning'{5q{4wv}cl{4qs5kw5ow5qs17sv5tv}201t{2wu4w1k2yu}201x{2wu4wy2yu}17s{2ktclucmucnu4otcpu4lu4wycoucku}2w{7qs4qz5k1m17sy5ow5qx5rsfsu5ty7tufzu}2x{17sy5ty5oy5qs}2y{7qs4qz5k1m17sy5ow5qx5rsfsu5ty7tufzu}'fof'-6o7p{17sv5tv5ow}ck{4qs5kw5ow5qs17sv5tv}4l{4qs5kw5ow5qs17sv5tv}cm{4qs5kw5ow5qs17sv5tv}cn{4qs5kw5ow5qs17sv5tv}co{4qs5kw5ow5qs17sv5tv}cp{4qs5kw5ow5qs17sv5tv}6l{17sy5ty5ow}do{17st5tt}4z{17st5tt}7s{fst}dm{17st5tt}dn{17st5tt}5o{ckwclwcmwcnwcowcpw4lw4wv}dp{17st5tt}dq{17st5tt}7t{5ow}ds{17st5tt}5t{2ktclucmucnu4otcpu4lu4wycoucku}fu{17sv5tv5ow}6p{17sy5ty5ow5qs}ek{17sy5ty5ow}el{17sy5ty5ow}em{17sy5ty5ow}en{5ty}eo{17sy5ty5ow}ep{17sy5ty5ow}es{17sy5ty5qs}et{17sy5ty5ow5qs}eu{17sy5ty5ow5qs}ev{17sy5ty5ow5qs}6z{17sy5ty5ow5qs}fm{17sy5ty5ow5qs}fn{17sy5ty5ow5qs}fo{17sy5ty5ow5qs}fp{17sy5ty5qs}fq{17sy5ty5ow5qs}7r{5ow}fs{17sy5ty5ow5qs}ft{17sv5tv5ow}7m{5ow}fv{17sv5tv5ow}fw{17sv5tv5ow}}}"), "Helvetica-BoldOblique": c2("{'widths'{k3s2q4scx1w201n3r201o6o201s1w201t1w201u1w201w3m201x3m201y3m2k1w2l2l202m2n2n3r2o3r2p5t202q6o2r1s2s2l2t2l2u2r2v3u2w1w2x2l2y1w2z1w3k3r3l3r3m3r3n3r3o3r3p3r3q3r3r3r3s3r203t2l203u2l3v2l3w3u3x3u3y3u3z3x4k6l4l4s4m4s4n4s4o4s4p4m4q3x4r4y4s4s4t1w4u3r4v4s4w3x4x5n4y4s4z4y5k4m5l4y5m4s5n4m5o3x5p4s5q4m5r5y5s4m5t4m5u3x5v2l5w1w5x2l5y3u5z3r6k2l6l3r6m3x6n3r6o3x6p3r6q2l6r3x6s3x6t1w6u1w6v3r6w1w6x5t6y3x6z3x7k3x7l3x7m2r7n3r7o2l7p3x7q3r7r4y7s3r7t3r7u3m7v2r7w1w7x2r7y3u202l3rcl4sal2lam3ran3rao3rap3rar3ras2lat4tau2pav3raw3uay4taz2lbk2sbl3u'fof'6obo2lbp3xbq3rbr1wbs2lbu2obv3rbz3xck4s202k3rcm4scn4sco4scp4scq6ocr4scs4mct4mcu4mcv4mcw1w2m2zcy1wcz1wdl4sdm4ydn4ydo4ydp4ydq4yds4ydt4sdu4sdv4sdw4sdz3xek3rel3rem3ren3reo3rep3req5ter3res3ret3reu3rev3rew1wex1wey1wez1wfl3xfm3xfn3xfo3xfp3xfq3xfr3ufs3xft3xfu3xfv3xfw3xfz3r203k6o212m6o2dw2l2cq2l3t3r3u2l17s4m19m3r}'kerning'{cl{4qs5ku5ot5qs17sv5tv}201t{2ww4wy2yw}201w{2ks}201x{2ww4wy2yw}2k{201ts201xs}2w{7qs4qu5kw5os5qw5rs17su5tu7tsfzs}2x{5ow5qs}2y{7qs4qu5kw5os5qw5rs17su5tu7tsfzs}'fof'-6o7p{17su5tu5ot}ck{4qs5ku5ot5qs17sv5tv}4l{4qs5ku5ot5qs17sv5tv}cm{4qs5ku5ot5qs17sv5tv}cn{4qs5ku5ot5qs17sv5tv}co{4qs5ku5ot5qs17sv5tv}cp{4qs5ku5ot5qs17sv5tv}6l{17st5tt5os}17s{2kwclvcmvcnvcovcpv4lv4wwckv}5o{2kucltcmtcntcotcpt4lt4wtckt}5q{2ksclscmscnscoscps4ls4wvcks}5r{2ks4ws}5t{2kwclvcmvcnvcovcpv4lv4wwckv}eo{17st5tt5os}fu{17su5tu5ot}6p{17ss5ts}ek{17st5tt5os}el{17st5tt5os}em{17st5tt5os}en{17st5tt5os}6o{201ts}ep{17st5tt5os}es{17ss5ts}et{17ss5ts}eu{17ss5ts}ev{17ss5ts}6z{17su5tu5os5qt}fm{17su5tu5os5qt}fn{17su5tu5os5qt}fo{17su5tu5os5qt}fp{17su5tu5os5qt}fq{17su5tu5os5qt}fs{17su5tu5os5qt}ft{17su5tu5ot}7m{5os}fv{17su5tu5ot}fw{17su5tu5ot}}}"), ZapfDingbats: c2("{'widths'{k4u2k1w'fof'6o}'kerning'{'fof'-6o}}"), "Courier-Bold": c2("{'widths'{k3w'fof'6o}'kerning'{'fof'-6o}}"), "Times-Italic": c2("{'widths'{k3n2q4ycx2l201n3m201o5t201s2l201t2l201u2l201w3r201x3r201y3r2k1t2l2l202m2n2n3m2o3m2p5n202q5t2r1p2s2l2t2l2u3m2v4n2w1t2x2l2y1t2z1w3k3m3l3m3m3m3n3m3o3m3p3m3q3m3r3m3s3m203t2l203u2l3v2l3w4n3x4n3y4n3z3m4k5w4l3x4m3x4n4m4o4s4p3x4q3x4r4s4s4s4t2l4u2w4v4m4w3r4x5n4y4m4z4s5k3x5l4s5m3x5n3m5o3r5p4s5q3x5r5n5s3x5t3r5u3r5v2r5w1w5x2r5y2u5z3m6k2l6l3m6m3m6n2w6o3m6p2w6q1w6r3m6s3m6t1w6u1w6v2w6w1w6x4s6y3m6z3m7k3m7l3m7m2r7n2r7o1w7p3m7q2w7r4m7s2w7t2w7u2r7v2s7w1v7x2s7y3q202l3mcl3xal2ram3man3mao3map3mar3mas2lat4wau1vav3maw4nay4waz2lbk2sbl4n'fof'6obo2lbp3mbq3obr1tbs2lbu1zbv3mbz3mck3x202k3mcm3xcn3xco3xcp3xcq5tcr4mcs3xct3xcu3xcv3xcw2l2m2ucy2lcz2ldl4mdm4sdn4sdo4sdp4sdq4sds4sdt4sdu4sdv4sdw4sdz3mek3mel3mem3men3meo3mep3meq4mer2wes2wet2weu2wev2wew1wex1wey1wez1wfl3mfm3mfn3mfo3mfp3mfq3mfr4nfs3mft3mfu3mfv3mfw3mfz2w203k6o212m6m2dw2l2cq2l3t3m3u2l17s3r19m3m}'kerning'{cl{5kt4qw}201s{201sw}201t{201tw2wy2yy6q-t}201x{2wy2yy}2k{201tw}2w{7qs4qy7rs5ky7mw5os5qx5ru17su5tu}2x{17ss5ts5os}2y{7qs4qy7rs5ky7mw5os5qx5ru17su5tu}'fof'-6o6t{17ss5ts5qs}7t{5os}3v{5qs}7p{17su5tu5qs}ck{5kt4qw}4l{5kt4qw}cm{5kt4qw}cn{5kt4qw}co{5kt4qw}cp{5kt4qw}6l{4qs5ks5ou5qw5ru17su5tu}17s{2ks}5q{ckvclvcmvcnvcovcpv4lv}5r{ckuclucmucnucoucpu4lu}5t{2ks}6p{4qs5ks5ou5qw5ru17su5tu}ek{4qs5ks5ou5qw5ru17su5tu}el{4qs5ks5ou5qw5ru17su5tu}em{4qs5ks5ou5qw5ru17su5tu}en{4qs5ks5ou5qw5ru17su5tu}eo{4qs5ks5ou5qw5ru17su5tu}ep{4qs5ks5ou5qw5ru17su5tu}es{5ks5qs4qs}et{4qs5ks5ou5qw5ru17su5tu}eu{4qs5ks5qw5ru17su5tu}ev{5ks5qs4qs}ex{17ss5ts5qs}6z{4qv5ks5ou5qw5ru17su5tu}fm{4qv5ks5ou5qw5ru17su5tu}fn{4qv5ks5ou5qw5ru17su5tu}fo{4qv5ks5ou5qw5ru17su5tu}fp{4qv5ks5ou5qw5ru17su5tu}fq{4qv5ks5ou5qw5ru17su5tu}7r{5os}fs{4qv5ks5ou5qw5ru17su5tu}ft{17su5tu5qs}fu{17su5tu5qs}fv{17su5tu5qs}fw{17su5tu5qs}}}"), "Times-Roman": c2("{'widths'{k3n2q4ycx2l201n3m201o6o201s2l201t2l201u2l201w2w201x2w201y2w2k1t2l2l202m2n2n3m2o3m2p5n202q6o2r1m2s2l2t2l2u3m2v3s2w1t2x2l2y1t2z1w3k3m3l3m3m3m3n3m3o3m3p3m3q3m3r3m3s3m203t2l203u2l3v1w3w3s3x3s3y3s3z2w4k5w4l4s4m4m4n4m4o4s4p3x4q3r4r4s4s4s4t2l4u2r4v4s4w3x4x5t4y4s4z4s5k3r5l4s5m4m5n3r5o3x5p4s5q4s5r5y5s4s5t4s5u3x5v2l5w1w5x2l5y2z5z3m6k2l6l2w6m3m6n2w6o3m6p2w6q2l6r3m6s3m6t1w6u1w6v3m6w1w6x4y6y3m6z3m7k3m7l3m7m2l7n2r7o1w7p3m7q3m7r4s7s3m7t3m7u2w7v3k7w1o7x3k7y3q202l3mcl4sal2lam3man3mao3map3mar3mas2lat4wau1vav3maw3say4waz2lbk2sbl3s'fof'6obo2lbp3mbq2xbr1tbs2lbu1zbv3mbz2wck4s202k3mcm4scn4sco4scp4scq5tcr4mcs3xct3xcu3xcv3xcw2l2m2tcy2lcz2ldl4sdm4sdn4sdo4sdp4sdq4sds4sdt4sdu4sdv4sdw4sdz3mek2wel2wem2wen2weo2wep2weq4mer2wes2wet2weu2wev2wew1wex1wey1wez1wfl3mfm3mfn3mfo3mfp3mfq3mfr3sfs3mft3mfu3mfv3mfw3mfz3m203k6o212m6m2dw2l2cq2l3t3m3u1w17s4s19m3m}'kerning'{cl{4qs5ku17sw5ou5qy5rw201ss5tw201ws}201s{201ss}201t{ckw4lwcmwcnwcowcpwclw4wu201ts}2k{201ts}2w{4qs5kw5os5qx5ru17sx5tx}2x{17sw5tw5ou5qu}2y{4qs5kw5os5qx5ru17sx5tx}'fof'-6o7t{ckuclucmucnucoucpu4lu5os5rs}3u{17su5tu5qs}3v{17su5tu5qs}7p{17sw5tw5qs}ck{4qs5ku17sw5ou5qy5rw201ss5tw201ws}4l{4qs5ku17sw5ou5qy5rw201ss5tw201ws}cm{4qs5ku17sw5ou5qy5rw201ss5tw201ws}cn{4qs5ku17sw5ou5qy5rw201ss5tw201ws}co{4qs5ku17sw5ou5qy5rw201ss5tw201ws}cp{4qs5ku17sw5ou5qy5rw201ss5tw201ws}6l{17su5tu5os5qw5rs}17s{2ktclvcmvcnvcovcpv4lv4wuckv}5o{ckwclwcmwcnwcowcpw4lw4wu}5q{ckyclycmycnycoycpy4ly4wu5ms}5r{cktcltcmtcntcotcpt4lt4ws}5t{2ktclvcmvcnvcovcpv4lv4wuckv}7q{cksclscmscnscoscps4ls}6p{17su5tu5qw5rs}ek{5qs5rs}el{17su5tu5os5qw5rs}em{17su5tu5os5qs5rs}en{17su5qs5rs}eo{5qs5rs}ep{17su5tu5os5qw5rs}es{5qs}et{17su5tu5qw5rs}eu{17su5tu5qs5rs}ev{5qs}6z{17sv5tv5os5qx5rs}fm{5os5qt5rs}fn{17sv5tv5os5qx5rs}fo{17sv5tv5os5qx5rs}fp{5os5qt5rs}fq{5os5qt5rs}7r{ckuclucmucnucoucpu4lu5os}fs{17sv5tv5os5qx5rs}ft{17ss5ts5qs}fu{17sw5tw5qs}fv{17sw5tw5qs}fw{17ss5ts5qs}fz{ckuclucmucnucoucpu4lu5os5rs}}}"), "Helvetica-Oblique": c2("{'widths'{k3p2q4mcx1w201n3r201o6o201s1q201t1q201u1q201w2l201x2l201y2l2k1w2l1w202m2n2n3r2o3r2p5t202q6o2r1n2s2l2t2l2u2r2v3u2w1w2x2l2y1w2z1w3k3r3l3r3m3r3n3r3o3r3p3r3q3r3r3r3s3r203t2l203u2l3v1w3w3u3x3u3y3u3z3r4k6p4l4m4m4m4n4s4o4s4p4m4q3x4r4y4s4s4t1w4u3m4v4m4w3r4x5n4y4s4z4y5k4m5l4y5m4s5n4m5o3x5p4s5q4m5r5y5s4m5t4m5u3x5v1w5w1w5x1w5y2z5z3r6k2l6l3r6m3r6n3m6o3r6p3r6q1w6r3r6s3r6t1q6u1q6v3m6w1q6x5n6y3r6z3r7k3r7l3r7m2l7n3m7o1w7p3r7q3m7r4s7s3m7t3m7u3m7v2l7w1u7x2l7y3u202l3rcl4mal2lam3ran3rao3rap3rar3ras2lat4tau2pav3raw3uay4taz2lbk2sbl3u'fof'6obo2lbp3rbr1wbs2lbu2obv3rbz3xck4m202k3rcm4mcn4mco4mcp4mcq6ocr4scs4mct4mcu4mcv4mcw1w2m2ncy1wcz1wdl4sdm4ydn4ydo4ydp4ydq4yds4ydt4sdu4sdv4sdw4sdz3xek3rel3rem3ren3reo3rep3req5ter3mes3ret3reu3rev3rew1wex1wey1wez1wfl3rfm3rfn3rfo3rfp3rfq3rfr3ufs3xft3rfu3rfv3rfw3rfz3m203k6o212m6o2dw2l2cq2l3t3r3u1w17s4m19m3r}'kerning'{5q{4wv}cl{4qs5kw5ow5qs17sv5tv}201t{2wu4w1k2yu}201x{2wu4wy2yu}17s{2ktclucmucnu4otcpu4lu4wycoucku}2w{7qs4qz5k1m17sy5ow5qx5rsfsu5ty7tufzu}2x{17sy5ty5oy5qs}2y{7qs4qz5k1m17sy5ow5qx5rsfsu5ty7tufzu}'fof'-6o7p{17sv5tv5ow}ck{4qs5kw5ow5qs17sv5tv}4l{4qs5kw5ow5qs17sv5tv}cm{4qs5kw5ow5qs17sv5tv}cn{4qs5kw5ow5qs17sv5tv}co{4qs5kw5ow5qs17sv5tv}cp{4qs5kw5ow5qs17sv5tv}6l{17sy5ty5ow}do{17st5tt}4z{17st5tt}7s{fst}dm{17st5tt}dn{17st5tt}5o{ckwclwcmwcnwcowcpw4lw4wv}dp{17st5tt}dq{17st5tt}7t{5ow}ds{17st5tt}5t{2ktclucmucnu4otcpu4lu4wycoucku}fu{17sv5tv5ow}6p{17sy5ty5ow5qs}ek{17sy5ty5ow}el{17sy5ty5ow}em{17sy5ty5ow}en{5ty}eo{17sy5ty5ow}ep{17sy5ty5ow}es{17sy5ty5qs}et{17sy5ty5ow5qs}eu{17sy5ty5ow5qs}ev{17sy5ty5ow5qs}6z{17sy5ty5ow5qs}fm{17sy5ty5ow5qs}fn{17sy5ty5ow5qs}fo{17sy5ty5ow5qs}fp{17sy5ty5qs}fq{17sy5ty5ow5qs}7r{5ow}fs{17sy5ty5ow5qs}ft{17sv5tv5ow}7m{5ow}fv{17sv5tv5ow}fw{17sv5tv5ow}}}") } };
       t2.events.push(["addFont", function(t3) {
@@ -97467,8 +97754,8 @@ var require_jspdf_node_min = __commonJS({
         }
       }]);
     })(j), j.API.addSvgAsImage = function(t2, e2, n4, i2, a2, o2, c2, u2) {
-      if (isNaN(e2) || isNaN(n4)) throw s2.error("jsPDF.addSvgAsImage: Invalid coordinates", arguments), new Error("Invalid coordinates passed to jsPDF.addSvgAsImage");
-      if (isNaN(i2) || isNaN(a2)) throw s2.error("jsPDF.addSvgAsImage: Invalid measurements", arguments), new Error("Invalid measurements (width and/or height) passed to jsPDF.addSvgAsImage");
+      if (isNaN(e2) || isNaN(n4)) throw s3.error("jsPDF.addSvgAsImage: Invalid coordinates", arguments), new Error("Invalid coordinates passed to jsPDF.addSvgAsImage");
+      if (isNaN(i2) || isNaN(a2)) throw s3.error("jsPDF.addSvgAsImage: Invalid measurements", arguments), new Error("Invalid measurements (width and/or height) passed to jsPDF.addSvgAsImage");
       var l2 = document.createElement("canvas");
       l2.width = i2, l2.height = a2;
       var h2 = l2.getContext("2d");
@@ -97507,18 +97794,18 @@ var require_jspdf_node_min = __commonJS({
     }, j.API.viewerPreferences = function(t2, e2) {
       var r2;
       t2 = t2 || {}, e2 = e2 || false;
-      var n4, i2, a2, o2 = { HideToolbar: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, HideMenubar: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, HideWindowUI: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, FitWindow: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, CenterWindow: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, DisplayDocTitle: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.4 }, NonFullScreenPageMode: { defaultValue: "UseNone", value: "UseNone", type: "name", explicitSet: false, valueSet: ["UseNone", "UseOutlines", "UseThumbs", "UseOC"], pdfVersion: 1.3 }, Direction: { defaultValue: "L2R", value: "L2R", type: "name", explicitSet: false, valueSet: ["L2R", "R2L"], pdfVersion: 1.3 }, ViewArea: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, ViewClip: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintArea: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintClip: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintScaling: { defaultValue: "AppDefault", value: "AppDefault", type: "name", explicitSet: false, valueSet: ["AppDefault", "None"], pdfVersion: 1.6 }, Duplex: { defaultValue: "", value: "none", type: "name", explicitSet: false, valueSet: ["Simplex", "DuplexFlipShortEdge", "DuplexFlipLongEdge", "none"], pdfVersion: 1.7 }, PickTrayByPDFSize: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.7 }, PrintPageRange: { defaultValue: "", value: "", type: "array", explicitSet: false, valueSet: null, pdfVersion: 1.7 }, NumCopies: { defaultValue: 1, value: 1, type: "integer", explicitSet: false, valueSet: null, pdfVersion: 1.7 } }, s3 = Object.keys(o2), c2 = [], u2 = 0, l2 = 0, h2 = 0;
+      var n4, i2, a2, o2 = { HideToolbar: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, HideMenubar: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, HideWindowUI: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, FitWindow: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, CenterWindow: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.3 }, DisplayDocTitle: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.4 }, NonFullScreenPageMode: { defaultValue: "UseNone", value: "UseNone", type: "name", explicitSet: false, valueSet: ["UseNone", "UseOutlines", "UseThumbs", "UseOC"], pdfVersion: 1.3 }, Direction: { defaultValue: "L2R", value: "L2R", type: "name", explicitSet: false, valueSet: ["L2R", "R2L"], pdfVersion: 1.3 }, ViewArea: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, ViewClip: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintArea: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintClip: { defaultValue: "CropBox", value: "CropBox", type: "name", explicitSet: false, valueSet: ["MediaBox", "CropBox", "TrimBox", "BleedBox", "ArtBox"], pdfVersion: 1.4 }, PrintScaling: { defaultValue: "AppDefault", value: "AppDefault", type: "name", explicitSet: false, valueSet: ["AppDefault", "None"], pdfVersion: 1.6 }, Duplex: { defaultValue: "", value: "none", type: "name", explicitSet: false, valueSet: ["Simplex", "DuplexFlipShortEdge", "DuplexFlipLongEdge", "none"], pdfVersion: 1.7 }, PickTrayByPDFSize: { defaultValue: false, value: false, type: "boolean", explicitSet: false, valueSet: [true, false], pdfVersion: 1.7 }, PrintPageRange: { defaultValue: "", value: "", type: "array", explicitSet: false, valueSet: null, pdfVersion: 1.7 }, NumCopies: { defaultValue: 1, value: 1, type: "integer", explicitSet: false, valueSet: null, pdfVersion: 1.7 } }, s4 = Object.keys(o2), c2 = [], u2 = 0, l2 = 0, h2 = 0;
       function f2(t3, e3) {
         var r3, n5 = false;
         for (r3 = 0; r3 < t3.length; r3 += 1) t3[r3] === e3 && (n5 = true);
         return n5;
       }
       if (void 0 === this.internal.viewerpreferences && (this.internal.viewerpreferences = {}, this.internal.viewerpreferences.configuration = JSON.parse(JSON.stringify(o2)), this.internal.viewerpreferences.isSubscribed = false), r2 = this.internal.viewerpreferences.configuration, "reset" === t2 || true === e2) {
-        var d2 = s3.length;
-        for (h2 = 0; h2 < d2; h2 += 1) r2[s3[h2]].value = r2[s3[h2]].defaultValue, r2[s3[h2]].explicitSet = false;
+        var d2 = s4.length;
+        for (h2 = 0; h2 < d2; h2 += 1) r2[s4[h2]].value = r2[s4[h2]].defaultValue, r2[s4[h2]].explicitSet = false;
       }
       if ("object" == typeof t2) {
-        for (i2 in t2) if (a2 = t2[i2], f2(s3, i2) && void 0 !== a2) {
+        for (i2 in t2) if (a2 = t2[i2], f2(s4, i2) && void 0 !== a2) {
           if ("boolean" === r2[i2].type && "boolean" == typeof a2) r2[i2].value = a2;
           else if ("name" === r2[i2].type && f2(r2[i2].valueSet, a2)) r2[i2].value = a2;
           else if ("integer" === r2[i2].type && Number.isInteger(a2)) r2[i2].value = a2;
@@ -97575,23 +97862,23 @@ var require_jspdf_node_min = __commonJS({
       };
     })(j.API), (function(t2) {
       var e2 = t2.API, r2 = e2.pdfEscape16 = function(t3, e3) {
-        for (var r3, n5 = e3.metadata.Unicode.widths, i3 = ["", "0", "00", "000", "0000"], a2 = [""], o2 = 0, s3 = t3.length; o2 < s3; ++o2) {
+        for (var r3, n5 = e3.metadata.Unicode.widths, i3 = ["", "0", "00", "000", "0000"], a2 = [""], o2 = 0, s4 = t3.length; o2 < s4; ++o2) {
           if (r3 = e3.metadata.characterToGlyph(t3.charCodeAt(o2)), e3.metadata.glyIdsUsed.push(r3), e3.metadata.toUnicode[r3] = t3.charCodeAt(o2), -1 == n5.indexOf(r3) && (n5.push(r3), n5.push([parseInt(e3.metadata.widthOfGlyph(r3), 10)])), "0" == r3) return a2.join("");
           r3 = r3.toString(16), a2.push(i3[4 - r3.length], r3);
         }
         return a2.join("");
       }, n4 = function(t3) {
-        var e3, r3, n5, i3, a2, o2, s3;
-        for (a2 = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo <<\n  /Registry (Adobe)\n  /Ordering (UCS)\n  /Supplement 0\n>> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000><ffff>\nendcodespacerange", n5 = [], o2 = 0, s3 = (r3 = Object.keys(t3).sort(function(t4, e4) {
+        var e3, r3, n5, i3, a2, o2, s4;
+        for (a2 = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo <<\n  /Registry (Adobe)\n  /Ordering (UCS)\n  /Supplement 0\n>> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000><ffff>\nendcodespacerange", n5 = [], o2 = 0, s4 = (r3 = Object.keys(t3).sort(function(t4, e4) {
           return t4 - e4;
-        })).length; o2 < s3; o2++) e3 = r3[o2], n5.length >= 100 && (a2 += "\n" + n5.length + " beginbfchar\n" + n5.join("\n") + "\nendbfchar", n5 = []), void 0 !== t3[e3] && null !== t3[e3] && "function" == typeof t3[e3].toString && (i3 = ("0000" + t3[e3].toString(16)).slice(-4), e3 = ("0000" + (+e3).toString(16)).slice(-4), n5.push("<" + e3 + "><" + i3 + ">"));
+        })).length; o2 < s4; o2++) e3 = r3[o2], n5.length >= 100 && (a2 += "\n" + n5.length + " beginbfchar\n" + n5.join("\n") + "\nendbfchar", n5 = []), void 0 !== t3[e3] && null !== t3[e3] && "function" == typeof t3[e3].toString && (i3 = ("0000" + t3[e3].toString(16)).slice(-4), e3 = ("0000" + (+e3).toString(16)).slice(-4), n5.push("<" + e3 + "><" + i3 + ">"));
         return n5.length && (a2 += "\n" + n5.length + " beginbfchar\n" + n5.join("\n") + "\nendbfchar\n"), a2 + "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend";
       };
       e2.events.push(["putFont", function(e3) {
         !(function(e4) {
           var r3 = e4.font, i3 = e4.out, a2 = e4.newObject, o2 = e4.putStream;
           if (r3.metadata instanceof t2.API.TTFFont && "Identity-H" === r3.encoding) {
-            for (var s3 = r3.metadata.Unicode.widths, c2 = r3.metadata.subset.encode(r3.metadata.glyIdsUsed, 1), u2 = "", l2 = 0; l2 < c2.length; l2++) u2 += String.fromCharCode(c2[l2]);
+            for (var s4 = r3.metadata.Unicode.widths, c2 = r3.metadata.subset.encode(r3.metadata.glyIdsUsed, 1), u2 = "", l2 = 0; l2 < c2.length; l2++) u2 += String.fromCharCode(c2[l2]);
             var h2 = a2();
             o2({ data: u2, addLength1: true, objectId: h2 }), i3("endobj");
             var f2 = a2();
@@ -97599,14 +97886,14 @@ var require_jspdf_node_min = __commonJS({
             var d2 = a2();
             i3("<<"), i3("/Type /FontDescriptor"), i3("/FontName /" + S2(r3.fontName)), i3("/FontFile2 " + h2 + " 0 R"), i3("/FontBBox " + t2.API.PDFObject.convert(r3.metadata.bbox)), i3("/Flags " + r3.metadata.flags), i3("/StemV " + r3.metadata.stemV), i3("/ItalicAngle " + r3.metadata.italicAngle), i3("/Ascent " + r3.metadata.ascender), i3("/Descent " + r3.metadata.decender), i3("/CapHeight " + r3.metadata.capHeight), i3(">>"), i3("endobj");
             var p2 = a2();
-            i3("<<"), i3("/Type /Font"), i3("/BaseFont /" + S2(r3.fontName)), i3("/FontDescriptor " + d2 + " 0 R"), i3("/W " + t2.API.PDFObject.convert(s3)), i3("/CIDToGIDMap /Identity"), i3("/DW 1000"), i3("/Subtype /CIDFontType2"), i3("/CIDSystemInfo"), i3("<<"), i3("/Supplement 0"), i3("/Registry (Adobe)"), i3("/Ordering (" + r3.encoding + ")"), i3(">>"), i3(">>"), i3("endobj"), r3.objectNumber = a2(), i3("<<"), i3("/Type /Font"), i3("/Subtype /Type0"), i3("/ToUnicode " + f2 + " 0 R"), i3("/BaseFont /" + S2(r3.fontName)), i3("/Encoding /" + r3.encoding), i3("/DescendantFonts [" + p2 + " 0 R]"), i3(">>"), i3("endobj"), r3.isAlreadyPutted = true;
+            i3("<<"), i3("/Type /Font"), i3("/BaseFont /" + S2(r3.fontName)), i3("/FontDescriptor " + d2 + " 0 R"), i3("/W " + t2.API.PDFObject.convert(s4)), i3("/CIDToGIDMap /Identity"), i3("/DW 1000"), i3("/Subtype /CIDFontType2"), i3("/CIDSystemInfo"), i3("<<"), i3("/Supplement 0"), i3("/Registry (Adobe)"), i3("/Ordering (" + r3.encoding + ")"), i3(">>"), i3(">>"), i3("endobj"), r3.objectNumber = a2(), i3("<<"), i3("/Type /Font"), i3("/Subtype /Type0"), i3("/ToUnicode " + f2 + " 0 R"), i3("/BaseFont /" + S2(r3.fontName)), i3("/Encoding /" + r3.encoding), i3("/DescendantFonts [" + p2 + " 0 R]"), i3(">>"), i3("endobj"), r3.isAlreadyPutted = true;
           }
         })(e3);
       }]), e2.events.push(["putFont", function(e3) {
         !(function(e4) {
           var r3 = e4.font, i3 = e4.out, a2 = e4.newObject, o2 = e4.putStream;
           if (r3.metadata instanceof t2.API.TTFFont && "WinAnsiEncoding" === r3.encoding) {
-            for (var s3 = r3.metadata.rawData, c2 = "", u2 = 0; u2 < s3.length; u2++) c2 += String.fromCharCode(s3[u2]);
+            for (var s4 = r3.metadata.rawData, c2 = "", u2 = 0; u2 < s4.length; u2++) c2 += String.fromCharCode(s4[u2]);
             var l2 = a2();
             o2({ data: c2, addLength1: true, objectId: l2 }), i3("endobj");
             var h2 = a2();
@@ -97619,13 +97906,13 @@ var require_jspdf_node_min = __commonJS({
         })(e3);
       }]);
       var i2 = function(t3) {
-        var e3, n5 = t3.text || "", i3 = t3.x, a2 = t3.y, o2 = t3.options || {}, s3 = t3.mutex || {}, c2 = s3.pdfEscape, u2 = s3.activeFontKey, l2 = s3.fonts, h2 = u2, f2 = "", d2 = 0, p2 = "", g2 = l2[h2].encoding;
-        if ("Identity-H" !== l2[h2].encoding) return { text: n5, x: i3, y: a2, options: o2, mutex: s3 };
+        var e3, n5 = t3.text || "", i3 = t3.x, a2 = t3.y, o2 = t3.options || {}, s4 = t3.mutex || {}, c2 = s4.pdfEscape, u2 = s4.activeFontKey, l2 = s4.fonts, h2 = u2, f2 = "", d2 = 0, p2 = "", g2 = l2[h2].encoding;
+        if ("Identity-H" !== l2[h2].encoding) return { text: n5, x: i3, y: a2, options: o2, mutex: s4 };
         for (p2 = n5, h2 = u2, Array.isArray(n5) && (p2 = n5[0]), d2 = 0; d2 < p2.length; d2 += 1) l2[h2].metadata.hasOwnProperty("cmap") && (e3 = l2[h2].metadata.cmap.unicode.codeMap[p2[d2].charCodeAt(0)]), e3 || p2[d2].charCodeAt(0) < 256 && l2[h2].metadata.hasOwnProperty("Unicode") ? f2 += p2[d2] : f2 += "";
         var m2 = "";
         return parseInt(h2.slice(1)) < 14 || "WinAnsiEncoding" === g2 ? m2 = c2(f2, h2).split("").map(function(t4) {
           return t4.charCodeAt(0).toString(16);
-        }).join("") : "Identity-H" === g2 && (m2 = r2(f2, l2[h2])), s3.isHex = true, { text: m2, x: i3, y: a2, options: o2, mutex: s3 };
+        }).join("") : "Identity-H" === g2 && (m2 = r2(f2, l2[h2])), s4.isHex = true, { text: m2, x: i3, y: a2, options: o2, mutex: s4 };
       };
       e2.events.push(["postProcessText", function(t3) {
         var e3 = t3.text || "", r3 = [], n5 = { text: e3, x: t3.x, y: t3.y, options: t3.options, mutex: t3.mutex };
@@ -97660,7 +97947,7 @@ var require_jspdf_node_min = __commonJS({
      */
     (function(t2) {
       t2.__bidiEngine__ = t2.prototype.__bidiEngine__ = function(t3) {
-        var r3, n4, i2, a2, o2, s3, c2, u2 = e2, l2 = [[0, 3, 0, 1, 0, 0, 0], [0, 3, 0, 1, 2, 2, 0], [0, 3, 0, 17, 2, 0, 1], [0, 3, 5, 5, 4, 1, 0], [0, 3, 21, 21, 4, 0, 1], [0, 3, 5, 5, 4, 2, 0]], h2 = [[2, 0, 1, 1, 0, 1, 0], [2, 0, 1, 1, 0, 2, 0], [2, 0, 2, 1, 3, 2, 0], [2, 0, 2, 33, 3, 1, 1]], f2 = { L: 0, R: 1, EN: 2, AN: 3, N: 4, B: 5, S: 6 }, d2 = { 0: 0, 5: 1, 6: 2, 7: 3, 32: 4, 251: 5, 254: 6, 255: 7 }, p2 = ["(", ")", "(", "<", ">", "<", "[", "]", "[", "{", "}", "{", "\xAB", "\xBB", "\xAB", "\u2039", "\u203A", "\u2039", "\u2045", "\u2046", "\u2045", "\u207D", "\u207E", "\u207D", "\u208D", "\u208E", "\u208D", "\u2264", "\u2265", "\u2264", "\u2329", "\u232A", "\u2329", "\uFE59", "\uFE5A", "\uFE59", "\uFE5B", "\uFE5C", "\uFE5B", "\uFE5D", "\uFE5E", "\uFE5D", "\uFE64", "\uFE65", "\uFE64"], g2 = new RegExp(/^([1-4|9]|1[0-9]|2[0-9]|3[0168]|4[04589]|5[012]|7[78]|159|16[0-9]|17[0-2]|21[569]|22[03489]|250)$/), m2 = false, v2 = 0;
+        var r3, n4, i2, a2, o2, s4, c2, u2 = e2, l2 = [[0, 3, 0, 1, 0, 0, 0], [0, 3, 0, 1, 2, 2, 0], [0, 3, 0, 17, 2, 0, 1], [0, 3, 5, 5, 4, 1, 0], [0, 3, 21, 21, 4, 0, 1], [0, 3, 5, 5, 4, 2, 0]], h2 = [[2, 0, 1, 1, 0, 1, 0], [2, 0, 1, 1, 0, 2, 0], [2, 0, 2, 1, 3, 2, 0], [2, 0, 2, 33, 3, 1, 1]], f2 = { L: 0, R: 1, EN: 2, AN: 3, N: 4, B: 5, S: 6 }, d2 = { 0: 0, 5: 1, 6: 2, 7: 3, 32: 4, 251: 5, 254: 6, 255: 7 }, p2 = ["(", ")", "(", "<", ">", "<", "[", "]", "[", "{", "}", "{", "\xAB", "\xBB", "\xAB", "\u2039", "\u203A", "\u2039", "\u2045", "\u2046", "\u2045", "\u207D", "\u207E", "\u207D", "\u208D", "\u208E", "\u208D", "\u2264", "\u2265", "\u2264", "\u2329", "\u232A", "\u2329", "\uFE59", "\uFE5A", "\uFE59", "\uFE5B", "\uFE5C", "\uFE5B", "\uFE5D", "\uFE5E", "\uFE5D", "\uFE64", "\uFE65", "\uFE64"], g2 = new RegExp(/^([1-4|9]|1[0-9]|2[0-9]|3[0168]|4[04589]|5[012]|7[78]|159|16[0-9]|17[0-2]|21[569]|22[03489]|250)$/), m2 = false, v2 = 0;
         this.__bidiEngine__ = {};
         var b2 = function(t4) {
           var e3 = t4.charCodeAt(), r4 = e3 >> 8, n5 = d2[r4];
@@ -97671,8 +97958,8 @@ var require_jspdf_node_min = __commonJS({
             if ("R" === e3) return true;
           }
           return false;
-        }, w2 = function(t4, e3, o3, s4) {
-          var c3, u3, l3, h3, f3 = e3[s4];
+        }, w2 = function(t4, e3, o3, s5) {
+          var c3, u3, l3, h3, f3 = e3[s5];
           switch (f3) {
             case "L":
             case "R":
@@ -97697,13 +97984,13 @@ var require_jspdf_node_min = __commonJS({
               f3 = "N";
               break;
             case "CS":
-              s4 < 1 || s4 + 1 >= e3.length || "EN" !== (c3 = o3[s4 - 1]) && "AN" !== c3 || "EN" !== (u3 = e3[s4 + 1]) && "AN" !== u3 ? f3 = "N" : m2 && (u3 = "AN"), f3 = u3 === c3 ? u3 : "N";
+              s5 < 1 || s5 + 1 >= e3.length || "EN" !== (c3 = o3[s5 - 1]) && "AN" !== c3 || "EN" !== (u3 = e3[s5 + 1]) && "AN" !== u3 ? f3 = "N" : m2 && (u3 = "AN"), f3 = u3 === c3 ? u3 : "N";
               break;
             case "ES":
-              f3 = "EN" === (c3 = s4 > 0 ? o3[s4 - 1] : "B") && s4 + 1 < e3.length && "EN" === e3[s4 + 1] ? "EN" : "N";
+              f3 = "EN" === (c3 = s5 > 0 ? o3[s5 - 1] : "B") && s5 + 1 < e3.length && "EN" === e3[s5 + 1] ? "EN" : "N";
               break;
             case "ET":
-              if (s4 > 0 && "EN" === o3[s4 - 1]) {
+              if (s5 > 0 && "EN" === o3[s5 - 1]) {
                 f3 = "EN";
                 break;
               }
@@ -97711,21 +97998,21 @@ var require_jspdf_node_min = __commonJS({
                 f3 = "N";
                 break;
               }
-              for (l3 = s4 + 1, h3 = e3.length; l3 < h3 && "ET" === e3[l3]; ) l3++;
+              for (l3 = s5 + 1, h3 = e3.length; l3 < h3 && "ET" === e3[l3]; ) l3++;
               f3 = l3 < h3 && "EN" === e3[l3] ? "EN" : "N";
               break;
             case "NSM":
               if (i2 && !a2) {
-                for (h3 = e3.length, l3 = s4 + 1; l3 < h3 && "NSM" === e3[l3]; ) l3++;
+                for (h3 = e3.length, l3 = s5 + 1; l3 < h3 && "NSM" === e3[l3]; ) l3++;
                 if (l3 < h3) {
-                  var d3 = t4[s4], p3 = d3 >= 1425 && d3 <= 2303 || 64286 === d3;
+                  var d3 = t4[s5], p3 = d3 >= 1425 && d3 <= 2303 || 64286 === d3;
                   if (c3 = e3[l3], p3 && ("R" === c3 || "AL" === c3)) {
                     f3 = "R";
                     break;
                   }
                 }
               }
-              f3 = s4 < 1 || "B" === (c3 = e3[s4 - 1]) ? "N" : o3[s4 - 1];
+              f3 = s5 < 1 || "B" === (c3 = e3[s5 - 1]) ? "N" : o3[s5 - 1];
               break;
             case "B":
               m2 = false, r3 = true, f3 = v2;
@@ -97738,19 +98025,19 @@ var require_jspdf_node_min = __commonJS({
           var n5 = t4.split("");
           return r4 && L2(n5, r4, { hiLevel: v2 }), n5.reverse(), e3 && e3.reverse(), n5.join("");
         }, L2 = function(t4, e3, i3) {
-          var a3, o3, s4, c3, u3, d3 = -1, p3 = t4.length, g3 = 0, y3 = [], N3 = v2 ? h2 : l2, L3 = [];
+          var a3, o3, s5, c3, u3, d3 = -1, p3 = t4.length, g3 = 0, y3 = [], N3 = v2 ? h2 : l2, L3 = [];
           for (m2 = false, r3 = false, n4 = false, o3 = 0; o3 < p3; o3++) L3[o3] = b2(t4[o3]);
-          for (s4 = 0; s4 < p3; s4++) {
-            if (u3 = g3, y3[s4] = w2(t4, L3, y3, s4), a3 = 240 & (g3 = N3[u3][f2[y3[s4]]]), g3 &= 15, e3[s4] = c3 = N3[g3][5], a3 > 0) if (16 === a3) {
-              for (o3 = d3; o3 < s4; o3++) e3[o3] = 1;
+          for (s5 = 0; s5 < p3; s5++) {
+            if (u3 = g3, y3[s5] = w2(t4, L3, y3, s5), a3 = 240 & (g3 = N3[u3][f2[y3[s5]]]), g3 &= 15, e3[s5] = c3 = N3[g3][5], a3 > 0) if (16 === a3) {
+              for (o3 = d3; o3 < s5; o3++) e3[o3] = 1;
               d3 = -1;
             } else d3 = -1;
-            if (N3[g3][6]) -1 === d3 && (d3 = s4);
+            if (N3[g3][6]) -1 === d3 && (d3 = s5);
             else if (d3 > -1) {
-              for (o3 = d3; o3 < s4; o3++) e3[o3] = c3;
+              for (o3 = d3; o3 < s5; o3++) e3[o3] = c3;
               d3 = -1;
             }
-            "B" === L3[s4] && (e3[s4] = 0), i3.hiLevel |= c3;
+            "B" === L3[s5] && (e3[s5] = 0), i3.hiLevel |= c3;
           }
           n4 && (function(t5, e4, r4) {
             for (var n5 = 0; n5 < r4; n5++) if ("S" === t5[n5]) {
@@ -97761,10 +98048,10 @@ var require_jspdf_node_min = __commonJS({
         }, x2 = function(t4, e3, n5, i3, a3) {
           if (!(a3.hiLevel < t4)) {
             if (1 === t4 && 1 === v2 && !r3) return e3.reverse(), void (n5 && n5.reverse());
-            for (var o3, s4, c3, u3, l3 = e3.length, h3 = 0; h3 < l3; ) {
+            for (var o3, s5, c3, u3, l3 = e3.length, h3 = 0; h3 < l3; ) {
               if (i3[h3] >= t4) {
                 for (c3 = h3 + 1; c3 < l3 && i3[c3] >= t4; ) c3++;
-                for (u3 = h3, s4 = c3 - 1; u3 < s4; u3++, s4--) o3 = e3[u3], e3[u3] = e3[s4], e3[s4] = o3, n5 && (o3 = n5[u3], n5[u3] = n5[s4], n5[s4] = o3);
+                for (u3 = h3, s5 = c3 - 1; u3 < s5; u3++, s5--) o3 = e3[u3], e3[u3] = e3[s5], e3[s5] = o3, n5 && (o3 = n5[u3], n5[u3] = n5[s5], n5[s5] = o3);
                 h3 = c3;
               }
               h3++;
@@ -97779,13 +98066,13 @@ var require_jspdf_node_min = __commonJS({
         return this.__bidiEngine__.doBidiReorder = function(t4, e3, r4) {
           if ((function(t5, e4) {
             if (e4) for (var r5 = 0; r5 < t5.length; r5++) e4[r5] = r5;
-            void 0 === a2 && (a2 = y2(t5)), void 0 === s3 && (s3 = y2(t5));
-          })(t4, e3), i2 || !o2 || s3) if (i2 && o2 && a2 ^ s3) v2 = a2 ? 1 : 0, t4 = N2(t4, e3, r4);
-          else if (!i2 && o2 && s3) v2 = a2 ? 1 : 0, t4 = A3(t4, e3, r4), t4 = N2(t4, e3);
-          else if (!i2 || a2 || o2 || s3) {
-            if (i2 && !o2 && a2 ^ s3) t4 = N2(t4, e3), a2 ? (v2 = 0, t4 = A3(t4, e3, r4)) : (v2 = 1, t4 = A3(t4, e3, r4), t4 = N2(t4, e3));
-            else if (i2 && a2 && !o2 && s3) v2 = 1, t4 = A3(t4, e3, r4), t4 = N2(t4, e3);
-            else if (!i2 && !o2 && a2 ^ s3) {
+            void 0 === a2 && (a2 = y2(t5)), void 0 === s4 && (s4 = y2(t5));
+          })(t4, e3), i2 || !o2 || s4) if (i2 && o2 && a2 ^ s4) v2 = a2 ? 1 : 0, t4 = N2(t4, e3, r4);
+          else if (!i2 && o2 && s4) v2 = a2 ? 1 : 0, t4 = A3(t4, e3, r4), t4 = N2(t4, e3);
+          else if (!i2 || a2 || o2 || s4) {
+            if (i2 && !o2 && a2 ^ s4) t4 = N2(t4, e3), a2 ? (v2 = 0, t4 = A3(t4, e3, r4)) : (v2 = 1, t4 = A3(t4, e3, r4), t4 = N2(t4, e3));
+            else if (i2 && a2 && !o2 && s4) v2 = 1, t4 = A3(t4, e3, r4), t4 = N2(t4, e3);
+            else if (!i2 && !o2 && a2 ^ s4) {
               var n5 = c2;
               a2 ? (v2 = 1, t4 = A3(t4, e3, r4), v2 = 0, c2 = false, t4 = A3(t4, e3, r4), c2 = n5) : (v2 = 0, t4 = A3(t4, e3, r4), t4 = N2(t4, e3), v2 = 1, c2 = false, t4 = A3(t4, e3, r4), c2 = n5, t4 = N2(t4, e3));
             }
@@ -97793,7 +98080,7 @@ var require_jspdf_node_min = __commonJS({
           else v2 = a2 ? 1 : 0, t4 = A3(t4, e3, r4);
           return t4;
         }, this.__bidiEngine__.setOptions = function(t4) {
-          t4 && (i2 = t4.isInputVisual, o2 = t4.isOutputVisual, a2 = t4.isInputRtl, s3 = t4.isOutputRtl, c2 = t4.isSymmetricSwapping);
+          t4 && (i2 = t4.isInputVisual, o2 = t4.isOutputVisual, a2 = t4.isInputRtl, s4 = t4.isOutputRtl, c2 = t4.isSymmetricSwapping);
         }, this.__bidiEngine__.setOptions(t3), this.__bidiEngine__;
       };
       var e2 = ["BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "S", "B", "S", "WS", "B", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "B", "B", "B", "S", "WS", "N", "N", "ET", "ET", "ET", "N", "N", "N", "N", "N", "ES", "CS", "ES", "CS", "CS", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "CS", "N", "N", "N", "N", "N", "N", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "N", "N", "N", "N", "N", "N", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "N", "N", "N", "N", "BN", "BN", "BN", "BN", "BN", "BN", "B", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "BN", "CS", "N", "ET", "ET", "ET", "ET", "N", "N", "N", "N", "L", "N", "N", "BN", "N", "N", "ET", "ET", "EN", "EN", "N", "L", "N", "N", "N", "EN", "L", "N", "N", "N", "N", "N", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "N", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "N", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "N", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "N", "N", "L", "L", "L", "L", "L", "L", "L", "N", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "N", "L", "N", "N", "N", "N", "N", "ET", "N", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "R", "NSM", "R", "NSM", "NSM", "R", "NSM", "NSM", "R", "NSM", "N", "N", "N", "N", "N", "N", "N", "N", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "N", "N", "N", "N", "N", "R", "R", "R", "R", "R", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "AN", "AN", "AN", "AN", "AN", "AN", "N", "N", "AL", "ET", "ET", "AL", "CS", "AL", "N", "N", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "AL", "AL", "N", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "AN", "AN", "AN", "AN", "AN", "AN", "AN", "AN", "AN", "AN", "ET", "AN", "AN", "AL", "AL", "AL", "NSM", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "AN", "N", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "AL", "AL", "NSM", "NSM", "N", "NSM", "NSM", "NSM", "NSM", "AL", "AL", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "N", "AL", "AL", "NSM", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "N", "N", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "AL", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "R", "R", "N", "N", "N", "N", "R", "N", "N", "N", "N", "N", "WS", "WS", "WS", "WS", "WS", "WS", "WS", "WS", "WS", "WS", "WS", "BN", "BN", "BN", "L", "R", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "WS", "B", "LRE", "RLE", "PDF", "LRO", "RLO", "CS", "ET", "ET", "ET", "ET", "ET", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "CS", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "WS", "BN", "BN", "BN", "BN", "BN", "N", "LRI", "RLI", "FSI", "PDI", "BN", "BN", "BN", "BN", "BN", "BN", "EN", "L", "N", "N", "EN", "EN", "EN", "EN", "EN", "EN", "ES", "ES", "N", "N", "N", "L", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "ES", "ES", "N", "N", "N", "N", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "N", "N", "N", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "ET", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "L", "L", "L", "L", "L", "L", "L", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "L", "L", "L", "L", "L", "N", "N", "N", "N", "N", "R", "NSM", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "ES", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "N", "R", "R", "R", "R", "R", "N", "R", "N", "R", "R", "N", "R", "R", "N", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "NSM", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "CS", "N", "CS", "N", "N", "CS", "N", "N", "N", "N", "N", "N", "N", "N", "N", "ET", "N", "N", "ES", "ES", "N", "N", "N", "N", "N", "ET", "ET", "N", "N", "N", "N", "N", "AL", "AL", "AL", "AL", "AL", "N", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "AL", "N", "N", "BN", "N", "N", "N", "ET", "ET", "ET", "N", "N", "N", "N", "N", "ES", "CS", "ES", "CS", "CS", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "EN", "CS", "N", "N", "N", "N", "N", "N", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "N", "N", "N", "N", "N", "N", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L", "N", "N", "N", "L", "L", "L", "L", "L", "L", "N", "N", "L", "L", "L", "L", "L", "L", "N", "N", "L", "L", "L", "L", "L", "L", "N", "N", "L", "L", "L", "N", "N", "N", "ET", "ET", "N", "N", "N", "ET", "ET", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N", "N"], r2 = new t2.__bidiEngine__({ isInputVisual: true });
@@ -97882,8 +98169,8 @@ var require_jspdf_node_min = __commonJS({
       }, t2.prototype.writeShort = function(t3) {
         return this.writeInt16(t3);
       }, t2.prototype.readLongLong = function() {
-        var t3, e2, r2, n4, i2, a2, o2, s3;
-        return t3 = this.readByte(), e2 = this.readByte(), r2 = this.readByte(), n4 = this.readByte(), i2 = this.readByte(), a2 = this.readByte(), o2 = this.readByte(), s3 = this.readByte(), 128 & t3 ? -1 * (72057594037927940 * (255 ^ t3) + 281474976710656 * (255 ^ e2) + 1099511627776 * (255 ^ r2) + 4294967296 * (255 ^ n4) + 16777216 * (255 ^ i2) + 65536 * (255 ^ a2) + 256 * (255 ^ o2) + (255 ^ s3) + 1) : 72057594037927940 * t3 + 281474976710656 * e2 + 1099511627776 * r2 + 4294967296 * n4 + 16777216 * i2 + 65536 * a2 + 256 * o2 + s3;
+        var t3, e2, r2, n4, i2, a2, o2, s4;
+        return t3 = this.readByte(), e2 = this.readByte(), r2 = this.readByte(), n4 = this.readByte(), i2 = this.readByte(), a2 = this.readByte(), o2 = this.readByte(), s4 = this.readByte(), 128 & t3 ? -1 * (72057594037927940 * (255 ^ t3) + 281474976710656 * (255 ^ e2) + 1099511627776 * (255 ^ r2) + 4294967296 * (255 ^ n4) + 16777216 * (255 ^ i2) + 65536 * (255 ^ a2) + 256 * (255 ^ o2) + (255 ^ s4) + 1) : 72057594037927940 * t3 + 281474976710656 * e2 + 1099511627776 * r2 + 4294967296 * n4 + 16777216 * i2 + 65536 * a2 + 256 * o2 + s4;
       }, t2.prototype.writeLongLong = function(t3) {
         var e2, r2;
         return e2 = Math.floor(t3 / 4294967296), r2 = 4294967295 & t3, this.writeByte(e2 >> 24 & 255), this.writeByte(e2 >> 16 & 255), this.writeByte(e2 >> 8 & 255), this.writeByte(255 & e2), this.writeByte(r2 >> 24 & 255), this.writeByte(r2 >> 16 & 255), this.writeByte(r2 >> 8 & 255), this.writeByte(255 & r2);
@@ -97908,8 +98195,8 @@ var require_jspdf_node_min = __commonJS({
         for (this.scalarType = t3.readInt(), this.tableCount = t3.readShort(), this.searchRange = t3.readShort(), this.entrySelector = t3.readShort(), this.rangeShift = t3.readShort(), this.tables = {}, r2 = 0, n4 = this.tableCount; 0 <= n4 ? r2 < n4 : r2 > n4; r2 = 0 <= n4 ? ++r2 : --r2) e3 = { tag: t3.readString(4), checksum: t3.readInt(), offset: t3.readInt(), length: t3.readInt() }, this.tables[e3.tag] = e3;
       }
       return e2.prototype.encode = function(e3) {
-        var r2, n4, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2;
-        for (p2 in f2 = Object.keys(e3).length, s3 = Math.log(2), l2 = 16 * Math.floor(Math.log(f2) / s3), a2 = Math.floor(l2 / s3), u2 = 16 * f2 - l2, (n4 = new ae()).writeInt(this.scalarType), n4.writeShort(f2), n4.writeShort(l2), n4.writeShort(a2), n4.writeShort(u2), i2 = 16 * f2, c2 = n4.pos + i2, o2 = null, d2 = [], e3) for (h2 = e3[p2], n4.writeString(p2), n4.writeInt(t2(h2)), n4.writeInt(c2), n4.writeInt(h2.length), d2 = d2.concat(h2), "head" === p2 && (o2 = c2), c2 += h2.length; c2 % 4; ) d2.push(0), c2++;
+        var r2, n4, i2, a2, o2, s4, c2, u2, l2, h2, f2, d2, p2;
+        for (p2 in f2 = Object.keys(e3).length, s4 = Math.log(2), l2 = 16 * Math.floor(Math.log(f2) / s4), a2 = Math.floor(l2 / s4), u2 = 16 * f2 - l2, (n4 = new ae()).writeInt(this.scalarType), n4.writeShort(f2), n4.writeShort(l2), n4.writeShort(a2), n4.writeShort(u2), i2 = 16 * f2, c2 = n4.pos + i2, o2 = null, d2 = [], e3) for (h2 = e3[p2], n4.writeString(p2), n4.writeInt(t2(h2)), n4.writeInt(c2), n4.writeInt(h2.length), d2 = d2.concat(h2), "head" === p2 && (o2 = c2), c2 += h2.length; c2 % 4; ) d2.push(0), c2++;
         return n4.write(d2), r2 = 2981146554 - t2(n4.data), n4.pos = o2 + 8, n4.writeUInt32(r2), n4.data;
       }, t2 = function(t3) {
         var e3, r2, n4, i2;
@@ -97950,38 +98237,38 @@ var require_jspdf_node_min = __commonJS({
     })();
     var le = (function() {
       function t2(t3, e2) {
-        var r2, n4, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2, g2, m2, v2, b2;
+        var r2, n4, i2, a2, o2, s4, c2, u2, l2, h2, f2, d2, p2, g2, m2, v2, b2;
         switch (this.platformID = t3.readUInt16(), this.encodingID = t3.readShort(), this.offset = e2 + t3.readInt(), l2 = t3.pos, t3.pos = this.offset, this.format = t3.readUInt16(), this.length = t3.readUInt16(), this.language = t3.readUInt16(), this.isUnicode = 3 === this.platformID && 1 === this.encodingID && 4 === this.format || 0 === this.platformID && 4 === this.format, this.codeMap = {}, this.format) {
           case 0:
-            for (s3 = 0; s3 < 256; ++s3) this.codeMap[s3] = t3.readByte();
+            for (s4 = 0; s4 < 256; ++s4) this.codeMap[s4] = t3.readByte();
             break;
           case 4:
             for (f2 = t3.readUInt16(), h2 = f2 / 2, t3.pos += 6, i2 = (function() {
               var e3, r3;
-              for (r3 = [], s3 = e3 = 0; 0 <= h2 ? e3 < h2 : e3 > h2; s3 = 0 <= h2 ? ++e3 : --e3) r3.push(t3.readUInt16());
+              for (r3 = [], s4 = e3 = 0; 0 <= h2 ? e3 < h2 : e3 > h2; s4 = 0 <= h2 ? ++e3 : --e3) r3.push(t3.readUInt16());
               return r3;
             })(), t3.pos += 2, p2 = (function() {
               var e3, r3;
-              for (r3 = [], s3 = e3 = 0; 0 <= h2 ? e3 < h2 : e3 > h2; s3 = 0 <= h2 ? ++e3 : --e3) r3.push(t3.readUInt16());
+              for (r3 = [], s4 = e3 = 0; 0 <= h2 ? e3 < h2 : e3 > h2; s4 = 0 <= h2 ? ++e3 : --e3) r3.push(t3.readUInt16());
               return r3;
             })(), c2 = (function() {
               var e3, r3;
-              for (r3 = [], s3 = e3 = 0; 0 <= h2 ? e3 < h2 : e3 > h2; s3 = 0 <= h2 ? ++e3 : --e3) r3.push(t3.readUInt16());
+              for (r3 = [], s4 = e3 = 0; 0 <= h2 ? e3 < h2 : e3 > h2; s4 = 0 <= h2 ? ++e3 : --e3) r3.push(t3.readUInt16());
               return r3;
             })(), u2 = (function() {
               var e3, r3;
-              for (r3 = [], s3 = e3 = 0; 0 <= h2 ? e3 < h2 : e3 > h2; s3 = 0 <= h2 ? ++e3 : --e3) r3.push(t3.readUInt16());
+              for (r3 = [], s4 = e3 = 0; 0 <= h2 ? e3 < h2 : e3 > h2; s4 = 0 <= h2 ? ++e3 : --e3) r3.push(t3.readUInt16());
               return r3;
             })(), n4 = (this.length - t3.pos + this.offset) / 2, o2 = (function() {
               var e3, r3;
-              for (r3 = [], s3 = e3 = 0; 0 <= n4 ? e3 < n4 : e3 > n4; s3 = 0 <= n4 ? ++e3 : --e3) r3.push(t3.readUInt16());
+              for (r3 = [], s4 = e3 = 0; 0 <= n4 ? e3 < n4 : e3 > n4; s4 = 0 <= n4 ? ++e3 : --e3) r3.push(t3.readUInt16());
               return r3;
-            })(), s3 = m2 = 0, b2 = i2.length; m2 < b2; s3 = ++m2) for (g2 = i2[s3], r2 = v2 = d2 = p2[s3]; d2 <= g2 ? v2 <= g2 : v2 >= g2; r2 = d2 <= g2 ? ++v2 : --v2) 0 === u2[s3] ? a2 = r2 + c2[s3] : 0 !== (a2 = o2[u2[s3] / 2 + (r2 - d2) - (h2 - s3)] || 0) && (a2 += c2[s3]), this.codeMap[r2] = 65535 & a2;
+            })(), s4 = m2 = 0, b2 = i2.length; m2 < b2; s4 = ++m2) for (g2 = i2[s4], r2 = v2 = d2 = p2[s4]; d2 <= g2 ? v2 <= g2 : v2 >= g2; r2 = d2 <= g2 ? ++v2 : --v2) 0 === u2[s4] ? a2 = r2 + c2[s4] : 0 !== (a2 = o2[u2[s4] / 2 + (r2 - d2) - (h2 - s4)] || 0) && (a2 += c2[s4]), this.codeMap[r2] = 65535 & a2;
         }
         t3.pos = l2;
       }
       return t2.encode = function(t3, e2) {
-        var r2, n4, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2, g2, m2, v2, b2, y2, w2, N2, L2, x2, A3, S3, _2, P2, k2, F2, I2, j2, C6, O2, B2, q2, M2, E2, R4, D2, T2, z2, U2, H2, W2, V2, G2, Y2;
+        var r2, n4, i2, a2, o2, s4, c2, u2, l2, h2, f2, d2, p2, g2, m2, v2, b2, y2, w2, N2, L2, x2, A3, S3, _2, P2, k2, F2, I2, j2, C6, O2, B2, q2, M2, E2, R4, D2, T2, z2, U2, H2, W2, V2, G2, Y2;
         switch (F2 = new ae(), a2 = Object.keys(t3).sort(function(t4, e3) {
           return t4 - e3;
         }), e2) {
@@ -97994,17 +98281,17 @@ var require_jspdf_node_min = __commonJS({
             return F2.writeUInt16(1), F2.writeUInt16(0), F2.writeUInt32(12), F2.writeUInt16(0), F2.writeUInt16(262), F2.writeUInt16(0), F2.write(g2), { charMap: i2, subtable: F2.data, maxGlyphID: p2 + 1 };
           case "unicode":
             for (P2 = [], l2 = [], b2 = 0, v2 = {}, r2 = {}, m2 = c2 = null, j2 = 0, q2 = a2.length; j2 < q2; j2++) null == v2[w2 = t3[n4 = a2[j2]]] && (v2[w2] = ++b2), r2[n4] = { old: w2, new: v2[w2] }, o2 = v2[w2] - n4, null != m2 && o2 === c2 || (m2 && l2.push(m2), P2.push(n4), c2 = o2), m2 = n4;
-            for (m2 && l2.push(m2), l2.push(65535), P2.push(65535), S3 = 2 * (A3 = P2.length), x2 = 2 * Math.pow(Math.log(A3) / Math.LN2, 2), h2 = Math.log(x2 / 2) / Math.LN2, L2 = 2 * A3 - x2, s3 = [], N2 = [], f2 = [], d2 = C6 = 0, M2 = P2.length; C6 < M2; d2 = ++C6) {
+            for (m2 && l2.push(m2), l2.push(65535), P2.push(65535), S3 = 2 * (A3 = P2.length), x2 = 2 * Math.pow(Math.log(A3) / Math.LN2, 2), h2 = Math.log(x2 / 2) / Math.LN2, L2 = 2 * A3 - x2, s4 = [], N2 = [], f2 = [], d2 = C6 = 0, M2 = P2.length; C6 < M2; d2 = ++C6) {
               if (_2 = P2[d2], u2 = l2[d2], 65535 === _2) {
-                s3.push(0), N2.push(0);
+                s4.push(0), N2.push(0);
                 break;
               }
-              if (_2 - (k2 = r2[_2].new) >= 32768) for (s3.push(0), N2.push(2 * (f2.length + A3 - d2)), n4 = O2 = _2; _2 <= u2 ? O2 <= u2 : O2 >= u2; n4 = _2 <= u2 ? ++O2 : --O2) f2.push(r2[n4].new);
-              else s3.push(k2 - _2), N2.push(0);
+              if (_2 - (k2 = r2[_2].new) >= 32768) for (s4.push(0), N2.push(2 * (f2.length + A3 - d2)), n4 = O2 = _2; _2 <= u2 ? O2 <= u2 : O2 >= u2; n4 = _2 <= u2 ? ++O2 : --O2) f2.push(r2[n4].new);
+              else s4.push(k2 - _2), N2.push(0);
             }
             for (F2.writeUInt16(3), F2.writeUInt16(1), F2.writeUInt32(12), F2.writeUInt16(4), F2.writeUInt16(16 + 8 * A3 + 2 * f2.length), F2.writeUInt16(0), F2.writeUInt16(S3), F2.writeUInt16(x2), F2.writeUInt16(h2), F2.writeUInt16(L2), U2 = 0, E2 = l2.length; U2 < E2; U2++) n4 = l2[U2], F2.writeUInt16(n4);
             for (F2.writeUInt16(0), H2 = 0, R4 = P2.length; H2 < R4; H2++) n4 = P2[H2], F2.writeUInt16(n4);
-            for (V2 = 0, D2 = s3.length; V2 < D2; V2++) o2 = s3[V2], F2.writeUInt16(o2);
+            for (V2 = 0, D2 = s4.length; V2 < D2; V2++) o2 = s4[V2], F2.writeUInt16(o2);
             for (G2 = 0, T2 = N2.length; G2 < T2; G2++) y2 = N2[G2], F2.writeUInt16(y2);
             for (Y2 = 0, z2 = f2.length; Y2 < z2; Y2++) p2 = f2[Y2], F2.writeUInt16(p2);
             return { charMap: r2, subtable: F2.data, maxGlyphID: b2 + 1 };
@@ -98086,16 +98373,16 @@ var require_jspdf_node_min = __commonJS({
         return t2.__super__.constructor.apply(this, arguments);
       }
       return ce(t2, ie), t2.prototype.tag = "name", t2.prototype.parse = function(t3) {
-        var e2, r2, n4, i2, a2, o2, s3, c2, u2, l2, h2;
+        var e2, r2, n4, i2, a2, o2, s4, c2, u2, l2, h2;
         for (t3.pos = this.offset, t3.readShort(), e2 = t3.readShort(), o2 = t3.readShort(), r2 = [], i2 = 0; 0 <= e2 ? i2 < e2 : i2 > e2; i2 = 0 <= e2 ? ++i2 : --i2) r2.push({ platformID: t3.readShort(), encodingID: t3.readShort(), languageID: t3.readShort(), nameID: t3.readShort(), length: t3.readShort(), offset: this.offset + o2 + t3.readShort() });
-        for (s3 = {}, i2 = u2 = 0, l2 = r2.length; u2 < l2; i2 = ++u2) n4 = r2[i2], t3.pos = n4.offset, c2 = t3.readString(n4.length), a2 = new ge(c2, n4), null == s3[h2 = n4.nameID] && (s3[h2] = []), s3[n4.nameID].push(a2);
-        this.strings = s3, this.copyright = s3[0], this.fontFamily = s3[1], this.fontSubfamily = s3[2], this.uniqueSubfamily = s3[3], this.fontName = s3[4], this.version = s3[5];
+        for (s4 = {}, i2 = u2 = 0, l2 = r2.length; u2 < l2; i2 = ++u2) n4 = r2[i2], t3.pos = n4.offset, c2 = t3.readString(n4.length), a2 = new ge(c2, n4), null == s4[h2 = n4.nameID] && (s4[h2] = []), s4[n4.nameID].push(a2);
+        this.strings = s4, this.copyright = s4[0], this.fontFamily = s4[1], this.fontSubfamily = s4[2], this.uniqueSubfamily = s4[3], this.fontName = s4[4], this.version = s4[5];
         try {
-          this.postscriptName = s3[6][0].raw.replace(/[\x00-\x19\x80-\xff]/g, "");
+          this.postscriptName = s4[6][0].raw.replace(/[\x00-\x19\x80-\xff]/g, "");
         } catch (f2) {
-          this.postscriptName = s3[4][0].raw.replace(/[\x00-\x19\x80-\xff]/g, "");
+          this.postscriptName = s4[4][0].raw.replace(/[\x00-\x19\x80-\xff]/g, "");
         }
-        return this.trademark = s3[7], this.manufacturer = s3[8], this.designer = s3[9], this.description = s3[10], this.vendorUrl = s3[11], this.designerUrl = s3[12], this.license = s3[13], this.licenseUrl = s3[14], this.preferredFamily = s3[15], this.preferredSubfamily = s3[17], this.compatibleFull = s3[18], this.sampleText = s3[19];
+        return this.trademark = s4[7], this.manufacturer = s4[8], this.designer = s4[9], this.description = s4[10], this.vendorUrl = s4[11], this.designerUrl = s4[12], this.license = s4[13], this.licenseUrl = s4[14], this.preferredFamily = s4[15], this.preferredSubfamily = s4[17], this.compatibleFull = s4[18], this.sampleText = s4[19];
       }, t2;
     })();
     var ve = (function() {
@@ -98111,7 +98398,7 @@ var require_jspdf_node_min = __commonJS({
         return t2.__super__.constructor.apply(this, arguments);
       }
       return ce(t2, ie), t2.prototype.tag = "hmtx", t2.prototype.parse = function(t3) {
-        var e2, r2, n4, i2, a2, o2, s3;
+        var e2, r2, n4, i2, a2, o2, s4;
         for (t3.pos = this.offset, this.metrics = [], e2 = 0, o2 = this.file.hhea.numberOfMetrics; 0 <= o2 ? e2 < o2 : e2 > o2; e2 = 0 <= o2 ? ++e2 : --e2) this.metrics.push({ advance: t3.readUInt16(), lsb: t3.readInt16() });
         for (n4 = this.file.maxp.numGlyphs - this.file.hhea.numberOfMetrics, this.leftSideBearings = (function() {
           var r3, i3;
@@ -98121,8 +98408,8 @@ var require_jspdf_node_min = __commonJS({
           var t4, e3, r3, n5;
           for (n5 = [], t4 = 0, e3 = (r3 = this.metrics).length; t4 < e3; t4++) i2 = r3[t4], n5.push(i2.advance);
           return n5;
-        }.call(this), r2 = this.widths[this.widths.length - 1], s3 = [], e2 = a2 = 0; 0 <= n4 ? a2 < n4 : a2 > n4; e2 = 0 <= n4 ? ++a2 : --a2) s3.push(this.widths.push(r2));
-        return s3;
+        }.call(this), r2 = this.widths[this.widths.length - 1], s4 = [], e2 = a2 = 0; 0 <= n4 ? a2 < n4 : a2 > n4; e2 = 0 <= n4 ? ++a2 : --a2) s4.push(this.widths.push(r2));
+        return s4;
       }, t2.prototype.forGlyph = function(t3) {
         return t3 in this.metrics ? this.metrics[t3] : { advance: this.metrics[this.metrics.length - 1].advance, lsb: this.leftSideBearings[t3 - this.metrics.length] };
       }, t2;
@@ -98135,11 +98422,11 @@ var require_jspdf_node_min = __commonJS({
       return ce(t2, ie), t2.prototype.tag = "glyf", t2.prototype.parse = function() {
         return this.cache = {};
       }, t2.prototype.glyphFor = function(t3) {
-        var e2, r2, n4, i2, a2, o2, s3, c2, u2, l2;
-        return t3 in this.cache ? this.cache[t3] : (i2 = this.file.loca, e2 = this.file.contents, r2 = i2.indexOf(t3), 0 === (n4 = i2.lengthOf(t3)) ? this.cache[t3] = null : (e2.pos = this.offset + r2, a2 = (o2 = new ae(e2.read(n4))).readShort(), c2 = o2.readShort(), l2 = o2.readShort(), s3 = o2.readShort(), u2 = o2.readShort(), this.cache[t3] = -1 === a2 ? new Le(o2, c2, l2, s3, u2) : new Ne(o2, a2, c2, l2, s3, u2), this.cache[t3]));
+        var e2, r2, n4, i2, a2, o2, s4, c2, u2, l2;
+        return t3 in this.cache ? this.cache[t3] : (i2 = this.file.loca, e2 = this.file.contents, r2 = i2.indexOf(t3), 0 === (n4 = i2.lengthOf(t3)) ? this.cache[t3] = null : (e2.pos = this.offset + r2, a2 = (o2 = new ae(e2.read(n4))).readShort(), c2 = o2.readShort(), l2 = o2.readShort(), s4 = o2.readShort(), u2 = o2.readShort(), this.cache[t3] = -1 === a2 ? new Le(o2, c2, l2, s4, u2) : new Ne(o2, a2, c2, l2, s4, u2), this.cache[t3]));
       }, t2.prototype.encode = function(t3, e2, r2) {
-        var n4, i2, a2, o2, s3;
-        for (a2 = [], i2 = [], o2 = 0, s3 = e2.length; o2 < s3; o2++) n4 = t3[e2[o2]], i2.push(a2.length), n4 && (a2 = a2.concat(n4.encode(r2)));
+        var n4, i2, a2, o2, s4;
+        for (a2 = [], i2 = [], o2 = 0, s4 = e2.length; o2 < s4; o2++) n4 = t3[e2[o2]], i2.push(a2.length), n4 && (a2 = a2.concat(n4.encode(r2)));
         return i2.push(a2.length), { table: a2, offsets: i2 };
       }, t2;
     })();
@@ -98184,8 +98471,8 @@ var require_jspdf_node_min = __commonJS({
       }, t2.prototype.encode = function(t3, e2) {
         for (var r2 = new Uint32Array(this.offsets.length), n4 = 0, i2 = 0, a2 = 0; a2 < r2.length; ++a2) if (r2[a2] = n4, i2 < e2.length && e2[i2] == a2) {
           ++i2, r2[a2] = n4;
-          var o2 = this.offsets[a2], s3 = this.offsets[a2 + 1] - o2;
-          s3 > 0 && (n4 += s3);
+          var o2 = this.offsets[a2], s4 = this.offsets[a2 + 1] - o2;
+          s4 > 0 && (n4 += s4);
         }
         for (var c2 = new Array(4 * r2.length), u2 = 0; u2 < r2.length; ++u2) c2[4 * u2 + 3] = 255 & r2[u2], c2[4 * u2 + 2] = (65280 & r2[u2]) >> 8, c2[4 * u2 + 1] = (16711680 & r2[u2]) >> 16, c2[4 * u2] = (4278190080 & r2[u2]) >> 24;
         return c2;
@@ -98200,14 +98487,14 @@ var require_jspdf_node_min = __commonJS({
         for (e2 in n4 = this.font.cmap.tables[0].codeMap, t3 = {}, i2 = this.subset) r2 = i2[e2], t3[e2] = n4[r2];
         return t3;
       }, t2.prototype.glyphsFor = function(t3) {
-        var e2, r2, n4, i2, a2, o2, s3;
+        var e2, r2, n4, i2, a2, o2, s4;
         for (n4 = {}, a2 = 0, o2 = t3.length; a2 < o2; a2++) n4[i2 = t3[a2]] = this.font.glyf.glyphFor(i2);
         for (i2 in e2 = [], n4) (null != (r2 = n4[i2]) ? r2.compound : void 0) && e2.push.apply(e2, r2.glyphIDs);
-        if (e2.length > 0) for (i2 in s3 = this.glyphsFor(e2)) r2 = s3[i2], n4[i2] = r2;
+        if (e2.length > 0) for (i2 in s4 = this.glyphsFor(e2)) r2 = s4[i2], n4[i2] = r2;
         return n4;
       }, t2.prototype.encode = function(t3, e2) {
-        var r2, n4, i2, a2, o2, s3, c2, u2, l2, h2, f2, d2, p2, g2, m2;
-        for (n4 in r2 = he.encode(this.generateCmap(), "unicode"), a2 = this.glyphsFor(t3), f2 = { 0: 0 }, m2 = r2.charMap) f2[(s3 = m2[n4]).old] = s3.new;
+        var r2, n4, i2, a2, o2, s4, c2, u2, l2, h2, f2, d2, p2, g2, m2;
+        for (n4 in r2 = he.encode(this.generateCmap(), "unicode"), a2 = this.glyphsFor(t3), f2 = { 0: 0 }, m2 = r2.charMap) f2[(s4 = m2[n4]).old] = s4.new;
         for (d2 in h2 = r2.maxGlyphID, a2) d2 in f2 || (f2[d2] = h2++);
         return u2 = (function(t4) {
           var e3, r3;
@@ -98249,7 +98536,7 @@ var require_jspdf_node_min = __commonJS({
 });
 
 // src/App.jsx
-import React, { useState as useState3, useEffect as useEffect4, useRef as useRef4, useMemo as useMemo2, useCallback, useContext } from "react";
+import React, { useState as useState4, useEffect as useEffect5, useRef as useRef5, useMemo as useMemo2, useCallback, useContext } from "react";
 
 // src/lib/assessmentQuality.js
 var QUALITY_STEPS = [
@@ -98324,7 +98611,7 @@ function sourceCoverage(stepId, data = {}) {
 function sentenceCount(text) {
   const t = String(text || "").replace(/\s+/g, " ").trim();
   if (!t) return 0;
-  const parts = t.split(/(?<=[.!?])\s+|\s+[-•*]\s+/).map((s2) => s2.trim()).filter((s2) => s2.split(" ").length >= 3);
+  const parts = t.split(/(?<=[.!?])\s+|\s+[-•*]\s+/).map((s3) => s3.trim()).filter((s3) => s3.split(" ").length >= 3);
   return parts.length;
 }
 var words = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
@@ -98332,9 +98619,9 @@ function similarTo(a, b) {
   const wa = words(a), wb = words(b);
   if (wa.length < 4 || wb.length < 4) return 0;
   const grams = (w) => {
-    const s2 = /* @__PURE__ */ new Set();
-    for (let i = 0; i + 3 < w.length; i++) s2.add(w.slice(i, i + 4).join(" "));
-    return s2;
+    const s3 = /* @__PURE__ */ new Set();
+    for (let i = 0; i + 3 < w.length; i++) s3.add(w.slice(i, i + 4).join(" "));
+    return s3;
   };
   const ga = grams(wa), gb = grams(wb);
   let hit = 0;
@@ -98415,22 +98702,22 @@ var listNames = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")}
 var plural = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
 function judgeQuality(rec, assessments = {}) {
   if (!rec || !rec.v) return { label: "unrecorded", reasons: ["This assessment was made before the quality record existed."], steps: [], totalMinutes: 0, contributors: [] };
-  const steps = QUALITY_STEPS.map((s2) => stepSummary(rec, s2, assessments));
-  const totalMs = steps.reduce((a, s2) => a + s2.activeMs, 0);
+  const steps = QUALITY_STEPS.map((s3) => stepSummary(rec, s3, assessments));
+  const totalMs = steps.reduce((a, s3) => a + s3.activeMs, 0);
   const totalMinutes = mins(totalMs);
   const contributors = Object.entries(rec.by || {}).sort((a, b) => b[1] - a[1]).map(([name, ms]) => ({ name, minutes: mins(ms) }));
   const base = { steps, totalMinutes, contributors };
   if (rec.partial) {
     return { ...base, label: "adequate", reasons: ["Recording began part way through this assessment, so it is judged Adequate."] };
   }
-  const autoTotal = steps.reduce((a, s2) => a + s2.auto, 0);
-  const openedTotal = steps.reduce((a, s2) => a + s2.opened, 0);
-  const ownAll = steps.every((s2) => s2.own.ok);
-  const src = steps.reduce((a, s2) => ({ have: a.have + s2.sources.have, total: a.total + s2.sources.total }), { have: 0, total: 0 });
+  const autoTotal = steps.reduce((a, s3) => a + s3.auto, 0);
+  const openedTotal = steps.reduce((a, s3) => a + s3.opened, 0);
+  const ownAll = steps.every((s3) => s3.own.ok);
+  const src = steps.reduce((a, s3) => ({ have: a.have + s3.sources.have, total: a.total + s3.sources.total }), { have: 0, total: 0 });
   const srcShare = src.total ? src.have / src.total : 1;
-  const blanks = steps.flatMap((s2) => s2.sources.missing || []);
-  const shortSteps = steps.filter((s2) => s2.minutes < s2.min);
-  const rushedSteps = steps.filter((s2) => s2.activeMs < s2.min * 6e4 * THIN.stepShare);
+  const blanks = steps.flatMap((s3) => s3.sources.missing || []);
+  const shortSteps = steps.filter((s3) => s3.minutes < s3.min);
+  const rushedSteps = steps.filter((s3) => s3.activeMs < s3.min * 6e4 * THIN.stepShare);
   const racing = totalMinutes < THIN.totalMinutes || rushedSteps.length > 0;
   const leftBlank = srcShare < THIN.sourcesShare;
   const nothingOpened = autoTotal > 0 && openedTotal === 0;
@@ -98440,17 +98727,17 @@ function judgeQuality(rec, assessments = {}) {
     if (leftBlank && racing) {
       reasons.push(`Only ${src.have} of ${src.total} sources were filled in${blanks.length ? `; blank: ${listNames(blanks.slice(0, 6))}${blanks.length > 6 ? " and others" : ""}` : ""}.`);
       if (totalMinutes < THIN.totalMinutes) reasons.push(`The four steps took ${plural(totalMinutes, "minute")} of active time, under the ${THIN.totalMinutes} expected at the least.`);
-      rushedSteps.forEach((s2) => reasons.push(`${s2.label} took ${plural(s2.minutes, "minute")}, under half its ${s2.min}-minute minimum.`));
+      rushedSteps.forEach((s3) => reasons.push(`${s3.label} took ${plural(s3.minutes, "minute")}, under half its ${s3.min}-minute minimum.`));
     }
     return { ...base, label: "thin", reasons };
   }
   const openedShare = autoTotal ? openedTotal / autoTotal : 1;
   const gaps = [];
   if (openedShare < THOROUGH.openedShare) gaps.push(`${openedTotal} of ${autoTotal} auto-filled fields opened`);
-  if (!ownAll) gaps.push(`own observations missing or too close to the model's on ${listNames(steps.filter((s2) => !s2.own.ok).map((s2) => s2.label))}`);
+  if (!ownAll) gaps.push(`own observations missing or too close to the model's on ${listNames(steps.filter((s3) => !s3.own.ok).map((s3) => s3.label))}`);
   if (srcShare < THOROUGH.sourcesShare) gaps.push(`${src.have} of ${src.total} sources in`);
   if (totalMinutes < THOROUGH.totalMinutes) gaps.push(`${plural(totalMinutes, "minute")} of active time, not ${THOROUGH.totalMinutes}`);
-  if (shortSteps.length) gaps.push(`${listNames(shortSteps.map((s2) => s2.label))} under ${shortSteps.length === 1 ? "its" : "their"} minimum time`);
+  if (shortSteps.length) gaps.push(`${listNames(shortSteps.map((s3) => s3.label))} under ${shortSteps.length === 1 ? "its" : "their"} minimum time`);
   if (!gaps.length) {
     return {
       ...base,
@@ -98465,14 +98752,14 @@ function judgeQuality(rec, assessments = {}) {
   return { ...base, label: "adequate", reasons: ["Adequate is the default.", `Not yet Thorough: ${gaps.join("; ")}.`] };
 }
 function stepChecklist(rec, stepId, assessments = {}) {
-  const step = QUALITY_STEPS.find((s3) => s3.id === stepId);
+  const step = QUALITY_STEPS.find((s4) => s4.id === stepId);
   if (!step) return [];
-  const s2 = stepSummary(rec, step, assessments);
+  const s3 = stepSummary(rec, step, assessments);
   return [
-    { id: "time", label: "Time on this step", detail: `${s2.minutes} of ${s2.min} minutes`, done: s2.minutes >= s2.min },
-    { id: "opened", label: "Auto-filled content checked", detail: s2.auto ? `${s2.opened} of ${s2.auto} opened` : "None so far", done: !s2.auto || s2.opened / s2.auto >= THOROUGH.openedShare },
-    { id: "own", label: "Your own observations", detail: s2.own.ok ? "In your words" : s2.own.reason === "copied" ? "Too close to the analysis" : s2.own.reason === "short" ? "Two sentences or more" : "Not yet", done: s2.own.ok },
-    { id: "sources", label: "Sources in", detail: `${s2.sources.have} of ${s2.sources.total}`, done: s2.sources.total ? s2.sources.have / s2.sources.total >= THOROUGH.sourcesShare : true }
+    { id: "time", label: "Time on this step", detail: `${s3.minutes} of ${s3.min} minutes`, done: s3.minutes >= s3.min },
+    { id: "opened", label: "Auto-filled content checked", detail: s3.auto ? `${s3.opened} of ${s3.auto} opened` : "None so far", done: !s3.auto || s3.opened / s3.auto >= THOROUGH.openedShare },
+    { id: "own", label: "Your own observations", detail: s3.own.ok ? "In your words" : s3.own.reason === "copied" ? "Too close to the analysis" : s3.own.reason === "short" ? "Two sentences or more" : "Not yet", done: s3.own.ok },
+    { id: "sources", label: "Sources in", detail: `${s3.sources.have} of ${s3.sources.total}`, done: s3.sources.total ? s3.sources.have / s3.sources.total >= THOROUGH.sourcesShare : true }
   ];
 }
 function needsReview(rec, assessments) {
@@ -98845,11 +99132,195 @@ function useGrokAudit({ kind, data = {}, setData, input }) {
   };
 }
 
+// src/App.jsx
+init_outsideIn();
+
+// src/lib/outsideInClient.js
+init_outsideIn();
+var post = async (body, fetchImpl) => {
+  const r = await fetchImpl("/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  return r.ok ? j : { error: j.error || `HTTP ${r.status}`, notConfigured: !!j.notConfigured, rateLimited: r.status === 429 };
+};
+async function runReadiness(url, fetchImpl = fetch) {
+  try {
+    const r = await fetchImpl(`/api/outside-in?${new URLSearchParams({ check: "readiness", url })}`);
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? j : { error: j.error || `HTTP ${r.status}` };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+async function runTimeline({ brand, url, years }, { callClaude: callClaude2, fetchImpl = fetch } = {}) {
+  try {
+    const wb = await post({ check: "wayback", url, years }, fetchImpl);
+    if (wb.error) return { error: wb.error };
+    if (!wb.points?.some((p) => p.text)) return { error: "No archived copies of the site were found." };
+    const raw = await callClaude2(timelinePrompt({ brand, points: wb.points }));
+    const t = normalizeTimeline(raw, wb.points);
+    return t ? { ...t, url: wb.url, checkedAt: (/* @__PURE__ */ new Date()).toISOString() } : { error: "The archived pages were found, but the reading could not be used." };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+async function suggestQuestions({ brand, industry, context, site }, { callClaude: callClaude2 }) {
+  try {
+    return parseQuestions(await callClaude2(categoryQuestionsPrompt({ brand, industry, context, site })));
+  } catch {
+    return [];
+  }
+}
+async function runCategory({ questions, entities, sources = CV_SOURCES.map((s3) => s3.id) }, { callClaude: callClaude2, fetchImpl = fetch, onProgress = () => {
+}, concurrency = 4 } = {}) {
+  const cells = {};
+  let done = 0;
+  const total = questions.length * sources.length;
+  const tick = () => onProgress(++done, total);
+  const jobs = [];
+  if (sources.includes("google") || sources.includes("overview")) {
+    jobs.push(async () => {
+      const r = await post({ check: "serp", questions }, fetchImpl);
+      questions.forEach((q, i) => {
+        const x = r.results?.[i];
+        if (sources.includes("google")) {
+          cells[`${i}:google`] = x?.google ? { ok: true, ...x.google } : { ok: false, error: x?.error || r.error };
+          tick();
+        }
+        if (sources.includes("overview")) {
+          cells[`${i}:overview`] = x?.overview ? { ok: true, ...x.overview } : { ok: false, none: !x?.error && !r.error, error: x?.error || r.error || null };
+          tick();
+        }
+      });
+    });
+  }
+  ["perplexity", "grok"].filter((e) => sources.includes(e)).forEach((engine) => questions.forEach((q, i) => jobs.push(async () => {
+    let r = await post({ check: "answer", engine, question: q }, fetchImpl);
+    if (r.rateLimited) {
+      await new Promise((res) => setTimeout(res, 8e3));
+      r = await post({ check: "answer", engine, question: q }, fetchImpl);
+    }
+    cells[`${i}:${engine}`] = r.error ? { ok: false, error: r.error } : { ok: true, text: r.text, links: r.links || [] };
+    tick();
+  })));
+  if (sources.includes("claude")) questions.forEach((q, i) => jobs.push(async () => {
+    try {
+      const text = await callClaude2(AI_ANSWER_PROMPT(q), { webSearch: true });
+      cells[`${i}:claude`] = { ok: true, text: String(text || ""), links: [...String(text || "").matchAll(/https?:\/\/[^\s)\]]+/g)].map((m) => m[0]) };
+    } catch (e) {
+      cells[`${i}:claude`] = { ok: false, error: e.message };
+    }
+    tick();
+  }));
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, async () => {
+    while (next < jobs.length) {
+      const j = jobs[next++];
+      await j();
+    }
+  }));
+  const results = categoryResults({ questions, cells, entities });
+  return { questions, entities, sources, results, checkedAt: (/* @__PURE__ */ new Date()).toISOString(), failed: Object.values(cells).filter((c) => !c.ok && !c.none).length };
+}
+var teaserCategoryPrompt = ({ brand, url, industry = "" }) => `${brand} (${url})${industry ? ` is in ${industry}` : ""}.
+1. Write 5 questions a buyer in its market would type into Google or ask an AI assistant when looking for a company like it, without naming ${brand} or any company: two asking who the leading providers are, two asking how to solve the problem it solves, one comparing approaches.
+2. Name the 3 companies it most directly competes with.
+Answer with one JSON object only: {"questions": ["..."], "competitors": ["..."]}. US English.`;
+async function teaserCategory({ brandName, websiteUrl, industryName = "" }, { callClaude: callClaude2, fetchImpl = fetch } = {}) {
+  try {
+    const raw = await callClaude2(teaserCategoryPrompt({ brand: brandName, url: websiteUrl, industry: industryName }));
+    const t = String(raw || "").replace(/```(?:json)?/gi, "");
+    let j = null;
+    try {
+      j = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+    } catch {
+      j = null;
+    }
+    const questions = (Array.isArray(j?.questions) ? j.questions : []).map((q) => String(q).trim()).filter((q) => q.length > 8).slice(0, 5);
+    if (questions.length < 3) return { status: "failed", error: "No category questions came back." };
+    const entities = [{ id: "brand", name: brandName, domain: websiteUrl }, ...(Array.isArray(j?.competitors) ? j.competitors : []).slice(0, 3).map((n3, i) => ({ id: `peer${i}`, name: String(n3).slice(0, 80) }))];
+    const out = await runCategory({ questions, entities, sources: ["google", "overview", "perplexity"] }, { callClaude: callClaude2, fetchImpl, concurrency: 4 });
+    return out.results?.answered ? { status: "ok", ...out } : { status: "failed", error: "No source answered." };
+  } catch (e) {
+    return { status: "failed", error: e.message };
+  }
+}
+async function teaserReadiness({ websiteUrl }, fetchImpl = fetch) {
+  const r = await runReadiness(websiteUrl, fetchImpl);
+  return r.error ? { status: "failed", error: r.error } : { status: "ok", ...r };
+}
+async function teaserTimeline({ brandName, websiteUrl }, { callClaude: callClaude2, fetchImpl = fetch } = {}) {
+  const t = await runTimeline({ brand: brandName, url: websiteUrl, years: [3, 0] }, { callClaude: callClaude2, fetchImpl });
+  return t.error ? { status: "failed", error: t.error } : { status: "ok", ...t };
+}
+
+// src/lib/useProofAudit.js
+init_mediaAudit();
+init_outsideIn();
+import { useEffect as useEffect4, useRef as useRef4, useState as useState3 } from "react";
+function useProofAudit({ data = {}, setData, input }) {
+  const [running, setRunning] = useState3(false);
+  const [elapsed, setElapsed] = useState3(0);
+  const [error, setError] = useState3(null);
+  const stop = useRef4(false);
+  const inputRef = useRef4(input);
+  const setRef = useRef4(setData);
+  useEffect4(() => {
+    inputRef.current = input;
+    setRef.current = setData;
+  });
+  const keep = (audit) => {
+    const ranAt = (/* @__PURE__ */ new Date()).toISOString();
+    setRef.current({ proofAudit: { audit, ranAt }, proofContent: proofText(audit, { ranAt }), proofRun: null });
+  };
+  const follow = async (id, startedAt) => {
+    setRunning(true);
+    const res = await waitForMediaAudit(id, { startedAt, shouldStop: () => stop.current, onTick: (ms) => setElapsed(ms), normalize: normalizeProof });
+    if (res.status === "stopped") return;
+    setRunning(false);
+    if (res.status === "completed" && res.audit) keep(res.audit);
+    else {
+      setError(res.error || "The proof check did not finish.");
+      setRef.current({ proofRun: null });
+    }
+  };
+  const run2 = async () => {
+    setError(null);
+    setRunning(true);
+    setElapsed(0);
+    const start = await startMediaAudit({ kind: "proof", ...inputRef.current });
+    if (start.status === "completed" && start.audit) {
+      setRunning(false);
+      const a = normalizeProof(start.audit);
+      if (a) keep(a);
+      else setError("The check finished but could not be read.");
+      return;
+    }
+    if (start.status === "failed" || !start.id) {
+      setRunning(false);
+      setError(start.notConfigured ? "Perplexity is not set up: PERPLEXITY_API_KEY needs adding in Vercel." : `The proof check could not start: ${start.error || "unknown error"}.`);
+      return;
+    }
+    const startedAt = Date.now();
+    setRef.current({ proofRun: { id: start.id, startedAt } });
+    follow(start.id, startedAt);
+  };
+  useEffect4(() => {
+    stop.current = false;
+    const r = data.proofRun;
+    const t = r?.id ? setTimeout(() => follow(r.id, r.startedAt || Date.now()), 0) : null;
+    return () => {
+      stop.current = true;
+      if (t) clearTimeout(t);
+    };
+  }, []);
+  return { running, elapsed, error, run: run2, audit: normalizeProof(data.proofAudit?.audit), ranAt: data.proofAudit?.ranAt || null };
+}
+
 // src/lib/youtubeInsights.js
 var YT_WINDOW_DAYS = 90;
 var SHORT_FORM_SECONDS = 180;
 var DAY = 864e5;
-var tidy3 = (v, n3) => String(v ?? "").replace(/[—–]/g, "-").replace(/\s+/g, " ").trim().slice(0, n3);
+var tidy4 = (v, n3) => String(v ?? "").replace(/[—–]/g, "-").replace(/\s+/g, " ").trim().slice(0, n3);
 var num2 = (v) => {
   const n3 = Number(v);
   return Number.isFinite(n3) ? n3 : 0;
@@ -98894,16 +99365,16 @@ function computeYouTubeMetrics({ channel = null, uploads = [], commentThreads = 
     commentThreadsRead: commentThreads.length,
     brandReplyPct: commentThreads.length ? Math.round(brandReplied / commentThreads.length * 100) : null,
     thirdPartyVideos: tp.length,
-    thirdPartyViews: tp.reduce((s2, v) => s2 + v.views, 0),
+    thirdPartyViews: tp.reduce((s3, v) => s3 + v.views, 0),
     thirdPartyTop: tp.slice(0, 6).map((v) => ({ title: v.title, channelTitle: v.channelTitle, views: v.views, url: v.url, publishedAt: v.publishedAt }))
   };
 }
 function youtubeReadPrompt({ brand, channel, uploads = [], commentThreads = [], purpose = "" }) {
-  const titles = uploads.slice(0, 50).map((v) => `- ${v.title}${v.description ? ` :: ${tidy3(v.description, 140)}` : ""}`).join("\n");
-  const comments = commentThreads.slice(0, 60).map((t) => `- ${tidy3(t.text, 220)}${t.brandReplied ? " [the brand replied]" : ""}`).join("\n");
-  return `You are reading the YouTube channel of ${tidy3(brand, 120)}${channel?.title ? ` ("${tidy3(channel.title, 100)}")` : ""} for a brand strategist.
+  const titles = uploads.slice(0, 50).map((v) => `- ${v.title}${v.description ? ` :: ${tidy4(v.description, 140)}` : ""}`).join("\n");
+  const comments = commentThreads.slice(0, 60).map((t) => `- ${tidy4(t.text, 220)}${t.brandReplied ? " [the brand replied]" : ""}`).join("\n");
+  return `You are reading the YouTube channel of ${tidy4(brand, 120)}${channel?.title ? ` ("${tidy4(channel.title, 100)}")` : ""} for a brand strategist.
 ${purpose ? `
-What the brand says it stands for (from the assessment so far): ${tidy3(purpose, 600)}
+What the brand says it stands for (from the assessment so far): ${tidy4(purpose, 600)}
 ` : ""}
 RECENT VIDEOS (title :: start of description)
 ${titles || "None"}
@@ -98937,12 +99408,12 @@ function normalizeYouTubeRead(raw) {
   }
   if (!r || typeof r !== "object") return null;
   const out = {
-    themes: (Array.isArray(r.themes) ? r.themes : []).map((x) => ({ theme: tidy3(x?.theme, 120), share: Math.max(0, Math.min(100, Math.round(num2(x?.share)))) })).filter((x) => x.theme).slice(0, 6),
-    purposeCarried: tidy3(r.purposeCarried, 400),
+    themes: (Array.isArray(r.themes) ? r.themes : []).map((x) => ({ theme: tidy4(x?.theme, 120), share: Math.max(0, Math.min(100, Math.round(num2(x?.share)))) })).filter((x) => x.theme).slice(0, 6),
+    purposeCarried: tidy4(r.purposeCarried, 400),
     commentTone: TONES.includes(r.commentTone) ? r.commentTone : "none",
-    commentNote: tidy3(r.commentNote, 300),
-    recurring: (Array.isArray(r.recurring) ? r.recurring : []).map((x) => tidy3(x, 200)).filter(Boolean).slice(0, 4),
-    verdict: tidy3(r.verdict, 500)
+    commentNote: tidy4(r.commentNote, 300),
+    recurring: (Array.isArray(r.recurring) ? r.recurring : []).map((x) => tidy4(x, 200)).filter(Boolean).slice(0, 4),
+    verdict: tidy4(r.verdict, 500)
   };
   return out.themes.length || out.purposeCarried || out.verdict ? out : null;
 }
@@ -99009,7 +99480,7 @@ function youtubePromptBlock(insights) {
     out.push("No official channel was found.");
   }
   if (read?.themes?.length) out.push(`Themes: ${read.themes.map((t) => t.theme).join("; ")}.${read.purposeCarried ? ` ${read.purposeCarried}` : ""}`);
-  if (m.thirdPartyVideos) out.push(`Videos by others: ${m.thirdPartyVideos}, ${n2(m.thirdPartyViews)} views; the biggest: ${m.thirdPartyTop.slice(0, 3).map((v) => `${tidy3(v.title, 80)} by ${v.channelTitle} (${n2(v.views)})`).join("; ")}.`);
+  if (m.thirdPartyVideos) out.push(`Videos by others: ${m.thirdPartyVideos}, ${n2(m.thirdPartyViews)} views; the biggest: ${m.thirdPartyTop.slice(0, 3).map((v) => `${tidy4(v.title, 80)} by ${v.channelTitle} (${n2(v.views)})`).join("; ")}.`);
   out.push("Use it as evidence: whether the channel carries the brand's story and purpose for VISIONARY and SENTIENT; cadence, reach and engagement for AWAKE; the audience's voice and whether the brand replies for AWARE and ATTENTIVE; videos by others for AWAKE and REFLECTIVE. Count it once with the social analysis, which has read the same data. A brand with no channel is not penalised beyond what its audiences would expect of it.");
   return out.join("\n");
 }
@@ -99215,7 +99686,7 @@ var AI_CHART_KEY = [
 var SCALE_ENDS = ["Vague or unfavorable", "Clear and favorable"];
 var informsText = (attrs = []) => attrs.length ? `Informs ${attrs.map((a) => a.charAt(0) + a.slice(1).toLowerCase()).join(", ")}` : "";
 var engineName = (k) => AI_ENGINES.find((e) => e.key === k)?.name || k;
-var esc = (s2) => String(s2 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var esc2 = (s3) => String(s3 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function aiEngineChartSvg(engineScores) {
   const conv = convergenceFrom(engineScores);
   if (!conv.engineKeys.length) return null;
@@ -99233,7 +99704,7 @@ function aiEngineChartSvg(engineScores) {
   let lx = 0;
   conv.engineKeys.forEach((k) => {
     const name = engineName(k);
-    out.push(`<circle cx="${lx + 6}" cy="16" r="6" fill="${ENGINE_COLORS[k] || MUTED}"/><text x="${lx + 18}" y="21" font-size="15" fill="${BODY}">${esc(name)}</text>`);
+    out.push(`<circle cx="${lx + 6}" cy="16" r="6" fill="${ENGINE_COLORS[k] || MUTED}"/><text x="${lx + 18}" y="21" font-size="15" fill="${BODY}">${esc2(name)}</text>`);
     lx += 44 + name.length * 8.4;
   });
   out.push(`<text x="0" y="${legendH + 21}" font-size="12" font-weight="600" letter-spacing="1.4" fill="${MUTED}">QUESTION</text>`);
@@ -99244,8 +99715,8 @@ function aiEngineChartSvg(engineScores) {
     const y0 = top + i * rowH, cy = y0 + rowH / 2;
     [1, 4, 7, 10].forEach((t) => out.push(`<line x1="${x(t)}" x2="${x(t)}" y1="${y0}" y2="${y0 + rowH}" stroke="${RULE}" stroke-width="1"/>`));
     const informs = informsText(p.attrs);
-    out.push(`<text x="0" y="${informs ? cy - 3 : cy + 6}" font-size="16" fill="${INK}">${esc(p.label)}</text>`);
-    if (informs) out.push(`<text x="0" y="${cy + 17}" font-size="13" fill="${FAINT}">${esc(informs)}</text>`);
+    out.push(`<text x="0" y="${informs ? cy - 3 : cy + 6}" font-size="16" fill="${INK}">${esc2(p.label)}</text>`);
+    if (informs) out.push(`<text x="0" y="${cy + 17}" font-size="13" fill="${FAINT}">${esc2(informs)}</text>`);
     if (p.min != null && p.max != null) out.push(`<rect x="${x(p.min)}" y="${cy - 2.5}" width="${Math.max(0, x(p.max) - x(p.min))}" height="5" rx="2.5" fill="${SEP}"/>`);
     const vals = conv.engineKeys.filter((k) => p.scores[k] != null);
     vals.forEach((k) => {
@@ -99556,7 +100027,7 @@ function signalsLayout(draft) {
   });
   return out;
 }
-var escHtml = (s2) => String(s2).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var escHtml = (s3) => String(s3).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var htmlRuns = (t) => signalsRuns(t).map((r) => r.link ? `<a href="${escHtml(r.link)}" target="_blank" rel="noopener">${escHtml(r.text)}</a>` : r.bold ? `<strong>${escHtml(r.text)}</strong>` : escHtml(r.text)).join("");
 function signalsHtml(draft) {
   const body = signalsLayout(draft).map((b) => b.type === "h2" ? `<h2>${escHtml(b.text)}</h2>` : b.type === "ul" ? `<ul>${b.items.map((i) => `<li>${htmlRuns(i)}</li>`).join("")}</ul>` : b.type === "quote" ? `<blockquote>${escHtml(b.text)}</blockquote>` : `<p>${htmlRuns(b.text)}</p>`).join("\n");
@@ -99574,7 +100045,7 @@ function signalsDocument(docx, draft) {
   const { Document: Document2, Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2, ExternalHyperlink: ExternalHyperlink2 } = docx;
   const SANS = "Hanken Grotesk", SERIF = "Newsreader";
   const INK = "15171A", BODY = "2E3238", MUTED = "5B6068", RUST = "C23B22";
-  const t = (s2) => noDashes(String(s2 || ""));
+  const t = (s3) => noDashes(String(s3 || ""));
   const runs = (text, size = 22) => signalsRuns(t(text)).map((r) => r.link ? new ExternalHyperlink2({ link: r.link, children: [new TextRun2({ text: r.text, font: SERIF, size, color: RUST, underline: {} })] }) : new TextRun2({ text: r.text, font: SERIF, size, color: BODY, bold: !!r.bold }));
   const words2 = wordCount(draft?.body);
   const children = [
@@ -100803,8 +101274,8 @@ function timingSummary(timing) {
 function consistencyStats(runs) {
   const valid = (runs || []).filter(Boolean);
   const rows = ATTRIBUTE_IDS.map((id) => {
-    const s2 = valid.map((r) => num3(r?.[id]?.score)).filter((x) => x !== null);
-    return { id, scores: s2, min: s2.length ? Math.min(...s2) : null, median: median2(s2), max: s2.length ? Math.max(...s2) : null, spread: s2.length ? Math.max(...s2) - Math.min(...s2) : null };
+    const s3 = valid.map((r) => num3(r?.[id]?.score)).filter((x) => x !== null);
+    return { id, scores: s3, min: s3.length ? Math.min(...s3) : null, median: median2(s3), max: s3.length ? Math.max(...s3) : null, spread: s3.length ? Math.max(...s3) - Math.min(...s3) : null };
   });
   const overalls = valid.map((r) => Math.round(ATTRIBUTE_IDS.reduce((t, id) => t + (num3(r?.[id]?.score) || 0), 0) / ATTRIBUTE_IDS.length));
   return {
@@ -100890,16 +101361,16 @@ var keyAt = (text, key) => {
 };
 function readPassProgress(text = "") {
   const t = String(text || "");
-  const found = SCORING_SECTIONS.map((s2) => ({ ...s2, at: keyAt(t, s2.key) })).filter((s2) => s2.at >= 0).sort((a, b) => a.at - b.at);
+  const found = SCORING_SECTIONS.map((s3) => ({ ...s3, at: keyAt(t, s3.key) })).filter((s3) => s3.at >= 0).sort((a, b) => a.at - b.at);
   const scored = ATTRIBUTE_IDS.filter((id) => new RegExp(`"${id}"\\s*:\\s*\\{\\s*"score"\\s*:\\s*\\d`).test(t));
   if (!found.length) return { progress: 0, section: null, group: null, scored, doneGroups: [] };
   const current = found[found.length - 1];
-  const before = found.slice(0, -1).reduce((sum, s2) => sum + s2.weight, 0);
+  const before = found.slice(0, -1).reduce((sum, s3) => sum + s3.weight, 0);
   const within = Math.min(current.weight * 0.9, (t.length - current.at) / EXPECTED_CHARS);
   const progress = Math.min(0.98, before + within);
   const order = SCORING_STAGES.map((g) => g.id);
   const at = order.indexOf(current.group);
-  const doneGroups = order.filter((g, i) => g !== current.group && (i < at || found.some((s2) => s2.group === g)));
+  const doneGroups = order.filter((g, i) => g !== current.group && (i < at || found.some((s3) => s3.group === g)));
   return { progress, section: current.key, group: current.group, scored, doneGroups };
 }
 function pacingIndex(passes = []) {
@@ -100918,10 +101389,10 @@ function overallProgress(passes = []) {
 function stageStates(passes = []) {
   const i = pacingIndex(passes);
   const p = i >= 0 ? passes[i] : null;
-  return SCORING_STAGES.map((s2) => {
-    if (p?.status === "done" || p?.doneGroups?.includes(s2.id)) return { ...s2, state: "done" };
-    if (p?.group === s2.id) return { ...s2, state: "current" };
-    return { ...s2, state: "waiting" };
+  return SCORING_STAGES.map((s3) => {
+    if (p?.status === "done" || p?.doneGroups?.includes(s3.id)) return { ...s3, state: "done" };
+    if (p?.group === s3.id) return { ...s3, state: "current" };
+    return { ...s3, state: "waiting" };
   });
 }
 function outcomeLine({ early, timings = [] } = {}) {
@@ -100936,7 +101407,7 @@ function outcomeLine({ early, timings = [] } = {}) {
 function evidenceRecap(assessments = {}, project = {}) {
   const has = (v) => typeof v === "string" ? v.trim().length > 0 : !!v;
   const w = assessments.website || {};
-  const s2 = assessments.social || {};
+  const s3 = assessments.social || {};
   const ai = assessments.aiReputation || {};
   const e = assessments.earnedMedia || {};
   const host = (() => {
@@ -100948,7 +101419,7 @@ function evidenceRecap(assessments = {}, project = {}) {
   })();
   const props = (project.additionalProperties || []).filter((p) => p?.url).length;
   const website = has(w.content) ? [host, props ? `${props + 1} properties` : null, w.techAudit ? "technical audit" : null, has(w.seoAssessment) ? "SEO read" : null].filter(Boolean) : [];
-  const social = s2.noSocialPresence ? ["No social presence, confirmed"] : has(s2.content) ? ["Channel readout", s2.youtubeContent?.includes("[API Data]") ? "YouTube metrics" : null, has(s2.glassdoorAuto) || has(s2.glassdoorContent) ? "Glassdoor" : null, has(s2.awardsRecognition) ? "awards" : null].filter(Boolean) : [];
+  const social = s3.noSocialPresence ? ["No social presence, confirmed"] : has(s3.content) ? ["Channel readout", s3.youtubeContent?.includes("[API Data]") ? "YouTube metrics" : null, has(s3.glassdoorAuto) || has(s3.glassdoorContent) ? "Glassdoor" : null, has(s3.awardsRecognition) ? "awards" : null].filter(Boolean) : [];
   const engines = ["claudeManual", "geminiManual", "chatgptManual", "perplexityManual", "copilotManual", "grokManual"].filter((k) => has(ai[k])).length;
   const aiSources = [["wikipediaContent", "Wikipedia"], ["redditAnswersContent", "Reddit"], ["googleNewsContent", "Google News"], ["trustpilotContent", "Trustpilot"], ["searchSnapshotContent", "search results"]].filter(([k]) => has(ai[k])).map(([, n3]) => n3);
   const aiParts = [engines ? `${engines} of 6 AI engines` : null, ...aiSources, !engines && !aiSources.length && has(ai.content) ? "Synthesis" : null].filter(Boolean);
@@ -101256,7 +101727,7 @@ function parseOpportunity(raw) {
   if (!raw || typeof raw !== "object") return null;
   const seen = /* @__PURE__ */ new Set();
   const opportunities = (Array.isArray(raw.opportunities) ? raw.opportunities : []).map((o) => ({ attribute: String(o?.attribute || "").trim().toUpperCase(), truth: clean2(o?.truth, 240), idea: clean2(o?.idea, 260), change: clean2(o?.change, 200) })).filter((o) => LEVER_ORDER.includes(o.attribute) && o.idea && !seen.has(o.attribute) && seen.add(o.attribute)).slice(0, 3);
-  const sortFirst = (Array.isArray(raw.sortFirst) ? raw.sortFirst : []).map((s2) => clean2(s2, 240)).filter(Boolean).slice(0, 3);
+  const sortFirst = (Array.isArray(raw.sortFirst) ? raw.sortFirst : []).map((s3) => clean2(s3, 240)).filter(Boolean).slice(0, 3);
   const opening = clean2(raw.opening, 260);
   if (!opportunities.length) return null;
   return { opening, opportunities, sortFirst };
@@ -101291,12 +101762,12 @@ function buildTeaserEco(attrs = {}, brand = "this brand") {
   };
 }
 function clientEcoSection(scores, brand) {
-  const s2 = buildEcoSection(scores, { brand, audience: "client" });
-  if (!s2) return null;
+  const s3 = buildEcoSection(scores, { brand, audience: "client" });
+  if (!s3) return null;
   return {
-    opening: s2.opening,
-    opportunities: s2.opportunities.map(({ attribute, name, score, truth, idea, change }) => ({ attribute, name, score, truth, idea, change })),
-    howl: s2.howl
+    opening: s3.opening,
+    opportunities: s3.opportunities.map(({ attribute, name, score, truth, idea, change }) => ({ attribute, name, score, truth, idea, change })),
+    howl: s3.howl
   };
 }
 function parseActivations(raw) {
@@ -101801,17 +102272,17 @@ var C3 = {
   gradMid: "F0DA1E",
   gradTo: "E04A26"
 };
-var esc3 = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var esc4 = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var num5 = (v) => Number.isFinite(Number(v)) ? String(Math.round(Number(v))) : "\u2014";
 var slideNamePx = (brand) => {
   const n3 = String(brand || "").length;
   return n3 > 24 ? 40 : n3 > 16 ? 54 : n3 > 9 ? 66 : 84;
 };
 var uid = 1;
-var nv = (name) => `<p:nvSpPr><p:cNvPr id="${++uid}" name="${esc3(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>`;
+var nv = (name) => `<p:nvSpPr><p:cNvPr id="${++uid}" name="${esc4(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>`;
 var solidFill = (color, alpha = null) => `<a:solidFill><a:srgbClr val="${color}">${alpha !== null ? `<a:alpha val="${Math.round(alpha * 1e5)}"/>` : ""}</a:srgbClr></a:solidFill>`;
 var xfrm = (x, y, w, h) => `<a:xfrm><a:off x="${emu(x)}" y="${emu(y)}"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/></a:xfrm>`;
-var run = (text, { size, color = C3.ink, bold = true, tracking = 0, font = "Inter" }) => `<a:r><a:rPr lang="en-US" sz="${sz(size)}" b="${bold ? 1 : 0}" dirty="0"${tracking ? ` spc="${spc(tracking, size)}"` : ""}><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:latin typeface="${font}"/><a:cs typeface="${font}"/></a:rPr><a:t>${esc3(text)}</a:t></a:r>`;
+var run = (text, { size, color = C3.ink, bold = true, tracking = 0, font = "Inter" }) => `<a:r><a:rPr lang="en-US" sz="${sz(size)}" b="${bold ? 1 : 0}" dirty="0"${tracking ? ` spc="${spc(tracking, size)}"` : ""}><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:latin typeface="${font}"/><a:cs typeface="${font}"/></a:rPr><a:t>${esc4(text)}</a:t></a:r>`;
 var para = (runs, { lineHeight = 1, align = "l", spaceBefore = 0, size = 26 } = {}) => `<a:p><a:pPr algn="${align}"><a:lnSpc><a:spcPts val="${Math.round(lineHeight * size * 50)}"/></a:lnSpc>` + (spaceBefore ? `<a:spcBef><a:spcPts val="${Math.round(spaceBefore * 50)}"/></a:spcBef>` : "") + `</a:pPr>${runs}</a:p>`;
 var textBox = (name, x, y, w, h, paras, { anchor = "t", wrap = "square" } = {}) => `<p:sp>${nv(name)}<p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0" anchor="${anchor}" wrap="${wrap}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`;
 var rect = (name, x, y, w, h, fill, { line = null, lineW = 1, alpha = null, paras = "", anchor = "ctr", insets = 0, wrap = "square" } = {}) => `<p:sp>${nv(name)}<p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` + (fill ? solidFill(fill, alpha) : "<a:noFill/>") + (line ? `<a:ln w="${emu(lineW)}"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>") + `</p:spPr><p:txBody><a:bodyPr lIns="${emu(insets)}" tIns="0" rIns="${emu(insets)}" bIns="0" anchor="${anchor}" wrap="${wrap}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras || "<a:p/>"}</p:txBody></p:sp>`;
@@ -101827,7 +102298,7 @@ var picture = (name, rId, x, y, w, h, ratio) => {
     t = (1 - keep) / 2;
   }
   const pct5 = (v) => Math.round(v * 1e5);
-  return `<p:pic><p:nvPicPr><p:cNvPr id="${++uid}" name="${esc3(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:srcRect l="${pct5(l)}" r="${pct5(l)}" t="${pct5(t)}" b="${pct5(t)}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+  return `<p:pic><p:nvPicPr><p:cNvPr id="${++uid}" name="${esc4(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:srcRect l="${pct5(l)}" r="${pct5(l)}" t="${pct5(t)}" b="${pct5(t)}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
 };
 function slideLayout(d) {
   const PAD_X = 72, PAD_TOP = 52, PAD_BOTTOM = 86;
@@ -101874,9 +102345,9 @@ function slideLayout(d) {
 function buildSlideShapes(d, rels = {}) {
   uid = 1;
   const L = slideLayout(d);
-  const s2 = [];
-  s2.push(rect("Ground", 0, 0, SLIDE_PX.w, SLIDE_PX.h, C3.ground));
-  s2.push(textBox(
+  const s3 = [];
+  s3.push(rect("Ground", 0, 0, SLIDE_PX.w, SLIDE_PX.h, C3.ground));
+  s3.push(textBox(
     "Eyebrow",
     L.PAD_X,
     L.PAD_TOP + 6,
@@ -101884,9 +102355,9 @@ function buildSlideShapes(d, rels = {}) {
     40,
     para(run("The ", { size: 27, tracking: 0.14 }) + run("conscious ", { size: 27, color: C3.lime, tracking: 0.14 }) + run("compass", { size: 27, tracking: 0.14 }), { size: 27, lineHeight: 1.2 })
   ));
-  if (rels.howl) s2.push(picture("Howl", rels.howl, SLIDE_PX.w - L.PAD_X - 150, L.PAD_TOP, 150, 46, 900 / 269));
-  if (rels.antenna) s2.push(picture("Antenna Group", rels.antenna, SLIDE_PX.w - L.PAD_X - 150 - 28 - 149, L.PAD_TOP + 4, 149, 38, 784 / 200));
-  s2.push(textBox(
+  if (rels.howl) s3.push(picture("Howl", rels.howl, SLIDE_PX.w - L.PAD_X - 150, L.PAD_TOP, 150, 46, 900 / 269));
+  if (rels.antenna) s3.push(picture("Antenna Group", rels.antenna, SLIDE_PX.w - L.PAD_X - 150 - 28 - 149, L.PAD_TOP + 4, 149, 38, 784 / 200));
+  s3.push(textBox(
     "Brand",
     L.leftX,
     L.nameY,
@@ -101894,13 +102365,13 @@ function buildSlideShapes(d, rels = {}) {
     L.namePx * 1.1,
     para(run(String(d.brand || "").toUpperCase(), { size: L.namePx, tracking: 0.01 }), { lineHeight: 1, size: L.namePx })
   ));
-  s2.push(rect("Image well", L.leftX, L.wellY, L.leftW, L.wellH, C3.well));
-  if (rels.hero) s2.push(picture("Brand image", rels.hero, L.leftX, L.wellY, L.leftW, L.wellH, d.heroRatio || 1.6));
+  s3.push(rect("Image well", L.leftX, L.wellY, L.leftW, L.wellH, C3.well));
+  if (rels.hero) s3.push(picture("Brand image", rels.hero, L.leftX, L.wellY, L.leftW, L.wellH, d.heroRatio || 1.6));
   const plateY = L.wellY + L.wellH - L.plateH;
   const chipY = L.wellY + L.wellH - L.chipAbove - L.chipH;
   const chipLabelW = 190, chipNumW = 46, chipW = 28 * 2 + chipLabelW + 16 + chipNumW;
-  s2.push(rect("Industry average", L.leftX + L.leftW - chipW, chipY, chipW, L.chipH, C3.well, { alpha: 0.88 }));
-  s2.push(textBox(
+  s3.push(rect("Industry average", L.leftX + L.leftW - chipW, chipY, chipW, L.chipH, C3.well, { alpha: 0.88 }));
+  s3.push(textBox(
     "Industry average label",
     L.leftX + L.leftW - chipW + 28,
     chipY + 19.7,
@@ -101908,7 +102379,7 @@ function buildSlideShapes(d, rels = {}) {
     24,
     para(run("INDUSTRY AVERAGE", { size: 16, color: C3.muted, bold: false, tracking: 0.12 }), { size: 16, lineHeight: 18 / 16 })
   ));
-  s2.push(textBox(
+  s3.push(textBox(
     "Industry average value",
     L.leftX + L.leftW - 28 - chipNumW,
     chipY + 11.7,
@@ -101918,8 +102389,8 @@ function buildSlideShapes(d, rels = {}) {
   ));
   const plateLabelW = 222, plateNumW = 190;
   const plateW = 468;
-  s2.push(rect("Compass score plate", L.leftX + L.leftW - plateW, plateY, plateW, L.plateH, C3.lime));
-  s2.push(textBox(
+  s3.push(rect("Compass score plate", L.leftX + L.leftW - plateW, plateY, plateW, L.plateH, C3.lime));
+  s3.push(textBox(
     "Compass score label",
     L.leftX + L.leftW - plateW + 28,
     plateY + 30.5,
@@ -101928,7 +102399,7 @@ function buildSlideShapes(d, rels = {}) {
     para(run("YOUR COMPASS", { size: 24, color: C3.ground, tracking: 0.14 }), { lineHeight: 26.8 / 24, size: 24 }) + para(run(d?.source === "full" ? "SCORE" : "TEASER SCORE", { size: 24, color: C3.ground, tracking: 0.14 }), { lineHeight: 26.8 / 24, size: 24 }),
     { wrap: "none" }
   ));
-  s2.push(textBox(
+  s3.push(textBox(
     "Compass score value",
     L.leftX + L.leftW - 28 - plateNumW,
     plateY + 24.9,
@@ -101936,7 +102407,7 @@ function buildSlideShapes(d, rels = {}) {
     86,
     para(run(num5(d.overall), { size: 76, color: C3.ground }) + run("/100", { size: 26, color: C3.ground, bold: false }), { align: "r", lineHeight: 1, size: 76 })
   ));
-  s2.push(textBox(
+  s3.push(textBox(
     "Measured by",
     L.leftX,
     L.footY,
@@ -101946,13 +102417,13 @@ function buildSlideShapes(d, rels = {}) {
   ));
   [["credibility", "CREDIBILITY"], ["trust", "TRUST"], ["reputation", "REPUTATION"], ["authenticity", "AUTHENTICITY"]].forEach(([key, label], i) => {
     const x = L.leftX + i * (L.tileW + L.tileGap);
-    s2.push(rect(`Tile ${label}`, x, L.tileY, L.tileW, L.tileH, C3.panel, { line: C3.keyline, lineW: 1 }));
-    s2.push(textBox(`${label} value`, x, L.tileY + 30.1, L.tileW, 60, para(run(num5(d[key]), { size: 66 }), { align: "ctr", lineHeight: 54 / 66, size: 66 })));
-    s2.push(textBox(`${label} label`, x, L.tileY + 87.5, L.tileW, 24, para(run(label, { size: 16, color: C3.muted, tracking: 0.12 }), { align: "ctr", size: 16, lineHeight: 16.8 / 16 })));
+    s3.push(rect(`Tile ${label}`, x, L.tileY, L.tileW, L.tileH, C3.panel, { line: C3.keyline, lineW: 1 }));
+    s3.push(textBox(`${label} value`, x, L.tileY + 30.1, L.tileW, 60, para(run(num5(d[key]), { size: 66 }), { align: "ctr", lineHeight: 54 / 66, size: 66 })));
+    s3.push(textBox(`${label} label`, x, L.tileY + 87.5, L.tileW, 24, para(run(label, { size: 16, color: C3.muted, tracking: 0.12 }), { align: "ctr", size: 16, lineHeight: 16.8 / 16 })));
   });
   const headSize = 58, headStep = 63.85, headLine = 70.8 / headSize;
   ["CONSEQUENTIAL", "BRANDS ARE"].forEach((line, i) => {
-    s2.push(textBox(
+    s3.push(textBox(
       `Headline ${i + 1}`,
       L.rightX,
       L.gridTop + i * headStep,
@@ -101961,13 +102432,13 @@ function buildSlideShapes(d, rels = {}) {
       para(run(line, { size: headSize }), { lineHeight: headLine, size: headSize })
     ));
   });
-  s2.push(rect("Highlight", L.rightX, L.gridTop + headStep * 2, 650.9, 70.8, C3.lime, {
+  s3.push(rect("Highlight", L.rightX, L.gridTop + headStep * 2, 650.9, 70.8, C3.lime, {
     insets: 8,
     anchor: "ctr",
     wrap: "none",
     paras: para(run("CONSCIOUS BRANDS", { size: headSize, color: C3.ground }), { lineHeight: headLine, size: headSize })
   }));
-  s2.push(textBox(
+  s3.push(textBox(
     "Lead",
     L.rightX,
     371.7,
@@ -101982,7 +102453,7 @@ function buildSlideShapes(d, rels = {}) {
     d?.source === "full" ? "The scores shown here come from our full Conscious Compass assessment." : "The scores shown here come from our teaser assessment.",
     "Contact us for a deeper dive into your brand."
   ];
-  s2.push(textBox(
+  s3.push(textBox(
     "Body",
     L.rightX,
     436.7,
@@ -101990,7 +102461,7 @@ function buildSlideShapes(d, rels = {}) {
     196.6,
     bodyParas.map((t) => para(run(t, { size: bodySize, bold: false }), { lineHeight: bodyLine, size: bodySize, spaceBefore: 12 })).join("")
   ));
-  s2.push(textBox(
+  s3.push(textBox(
     "Link",
     L.rightX,
     749.5,
@@ -101999,11 +102470,11 @@ function buildSlideShapes(d, rels = {}) {
     para(run("antennagroup.com", { size: 36, color: C3.lime }), { lineHeight: 43.2 / 36, size: 36 }),
     { wrap: "none" }
   ));
-  s2.push(gradientBar2("Gradient", 1517, 765.5, 331, 10));
+  s3.push(gradientBar2("Gradient", 1517, 765.5, 331, 10));
   const qrY = L.bottom - L.qrBlockH;
-  s2.push(rect("Call to action", L.rightX, qrY, L.rightW, L.qrBlockH, C3.lime));
-  if (rels.qr) s2.push(picture("QR code", rels.qr, L.rightX + 30, qrY + 26, 126, 126, 1));
-  s2.push(textBox(
+  s3.push(rect("Call to action", L.rightX, qrY, L.rightW, L.qrBlockH, C3.lime));
+  if (rels.qr) s3.push(picture("QR code", rels.qr, L.rightX + 30, qrY + 26, 126, 126, 1));
+  s3.push(textBox(
     "CTA head",
     1290.6,
     qrY + 30,
@@ -102011,7 +102482,7 @@ function buildSlideShapes(d, rels = {}) {
     90,
     para(run("ARE YOU", { size: 36, color: C3.ground }), { lineHeight: 36.7 / 36, size: 36 }) + para(run("CONSCIOUS?", { size: 36, color: C3.ground }), { lineHeight: 36.7 / 36, size: 36 })
   ));
-  s2.push(textBox(
+  s3.push(textBox(
     "CTA sub",
     1288.9,
     941.6,
@@ -102019,7 +102490,7 @@ function buildSlideShapes(d, rels = {}) {
     30,
     para(run("Scan to find out \u2192 antennagroup.com", { size: 21, color: C3.ground }), { lineHeight: 27.3 / 21, size: 21 })
   ));
-  return s2.join("\n");
+  return s3.join("\n");
 }
 function slideXml(d, rels) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -102080,10 +102551,10 @@ function makeDraw(pdf, fontsReady) {
   };
   const text = (str3, x, y, opts = {}) => {
     set(opts);
-    const s2 = String(str3 ?? "");
+    const s3 = String(str3 ?? "");
     const align = opts.align || "left";
-    const w = pdf.getTextWidth(s2);
-    pdf.text(s2, align === "right" ? x - w : align === "center" ? x - w / 2 : x, y);
+    const w = pdf.getTextWidth(s3);
+    pdf.text(s3, align === "right" ? x - w : align === "center" ? x - w / 2 : x, y);
     pdf.setCharSpace(0);
     return w;
   };
@@ -102137,9 +102608,9 @@ function makeDraw(pdf, fontsReady) {
   return { pdf, text, width, paragraph, paragraphHeight, rule, box, bar, confidence, set };
 }
 function radarPoints(scores, cx, cy, r) {
-  return scores.map((s2, i) => {
+  return scores.map((s3, i) => {
     const angle = (-90 + 45 * i) * (Math.PI / 180);
-    const dist = Math.max(0, Math.min(100, Number(s2) || 0)) / 100 * r;
+    const dist = Math.max(0, Math.min(100, Number(s3) || 0)) / 100 * r;
     return [cx + dist * Math.cos(angle), cy + dist * Math.sin(angle)];
   });
 }
@@ -102282,7 +102753,7 @@ function pageAttributes(d, data, pageNo, from, to) {
   eyebrow2(d, `${from + 1}\u2013${to} of 8`, a.right - d.width(`${from + 1}\u2013${to} OF 8`, { family: "ui-semi", size: 11, spacing: 1.5 }), y + 34);
   y += 48;
   const set = data.attributes.slice(from, to);
-  const topScore = Math.max(...set.map((s2) => s2.score));
+  const topScore = Math.max(...set.map((s3) => s3.score));
   const rowPad = 24;
   set.forEach((attr) => {
     d.rule(a.left, y, a.width);
@@ -102566,7 +103037,7 @@ function reportData(payload) {
       tags: f.tags || []
     })),
     opportunity: payload.opportunity || "",
-    levers: (payload.services || []).map((s2) => ({ title: s2.title, attributes: s2.attributes || [], gap: s2.why, why: s2.impact })),
+    levers: (payload.services || []).map((s3) => ({ title: s3.title, attributes: s3.attributes || [], gap: s3.why, why: s3.impact })),
     questions: payload.fullAssessmentWouldResolve || [],
     // Already whitelisted by clientAudienceQuestions; null without ideas.
     audience: payload.audienceQuestions?.ideas?.length ? payload.audienceQuestions : null,
@@ -102913,7 +103384,7 @@ function obfuscateFont(bytes, fontKey) {
   for (let i = 0; i < 32 && i < out.length; i++) out[i] ^= key[i % 16];
   return out;
 }
-var esc4 = (s2) => String(s2).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+var esc5 = (s3) => String(s3).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts = REPORT_FONTS2, keyFn = newFontKey } = {}) {
   try {
     const zip = await JSZip2.loadAsync(await blob.arrayBuffer());
@@ -102944,7 +103415,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
         rels = rels.replace("</Relationships>", `<Relationship Id="${id}" Type="${FONT_REL}" Target="${part}"/></Relationships>`);
         return `<w:embed${face} r:id="${id}" w:fontKey="{${key}}"/>`;
       }).join("");
-      return `<w:font w:name="${esc4(f.name)}"><w:charset w:val="00"/><w:family w:val="${f.family}"/><w:pitch w:val="variable"/>${embeds}</w:font>`;
+      return `<w:font w:name="${esc5(f.name)}"><w:charset w:val="00"/><w:family w:val="${f.family}"/><w:pitch w:val="variable"/>${embeds}</w:font>`;
     }).join("");
     table = /<\/w:fonts>/.test(table) ? table.replace("</w:fonts>", `${entries}</w:fonts>`) : table.replace(/<w:fonts([^>]*)\/>/, `<w:fonts$1>${entries}</w:fonts>`);
     zip.file(tablePath, table);
@@ -102966,7 +103437,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "4.26.2";
+var APP_VERSION = "4.27.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -102993,7 +103464,7 @@ function FactCheckReport({ check }) {
   return /* @__PURE__ */ jsxs("details", { className: "dc-np-check", "data-field": "fact-check", children: [
     /* @__PURE__ */ jsxs("summary", { children: [
       "Fact check: ",
-      check?.passed ?? stories.filter((s2) => s2.outcome === "kept").length,
+      check?.passed ?? stories.filter((s3) => s3.outcome === "kept").length,
       " of ",
       plural4(stories.length, "story", "stories"),
       " passed, ",
@@ -103017,13 +103488,13 @@ function FactCheckReport({ check }) {
       ] }, k)) })
     ] }),
     stories.length > 0 && /* @__PURE__ */ jsx("h4", { className: "dc-np-check-h", children: "Stories" }),
-    /* @__PURE__ */ jsx("ul", { className: "dc-np-check-list", children: stories.map((s2, k) => /* @__PURE__ */ jsxs("li", { "data-outcome": s2.outcome, children: [
-      /* @__PURE__ */ jsx("strong", { children: s2.outcome === "kept" ? "Kept" : "Left out" }),
-      s2.wider ? " (wider search)" : "",
+    /* @__PURE__ */ jsx("ul", { className: "dc-np-check-list", children: stories.map((s3, k) => /* @__PURE__ */ jsxs("li", { "data-outcome": s3.outcome, children: [
+      /* @__PURE__ */ jsx("strong", { children: s3.outcome === "kept" ? "Kept" : "Left out" }),
+      s3.wider ? " (wider search)" : "",
       ": ",
-      s2.headline,
-      s2.reason ? `. ${s2.reason.charAt(0).toUpperCase()}${s2.reason.slice(1)}.` : "",
-      s2.outcome === "kept" && /* @__PURE__ */ jsx(Removed, { list: s2.removed })
+      s3.headline,
+      s3.reason ? `. ${s3.reason.charAt(0).toUpperCase()}${s3.reason.slice(1)}.` : "",
+      s3.outcome === "kept" && /* @__PURE__ */ jsx(Removed, { list: s3.removed })
     ] }, k)) }),
     examples.length > 0 && /* @__PURE__ */ jsx("h4", { className: "dc-np-check-h", children: "Earned creative" }),
     /* @__PURE__ */ jsx("ul", { className: "dc-np-check-list", children: examples.map((e, k) => /* @__PURE__ */ jsxs("li", { "data-outcome": e.outcome, children: [
@@ -103046,7 +103517,7 @@ function FactCheckReport({ check }) {
 function NewsletterHouseImage({ issue }) {
   const { src, focus: [fx, fy] } = houseImageFor(issue);
   const index = NEWSLETTER_HOUSE_IMAGES.findIndex((h) => h.src === src);
-  const [failed, setFailed] = useState3(null);
+  const [failed, setFailed] = useState4(null);
   return /* @__PURE__ */ jsx("figure", { className: "dc-np-fig is-fill", "data-field": "lead-fill", "data-edition": index + 1, "aria-hidden": "true", children: failed !== src && /* @__PURE__ */ jsx("img", { src, alt: "", loading: "lazy", style: { objectPosition: `${fx}% ${fy}%` }, onError: () => setFailed(src) }) });
 }
 var SCORING_STAGES_BY_ID = Object.fromEntries(SCORING_STAGES.map((st) => [st.id, st]));
@@ -103083,10 +103554,10 @@ var ErrorBoundary = class extends React.Component {
 };
 var looksLikeEmail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v || "").trim());
 function ForgotPasswordForm({ landingPath, initialEmail = "", onBack, staffOnly = false, audience = "compass" }) {
-  const [email, setEmail] = useState3(initialEmail);
-  const [busy, setBusy] = useState3(false);
-  const [error, setError] = useState3("");
-  const [sent, setSent] = useState3(false);
+  const [email, setEmail] = useState4(initialEmail);
+  const [busy, setBusy] = useState4(false);
+  const [error, setError] = useState4("");
+  const [sent, setSent] = useState4(false);
   const submit = async (e) => {
     e.preventDefault();
     setError("");
@@ -103130,10 +103601,10 @@ function ForgotPasswordForm({ landingPath, initialEmail = "", onBack, staffOnly 
   ] });
 }
 function SetNewPasswordForm({ onDone, audience = "compass" }) {
-  const [pw, setPw] = useState3("");
-  const [again, setAgain] = useState3("");
-  const [busy, setBusy] = useState3(false);
-  const [error, setError] = useState3("");
+  const [pw, setPw] = useState4("");
+  const [again, setAgain] = useState4("");
+  const [busy, setBusy] = useState4(false);
+  const [error, setError] = useState4("");
   const submit = async (e) => {
     e.preventDefault();
     setError("");
@@ -103181,20 +103652,20 @@ function RecoveryScreen({ onDone }) {
   ] }) });
 }
 function AuthPage({ onAuthSuccess }) {
-  const [isLogin, setIsLogin] = useState3(true);
-  const [email, setEmail] = useState3("");
-  const [password, setPassword] = useState3("");
-  const [fullName, setFullName] = useState3("");
-  const [loading, setLoading] = useState3(false);
-  const [error, setError] = useState3("");
-  const [message, setMessage] = useState3("");
-  const [forgot, setForgot] = useState3(false);
-  const [confirmToken] = useState3(() => confirmTokenFromUrl());
-  const [linkError, setLinkError] = useState3(() => confirmTokenFromUrl() ? null : authLinkError());
-  const [confirmState, setConfirmState] = useState3("idle");
-  const [resendEmail, setResendEmail] = useState3("");
-  const [resendState, setResendState] = useState3("idle");
-  useEffect4(() => {
+  const [isLogin, setIsLogin] = useState4(true);
+  const [email, setEmail] = useState4("");
+  const [password, setPassword] = useState4("");
+  const [fullName, setFullName] = useState4("");
+  const [loading, setLoading] = useState4(false);
+  const [error, setError] = useState4("");
+  const [message, setMessage] = useState4("");
+  const [forgot, setForgot] = useState4(false);
+  const [confirmToken] = useState4(() => confirmTokenFromUrl());
+  const [linkError, setLinkError] = useState4(() => confirmTokenFromUrl() ? null : authLinkError());
+  const [confirmState, setConfirmState] = useState4("idle");
+  const [resendEmail, setResendEmail] = useState4("");
+  const [resendState, setResendState] = useState4("idle");
+  useEffect5(() => {
     if (linkError && linkError.code !== "email_not_confirmed") clearAuthUrl();
   }, [linkError]);
   const pressConfirm = async () => {
@@ -103386,7 +103857,7 @@ function AuthPage({ onAuthSuccess }) {
   ] }) });
 }
 function SerpApiCheck() {
-  const [state2, setState] = useState3(null);
+  const [state2, setState] = useState4(null);
   const run2 = async () => {
     setState({ running: true });
     try {
@@ -103417,7 +103888,7 @@ function SerpApiCheck() {
   ] });
 }
 function ConnectionCheck({ field, title, url, notConfigured, okText, cost }) {
-  const [state2, setState] = useState3(null);
+  const [state2, setState] = useState4(null);
   const run2 = async () => {
     setState({ running: true });
     try {
@@ -103468,8 +103939,8 @@ function GrokCheck() {
   );
 }
 function AdminPage({ currentUser, onBack }) {
-  const [users, setUsers] = useState3([]);
-  const [loading, setLoading] = useState3(true);
+  const [users, setUsers] = useState4([]);
+  const [loading, setLoading] = useState4(true);
   async function loadUsers() {
     setLoading(true);
     const { data } = await fetchAllProfiles();
@@ -103487,7 +103958,7 @@ function AdminPage({ currentUser, onBack }) {
     }
     setLoading(false);
   }
-  useEffect4(() => {
+  useEffect5(() => {
     loadUsers();
   }, []);
   const handleApprove = async (userId) => {
@@ -103836,7 +104307,7 @@ function buildBenchmarkSnapshot(results, { industry, industryName, brandName, to
     minN: BENCHMARK_MIN_N,
     rubricVersions: versions,
     dateRange: dates.length ? { from: dates[0], to: dates[dates.length - 1] } : null,
-    avgScore: Math.round(cohort.reduce((s2, b) => s2 + b.totalScore, 0) / cohort.length),
+    avgScore: Math.round(cohort.reduce((s3, b) => s3 + b.totalScore, 0) / cohort.length),
     attrAvgs: averageAttributes(cohort),
     attrRanges: ATTRIBUTES.reduce((acc, attr) => {
       const vals = cohort.map((b) => b.scores?.[attr.id] || 0);
@@ -103848,7 +104319,7 @@ function buildBenchmarkSnapshot(results, { industry, industryName, brandName, to
     scoreRange: { min: Math.min(...cohort.map((b) => b.totalScore)), max: Math.max(...cohort.map((b) => b.totalScore)) },
     percentile: percentileOf(totalScore, cohort.map((b) => b.totalScore)),
     rank: rankOf(totalScore, cohort.map((b) => b.totalScore)),
-    allBrandsAvg: Math.round(pool.reduce((s2, b) => s2 + b.totalScore, 0) / pool.length),
+    allBrandsAvg: Math.round(pool.reduce((s3, b) => s3 + b.totalScore, 0) / pool.length),
     brandScores,
     brandTotal: totalScore
   };
@@ -103930,8 +104401,8 @@ async function scoreEngineAnswers(brand, ai, apiKey) {
   }
 }
 function AiEngineChart({ engineScores, compact = false }) {
-  const [hover, setHover] = useState3(null);
-  const [asTable, setAsTable] = useState3(false);
+  const [hover, setHover] = useState4(null);
+  const [asTable, setAsTable] = useState4(false);
   const conv = convergenceFrom(engineScores);
   if (!conv.engineKeys.length) return null;
   const name = (k) => AI_ENGINES.find((e) => e.key === k)?.name || k;
@@ -104140,8 +104611,8 @@ IMPORTANT FORMATTING RULES:
 }
 function SpiderChart({ scores, animate = true, total = null }) {
   const moving = animate && motionAllowed();
-  const [progress, setProgress] = useState3(moving ? 0 : 1);
-  useEffect4(() => {
+  const [progress, setProgress] = useState4(moving ? 0 : 1);
+  useEffect5(() => {
     if (!moving) {
       setProgress(1);
       return;
@@ -104403,8 +104874,8 @@ function ComparisonSpiderChart({ brands, size = 320, industryAvg = null, avgLabe
   ] });
 }
 function useScrollMotion() {
-  const nodeRef = useRef4(null);
-  const stopRef = useRef4(null);
+  const nodeRef = useRef5(null);
+  const stopRef = useRef5(null);
   const ref2 = useCallback((node) => {
     if (stopRef.current) {
       stopRef.current();
@@ -104413,15 +104884,15 @@ function useScrollMotion() {
     nodeRef.current = node;
     if (node) stopRef.current = startScrollMotion(node);
   }, []);
-  useEffect4(() => {
+  useEffect5(() => {
     if (nodeRef.current) retagSections(nodeRef.current);
   });
   return ref2;
 }
 function useInView(threshold = 0.25) {
-  const ref2 = useRef4(null);
-  const [inView, setInView] = useState3(false);
-  useEffect4(() => {
+  const ref2 = useRef5(null);
+  const [inView, setInView] = useState4(false);
+  useEffect5(() => {
     const node = ref2.current;
     if (!node) return;
     if (typeof IntersectionObserver === "undefined") {
@@ -104441,8 +104912,8 @@ function useInView(threshold = 0.25) {
 }
 function useReveal(threshold = 0.25, duration = 900) {
   const [ref2, inView] = useInView(threshold);
-  const [progress, setProgress] = useState3(0);
-  useEffect4(() => {
+  const [progress, setProgress] = useState4(0);
+  useEffect5(() => {
     if (!inView) return;
     if (typeof window === "undefined" || !window.requestAnimationFrame) {
       setProgress(1);
@@ -104690,18 +105161,18 @@ function CampaignCoherencePanel({ coherence, audience = "internal", onRegenerate
       ] }),
       v.verdict && /* @__PURE__ */ jsx("p", { className: "dc-cc-verdict", children: v.verdict })
     ] }),
-    /* @__PURE__ */ jsx("ol", { className: "dc-cc-scale", "aria-label": v.scaleLabel, children: v.scale.map((s2) => /* @__PURE__ */ jsxs(
+    /* @__PURE__ */ jsx("ol", { className: "dc-cc-scale", "aria-label": v.scaleLabel, children: v.scale.map((s3) => /* @__PURE__ */ jsxs(
       "li",
       {
-        className: s2.state ? `is-${s2.state}` : void 0,
-        "aria-current": s2.state === "current" ? "step" : void 0,
+        className: s3.state ? `is-${s3.state}` : void 0,
+        "aria-current": s3.state === "current" ? "step" : void 0,
         children: [
           /* @__PURE__ */ jsx("i", {}),
-          /* @__PURE__ */ jsx("span", { children: s2.n }),
-          /* @__PURE__ */ jsx("b", { children: s2.name })
+          /* @__PURE__ */ jsx("span", { children: s3.n }),
+          /* @__PURE__ */ jsx("b", { children: s3.name })
         ]
       },
-      s2.n
+      s3.n
     )) }),
     v.notes.length > 0 && /* @__PURE__ */ jsx("div", { className: "dc-cc-notes", children: v.notes.map((n3) => /* @__PURE__ */ jsxs("div", { children: [
       /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: n3.label }),
@@ -104793,7 +105264,7 @@ function ThesisPanel({ thesis, onRegenerate = null }) {
 }
 function TrustLensPanel({ scores, findings = [], overall, showFindings = true, variant = "report", evidence = null }) {
   const isTeaser = variant === "teaser";
-  const [spot, setSpot] = useState3(null);
+  const [spot, setSpot] = useState4(null);
   const v = trustLensView(scores, findings, overall);
   if (!v) return null;
   const toggle = (code) => setSpot((prev) => prev === code ? null : code);
@@ -105025,7 +105496,7 @@ function FootprintMap({ footprint, brandName }) {
   ] });
 }
 function BenchmarkSpread({ benchmark, brandName, hideTitle = false }) {
-  const [hovered, setHovered] = useState3(null);
+  const [hovered, setHovered] = useState4(null);
   const [revealRef, inView] = useInView(0.2);
   if (!benchmark) return null;
   return /* @__PURE__ */ jsxs("div", { className: "bg-white border border-[#DEDAD2] p-5", ref: revealRef, children: [
@@ -105234,10 +105705,10 @@ function BenchmarkPositionBar({ benchmark, brandName }) {
 }
 function MaturityContinuum({ score, hideTitle = false }) {
   const stage = getMaturityStage(score);
-  const [isVisible, setIsVisible] = useState3(false);
-  const [animatedScore, setAnimatedScore] = useState3(0);
-  const containerRef = useRef4(null);
-  useEffect4(() => {
+  const [isVisible, setIsVisible] = useState4(false);
+  const [animatedScore, setAnimatedScore] = useState4(0);
+  const containerRef = useRef5(null);
+  useEffect5(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !isVisible) {
@@ -105251,7 +105722,7 @@ function MaturityContinuum({ score, hideTitle = false }) {
     }
     return () => observer.disconnect();
   }, [isVisible]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (isVisible) {
       const duration = 1500;
       const steps = 60;
@@ -105273,17 +105744,17 @@ function MaturityContinuum({ score, hideTitle = false }) {
   return /* @__PURE__ */ jsxs("div", { ref: containerRef, className: "card overflow-hidden", children: [
     !hideTitle && /* @__PURE__ */ jsx("h3", { className: "dc-kicker text-[#15171A] mb-6", children: "Brand Consciousness Maturity" }),
     /* @__PURE__ */ jsxs("div", { className: "relative mb-4", children: [
-      /* @__PURE__ */ jsx("div", { className: "h-3 overflow-hidden flex", children: MATURITY_STAGES.map((s2) => /* @__PURE__ */ jsx(
+      /* @__PURE__ */ jsx("div", { className: "h-3 overflow-hidden flex", children: MATURITY_STAGES.map((s3) => /* @__PURE__ */ jsx(
         "div",
         {
           className: "h-full",
           style: {
-            width: `${s2.max - s2.min + 1}%`,
-            backgroundColor: s2.color,
+            width: `${s3.max - s3.min + 1}%`,
+            backgroundColor: s3.color,
             opacity: 0.25
           }
         },
-        s2.id
+        s3.id
       )) }),
       /* @__PURE__ */ jsx(
         "div",
@@ -105291,7 +105762,7 @@ function MaturityContinuum({ score, hideTitle = false }) {
           className: "absolute top-0 left-0 h-3 transition-all ease-out",
           style: {
             width: `${progressWidth}%`,
-            background: `linear-gradient(90deg, ${MATURITY_STAGES.map((s2) => s2.color).join(", ")})`,
+            background: `linear-gradient(90deg, ${MATURITY_STAGES.map((s3) => s3.color).join(", ")})`,
             backgroundSize: "100vw 100%",
             transitionDuration: "1.5s"
           }
@@ -105322,9 +105793,9 @@ function MaturityContinuum({ score, hideTitle = false }) {
         /* @__PURE__ */ jsx("span", { className: "text-lg text-[#8A8E95]", children: "/100" })
       ] })
     ] }),
-    /* @__PURE__ */ jsx("div", { className: "relative mb-6", children: /* @__PURE__ */ jsx("div", { className: "flex justify-between", children: MATURITY_STAGES.map((s2, i) => {
-      const isReached = score >= s2.min;
-      const isCurrent = stage.id === s2.id;
+    /* @__PURE__ */ jsx("div", { className: "relative mb-6", children: /* @__PURE__ */ jsx("div", { className: "flex justify-between", children: MATURITY_STAGES.map((s3, i) => {
+      const isReached = score >= s3.min;
+      const isCurrent = stage.id === s3.id;
       return /* @__PURE__ */ jsxs(
         "div",
         {
@@ -105336,15 +105807,15 @@ function MaturityContinuum({ score, hideTitle = false }) {
               {
                 className: `w-4 h-4 border-2 mb-2 transition-all duration-300 ${isReached ? "scale-110" : "scale-100"}`,
                 style: {
-                  backgroundColor: isReached ? s2.color : "transparent",
-                  borderColor: s2.color
+                  backgroundColor: isReached ? s3.color : "transparent",
+                  borderColor: s3.color
                 }
               }
             ),
-            /* @__PURE__ */ jsx("span", { className: `text-[10px] text-center leading-tight hidden sm:block ${isCurrent ? "font-bold text-[#15171A]" : "text-[#5B6068]"}`, children: s2.name })
+            /* @__PURE__ */ jsx("span", { className: `text-[10px] text-center leading-tight hidden sm:block ${isCurrent ? "font-bold text-[#15171A]" : "text-[#5B6068]"}`, children: s3.name })
           ]
         },
-        s2.id
+        s3.id
       );
     }) }) }),
     /* @__PURE__ */ jsxs(
@@ -105361,7 +105832,7 @@ function MaturityContinuum({ score, hideTitle = false }) {
           /* @__PURE__ */ jsx("p", { className: "text-sm text-[#2E3238] mb-3", children: stage.description }),
           score < 100 && /* @__PURE__ */ jsxs("div", { className: "text-xs text-[#5B6068]", children: [
             /* @__PURE__ */ jsxs("span", { className: "font-medium", style: { color: stage.color }, children: [
-              Math.min(100, MATURITY_STAGES.find((s2) => s2.min > score)?.min || 100) - score,
+              Math.min(100, MATURITY_STAGES.find((s3) => s3.min > score)?.min || 100) - score,
               " points"
             ] }),
             " to next level"
@@ -105372,16 +105843,16 @@ function MaturityContinuum({ score, hideTitle = false }) {
   ] });
 }
 function Header3({ onNewAssessment, onGoHome, onSavedAssessments, onCompassResults, onComparison, onStayConscious, onTeaser, onSignals, activePage, user, profile, onLogout, onAdmin }) {
-  const [accountOpen, setAccountOpen] = useState3(false);
-  const [drawerOpen, setDrawerOpen] = useState3(false);
+  const [accountOpen, setAccountOpen] = useState4(false);
+  const [drawerOpen, setDrawerOpen] = useState4(false);
   const isReadonly = profile?.is_readonly && !profile?.is_admin;
-  const [seenPage, setSeenPage] = useState3(activePage);
+  const [seenPage, setSeenPage] = useState4(activePage);
   if (seenPage !== activePage) {
     setSeenPage(activePage);
     setAccountOpen(false);
     setDrawerOpen(false);
   }
-  useEffect4(() => {
+  useEffect5(() => {
     if (!accountOpen) return void 0;
     const onDown = (e) => {
       if (!e.target.closest(".dc-account")) setAccountOpen(false);
@@ -105578,6 +106049,186 @@ function PerplexityAuditBlock({ kind, pa, analysisAt = null }) {
     )
   ] });
 }
+var STATUS_WORDS = { pass: "Pass", warn: "Check", fail: "Fail" };
+function ReadinessPanel({ r, compact = false }) {
+  if (!r) return null;
+  const search = r.crawlers.filter((c) => c.use === "search");
+  const training = r.crawlers.filter((c) => c.use === "training");
+  const chip = (c) => /* @__PURE__ */ jsxs("li", { className: `dc-oi-chip is-${c.status}`, title: `${c.agent}: ${c.engine}`, children: [
+    /* @__PURE__ */ jsx("b", { children: c.engine }),
+    /* @__PURE__ */ jsx("span", { children: c.status === "blocked" ? "Blocked" : c.status === "limited" ? "Partly blocked" : c.status === "unknown" ? "Not confirmed" : "Allowed" })
+  ] }, c.agent);
+  return /* @__PURE__ */ jsxs("div", { className: "dc-oi", "data-field": "oi-readiness", children: [
+    /* @__PURE__ */ jsxs("div", { className: "dc-oi-head", children: [
+      /* @__PURE__ */ jsxs("div", { className: "dc-oi-score", children: [
+        /* @__PURE__ */ jsxs("strong", { children: [
+          r.score,
+          /* @__PURE__ */ jsx("small", { children: "/100" })
+        ] }),
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "AI readiness" })
+      ] }),
+      /* @__PURE__ */ jsx("p", { className: "dc-oi-lede", children: "Whether the site lets AI engines read it and tells them clearly who the brand is." })
+    ] }),
+    /* @__PURE__ */ jsxs("div", { className: "dc-oi-crawlers", children: [
+      /* @__PURE__ */ jsxs("div", { children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "AI search crawlers" }),
+        /* @__PURE__ */ jsx("ul", { children: search.map(chip) })
+      ] }),
+      !compact && /* @__PURE__ */ jsxs("div", { children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Training crawlers" }),
+        /* @__PURE__ */ jsx("ul", { children: training.map(chip) })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsx("ul", { className: "dc-oi-checks", children: r.items.map((i) => /* @__PURE__ */ jsxs("li", { className: `is-${i.status}`, children: [
+      /* @__PURE__ */ jsx("span", { className: "dc-oi-mark", children: STATUS_WORDS[i.status] }),
+      /* @__PURE__ */ jsxs("div", { children: [
+        /* @__PURE__ */ jsx("b", { children: i.label }),
+        !compact && /* @__PURE__ */ jsx("p", { children: i.detail })
+      ] })
+    ] }, i.id)) })
+  ] });
+}
+function TimelinePanel({ t }) {
+  if (!t) return null;
+  return /* @__PURE__ */ jsxs("div", { className: "dc-oi", "data-field": "oi-timeline", children: [
+    /* @__PURE__ */ jsxs("div", { className: "dc-oi-head", children: [
+      /* @__PURE__ */ jsxs("div", { className: "dc-oi-score", children: [
+        /* @__PURE__ */ jsx("strong", { className: `is-${t.stability}`, children: STABILITY_WORDS[t.stability] }),
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Purpose over three years" })
+      ] }),
+      /* @__PURE__ */ jsx("p", { className: "dc-oi-lede", children: t.summary })
+    ] }),
+    /* @__PURE__ */ jsx("ol", { className: "dc-oi-timeline", children: t.points.map((p) => /* @__PURE__ */ jsxs("li", { className: p.found ? void 0 : "is-missing", children: [
+      /* @__PURE__ */ jsx("span", { className: "dc-oi-dot", "aria-hidden": "true" }),
+      /* @__PURE__ */ jsxs("span", { className: "dc-kicker", children: [
+        p.label,
+        p.date ? ` \xB7 ${p.date.slice(0, 4)}` : ""
+      ] }),
+      /* @__PURE__ */ jsx("p", { className: "dc-oi-quote", children: p.found ? p.purpose : "No archived copy" }),
+      p.themes?.length > 0 && /* @__PURE__ */ jsx("div", { className: "dc-rec-tags", children: p.themes.map((x) => /* @__PURE__ */ jsx("span", { className: "dc-pill", children: x }, x)) })
+    ] }, p.label)) })
+  ] });
+}
+function ProofPanel({ p }) {
+  if (!p) return null;
+  const c = proofCounts(p);
+  const regs = (p.registries || []).filter((r) => r.status !== "not_relevant");
+  return /* @__PURE__ */ jsxs("div", { className: "dc-oi", "data-field": "oi-proof", children: [
+    /* @__PURE__ */ jsxs("div", { className: "dc-oi-head", children: [
+      /* @__PURE__ */ jsxs("div", { className: "dc-oi-figures", children: [
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("strong", { children: c.proven }),
+          /* @__PURE__ */ jsx("span", { children: "independently verified" })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("strong", { children: c.committed }),
+          /* @__PURE__ */ jsx("span", { children: "committed, not yet validated" })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("strong", { children: c.challenges }),
+          /* @__PURE__ */ jsxs("span", { children: [
+            "challenge",
+            c.challenges === 1 ? "" : "s",
+            " found"
+          ] })
+        ] })
+      ] }),
+      p.verdict && /* @__PURE__ */ jsx("p", { className: "dc-oi-lede", children: p.verdict })
+    ] }),
+    /* @__PURE__ */ jsxs("ul", { className: "dc-oi-ledger", children: [
+      regs.map((r) => /* @__PURE__ */ jsxs("li", { className: `is-${r.status}`, children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-oi-mark", children: PROOF_STATUS_WORDS[r.status] }),
+        /* @__PURE__ */ jsx("b", { children: r.url ? /* @__PURE__ */ jsx("a", { href: r.url, target: "_blank", rel: "noopener noreferrer", children: r.registry }) : r.registry }),
+        /* @__PURE__ */ jsx("span", { children: r.detail })
+      ] }, r.registry)),
+      (p.certifications || []).map((x) => /* @__PURE__ */ jsxs("li", { className: "is-verified", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-oi-mark", children: "Certified" }),
+        /* @__PURE__ */ jsx("b", { children: /* @__PURE__ */ jsx("a", { href: x.url, target: "_blank", rel: "noopener noreferrer", children: x.name }) }),
+        /* @__PURE__ */ jsx("span", { children: x.detail })
+      ] }, x.name))
+    ] }),
+    (p.challenges || []).length > 0 && /* @__PURE__ */ jsxs("div", { className: "dc-oi-challenges", children: [
+      /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Challenges" }),
+      /* @__PURE__ */ jsx("ul", { children: p.challenges.map((x, i) => /* @__PURE__ */ jsxs("li", { children: [
+        /* @__PURE__ */ jsxs("span", { className: "dc-pill", children: [
+          CHALLENGE_WORDS[x.type],
+          x.date ? ` \xB7 ${x.date}` : ""
+        ] }),
+        " ",
+        /* @__PURE__ */ jsx("a", { href: x.url, target: "_blank", rel: "noopener noreferrer", children: x.summary })
+      ] }, i)) })
+    ] })
+  ] });
+}
+function CategoryPanel({ cv, compact = false }) {
+  const share2 = cv?.share || cv?.results?.share;
+  if (!share2) return null;
+  const rows = cv.rows || cv.results?.rows || [];
+  const bySource = cv.bySource || cv.results?.bySource || {};
+  const entities = [...cv.entities].sort((a, b) => (share2[b.id]?.pct || 0) - (share2[a.id]?.pct || 0));
+  const used = CV_SOURCES.filter((src) => bySource[src.id]?.answered > 0);
+  const max2 = Math.max(1, ...entities.map((e) => share2[e.id]?.pct || 0));
+  const ids = (cell2) => cell2?.ids || cell2?.found?.map((f) => f.id) || [];
+  return /* @__PURE__ */ jsxs("div", { className: "dc-oi", "data-field": "oi-category", children: [
+    /* @__PURE__ */ jsxs("div", { className: "dc-oi-head", children: [
+      /* @__PURE__ */ jsxs("div", { className: "dc-oi-score", children: [
+        /* @__PURE__ */ jsxs("strong", { children: [
+          share2.brand?.pct ?? 0,
+          "%"
+        ] }),
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Share of category answers" })
+      ] }),
+      /* @__PURE__ */ jsxs("p", { className: "dc-oi-lede", children: [
+        "How often the brand is named when people ask ",
+        rows.length,
+        " questions about its market without naming any company, across ",
+        used.map((s3) => s3.label).join(", "),
+        "."
+      ] })
+    ] }),
+    /* @__PURE__ */ jsx("ul", { className: "dc-oi-bars", "aria-label": "Share of category answers", children: entities.map((e) => /* @__PURE__ */ jsxs("li", { className: e.id === "brand" ? "is-brand" : void 0, children: [
+      /* @__PURE__ */ jsx("span", { children: e.name }),
+      /* @__PURE__ */ jsx("div", { className: "dc-oi-bar", children: /* @__PURE__ */ jsx("i", { style: { width: `${(share2[e.id]?.pct || 0) / max2 * 100}%` } }) }),
+      /* @__PURE__ */ jsxs("b", { children: [
+        share2[e.id]?.pct || 0,
+        "%"
+      ] })
+    ] }, e.id)) }),
+    !compact && rows.length > 0 && /* @__PURE__ */ jsxs("div", { className: "dc-table-wrap", children: [
+      /* @__PURE__ */ jsxs("table", { className: "dc-oi-matrix", children: [
+        /* @__PURE__ */ jsx("thead", { children: /* @__PURE__ */ jsxs("tr", { children: [
+          /* @__PURE__ */ jsx("th", { children: "Question" }),
+          used.map((s3) => /* @__PURE__ */ jsx("th", { children: s3.label }, s3.id))
+        ] }) }),
+        /* @__PURE__ */ jsx("tbody", { children: rows.map((r) => /* @__PURE__ */ jsxs("tr", { children: [
+          /* @__PURE__ */ jsx("td", { children: r.question }),
+          used.map((s3) => {
+            const c = r.sources[s3.id];
+            const list2 = ids(c);
+            const brandIn = list2.includes("brand");
+            return /* @__PURE__ */ jsxs("td", { className: !c?.ok ? "is-na" : brandIn ? "is-in" : "is-out", title: !c?.ok ? "No answer" : list2.length ? list2.map((id) => cv.entities.find((e) => e.id === id)?.name).join(", ") : "No company from the list named", children: [
+              /* @__PURE__ */ jsx("span", { className: "dc-oi-cell", "aria-label": !c?.ok ? "no answer" : brandIn ? "brand named" : "brand not named" }),
+              c?.ok && list2.filter((x) => x !== "brand").length > 0 && /* @__PURE__ */ jsxs("small", { children: [
+                "+",
+                list2.filter((x) => x !== "brand").length
+              ] })
+            ] }, s3.id);
+          })
+        ] }, r.question)) })
+      ] }),
+      /* @__PURE__ */ jsx("p", { className: "dc-meta", children: 'Filled: the brand is named. Hollow: it is not. A dash: that source gave no answer. "+2" counts the competitors named.' })
+    ] })
+  ] });
+}
+function OutsideInSection({ data, compact = false }) {
+  if (!data) return null;
+  return /* @__PURE__ */ jsxs("div", { className: "dc-oi-stack", children: [
+    data.category && /* @__PURE__ */ jsx(CategoryPanel, { cv: data.category, compact }),
+    data.timeline && /* @__PURE__ */ jsx(TimelinePanel, { t: data.timeline }),
+    data.readiness && /* @__PURE__ */ jsx(ReadinessPanel, { r: data.readiness, compact }),
+    data.proof && /* @__PURE__ */ jsx(ProofPanel, { p: data.proof })
+  ] });
+}
 function GrokAuditBlock({ kind, ga, analysisAt = null }) {
   const label = GROK_KINDS[kind].label;
   const a = ga.audit;
@@ -105647,8 +106298,8 @@ function GrokAuditBlock({ kind, ga, analysisAt = null }) {
 }
 var QualityContext = React.createContext(null);
 function QualityStepBox({ store, stepId }) {
-  const [, setTick] = useState3(0);
-  useEffect4(() => store.subscribe(() => setTick((t) => t + 1)), [store]);
+  const [, setTick] = useState4(0);
+  useEffect5(() => store.subscribe(() => setTick((t) => t + 1)), [store]);
   const rec = store.get();
   const items = stepChecklist(rec, stepId, store.getAssessments());
   return /* @__PURE__ */ jsxs("div", { className: "dc-quality-box", "data-quality-box": true, "aria-label": "Your record on this step", children: [
@@ -105662,7 +106313,7 @@ function QualityStepBox({ store, stepId }) {
 function AssessmentRecordBlock({ record, assessments, onNote = null }) {
   const j = judgeQuality(record, assessments);
   const L = QUALITY_LABELS[j.label];
-  const [note, setNote] = useState3(record?.note || "");
+  const [note, setNote] = useState4(record?.note || "");
   const fmt = (d) => d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "";
   const others = j.contributors.filter((c) => c.name !== record?.assessor);
   return /* @__PURE__ */ jsxs("section", { className: "dc-block dc-quality-record", "data-field": "assessment-record", children: [
@@ -105690,23 +106341,23 @@ function AssessmentRecordBlock({ record, assessments, onNote = null }) {
           /* @__PURE__ */ jsx("th", { children: "Own observations" }),
           /* @__PURE__ */ jsx("th", { children: "Sources" })
         ] }) }),
-        /* @__PURE__ */ jsx("tbody", { children: j.steps.map((s2) => /* @__PURE__ */ jsxs("tr", { children: [
-          /* @__PURE__ */ jsx("td", { children: s2.label }),
+        /* @__PURE__ */ jsx("tbody", { children: j.steps.map((s3) => /* @__PURE__ */ jsxs("tr", { children: [
+          /* @__PURE__ */ jsx("td", { children: s3.label }),
           /* @__PURE__ */ jsxs("td", { children: [
-            s2.minutes,
+            s3.minutes,
             " of ",
-            s2.min,
+            s3.min,
             " min"
           ] }),
-          /* @__PURE__ */ jsx("td", { children: s2.auto ? `${s2.opened} of ${s2.auto}` : "None" }),
-          /* @__PURE__ */ jsx("td", { children: s2.edited ? `${s2.edited} corrected` : s2.na ? "Reason given" : "No" }),
-          /* @__PURE__ */ jsx("td", { children: s2.own.ok ? "Yes" : s2.own.reason === "copied" ? "Close to the analysis" : s2.own.reason === "short" ? "Under two sentences" : "No" }),
+          /* @__PURE__ */ jsx("td", { children: s3.auto ? `${s3.opened} of ${s3.auto}` : "None" }),
+          /* @__PURE__ */ jsx("td", { children: s3.edited ? `${s3.edited} corrected` : s3.na ? "Reason given" : "No" }),
+          /* @__PURE__ */ jsx("td", { children: s3.own.ok ? "Yes" : s3.own.reason === "copied" ? "Close to the analysis" : s3.own.reason === "short" ? "Under two sentences" : "No" }),
           /* @__PURE__ */ jsxs("td", { children: [
-            s2.sources.have,
+            s3.sources.have,
             " of ",
-            s2.sources.total
+            s3.sources.total
           ] })
-        ] }, s2.id)) })
+        ] }, s3.id)) })
       ] }) }),
       /* @__PURE__ */ jsxs("p", { className: "dc-meta", children: [
         j.totalMinutes,
@@ -105735,10 +106386,10 @@ function AssessmentRecordBlock({ record, assessments, onNote = null }) {
   ] });
 }
 function AssessmentQualityAdmin({ currentUser, adminName }) {
-  const [rows, setRows] = useState3(null);
-  const [error, setError] = useState3(null);
-  const [notes, setNotes] = useState3({});
-  const [busy, setBusy] = useState3(null);
+  const [rows, setRows] = useState4(null);
+  const [error, setError] = useState4(null);
+  const [notes, setNotes] = useState4({});
+  const [busy, setBusy] = useState4(null);
   const apply = ({ data, error: err }) => {
     if (err) {
       setError(err.message || "Could not load assessments");
@@ -105750,7 +106401,7 @@ function AssessmentQualityAdmin({ currentUser, adminName }) {
     }));
   };
   const load = () => fetchSavedAssessments().then(apply);
-  useEffect4(() => {
+  useEffect5(() => {
     let live = true;
     fetchSavedAssessments().then((res) => {
       if (live) apply(res);
@@ -105892,7 +106543,7 @@ function ProgressSteps({ currentStep, steps, savedAt = null }) {
 }
 var DRAFT_STEPS = 5;
 function DraftNotice({ draft, onResume, onDiscard, afterDiscard }) {
-  const [confirming, setConfirming] = useState3(false);
+  const [confirming, setConfirming] = useState4(false);
   const step = Math.min(Math.max(1, Number(draft.currentStep) || 1), DRAFT_STEPS);
   const saved = draft.savedAt ? new Date(draft.savedAt) : null;
   return /* @__PURE__ */ jsxs("section", { className: "dc-draft", role: "status", "aria-labelledby": "draft-name", children: [
@@ -105926,7 +106577,7 @@ function DraftNotice({ draft, onResume, onDiscard, afterDiscard }) {
 function WelcomePage({ onStart, draft = null, onResume = () => {
 }, onDiscard = () => {
 } }) {
-  const startRef = useRef4(null);
+  const startRef = useRef5(null);
   return /* @__PURE__ */ jsxs("div", { className: "dc-wrap dc-page", children: [
     draft?.project?.brandName && /* @__PURE__ */ jsx(
       DraftNotice,
@@ -105965,8 +106616,8 @@ function WelcomePage({ onStart, draft = null, onResume = () => {
   ] });
 }
 function ReadOnlyWelcomePage({ onCompassResults, onComparison, onSavedAssessments }) {
-  const [animate, setAnimate] = useState3(false);
-  useEffect4(() => {
+  const [animate, setAnimate] = useState4(false);
+  useEffect5(() => {
     const timer = setTimeout(() => setAnimate(true), 100);
     return () => clearTimeout(timer);
   }, []);
@@ -106043,7 +106694,7 @@ function ReadOnlyWelcomePage({ onCompassResults, onComparison, onSavedAssessment
   ] });
 }
 function MobileAssessmentBanner() {
-  const [dismissed, setDismissed] = useState3(false);
+  const [dismissed, setDismissed] = useState4(false);
   if (dismissed) return null;
   return /* @__PURE__ */ jsxs("div", { className: "dc-alert is-warn dc-mobile-only", role: "note", children: [
     /* @__PURE__ */ jsx("strong", { children: "Best on a larger screen" }),
@@ -106061,7 +106712,7 @@ var PROPERTY_TYPES = [
   { id: "other", label: "Other" }
 ];
 function AdditionalPropertiesInput({ project, setProject }) {
-  const [open2, setOpen] = useState3(false);
+  const [open2, setOpen] = useState4(false);
   const props = project.additionalProperties || [];
   const addProperty = () => {
     setProject({ ...project, additionalProperties: [...props, { url: "", type: "regional", language: "", label: "" }] });
@@ -106312,11 +106963,11 @@ function SetupPage({ project, setProject, onNext, onBack }) {
 }
 function PropertyConsistencyPanel({ project, assessmentData, setAssessmentData }) {
   const additionalProperties = project.additionalProperties?.filter((p) => p.url) || [];
-  const [propertyData, setPropertyData] = useState3(assessmentData.propertyData || {});
-  const [isRunning, setIsRunning] = useState3(false);
-  const [isAnalysing, setIsAnalysing] = useState3(false);
-  const [progress, setProgress] = useState3("");
-  const [error, setError] = useState3(null);
+  const [propertyData, setPropertyData] = useState4(assessmentData.propertyData || {});
+  const [isRunning, setIsRunning] = useState4(false);
+  const [isAnalysing, setIsAnalysing] = useState4(false);
+  const [progress, setProgress] = useState4("");
+  const [error, setError] = useState4(null);
   if (additionalProperties.length === 0) return null;
   const primaryScores = (() => {
     const t = assessmentData.techAudit?.scores || {};
@@ -106359,12 +107010,12 @@ function PropertyConsistencyPanel({ project, assessmentData, setAssessmentData }
         if (!psRes.ok) throw new Error(`PageSpeed returned ${psRes.status}`);
         const psData = await psRes.json();
         if (psData.error) throw new Error(psData.error);
-        const s2 = psData.scores || {};
+        const s3 = psData.scores || {};
         results[prop.url] = {
           ...results[prop.url],
-          performance: s2.performance != null ? s2.performance : null,
-          seo: s2.seo != null ? s2.seo : null,
-          accessibility: s2.accessibility != null ? s2.accessibility : null,
+          performance: s3.performance != null ? s3.performance : null,
+          seo: s3.seo != null ? s3.seo : null,
+          accessibility: s3.accessibility != null ? s3.accessibility : null,
           fetched: true
         };
       } catch (e) {
@@ -106500,12 +107151,12 @@ End with OVERALL RISK RATING: Low / Medium / High and one sentence explaining wh
   );
 }
 function TechnicalAuditSection({ websiteUrl, assessmentData, setAssessmentData }) {
-  const [techAudit, setTechAudit] = useState3(assessmentData.techAudit || {
+  const [techAudit, setTechAudit] = useState4(assessmentData.techAudit || {
     scores: { performance: "", accessibility: "", bestPractices: "", seo: "" },
     metrics: {}
   });
-  const [isFetching, setIsFetching] = useState3(false);
-  const [fetchError, setFetchError] = useState3(null);
+  const [isFetching, setIsFetching] = useState4(false);
+  const [fetchError, setFetchError] = useState4(null);
   const getScoreLabel = (score) => {
     if (score === "" || score === void 0 || score === null) return "";
     const num6 = parseInt(score);
@@ -106521,7 +107172,7 @@ function TechnicalAuditSection({ websiteUrl, assessmentData, setAssessmentData }
       fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
     setTechAudit(updated);
-    const hasScores = Object.values(updated.scores).some((s2) => s2 !== "" && s2 !== void 0);
+    const hasScores = Object.values(updated.scores).some((s3) => s3 !== "" && s3 !== void 0);
     setAssessmentData({ techAudit: hasScores ? updated : null });
   };
   const fetchPageSpeedScores = async () => {
@@ -106570,7 +107221,7 @@ function TechnicalAuditSection({ websiteUrl, assessmentData, setAssessmentData }
     }
   };
   const pageSpeedUrl = websiteUrl ? `https://pagespeed.web.dev/analysis?url=${encodeURIComponent(websiteUrl.startsWith("http") ? websiteUrl : "https://" + websiteUrl)}&form_factor=desktop` : null;
-  const hasAnyScore = Object.values(techAudit.scores).some((s2) => s2 !== "" && s2 !== void 0);
+  const hasAnyScore = Object.values(techAudit.scores).some((s3) => s3 !== "" && s3 !== void 0);
   const statusCls = (label) => label === "Good" ? "is-good" : label === "Poor" ? "is-poor" : label ? "is-warn" : void 0;
   return /* @__PURE__ */ jsxs(
     AssessBlock,
@@ -106621,9 +107272,9 @@ function TechnicalAuditSection({ websiteUrl, assessmentData, setAssessmentData }
   );
 }
 function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project, onPrev, onNext, onClearScores, onSaveExit = null, savingExit = false, search = null, searchStatus = null, searchStale = false, onRefreshSearch = null }) {
-  const [isProcessing, setIsProcessing] = useState3(false);
-  const [isCompressing, setIsCompressing] = useState3(false);
-  const [isAutoAssessing, setIsAutoAssessing] = useState3(false);
+  const [isProcessing, setIsProcessing] = useState4(false);
+  const [isCompressing, setIsCompressing] = useState4(false);
+  const [isAutoAssessing, setIsAutoAssessing] = useState4(false);
   const pa = usePerplexityAudit({
     kind: "website",
     data: assessmentData,
@@ -106636,15 +107287,29 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
     setData: setAssessmentData,
     input: { brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || "" }
   });
-  const [error, setError] = useState3(null);
-  const [images, setImages] = useState3(assessmentData.images || []);
-  const [pagesReviewed, setPagesReviewed] = useState3(assessmentData.pagesReviewed || "");
-  const [websiteContent, setWebsiteContent] = useState3(assessmentData.websiteContent || "");
-  const [credentialsContent, setCredentialsContent] = useState3(assessmentData.credentialsContent || "");
-  const fileInputRef = useRef4(null);
-  const [seoAssessment, setSeoAssessment] = useState3(assessmentData.seoAssessment || "");
-  const [isAssessingSeo, setIsAssessingSeo] = useState3(false);
-  const [isAssessingCredentials, setIsAssessingCredentials] = useState3(false);
+  const [oiBusy, setOiBusy] = useState4({});
+  const [oiError, setOiError] = useState4({});
+  const runOi = async (kind) => {
+    setOiBusy((b) => ({ ...b, [kind]: true }));
+    setOiError((e) => ({ ...e, [kind]: null }));
+    const out = kind === "readiness" ? await runReadiness(project.websiteUrl) : await runTimeline({ brand: project.brandName, url: project.websiteUrl }, { callClaude: (prompt2) => callClaude(prompt2, apiKey, null, [], 0, true, 2500) });
+    setOiBusy((b) => ({ ...b, [kind]: false }));
+    if (out.error) {
+      setOiError((e) => ({ ...e, [kind]: out.error }));
+      return;
+    }
+    if (kind === "readiness") setAssessmentData({ aiReadiness: out, aiReadinessContent: readinessText(out, { url: project.websiteUrl }) });
+    else setAssessmentData({ purposeTimeline: out, purposeTimelineContent: timelineText(out) });
+  };
+  const [error, setError] = useState4(null);
+  const [images, setImages] = useState4(assessmentData.images || []);
+  const [pagesReviewed, setPagesReviewed] = useState4(assessmentData.pagesReviewed || "");
+  const [websiteContent, setWebsiteContent] = useState4(assessmentData.websiteContent || "");
+  const [credentialsContent, setCredentialsContent] = useState4(assessmentData.credentialsContent || "");
+  const fileInputRef = useRef5(null);
+  const [seoAssessment, setSeoAssessment] = useState4(assessmentData.seoAssessment || "");
+  const [isAssessingSeo, setIsAssessingSeo] = useState4(false);
+  const [isAssessingCredentials, setIsAssessingCredentials] = useState4(false);
   const industryName = INDUSTRIES.find((i) => i.id === project.industry)?.name || "their industry";
   const runCredentialsAssess = async () => {
     setIsAssessingCredentials(true);
@@ -106900,6 +107565,10 @@ ${pa.latest().slice(0, 16e3)}
 ` : ""}${ga.latest() ? `
 CLAIMS VERSUS THE X CONVERSATION (Grok's X search, checked by the assessor; a light check of whether what people say on X bears out the site's main claims. Use it where the site's claims are discussed, and count it once):
 ${ga.latest().slice(0, 6e3)}
+` : ""}${assessmentData.aiReadiness ? `
+${readinessPromptBlock(assessmentData.aiReadiness)}
+` : ""}${assessmentData.purposeTimeline ? `
+${timelinePromptBlock(assessmentData.purposeTimeline)}
 ` : ""}
 
 ${seoAssessment ? `SEO VISIBILITY ASSESSMENT (previously generated):
@@ -107063,7 +107732,7 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
   ];
   const blocker = stillNeeded(completionItems);
   const canProceed = isComplete && !!assessmentData.autoAssessContent && !!seoAssessment && screenshotsDone && !!pagesReviewed && !!websiteContent.trim();
-  const [proceedError, setProceedError] = useState3(null);
+  const [proceedError, setProceedError] = useState4(null);
   const handleProceed = () => {
     if (!assessmentData.autoAssessContent) {
       setProceedError("Please complete the Auto-Assess Website check before proceeding.");
@@ -107129,8 +107798,25 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
               " A light check of whether what people say on X over the last 90 days bears out the site's main claims. Takes a minute or two."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: ga.run, disabled: ga.running, "aria-busy": ga.running || void 0, className: "btn-primary is-on-dark", children: ga.running ? "Reading X..." : ga.text ? "Run check again" : "Run X check" })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
+            /* @__PURE__ */ jsxs("p", { children: [
+              /* @__PURE__ */ jsx("strong", { children: "AI readiness." }),
+              " Whether the site lets AI search engines in (robots.txt), offers llms.txt, says who the brand is in structured data, and keeps a fresh sitemap. A few seconds."
+            ] }),
+            /* @__PURE__ */ jsx("button", { type: "button", onClick: () => runOi("readiness"), disabled: oiBusy.readiness, "aria-busy": oiBusy.readiness || void 0, className: "btn-primary is-on-dark", "data-field": "oi-run-readiness", children: oiBusy.readiness ? "Checking..." : assessmentData.aiReadiness ? "Check again" : "Check AI readiness" })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
+            /* @__PURE__ */ jsxs("p", { children: [
+              /* @__PURE__ */ jsx("strong", { children: "Purpose over time." }),
+              " The homepage and about page from the Internet Archive one, two and three years ago, read for what the brand said it exists to do. About a minute."
+            ] }),
+            /* @__PURE__ */ jsx("button", { type: "button", onClick: () => runOi("timeline"), disabled: oiBusy.timeline, "aria-busy": oiBusy.timeline || void 0, className: "btn-primary is-on-dark", "data-field": "oi-run-timeline", children: oiBusy.timeline ? "Reading the archive..." : assessmentData.purposeTimeline ? "Read again" : "Read purpose over time" })
           ] })
         ] }),
+        (oiError.readiness || oiError.timeline) && /* @__PURE__ */ jsx("div", { className: "dc-alert is-error", role: "alert", children: [oiError.readiness && `AI readiness: ${oiError.readiness}`, oiError.timeline && `Purpose over time: ${oiError.timeline}`].filter(Boolean).join(" ") }),
+        assessmentData.aiReadiness && /* @__PURE__ */ jsx(AssessBlock, { title: "AI readiness", status: "Complete", desc: "Measured from the site's own files.", children: /* @__PURE__ */ jsx(ReadinessPanel, { r: assessmentData.aiReadiness }) }),
+        assessmentData.purposeTimeline && /* @__PURE__ */ jsx(AssessBlock, { title: "Purpose over time", status: "Complete", desc: "The Internet Archive's copies of the site, read by Claude. Check the reading against the archived pages.", children: /* @__PURE__ */ jsx(TimelinePanel, { t: assessmentData.purposeTimeline }) }),
         assessmentData.autoAssessContent && /* @__PURE__ */ jsx(AssessBlock, { title: "Website auto-assessment", status: "Complete", children: /* @__PURE__ */ jsx(AssessOutput, { children: assessmentData.autoAssessContent }) }),
         /* @__PURE__ */ jsx(PerplexityAuditBlock, { kind: "website", pa, analysisAt: assessmentData.analyzedAt || null }),
         /* @__PURE__ */ jsx(GrokAuditBlock, { kind: "website", ga, analysisAt: assessmentData.analyzedAt || null }),
@@ -107308,12 +107994,12 @@ function SocialAutoPanel({ content, isEditing, isEdited, onStartEdit, onDoneEdit
   ] });
 }
 function SocialMediaAssessment({ assessmentData, setAssessmentData, apiKey, project, onPrev, onNext, onClearScores, onSaveExit = null, savingExit = false, wikipediaCheck = null, websiteData = null }) {
-  const [isProcessing, setIsProcessing] = useState3(false);
-  const [isCompressing, setIsCompressing] = useState3(false);
-  const [isAutoChecking, setIsAutoChecking] = useState3(false);
-  const [isSearchingWipo, setIsSearchingWipo] = useState3(false);
-  const [isRunningAll, setIsRunningAll] = useState3(false);
-  const healthStructRef = useRef4(assessmentData.socialHealthCheckStructured || null);
+  const [isProcessing, setIsProcessing] = useState4(false);
+  const [isCompressing, setIsCompressing] = useState4(false);
+  const [isAutoChecking, setIsAutoChecking] = useState4(false);
+  const [isSearchingWipo, setIsSearchingWipo] = useState4(false);
+  const [isRunningAll, setIsRunningAll] = useState4(false);
+  const healthStructRef = useRef5(assessmentData.socialHealthCheckStructured || null);
   const pa = usePerplexityAudit({
     kind: "social",
     data: assessmentData,
@@ -107349,12 +108035,12 @@ function SocialMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
       social: { linkedinUrl: assessmentData.linkedinUrl, xUrl: assessmentData.xUrl, socialHealthCheckStructured: assessmentData.socialHealthCheckStructured || null }
     }
   });
-  const [runAllStage, setRunAllStage] = useState3("");
-  const [runAllProgress, setRunAllProgress] = useState3(0);
-  const [showAllChannels, setShowAllChannels] = useState3(false);
-  const [error, setError] = useState3(null);
-  const [socialHealthCheck, setSocialHealthCheck] = useState3(assessmentData.socialHealthCheck || "");
-  const [inputs, setInputs] = useState3({
+  const [runAllStage, setRunAllStage] = useState4("");
+  const [runAllProgress, setRunAllProgress] = useState4(0);
+  const [showAllChannels, setShowAllChannels] = useState4(false);
+  const [error, setError] = useState4(null);
+  const [socialHealthCheck, setSocialHealthCheck] = useState4(assessmentData.socialHealthCheck || "");
+  const [inputs, setInputs] = useState4({
     linkedinUrl: assessmentData.linkedinUrl || "",
     linkedinAbout: assessmentData.linkedinAbout || "",
     linkedinPosts: assessmentData.linkedinPosts || "",
@@ -107388,13 +108074,13 @@ function SocialMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
     campaignAuto: assessmentData.campaignAuto || "",
     thirdPartyAuto: assessmentData.thirdPartyAuto || ""
   });
-  const [noSocialPresence, setNoSocialPresence] = useState3(!!assessmentData.noSocialPresence);
-  const [noSocialNote, setNoSocialNote] = useState3(assessmentData.noSocialNote || "");
-  const [autoEdited, setAutoEdited] = useState3(assessmentData.socialAutoEdited || {});
-  const [editingAuto, setEditingAuto] = useState3({});
-  const [images, setImages] = useState3(assessmentData.socialImages || []);
-  const [instagramImages] = useState3(assessmentData.instagramImages || []);
-  const fileInputRef = useRef4(null);
+  const [noSocialPresence, setNoSocialPresence] = useState4(!!assessmentData.noSocialPresence);
+  const [noSocialNote, setNoSocialNote] = useState4(assessmentData.noSocialNote || "");
+  const [autoEdited, setAutoEdited] = useState4(assessmentData.socialAutoEdited || {});
+  const [editingAuto, setEditingAuto] = useState4({});
+  const [images, setImages] = useState4(assessmentData.socialImages || []);
+  const [instagramImages] = useState4(assessmentData.instagramImages || []);
+  const fileInputRef = useRef5(null);
   const updateInput = (key, value) => {
     setInputs((prev) => ({ ...prev, [key]: value }));
     setAssessmentData({ [key]: value });
@@ -107865,7 +108551,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
   const leadChannelsCovered = relevance.lead.filter((c) => !!channelContent[c]).length;
   const REQUIRED_LEAD_CHANNELS = 2;
   const isChannelVisible = (channel2) => showAllChannels || relevance.lead.includes(channel2) || !!channelContent[channel2];
-  const [expanded, setExpanded] = useState3(() => {
+  const [expanded, setExpanded] = useState4(() => {
     const rel = CHANNEL_RELEVANCE[project.businessModel] || CHANNEL_RELEVANCE.b2b2c;
     return { linkedin: rel.lead[0] === "linkedin", x: false, instagram: rel.lead[0] === "instagram", other: false, campaign: false, reputation: false };
   });
@@ -107884,7 +108570,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
   ];
   const blocker = noSocialPresence && !noSocialNote.trim() ? "Still needed: what you checked, for no social presence" : stillNeeded(completionItems);
   const canProceed = isComplete && !!inputs.wipoContent && (noSocialDeclared || leadChannelsCovered >= REQUIRED_LEAD_CHANNELS && screenshotsDone);
-  const [proceedError, setProceedError] = useState3(null);
+  const [proceedError, setProceedError] = useState4(null);
   const handleProceed = () => {
     if (noSocialPresence && !noSocialNote.trim()) {
       setProceedError("Please record what you checked and what you found before proceeding with no social presence.");
@@ -107910,8 +108596,8 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
     setProceedError(null);
     onNext();
   };
-  const [ytRunning, setYtRunning] = useState3(false);
-  const [ytError, setYtError] = useState3(null);
+  const [ytRunning, setYtRunning] = useState4(false);
+  const [ytError, setYtError] = useState4(null);
   const runYouTube = async (foundUrl = "") => {
     setYtRunning(true);
     setYtError(null);
@@ -107971,7 +108657,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
     /* @__PURE__ */ jsx("label", { htmlFor: id, children: label }),
     /* @__PURE__ */ jsx("textarea", { className: "dc-textarea", id, value: inputs[key], onChange: (e) => updateInput(key, e.target.value), placeholder })
   ] });
-  const tag = (s2) => s2.toLowerCase().replace(/\s+/g, "");
+  const tag = (s3) => s3.toLowerCase().replace(/\s+/g, "");
   return /* @__PURE__ */ jsxs(
     AssessPage,
     {
@@ -108287,7 +108973,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
   );
 }
 function AIReputationPage({ assessmentData, setAssessmentData, apiKey, project, onPrev, onNext, onClearScores, onSaveExit = null, savingExit = false, search = null, searchStatus = null, searchStale = false, onRefreshSearch = null, wikipediaCheck = null }) {
-  const [manualInput, setManualInput] = useState3({
+  const [manualInput, setManualInput] = useState4({
     claude: assessmentData.claudeManual || "",
     gemini: assessmentData.geminiManual || "",
     chatgpt: assessmentData.chatgptManual || "",
@@ -108295,15 +108981,15 @@ function AIReputationPage({ assessmentData, setAssessmentData, apiKey, project, 
     copilot: assessmentData.copilotManual || "",
     grok: assessmentData.grokManual || ""
   });
-  const [isProcessing, setIsProcessing] = useState3({});
-  const [error, setError] = useState3(null);
-  const [reputationFlags] = useState3(assessmentData.reputationFlags || "");
-  const [wikipediaContent, setWikipediaContent] = useState3(assessmentData.wikipediaContent || "");
-  const [redditContent, setRedditContent] = useState3(assessmentData.redditAnswersContent || "");
-  const [googleNewsContent, setGoogleNewsContent] = useState3(assessmentData.googleNewsContent || "");
-  const [trustpilotContent, setTrustpilotContent] = useState3(assessmentData.trustpilotContent || "");
-  const [searchSnapshotContent, setSearchSnapshotContent] = useState3(assessmentData.searchSnapshotContent || "");
-  const [fetching, setFetching] = useState3({});
+  const [isProcessing, setIsProcessing] = useState4({});
+  const [error, setError] = useState4(null);
+  const [reputationFlags] = useState4(assessmentData.reputationFlags || "");
+  const [wikipediaContent, setWikipediaContent] = useState4(assessmentData.wikipediaContent || "");
+  const [redditContent, setRedditContent] = useState4(assessmentData.redditAnswersContent || "");
+  const [googleNewsContent, setGoogleNewsContent] = useState4(assessmentData.googleNewsContent || "");
+  const [trustpilotContent, setTrustpilotContent] = useState4(assessmentData.trustpilotContent || "");
+  const [searchSnapshotContent, setSearchSnapshotContent] = useState4(assessmentData.searchSnapshotContent || "");
+  const [fetching, setFetching] = useState4({});
   const industryName = INDUSTRIES.find((i) => i.id === project.industry)?.name || "their industry";
   const copyToClipboard = async (text) => {
     try {
@@ -108317,7 +109003,7 @@ function AIReputationPage({ assessmentData, setAssessmentData, apiKey, project, 
       document.body.removeChild(ta);
     }
   };
-  const [redditCopied, setRedditCopied] = useState3(false);
+  const [redditCopied, setRedditCopied] = useState4(false);
   const handleRedditPromptAndOpen = () => {
     window.open("https://www.reddit.com/answers/", "_blank", "noopener,noreferrer");
     copyToClipboard(redditPrompt);
@@ -108376,6 +109062,39 @@ ${reputationFlags}` : ""}`;
     { key: "grok", name: "Grok", brand: "xAI", url: "https://grok.com/", color: "#2E3238", hover: "#15171A" }
   ];
   const filledCount = engines.filter((e) => !!manualInput[e.key]).length;
+  const [cvQuestions, setCvQuestions] = useState4((assessmentData.categoryVisibility?.questions || []).join("\n"));
+  const [cvBusy, setCvBusy] = useState4(null);
+  const [cvError, setCvError] = useState4(null);
+  const askClaude = (prompt2, opts) => callClaude(prompt2, apiKey, null, [], 0, false, 2500, opts?.webSearch ? { webSearch: true, searchUses: 3 } : null);
+  const suggestCv = async () => {
+    setCvBusy("suggest");
+    setCvError(null);
+    const qs = await suggestQuestions({ brand: project.brandName, industry: industryName, context: project.assessorContext || "", site: "" }, { callClaude: askClaude });
+    setCvBusy(null);
+    if (!qs.length) {
+      setCvError("No questions came back. Try again, or write your own, one per line.");
+      return;
+    }
+    setCvQuestions(qs.join("\n"));
+  };
+  const runCv = async () => {
+    const questions = cvQuestions.split("\n").map((q) => q.trim()).filter((q) => q.length > 8).slice(0, 12);
+    if (questions.length < 3) {
+      setCvError("Add at least three questions, one per line, or suggest some.");
+      return;
+    }
+    const entities = [{ id: "brand", name: project.brandName, domain: project.websiteUrl }, ...peersFromContext(project.assessorContext).slice(0, 5).map((n3, i) => ({ id: `peer${i}`, name: n3 }))];
+    setCvBusy("run");
+    setCvError(null);
+    const out = await runCategory({ questions, entities }, { callClaude: askClaude, onProgress: (d, t) => setCvBusy(`run:${d}/${t}`) });
+    setCvBusy(null);
+    if (!out.results?.answered) {
+      setCvError("No source answered. Check the SerpApi, Perplexity and xAI keys on the admin page.");
+      return;
+    }
+    setAssessmentData({ categoryVisibility: out, categoryVisibilityContent: categoryText(out) });
+    if (out.failed) setCvError(`${out.failed} of ${questions.length * out.sources.length} answers failed and are left out of the shares.`);
+  };
   const canSynthesize = filledCount >= 3;
   const isComplete = assessmentData.status === "complete";
   const fetchSignal = async (key, prompt2, prefix, setter) => {
@@ -108402,13 +109121,13 @@ ${reputationFlags}` : ""}`;
   const measuredNews = search?.evidence?.status === "ok" ? measuredFieldText(search.evidence, STEP_SIGNALS.aiNews) : "";
   const replaceable = (v) => !String(v || "").trim() || String(v).startsWith("[Auto-fetched:") || isMeasuredText(v);
   const verifiedWiki = wikipediaCheck?.status === "ok" ? wikipediaFieldText(wikipediaCheck) : "";
-  useEffect4(() => {
+  useEffect5(() => {
     if (verifiedWiki && (replaceable(wikipediaContent) || isVerifiedText(wikipediaContent)) && wikipediaContent !== verifiedWiki) {
       setWikipediaContent(verifiedWiki);
       setAssessmentData({ wikipediaContent: verifiedWiki });
     }
   }, [verifiedWiki]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (measuredSnapshot && replaceable(searchSnapshotContent) && searchSnapshotContent !== measuredSnapshot) {
       setSearchSnapshotContent(measuredSnapshot);
       setAssessmentData({ searchSnapshotContent: measuredSnapshot });
@@ -108448,7 +109167,9 @@ ${reputationFlags}` : ""}`;
 AI ENGINE RESPONSES:
 
 ${engineSections}
-
+${assessmentData.categoryVisibility ? `
+${categoryPromptBlock(assessmentData.categoryVisibility)}
+` : ""}
 ${reputationFlags ? `REPUTATION FLAGS \u2014 CRITICAL CONTEXT:
 The following issues were identified before running AI queries. These flags must be addressed directly in your analysis \u2014 do not omit or minimize them:
 ${reputationFlags}
@@ -108519,7 +109240,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
   ];
   const blocker = filledCount < 3 ? `Still needed: ${3 - filledCount} more AI engine response${3 - filledCount === 1 ? "" : "s"} (3 of ${engines.length})` : !isComplete ? "Still needed: synthesis" : null;
   const canProceed = isComplete && canSynthesize;
-  const [proceedError, setProceedError] = useState3(null);
+  const [proceedError, setProceedError] = useState4(null);
   const handleProceed = () => {
     if (filledCount < 3) {
       setProceedError("Please run the prompt in at least 3 AI engines before proceeding.");
@@ -108624,6 +109345,24 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
                   )
                 ] }, engine.key);
               }) })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxs(
+          AssessBlock,
+          {
+            title: "Category visibility",
+            labelFor: "cv-questions",
+            status: assessmentData.categoryVisibility ? "Complete" : void 0,
+            desc: `Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(", ")})` : ': add a "Key competitors:" line there to compare'}.`,
+            children: [
+              /* @__PURE__ */ jsx("textarea", { id: "cv-questions", className: "dc-textarea", rows: 6, value: cvQuestions, onChange: (e) => setCvQuestions(e.target.value), placeholder: "One question per line, as a buyer would ask it, without naming any company.", "data-field": "cv-questions" }),
+              /* @__PURE__ */ jsxs("div", { className: "dc-block-actions", children: [
+                /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: suggestCv, disabled: !!cvBusy, children: cvBusy === "suggest" ? "Writing questions..." : "Suggest questions" }),
+                /* @__PURE__ */ jsx("button", { type: "button", className: "btn-primary btn-sm", onClick: runCv, disabled: !!cvBusy, "data-field": "cv-run", children: cvBusy?.startsWith("run") ? `Asking... ${cvBusy.split(":")[1] || ""}` : assessmentData.categoryVisibility ? "Run again" : "Run category check" })
+              ] }),
+              cvError && /* @__PURE__ */ jsx("p", { className: "dc-note is-warn", children: cvError }),
+              assessmentData.categoryVisibility && /* @__PURE__ */ jsx(CategoryPanel, { cv: assessmentData.categoryVisibility })
             ]
           }
         ),
@@ -108742,22 +109481,27 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
   );
 }
 function EarnedMediaAssessment({ assessmentData, setAssessmentData, apiKey, project, onPrev, onNext, onClearScores, onSaveExit = null, savingExit = false, search = null, searchStatus = null, searchStale = false, onRefreshSearch = null }) {
-  const [isProcessing, setIsProcessing] = useState3(false);
-  const [isAutoAssessing, setIsAutoAssessing] = useState3(false);
-  const [error, setError] = useState3(null);
-  const [coveragePaste, setCoveragePaste] = useState3(assessmentData.coveragePaste || "");
+  const [isProcessing, setIsProcessing] = useState4(false);
+  const [isAutoAssessing, setIsAutoAssessing] = useState4(false);
+  const [error, setError] = useState4(null);
+  const [coveragePaste, setCoveragePaste] = useState4(assessmentData.coveragePaste || "");
   const industryName = INDUSTRIES.find((i) => i.id === project.industry)?.name || "their industry";
-  const [auditText, setAuditText] = useState3(assessmentData.mediaAuditContent || "");
-  const [auditRunning, setAuditRunning] = useState3(false);
-  const [auditElapsed, setAuditElapsed] = useState3(0);
-  const [auditError, setAuditError] = useState3(null);
-  const auditStop = useRef4(false);
+  const [auditText, setAuditText] = useState4(assessmentData.mediaAuditContent || "");
+  const [auditRunning, setAuditRunning] = useState4(false);
+  const [auditElapsed, setAuditElapsed] = useState4(0);
+  const [auditError, setAuditError] = useState4(null);
+  const auditStop = useRef5(false);
   const peers = peersFromContext(project.assessorContext);
   const ga = useGrokAudit({
     kind: "earned",
     data: assessmentData,
     setData: setAssessmentData,
     input: () => ({ brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || "", coverage: coverageForGrok(assessmentData.mediaAudit?.audit) })
+  });
+  const proof = useProofAudit({
+    data: assessmentData,
+    setData: setAssessmentData,
+    input: { brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || "" }
   });
   const auditFigures = normalizeAudit(assessmentData.mediaAudit?.audit);
   const keepAudit = (res) => {
@@ -108797,7 +109541,7 @@ function EarnedMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
     setAssessmentData({ mediaAuditRun: { id: start.id, startedAt } });
     followAudit(start.id, startedAt);
   };
-  useEffect4(() => {
+  useEffect5(() => {
     auditStop.current = false;
     const run2 = assessmentData.mediaAuditRun;
     const t = run2?.id ? setTimeout(() => followAudit(run2.id, run2.startedAt || Date.now()), 0) : null;
@@ -108914,6 +109658,8 @@ ${coveragePaste || "None"}
 ${ga.latest() ? `
 SOCIAL PICKUP ON X (Grok's X search over the last 90 days, checked by the assessor): which coverage and earned creative travelled on X, who shared it, and the brand's share of the X conversation against competitors. Use it for reach, amplification and third-party validation; it is not more coverage, so do not count its items as coverage items.
 ${ga.latest().slice(0, 8e3)}
+` : ""}${proof.audit ? `
+${proofPromptBlock(proof.audit)}
 ` : ""}
 Treat the media audit's coverage list, the Google News counts (last 90 days) and anything you find yourself as one body of coverage: count each item once. Use the audit's longer window to judge whether coverage holds up between announcements. Use the audit's announcement-led versus independent split, sentiment and share of voice, and say where your own search disagrees with them.
 
@@ -108961,7 +109707,7 @@ Write in flowing prose with specific examples. End with priority recommendations
   ];
   const blocker = stillNeeded(completionItems.filter((i) => !i.optional));
   const canProceed = isComplete && !!assessmentData.autoAssessContent && hasCoverage;
-  const [proceedError, setProceedError] = useState3(null);
+  const [proceedError, setProceedError] = useState4(null);
   const handleProceed = () => {
     if (!assessmentData.autoAssessContent) {
       setProceedError("Please complete the Auto-Assess Earned Media Performance check before proceeding.");
@@ -109019,8 +109765,17 @@ Write in flowing prose with specific examples. End with priority recommendations
               ". Run it after the media audit so it can check the coverage the audit found. Takes a minute or two."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: ga.run, disabled: ga.running, "aria-busy": ga.running || void 0, className: "btn-primary is-on-dark", children: ga.running ? "Reading X..." : ga.text ? "Run pickup again" : "Run social pickup" })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
+            /* @__PURE__ */ jsxs("p", { children: [
+              /* @__PURE__ */ jsx("strong", { children: "Third-party proof, through Perplexity." }),
+              " Whether public registries back the brand's purpose and sustainability claims (SBTi, CDP, B Corp, UN Global Compact, RE100 and others), its third-party certifications, and any regulator actions, lawsuits or NGO criticism. A few minutes; it keeps running if you leave the step."
+            ] }),
+            /* @__PURE__ */ jsx("button", { type: "button", onClick: proof.run, disabled: proof.running, "aria-busy": proof.running || void 0, className: "btn-primary is-on-dark", "data-field": "oi-run-proof", children: proof.running ? `Checking... ${Math.floor(proof.elapsed / 6e4)}:${String(Math.floor(proof.elapsed / 1e3) % 60).padStart(2, "0")}` : proof.audit ? "Check again" : "Check third-party proof" })
           ] })
         ] }),
+        proof.error && /* @__PURE__ */ jsx("div", { className: "dc-alert is-error", role: "alert", children: proof.error }),
+        proof.audit && /* @__PURE__ */ jsx(AssessBlock, { title: "Third-party proof", status: "Complete", desc: "Found by Perplexity on the registries' own pages. Open the links to check anything that matters.", children: /* @__PURE__ */ jsx(ProofPanel, { p: proof.audit }) }),
         auditRunning && /* @__PURE__ */ jsxs("p", { className: "dc-meta", role: "status", children: [
           "Researching coverage: ",
           elapsedLabel,
@@ -109152,7 +109907,7 @@ Write in flowing prose with specific examples. End with priority recommendations
   );
 }
 function useSectionReveal(deps) {
-  useEffect4(() => {
+  useEffect5(() => {
     if (typeof IntersectionObserver === "undefined") return;
     const nodes = document.querySelectorAll(".dc-reveal:not(.is-in)");
     if (!nodes.length) return;
@@ -109467,15 +110222,15 @@ function ReportBenchmarkSection({ project, scores, overall, benchmark, benchmark
   ] });
 }
 function ReportPage({ project, setProject, scores, setScores, assessments, setAssessments, apiKey, onSave, onPrev, profile, compassResults = [], savedBenchmark = null, onEnsureSearch = null }) {
-  const [saveState, setSaveState] = useState3("idle");
-  const heroRef = useRef4(null);
-  const [heroError, setHeroError] = useState3(null);
-  const [packing, setPacking] = useState3(false);
-  const scoresRef = useRef4(scores);
+  const [saveState, setSaveState] = useState4("idle");
+  const heroRef = useRef5(null);
+  const [heroError, setHeroError] = useState4(null);
+  const [packing, setPacking] = useState4(false);
+  const scoresRef = useRef5(scores);
   scoresRef.current = scores;
-  const [aqRunning, setAqRunning] = useState3(false);
-  const [aqError, setAqError] = useState3(null);
-  const assessmentsRef = useRef4(assessments);
+  const [aqRunning, setAqRunning] = useState4(false);
+  const [aqError, setAqError] = useState4(null);
+  const assessmentsRef = useRef5(assessments);
   assessmentsRef.current = assessments;
   const aqInput = () => ({
     brandName: project.brandName,
@@ -109529,8 +110284,8 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
     setSaveState(ok ? "saved" : "idle");
     if (ok) setTimeout(() => setSaveState((st) => st === "saved" ? "idle" : st), 2500);
   };
-  const [consistency, setConsistency] = useState3(null);
-  const [checkOpen, setCheckOpen] = useState3(false);
+  const [consistency, setConsistency] = useState4(null);
+  const [checkOpen, setCheckOpen] = useState4(false);
   const checkDone = !!scores?.consistencyCheck;
   const runConsistencyCheck = async () => {
     setCheckOpen(true);
@@ -109542,14 +110297,14 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
     await runScoring({ consistencyCheck: 5 });
   };
   const motionRef = useScrollMotion();
-  const [isGenerating, setIsGenerating] = useState3(false);
-  const [isScoring, setIsScoring] = useState3(false);
-  const [scoringError, setScoringError] = useState3(null);
-  const [scoringProgress, setScoringProgress] = useState3(0);
-  const [scoringLive, setScoringLive] = useState3(null);
-  const [scoringStartedAt, setScoringStartedAt] = useState3(null);
-  const [waitingStories, setWaitingStories] = useState3([]);
-  useEffect4(() => {
+  const [isGenerating, setIsGenerating] = useState4(false);
+  const [isScoring, setIsScoring] = useState4(false);
+  const [scoringError, setScoringError] = useState4(null);
+  const [scoringProgress, setScoringProgress] = useState4(0);
+  const [scoringLive, setScoringLive] = useState4(null);
+  const [scoringStartedAt, setScoringStartedAt] = useState4(null);
+  const [waitingStories, setWaitingStories] = useState4([]);
+  useEffect5(() => {
     let cancelled = false;
     (async () => {
       try {
@@ -109558,15 +110313,15 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
         const ns = data?.newsletter;
         if (!ns || cancelled) return;
         const firstSentence = (t) => {
-          const s2 = (t || "").split(/[.!?]/)[0].trim();
-          return s2 ? s2 + "." : "";
+          const s3 = (t || "").split(/[.!?]/)[0].trim();
+          return s3 ? s3 + "." : "";
         };
         const items = [];
         if (ns.leadStory?.headline) {
           items.push({ headline: ns.leadStory.headline, summary: firstSentence(ns.leadStory.insight), category: ns.leadStory.category });
         }
-        (ns.storyOpportunities || []).forEach((s2) => {
-          if (s2?.headline) items.push({ headline: s2.headline, summary: firstSentence(s2.body) });
+        (ns.storyOpportunities || []).forEach((s3) => {
+          if (s3?.headline) items.push({ headline: s3.headline, summary: firstSentence(s3.body) });
         });
         if (!cancelled) setWaitingStories(items.slice(0, 3));
       } catch {
@@ -109576,7 +110331,7 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
       cancelled = true;
     };
   }, []);
-  const [expandedSections, setExpandedSections] = useState3({
+  const [expandedSections, setExpandedSections] = useState4({
     thesis: true,
     attributes: true,
     recommendations: true,
@@ -109587,6 +110342,7 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
     challenges: false,
     trust: true,
     aiEngines: true,
+    outsideIn: true,
     footprint: true,
     campaign: true,
     benchmark: true,
@@ -109598,32 +110354,32 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
     readoutEarned: false,
     readoutSearch: false
   });
-  const [animatedScore, setAnimatedScore] = useState3(0);
-  const [showClientLink, setShowClientLink] = useState3(false);
-  const [showChallenge, setShowChallenge] = useState3(false);
-  const [showLanguage, setShowLanguage] = useState3(false);
-  const [isChallenging, setIsChallenging] = useState3(false);
-  const [challengeStage, setChallengeStage] = useState3("");
-  const [challengeProgress, setChallengeProgress] = useState3(0);
-  const [challengeError, setChallengeError] = useState3(null);
-  const [isRewriting, setIsRewriting] = useState3(false);
-  const [languageError, setLanguageError] = useState3(null);
+  const [animatedScore, setAnimatedScore] = useState4(0);
+  const [showClientLink, setShowClientLink] = useState4(false);
+  const [showChallenge, setShowChallenge] = useState4(false);
+  const [showLanguage, setShowLanguage] = useState4(false);
+  const [isChallenging, setIsChallenging] = useState4(false);
+  const [challengeStage, setChallengeStage] = useState4("");
+  const [challengeProgress, setChallengeProgress] = useState4(0);
+  const [challengeError, setChallengeError] = useState4(null);
+  const [isRewriting, setIsRewriting] = useState4(false);
+  const [languageError, setLanguageError] = useState4(null);
   useSectionReveal([scores, expandedSections]);
-  const chartRef = useRef4(null);
-  const benchmarkSpreadRef = useRef4(null);
-  const benchmarkPositionRef = useRef4(null);
+  const chartRef = useRef5(null);
+  const benchmarkSpreadRef = useRef5(null);
+  const benchmarkPositionRef = useRef5(null);
   const isReadonly = profile?.is_readonly && !profile?.is_admin;
   const LANGUAGE_TEXT_KEYS = ["findings", "impact", "actions", "opportunity"];
   const extractLanguageText = (src) => {
     const out = { headline: src.headline || "", conclusion: src.conclusion || "", justification: src.justification || "" };
     ATTRIBUTES.forEach((a) => {
-      const s2 = src[a.id];
-      if (!s2) return;
+      const s3 = src[a.id];
+      if (!s3) return;
       out[a.id] = LANGUAGE_TEXT_KEYS.reduce((acc, k) => {
-        if (typeof s2[k] === "string") acc[k] = s2[k];
+        if (typeof s3[k] === "string") acc[k] = s3[k];
         return acc;
       }, {});
-      if (Array.isArray(s2.gaps)) out[a.id].gaps = s2.gaps.filter((g) => typeof g === "string");
+      if (Array.isArray(s3.gaps)) out[a.id].gaps = s3.gaps.filter((g) => typeof g === "string");
     });
     if (src.campaignCoherence) {
       out.campaignCoherence = {
@@ -109672,7 +110428,7 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
       setLanguageError(null);
     }
     try {
-      const subs = (directive.substitutions || []).filter((s2) => s2.from?.trim() && s2.to?.trim());
+      const subs = (directive.substitutions || []).filter((s3) => s3.from?.trim() && s3.to?.trim());
       const dialLabel = (v) => ["two steps softer", "one step softer", "exactly as it is now", "one step stronger", "two steps stronger"][v + 2] || "exactly as it is now";
       const prompt2 = `Rewrite the wording of an existing brand assessment. You are editing language ONLY.
 
@@ -109684,7 +110440,7 @@ ABSOLUTE RULES:
 - Return the same JSON structure you are given, with the same keys, containing only rewritten strings.
 
 ${subs.length ? `WORD SUBSTITUTIONS. Apply these wherever they fit naturally, including grammatical variants:
-${subs.map((s2) => `- Use "${s2.to}" instead of "${s2.from}"`).join("\n")}
+${subs.map((s3) => `- Use "${s3.to}" instead of "${s3.from}"`).join("\n")}
 ` : ""}
 ${directive.phrasing?.trim() ? `TERMINOLOGY AND PHRASING DIRECTION:
 ${directive.phrasing.trim()}
@@ -109854,6 +110610,10 @@ ${scoringInputs.website?.perplexityAudit?.audit ? `
 ${webAuditPromptBlock(scoringInputs.website.perplexityAudit.audit, "website", scoringInputs.website.perplexityContent)}
 ` : ""}${scoringInputs.website?.grokAudit?.audit ? `
 ${grokPromptBlock(scoringInputs.website.grokAudit.audit, "website", scoringInputs.website.grokContent)}
+` : ""}${scoringInputs.website?.aiReadiness ? `
+${readinessPromptBlock(scoringInputs.website.aiReadiness)}
+` : ""}${scoringInputs.website?.purposeTimeline ? `
+${timelinePromptBlock(scoringInputs.website.purposeTimeline)}
 ` : ""}
 SOCIAL MEDIA:
 ${scoringInputs.social.noSocialPresence ? `CONFIRMED: This brand has NO social media presence. The assessor verified this. What they checked: ${cap(scoringInputs.social.noSocialNote, 400) || "no detail recorded"}
@@ -109882,6 +110642,7 @@ ${(() => {
           ["Grok", ai?.grokManual]
         ].filter(([, v]) => v);
         const parts = [];
+        if (ai?.categoryVisibility) parts.push(categoryPromptBlock(ai.categoryVisibility));
         if (ai?.reputationFlags) parts.push(`FLAGS (known reputation risks \u2014 must be weighted against REFLECTIVE (conduct against claims) and AWARE (trust); against INTENTIONAL only where a flag undermines a credential): ${cap(ai.reputationFlags, 400)}`);
         if (engines.length) parts.push(engines.map(([name, val]) => `[${name}] ${cap(val, 700)}`).join("\n\n"));
         if (ai?.engineScores) parts.push(convergencePromptBlock(ai.engineScores));
@@ -109901,6 +110662,7 @@ ${field("Notes", scoringInputs.earnedMedia.observations) || ""}
 ${scoringInputs.earnedMedia.mediaAudit?.audit ? `${mediaAuditPromptBlock(scoringInputs.earnedMedia.mediaAudit.audit)}
 Where the earned media analysis reports figures the assessor corrected, use those.
 ` : ""}${scoringInputs.earnedMedia.grokAudit?.audit ? `${grokPromptBlock(scoringInputs.earnedMedia.grokAudit.audit, "earned", scoringInputs.earnedMedia.grokContent)}
+` : ""}${scoringInputs.earnedMedia.proofAudit?.audit ? `${proofPromptBlock(normalizeProof(scoringInputs.earnedMedia.proofAudit.audit))}
 ` : ""}
 ${scoringInputs.search?.evidence ? searchPromptBlock(scoringInputs.search.evidence, { reflected: [["website", scoringInputs.website], ["AI reputation", scoringInputs.aiReputation], ["earned media", scoringInputs.earnedMedia]].filter(([, d]) => d?.searchUsedAt && d.searchUsedAt === scoringInputs.search.gatheredAt).map(([n3]) => n3) }) : "SEARCH EVIDENCE: not gathered for this assessment. Treat these signals as unknown, not absent."}
 ${scoringInputs.wikipediaCheck?.status === "ok" ? `
@@ -110266,7 +111028,7 @@ ${FOOTPRINT_CHANNELS.map((c) => `      "${c.id}": { "level": 0-10, "evidence": "
       { key: "aiReputation", field: "aiReputation", label: "AI reputation" },
       { key: "earnedMedia", field: "earnedMedia", label: "Earned media" }
     ];
-    const touched = sectionMap.filter((s2) => challenge[s2.field]?.trim());
+    const touched = sectionMap.filter((s3) => challenge[s3.field]?.trim());
     try {
       const revised = { ...assessments };
       const steps = touched.length + 1;
@@ -110314,7 +111076,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
         ...challenge,
         author: profile?.full_name || profile?.email || null,
         date: (/* @__PURE__ */ new Date()).toISOString(),
-        sectionsRevised: touched.map((s2) => s2.label)
+        sectionsRevised: touched.map((s3) => s3.label)
       };
       await runScoring({ assessmentsData: revised, challengeContext: entry });
       setChallengeProgress(100);
@@ -110329,7 +111091,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
   };
   const validScoreEntries = scores ? Object.entries(scores).filter(([, val]) => val && typeof val.score === "number") : [];
   const calculatedOverall = validScoreEntries.length > 0 ? Math.round(validScoreEntries.reduce((a, [, v]) => a + v.score, 0) / 8) : 0;
-  useEffect4(() => {
+  useEffect5(() => {
     if (calculatedOverall > 0) {
       const duration = 3e3;
       const steps = 60;
@@ -110512,7 +111274,7 @@ ${div}
     text += `Stage: ${stage.name}
 ${stage.description}
 `;
-    const nextStage2 = MATURITY_STAGES.find((s2) => s2.min > overall);
+    const nextStage2 = MATURITY_STAGES.find((s3) => s3.min > overall);
     if (nextStage2) text += `${nextStage2.min - overall} points to next level (${nextStage2.name})
 `;
     text += `
@@ -110521,18 +111283,18 @@ ATTRIBUTE ANALYSIS
 ${div}
 `;
     ATTRIBUTES.forEach((attr) => {
-      const s2 = scores[attr.id];
-      if (!s2) return;
+      const s3 = scores[attr.id];
+      if (!s3) return;
       text += `
-${attr.name} (${attr.fullName}) \u2014 ${s2.score}/100
+${attr.name} (${attr.fullName}) \u2014 ${s3.score}/100
 `;
-      if (s2.findings || s2.summary) text += `${s2.findings || s2.summary}
+      if (s3.findings || s3.summary) text += `${s3.findings || s3.summary}
 `;
-      if (s2.impact) text += `What's driving it: ${s2.impact}
+      if (s3.impact) text += `What's driving it: ${s3.impact}
 `;
-      if (s2.actions) text += `To improve the score: ${s2.actions}
+      if (s3.actions) text += `To improve the score: ${s3.actions}
 `;
-      if (s2.opportunity) text += `Opportunity: ${s2.opportunity}
+      if (s3.opportunity) text += `Opportunity: ${s3.opportunity}
 `;
     });
     text += `
@@ -110579,7 +111341,7 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
       alert("Proposal text copied to clipboard!");
     });
   };
-  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null });
+  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments) });
   const generateDocx = async ({ save = true } = {}) => {
     setIsGenerating(true);
     try {
@@ -110990,7 +111752,7 @@ ${content.slice(0, 8e3)}`;
               new TextRun2({ text: `${stage.name}  (${overall}/100)`, bold: true, size: 22, font: SANS, color: bandHex(stage.name) })
             ] }),
             body(clean5(stage.description)),
-            ...overall < 100 ? [body(`${Math.min(100, MATURITY_STAGES.find((s2) => s2.min > overall)?.min || 100) - overall} points to next level.`, 60)] : [],
+            ...overall < 100 ? [body(`${Math.min(100, MATURITY_STAGES.find((s3) => s3.min > overall)?.min || 100) - overall} points to next level.`, 60)] : [],
             // ── WHAT WE EVALUATED ─────────────────────────────────
             ...secHead("Method", "What we evaluated"),
             body(`This assessment was conducted using Antenna Group's Brand Consciousness Framework v${FRAMEWORK_VERSION}, evaluating ${project.brandName} across four key dimensions. ${websiteEvalDescriptionDocx} Social media presence was analyzed across LinkedIn, X, Instagram, and YouTube for brand consistency and engagement. AI reputation was assessed across up to six AI engines (Claude, Gemini, ChatGPT, Perplexity, Microsoft Copilot, Grok), supplemented by Wikipedia presence, Reddit community perception, and third-party news, review, and search signals. Earned media coverage from the past 3 months was reviewed for sentiment, message penetration, and share of voice. The business model (${project.businessModel.toUpperCase()}) and industry context (${INDUSTRIES.find((i) => i.id === project.industry)?.name || project.industry}) were applied to weight attribute importance appropriately.`),
@@ -111190,13 +111952,13 @@ ${content.slice(0, 8e3)}`;
                     th("Diff", 1560, AlignmentType2.CENTER)
                   ] }),
                   ...ATTRIBUTES.map((attr, i) => {
-                    const s2 = scores[attr.id]?.score || 0;
+                    const s3 = scores[attr.id]?.score || 0;
                     const b = benchmark.attrAvgs?.[attr.id] ?? 0;
-                    const d = s2 - b;
+                    const d = s3 - b;
                     const bg = i % 2 === 0 ? "FFFFFF" : "FFFFFF";
                     return new TableRow2({ children: [
                       cell2([new TextRun2({ text: attr.name, size: 18, font: SANS })], 4680, bg),
-                      cell2([new TextRun2({ text: String(s2), bold: true, size: 18, font: SANS, color: INK })], 1560, bg, AlignmentType2.CENTER),
+                      cell2([new TextRun2({ text: String(s3), bold: true, size: 18, font: SANS, color: INK })], 1560, bg, AlignmentType2.CENTER),
                       cell2([new TextRun2({ text: String(b), size: 18, font: SANS, color: MUTED })], 1560, bg, AlignmentType2.CENTER),
                       cell2([new TextRun2({ text: `${d > 0 ? "+" : ""}${d}`, bold: true, size: 18, font: SANS, color: d > 0 ? POS : d < 0 ? RUST : MUTED })], 1560, bg, AlignmentType2.CENTER)
                     ] });
@@ -111429,6 +112191,7 @@ ${content.slice(0, 8e3)}`;
     "Campaign coherence",
     "Trust and credibility",
     ...assessments.aiReputation?.engineScores ? ["How the AI engines see the brand"] : [],
+    ...hasOutsideIn(assessments) ? ["The view from outside"] : [],
     "Sustainability narrative",
     "Benchmark comparison",
     "How earned creative could help",
@@ -111652,6 +112415,21 @@ ${content.slice(0, 8e3)}`;
           Object.entries(scores.aiConvergence.modifiers).filter(([, v]) => v).map(([a, v]) => `${ATTRIBUTES.find((x) => x.id === a)?.name || a} ${v > 0 ? "+" : ""}${v}`).join(", ") || "none",
           ", applied after scoring for how far the engines agree."
         ] })
+      ] })
+    ] }),
+    hasOutsideIn(assessments) && /* @__PURE__ */ jsxs("section", { className: "dc-section dc-reveal", id: "outside-in", children: [
+      /* @__PURE__ */ jsx(
+        SectionHeading,
+        {
+          order: sectionOrder,
+          label: "The view from outside",
+          open: expandedSections.outsideIn,
+          onToggle: () => toggleSection("outsideIn")
+        }
+      ),
+      expandedSections.outsideIn && /* @__PURE__ */ jsxs(Fragment, { children: [
+        /* @__PURE__ */ jsx("p", { className: "dc-oi-intro", children: "How the brand shows up beyond its own channels: in answers about its market, to the AI engines that read its site, in public records of its commitments, and in what it has said about itself over time." }),
+        /* @__PURE__ */ jsx(OutsideInSection, { data: clientOutsideIn(outsideInFrom(assessments)) })
       ] })
     ] }),
     /* @__PURE__ */ jsxs("div", { className: "dc-reveal", "data-section": "thesis", children: [
@@ -112156,14 +112934,14 @@ ${content.slice(0, 8e3)}`;
 function CompassResultsPage({ results: allResults, onUpdateResults, profile, user, loading = false, loadError = null, onRetry }) {
   const results = useMemo2(() => latestPerBrand(allResults), [allResults]);
   const history = useMemo2(() => resultHistory(allResults), [allResults]);
-  const [showAddModal, setShowAddModal] = useState3(false);
-  const [expandedRows, setExpandedRows] = useState3([]);
-  const [searchTerm, setSearchTerm] = useState3("");
-  const [filterIndustry, setFilterIndustry] = useState3("all");
-  const [filterMaturity, setFilterMaturity] = useState3("all");
-  const [filterBusinessModel, setFilterBusinessModel] = useState3("all");
-  const [sortBy, setSortBy] = useState3("date-desc");
-  const [manualEntry, setManualEntry] = useState3({
+  const [showAddModal, setShowAddModal] = useState4(false);
+  const [expandedRows, setExpandedRows] = useState4([]);
+  const [searchTerm, setSearchTerm] = useState4("");
+  const [filterIndustry, setFilterIndustry] = useState4("all");
+  const [filterMaturity, setFilterMaturity] = useState4("all");
+  const [filterBusinessModel, setFilterBusinessModel] = useState4("all");
+  const [sortBy, setSortBy] = useState4("date-desc");
+  const [manualEntry, setManualEntry] = useState4({
     brandName: "",
     businessModel: "b2b",
     industry: "other",
@@ -112202,7 +112980,7 @@ function CompassResultsPage({ results: allResults, onUpdateResults, profile, use
   }, [results]);
   const uniqueMaturityLevels = useMemo2(() => {
     const levels = [...new Set(results.map((r) => r.maturityLevel).filter(Boolean))];
-    return MATURITY_STAGES.filter((s2) => levels.includes(s2.name)).map((s2) => s2.name);
+    return MATURITY_STAGES.filter((s3) => levels.includes(s3.name)).map((s3) => s3.name);
   }, [results]);
   const clearFilters = () => {
     setSearchTerm("");
@@ -112523,7 +113301,7 @@ function CompassResultsPage({ results: allResults, onUpdateResults, profile, use
   ] });
 }
 function OnboardingTour({ onComplete }) {
-  const [step, setStep] = useState3(0);
+  const [step, setStep] = useState4(0);
   const steps = [
     {
       title: "Welcome to Conscious Compass",
@@ -112610,18 +113388,18 @@ function OnboardingTour({ onComplete }) {
   ] }) });
 }
 function LandscapeView({ results, industries, isAdmin = false }) {
-  const [selectedYears, setSelectedYears] = useState3(["all"]);
-  const [highlightSector, setHighlightSector] = useState3(null);
-  const [pinnedSector, setPinnedSector] = useState3(null);
-  const [showAllAvg, setShowAllAvg] = useState3(false);
-  const [animProgress, setAnimProgress] = useState3(0);
+  const [selectedYears, setSelectedYears] = useState4(["all"]);
+  const [highlightSector, setHighlightSector] = useState4(null);
+  const [pinnedSector, setPinnedSector] = useState4(null);
+  const [showAllAvg, setShowAllAvg] = useState4(false);
+  const [animProgress, setAnimProgress] = useState4(0);
   const animKey = selectedYears.join("-");
-  const [hoveredDot, setHoveredDot] = useState3(null);
-  const [landscapeAI, setLandscapeAI] = useState3(null);
-  const [landscapeAILoading, setLandscapeAILoading] = useState3(false);
-  const [landscapeAIRefreshing, setLandscapeAIRefreshing] = useState3(false);
-  const [landscapeAIError, setLandscapeAIError] = useState3(null);
-  const [landscapeAIRefreshedAt, setLandscapeAIRefreshedAt] = useState3(null);
+  const [hoveredDot, setHoveredDot] = useState4(null);
+  const [landscapeAI, setLandscapeAI] = useState4(null);
+  const [landscapeAILoading, setLandscapeAILoading] = useState4(false);
+  const [landscapeAIRefreshing, setLandscapeAIRefreshing] = useState4(false);
+  const [landscapeAIError, setLandscapeAIError] = useState4(null);
+  const [landscapeAIRefreshedAt, setLandscapeAIRefreshedAt] = useState4(null);
   const activeSector = pinnedSector || highlightSector;
   const handleSectorClick = (key) => {
     setShowAllAvg(false);
@@ -112635,7 +113413,7 @@ function LandscapeView({ results, industries, isAdmin = false }) {
       setHighlightSector(null);
     }
   };
-  useEffect4(() => {
+  useEffect5(() => {
     setAnimProgress(0);
     const duration = 1800;
     const start = Date.now();
@@ -112698,7 +113476,7 @@ function LandscapeView({ results, industries, isAdmin = false }) {
     });
     return avgs;
   }, [filteredResults]);
-  const overallScore = filteredResults.length ? Math.round(filteredResults.reduce((s2, b) => s2 + b.totalScore, 0) / filteredResults.length) : 0;
+  const overallScore = filteredResults.length ? Math.round(filteredResults.reduce((s3, b) => s3 + b.totalScore, 0) / filteredResults.length) : 0;
   const RING_PATHS = [
     "M226 169.75L186.225 186.225L169.75 226L186.225 265.775L206.113 274.012L226 282.25L265.775 265.775L282.25 226L265.775 186.225L226 169.75Z",
     "M226 113.5L146.451 146.451L113.5 226L146.451 305.549L226 338.5L305.549 305.549L338.5 226L305.549 146.451L226 113.5Z",
@@ -112728,8 +113506,8 @@ function LandscapeView({ results, industries, isAdmin = false }) {
   };
   const attrLandscapeData = useMemo2(
     () => ATTRIBUTES.map((attr) => {
-      const sectorScores = sectors.map((s2) => ({ key: s2.key, name: s2.name, score: s2.attrAvgs[attr.id] || 0, color: s2.color }));
-      const vals = sectorScores.map((s2) => s2.score);
+      const sectorScores = sectors.map((s3) => ({ key: s3.key, name: s3.name, score: s3.attrAvgs[attr.id] || 0, color: s3.color }));
+      const vals = sectorScores.map((s3) => s3.score);
       return {
         attr,
         sectorScores,
@@ -112777,7 +113555,7 @@ function LandscapeView({ results, industries, isAdmin = false }) {
       setLandscapeAIRefreshing(false);
     }
   };
-  useEffect4(() => {
+  useEffect5(() => {
     loadLandscapeAI();
   }, []);
   if (!results.length) {
@@ -112968,7 +113746,7 @@ function LandscapeView({ results, industries, isAdmin = false }) {
             );
           }),
           activeSector && (() => {
-            const sector = sectors.find((s2) => s2.key === activeSector);
+            const sector = sectors.find((s3) => s3.key === activeSector);
             if (!sector) return null;
             const isPinned = pinnedSector === activeSector;
             return /* @__PURE__ */ jsxs(Fragment, { children: [
@@ -113129,14 +113907,14 @@ function LandscapeView({ results, industries, isAdmin = false }) {
                     style: { left: `${mean}%`, transform: "translateX(-50%)" }
                   }
                 ),
-                sectorScores.map((s2, si) => {
-                  const isHovered = hoveredDot?.attrId === attr.id && hoveredDot?.sectorKey === s2.key;
+                sectorScores.map((s3, si) => {
+                  const isHovered = hoveredDot?.attrId === attr.id && hoveredDot?.sectorKey === s3.key;
                   return /* @__PURE__ */ jsxs(
                     "div",
                     {
                       className: "absolute z-20",
-                      style: { left: `${s2.score}%`, top: "50%", transform: "translate(-50%, -50%)" },
-                      onMouseEnter: () => setHoveredDot({ attrId: attr.id, sectorKey: s2.key, name: s2.name, score: s2.score, color: s2.color, pct: s2.score }),
+                      style: { left: `${s3.score}%`, top: "50%", transform: "translate(-50%, -50%)" },
+                      onMouseEnter: () => setHoveredDot({ attrId: attr.id, sectorKey: s3.key, name: s3.name, score: s3.score, color: s3.color, pct: s3.score }),
                       onMouseLeave: () => setHoveredDot(null),
                       children: [
                         isHovered && /* @__PURE__ */ jsxs(
@@ -113154,11 +113932,11 @@ function LandscapeView({ results, industries, isAdmin = false }) {
                                 "div",
                                 {
                                   className: "flex items-center gap-1.5 px-2.5 py-1.5 text-white text-xs font-semibold",
-                                  style: { backgroundColor: s2.color },
+                                  style: { backgroundColor: s3.color },
                                   children: [
                                     /* @__PURE__ */ jsx("div", { className: "w-1.5 h-1.5 bg-white opacity-70 flex-shrink-0" }),
-                                    s2.name,
-                                    /* @__PURE__ */ jsx("span", { className: "ml-1 font-bold opacity-90", children: s2.score })
+                                    s3.name,
+                                    /* @__PURE__ */ jsx("span", { className: "ml-1 font-bold opacity-90", children: s3.score })
                                   ]
                                 }
                               ),
@@ -113169,7 +113947,7 @@ function LandscapeView({ results, industries, isAdmin = false }) {
                                   style: {
                                     borderLeft: "5px solid transparent",
                                     borderRight: "5px solid transparent",
-                                    borderTop: `5px solid ${s2.color}`,
+                                    borderTop: `5px solid ${s3.color}`,
                                     width: 0
                                   }
                                 }
@@ -113182,10 +113960,10 @@ function LandscapeView({ results, industries, isAdmin = false }) {
                           {
                             className: "w-3 h-3 ring-2 ring-white transition-transform",
                             style: {
-                              backgroundColor: s2.color,
+                              backgroundColor: s3.color,
                               cursor: "pointer",
                               transform: isHovered ? "scale(1.6)" : "scale(1)",
-                              boxShadow: activeSector === s2.key ? `0 0 0 2px ${s2.color}` : "none"
+                              boxShadow: activeSector === s3.key ? `0 0 0 2px ${s3.color}` : "none"
                             }
                           }
                         )
@@ -113550,12 +114328,12 @@ function LandscapeView({ results, industries, isAdmin = false }) {
   ] });
 }
 function ComparisonPage({ results, profile, initialTab = "brands", copyDeepLink, loading = false, loadError = null, onRetry }) {
-  const [selectedBrands, setSelectedBrands] = useState3([]);
-  const [filterIndustry, setFilterIndustry] = useState3("all");
-  const [filterBusinessModel, setFilterBusinessModel] = useState3("all");
-  const [viewMode, setViewMode] = useState3(initialTab);
-  const [chartType, setChartType] = useState3("radar");
-  const [showIndustryAvg, setShowIndustryAvg] = useState3(false);
+  const [selectedBrands, setSelectedBrands] = useState4([]);
+  const [filterIndustry, setFilterIndustry] = useState4("all");
+  const [filterBusinessModel, setFilterBusinessModel] = useState4("all");
+  const [viewMode, setViewMode] = useState4(initialTab);
+  const [chartType, setChartType] = useState4("radar");
+  const [showIndustryAvg, setShowIndustryAvg] = useState4(false);
   const maxComparison = 6;
   const maxRadar = 4;
   const industries = [
@@ -113796,7 +114574,7 @@ function ComparisonPage({ results, profile, initialTab = "brands", copyDeepLink,
               ] })
             ] }),
             /* @__PURE__ */ jsx("div", { className: "flex flex-wrap items-stretch gap-[2px] mb-5", children: selectedBrands.map((brand, bi) => {
-              const stage = MATURITY_STAGES.find((s2) => s2.name === brand.maturityLevel) || MATURITY_STAGES[0];
+              const stage = MATURITY_STAGES.find((s3) => s3.name === brand.maturityLevel) || MATURITY_STAGES[0];
               const color = selectedBrands.length <= maxRadar ? COMPARISON_COLORS[bi] : stage.color;
               const avg = Math.round(selectedBrands.reduce((t, b) => t + b.totalScore, 0) / selectedBrands.length);
               const d = brand.totalScore - avg;
@@ -114140,8 +114918,8 @@ function ScoringLive({ live, progress = 0, startedAt, recap = [], sector = null 
   ] });
 }
 function ElapsedTime({ since }) {
-  const [now, setNow] = useState3(() => Date.now());
-  useEffect4(() => {
+  const [now, setNow] = useState4(() => Date.now());
+  useEffect5(() => {
     const t = setInterval(() => setNow(Date.now()), 1e3);
     return () => clearInterval(t);
   }, []);
@@ -114161,6 +114939,7 @@ var CLIENT_REPORT_SECTIONS = [
   "campaign coherence",
   "trust and credibility",
   "how the AI engines see the brand",
+  "the view from outside",
   "the sustainability narrative",
   "how earned creative could help",
   "what this brand's audience is asking",
@@ -114170,9 +114949,9 @@ var CLIENT_REPORT_SECTIONS = [
 var CLIENT_REPORT_SECTIONS_TEXT = `${CLIENT_REPORT_SECTIONS.slice(0, -1).join(", ")} and ${CLIENT_REPORT_SECTIONS.at(-1)}`;
 var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 function Dialog({ title, subtitle = null, onClose, busy = false, narrow = false, children }) {
-  const panelRef = useRef4(null);
+  const panelRef = useRef5(null);
   const titleId = React.useId();
-  useEffect4(() => {
+  useEffect5(() => {
     const opener = document.activeElement;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -114229,12 +115008,12 @@ function Dialog({ title, subtitle = null, onClose, busy = false, narrow = false,
   ) }), document.body);
 }
 function ClientLinksModal({ assessments, profile, onClose }) {
-  const [links, setLinks] = useState3(null);
-  const [error, setError] = useState3(null);
-  const [busy, setBusy] = useState3(null);
-  const [copied, setCopied] = useState3(null);
-  const [resetting, setResetting] = useState3(null);
-  const [newPassword, setNewPassword2] = useState3("");
+  const [links, setLinks] = useState4(null);
+  const [error, setError] = useState4(null);
+  const [busy, setBusy] = useState4(null);
+  const [copied, setCopied] = useState4(null);
+  const [resetting, setResetting] = useState4(null);
+  const [newPassword, setNewPassword2] = useState4("");
   const load = async () => {
     const { data, error: err } = await listClientReports();
     if (err) {
@@ -114243,7 +115022,7 @@ function ClientLinksModal({ assessments, profile, onClose }) {
     }
     setLinks(data || []);
   };
-  useEffect4(() => {
+  useEffect5(() => {
     load();
   }, []);
   const urlFor = (token) => `${window.location.origin}${window.location.pathname}?client=${token}`;
@@ -114253,30 +115032,30 @@ function ClientLinksModal({ assessments, profile, onClose }) {
       setTimeout(() => setCopied(null), 2e3);
     });
   };
-  const revoke = async (link2) => {
-    if (!window.confirm(`Revoke the client link for ${link2.brand_name}? Anyone holding it will lose access immediately.`)) return;
-    setBusy(link2.token);
-    await revokeClientReport(link2.token);
+  const revoke = async (link3) => {
+    if (!window.confirm(`Revoke the client link for ${link3.brand_name}? Anyone holding it will lose access immediately.`)) return;
+    setBusy(link3.token);
+    await revokeClientReport(link3.token);
     await load();
     setBusy(null);
   };
-  const sourceFor = (link2) => {
+  const sourceFor = (link3) => {
     const matches = (assessments || []).filter(
-      (a) => (a.project?.brandName || "").trim().toLowerCase() === (link2.brand_name || "").trim().toLowerCase()
+      (a) => (a.project?.brandName || "").trim().toLowerCase() === (link3.brand_name || "").trim().toLowerCase()
     );
     return matches.sort((x, y) => new Date(y.savedAt || y.created_at || 0) - new Date(x.savedAt || x.created_at || 0))[0] || null;
   };
-  const doReset = async (link2) => {
+  const doReset = async (link3) => {
     if (newPassword.length < 6) {
       setError("Use at least 6 characters.");
       return;
     }
-    const src = sourceFor(link2);
+    const src = sourceFor(link3);
     if (!src || !src.scores) {
-      setError(`No saved assessment found for ${link2.brand_name}. Open the assessment and issue a new link instead.`);
+      setError(`No saved assessment found for ${link3.brand_name}. Open the assessment and issue a new link instead.`);
       return;
     }
-    setBusy(link2.token);
+    setBusy(link3.token);
     setError(null);
     const payload = makeClientPayload({
       project: src.project,
@@ -114285,9 +115064,10 @@ function ClientLinksModal({ assessments, profile, onClose }) {
       // Reissuing must not silently drop the note the client already had.
       assessorNote: src.project?.clientNote || null,
       assessedBy: clientAssessedBy(src.assessments?.quality, null, src.project?.date),
-      engineScores: src.assessments?.aiReputation?.engineScores || null
+      engineScores: src.assessments?.aiReputation?.engineScores || null,
+      outsideIn: outsideInFrom(src.assessments || {})
     });
-    const { error: err } = await resetClientReportPassword({ token: link2.token, payload, password: newPassword });
+    const { error: err } = await resetClientReportPassword({ token: link3.token, payload, password: newPassword });
     if (err) setError("Reset failed: " + err.message);
     else {
       setResetting(null);
@@ -114306,34 +115086,34 @@ function ClientLinksModal({ assessments, profile, onClose }) {
           error && /* @__PURE__ */ jsx("p", { className: "dc-error", role: "alert", children: error }),
           !links && !error && /* @__PURE__ */ jsx("p", { className: "dc-meta", role: "status", children: "Loading links..." }),
           links && links.length === 0 && !error && /* @__PURE__ */ jsx("p", { className: "dc-meta", children: "No active client links. Create one from the Client link button on a report." }),
-          links && links.length > 0 && /* @__PURE__ */ jsx("ul", { className: "dc-linklist", children: links.map((link2) => {
-            const mine = link2.created_by === profile?.id;
+          links && links.length > 0 && /* @__PURE__ */ jsx("ul", { className: "dc-linklist", children: links.map((link3) => {
+            const mine = link3.created_by === profile?.id;
             const canManage = mine || profile?.is_admin;
             return /* @__PURE__ */ jsxs("li", { children: [
               /* @__PURE__ */ jsxs("div", { className: "dc-linklist-row", children: [
                 /* @__PURE__ */ jsxs("div", { children: [
-                  /* @__PURE__ */ jsx("div", { className: "dc-linklist-name", children: link2.brand_name }),
+                  /* @__PURE__ */ jsx("div", { className: "dc-linklist-name", children: link3.brand_name }),
                   /* @__PURE__ */ jsxs("div", { className: "dc-meta", children: [
                     "Issued by ",
-                    link2.created_by_name || "unknown",
-                    link2.created_at ? ` on ${new Date(link2.created_at).toLocaleDateString("en-US")}` : "",
+                    link3.created_by_name || "unknown",
+                    link3.created_at ? ` on ${new Date(link3.created_at).toLocaleDateString("en-US")}` : "",
                     mine ? "" : " (not yours)"
                   ] })
                 ] }),
                 /* @__PURE__ */ jsxs("div", { className: "dc-linklist-actions", children: [
-                  /* @__PURE__ */ jsx("button", { type: "button", onClick: () => copy(link2.token), title: "Copy the client link", className: "btn-secondary btn-sm", children: copied === link2.token ? "Copied" : "Copy" }),
+                  /* @__PURE__ */ jsx("button", { type: "button", onClick: () => copy(link3.token), title: "Copy the client link", className: "btn-secondary btn-sm", children: copied === link3.token ? "Copied" : "Copy" }),
                   canManage && /* @__PURE__ */ jsxs(Fragment, { children: [
                     /* @__PURE__ */ jsx(
                       "button",
                       {
                         type: "button",
                         onClick: () => {
-                          setResetting(resetting === link2.token ? null : link2.token);
+                          setResetting(resetting === link3.token ? null : link3.token);
                           setNewPassword2("");
                           setError(null);
                         },
                         title: "Rebuild the report and set a new password. The URL does not change.",
-                        "aria-expanded": resetting === link2.token,
+                        "aria-expanded": resetting === link3.token,
                         className: "btn-secondary btn-sm",
                         children: "Reset password"
                       }
@@ -114342,20 +115122,20 @@ function ClientLinksModal({ assessments, profile, onClose }) {
                       "button",
                       {
                         type: "button",
-                        onClick: () => revoke(link2),
-                        disabled: busy === link2.token,
+                        onClick: () => revoke(link3),
+                        disabled: busy === link3.token,
                         title: "Revoke this link",
                         className: "btn-secondary btn-sm is-danger",
-                        children: busy === link2.token ? "Working..." : "Revoke"
+                        children: busy === link3.token ? "Working..." : "Revoke"
                       }
                     )
                   ] })
                 ] })
               ] }),
-              resetting === link2.token && /* @__PURE__ */ jsxs("div", { className: "dc-block dc-linklist-reset", children: [
+              resetting === link3.token && /* @__PURE__ */ jsxs("div", { className: "dc-block dc-linklist-reset", children: [
                 /* @__PURE__ */ jsxs("p", { className: "dc-meta", children: [
                   "The old password cannot be recovered, so the report is rebuilt from the saved assessment and re-encrypted. The URL stays the same, so any link already sent keeps working. Because the report is rebuilt, this also refreshes a link issued before newer sections existed.",
-                  sourceFor(link2) ? "" : ` No saved assessment found for ${link2.brand_name}.`
+                  sourceFor(link3) ? "" : ` No saved assessment found for ${link3.brand_name}.`
                 ] }),
                 /* @__PURE__ */ jsxs("div", { className: "dc-linklist-set", children: [
                   /* @__PURE__ */ jsx(
@@ -114364,16 +115144,16 @@ function ClientLinksModal({ assessments, profile, onClose }) {
                       type: "password",
                       value: newPassword,
                       onChange: (e) => setNewPassword2(e.target.value),
-                      onKeyDown: (e) => e.key === "Enter" && doReset(link2),
+                      onKeyDown: (e) => e.key === "Enter" && doReset(link3),
                       placeholder: "New password",
-                      "aria-label": `New password for ${link2.brand_name}`,
+                      "aria-label": `New password for ${link3.brand_name}`,
                       autoComplete: "new-password"
                     }
                   ),
-                  /* @__PURE__ */ jsx("button", { type: "button", onClick: () => doReset(link2), disabled: busy === link2.token || !sourceFor(link2), className: "btn-primary", children: busy === link2.token ? "Setting..." : "Set" })
+                  /* @__PURE__ */ jsx("button", { type: "button", onClick: () => doReset(link3), disabled: busy === link3.token || !sourceFor(link3), className: "btn-primary", children: busy === link3.token ? "Setting..." : "Set" })
                 ] })
               ] })
-            ] }, link2.token);
+            ] }, link3.token);
           }) })
         ] }),
         /* @__PURE__ */ jsx("div", { className: "dc-dialog-foot is-end", children: /* @__PURE__ */ jsx("button", { type: "button", onClick: onClose, className: "btn-secondary", children: "Close" }) })
@@ -114428,14 +115208,14 @@ function LoadFailed({ message, onRetry }) {
   ] });
 }
 function SavedAssessmentsPage({ assessments, onLoad, onDelete, onImport, onExport, onShare, onRescore, profile, loading = false, loadError = null, onRetry }) {
-  const fileInputRef = useRef4(null);
+  const fileInputRef = useRef5(null);
   const isReadonly = profile?.is_readonly && !profile?.is_admin;
-  const [search, setSearch] = useState3("");
-  const [filterStage, setFilterStage] = useState3("");
-  const [filterIndustry, setFilterIndustry] = useState3("");
-  const [filterQuality, setFilterQuality] = useState3("");
+  const [search, setSearch] = useState4("");
+  const [filterStage, setFilterStage] = useState4("");
+  const [filterIndustry, setFilterIndustry] = useState4("");
+  const [filterQuality, setFilterQuality] = useState4("");
   const isAdminUser = !!profile?.is_admin;
-  const [sortBy, setSortBy] = useState3("date-desc");
+  const [sortBy, setSortBy] = useState4("date-desc");
   const lastSaved = (a) => String(a.updatedAt || a.savedAt || a.project?.date || "");
   const handleFileImport = (e) => {
     const file = e.target.files?.[0];
@@ -114482,9 +115262,9 @@ function SavedAssessmentsPage({ assessments, onLoad, onDelete, onImport, onExpor
     return 0;
   });
   const hasFilters = search || filterStage || filterIndustry || filterQuality;
-  const [showClientLinks, setShowClientLinks] = useState3(false);
-  const [deletingKey, setDeletingKey] = useState3(null);
-  const [openBrands, setOpenBrands] = useState3({});
+  const [showClientLinks, setShowClientLinks] = useState4(false);
+  const [deletingKey, setDeletingKey] = useState4(null);
+  const [openBrands, setOpenBrands] = useState4({});
   const brandKeyOf = (a) => String(a.project?.brandName || "").trim().toLowerCase();
   const byBrand = /* @__PURE__ */ new Map();
   [...enriched].sort((x, y) => lastSaved(y.a).localeCompare(lastSaved(x.a))).forEach((e) => {
@@ -114721,7 +115501,7 @@ function SavedAssessmentsPage({ assessments, onLoad, onDelete, onImport, onExpor
   ] });
 }
 function ChallengeModal({ brandName, onClose, onSubmit, busy, stage, progress, error }) {
-  const [fields, setFields] = useState3({
+  const [fields, setFields] = useState4({
     businessContext: "",
     website: "",
     social: "",
@@ -114772,20 +115552,20 @@ function ChallengeModal({ brandName, onClose, onSubmit, busy, stage, progress, e
       children: [
         /* @__PURE__ */ jsx("div", { className: "dc-alert", children: "Context is weighed as evidence, not followed as instruction. Scores can go up, down, or stay exactly where they are. Claims with nothing publicly observable behind them will be discounted and flagged as unverified. Only the sections you fill in are revised." }),
         !busy ? /* @__PURE__ */ jsxs(Fragment, { children: [
-          /* @__PURE__ */ jsx("div", { className: "dc-dialog-body", children: sections.map((s2) => /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
-            /* @__PURE__ */ jsx("label", { htmlFor: `challenge-${s2.key}`, children: s2.label }),
-            /* @__PURE__ */ jsx("p", { className: "dc-meta", children: s2.hint }),
+          /* @__PURE__ */ jsx("div", { className: "dc-dialog-body", children: sections.map((s3) => /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
+            /* @__PURE__ */ jsx("label", { htmlFor: `challenge-${s3.key}`, children: s3.label }),
+            /* @__PURE__ */ jsx("p", { className: "dc-meta", children: s3.hint }),
             /* @__PURE__ */ jsx(
               "textarea",
               {
-                id: `challenge-${s2.key}`,
+                id: `challenge-${s3.key}`,
                 rows: 3,
-                value: fields[s2.key],
-                onChange: (e) => set(s2.key, e.target.value),
-                placeholder: s2.placeholder
+                value: fields[s3.key],
+                onChange: (e) => set(s3.key, e.target.value),
+                placeholder: s3.placeholder
               }
             )
-          ] }, s2.key)) }),
+          ] }, s3.key)) }),
           error && /* @__PURE__ */ jsx("p", { className: "dc-error", role: "alert", children: error }),
           /* @__PURE__ */ jsx("p", { className: "dc-dialog-fine", children: "Submitting revises the readouts for the sections you filled in, then rescores the whole compass. This takes a couple of minutes. The challenge and what it moved are recorded on the report." }),
           /* @__PURE__ */ jsxs("div", { className: "dc-dialog-foot", children: [
@@ -114802,16 +115582,16 @@ function ChallengeModal({ brandName, onClose, onSubmit, busy, stage, progress, e
   );
 }
 function LanguageModal({ brandName, onClose, onApply, onRevert, busy, error, existing, canRevert }) {
-  const [substitutions, setSubstitutions] = useState3(
+  const [substitutions, setSubstitutions] = useState4(
     existing?.substitutions?.length ? existing.substitutions : [{ from: "", to: "" }]
   );
-  const [phrasing, setPhrasing] = useState3(existing?.phrasing || "");
-  const [dials, setDials] = useState3({
+  const [phrasing, setPhrasing] = useState4(existing?.phrasing || "");
+  const [dials, setDials] = useState4({
     directness: existing?.dials?.directness ?? 0,
     warmth: existing?.dials?.warmth ?? 0,
     technicality: existing?.dials?.technicality ?? 0
   });
-  const setSub = (i, k, v) => setSubstitutions((prev) => prev.map((s2, idx) => idx === i ? { ...s2, [k]: v } : s2));
+  const setSub = (i, k, v) => setSubstitutions((prev) => prev.map((s3, idx) => idx === i ? { ...s3, [k]: v } : s3));
   const addSub = () => setSubstitutions((prev) => [...prev, { from: "", to: "" }]);
   const removeSub = (i) => setSubstitutions((prev) => prev.filter((_, idx) => idx !== i));
   const dialDefs = [
@@ -114819,7 +115599,7 @@ function LanguageModal({ brandName, onClose, onApply, onRevert, busy, error, exi
     { key: "warmth", label: "Warmth", low: "Cool", high: "Warm" },
     { key: "technicality", label: "Technicality", low: "Plain", high: "Specialist" }
   ];
-  const hasAny = substitutions.some((s2) => s2.from.trim() && s2.to.trim()) || phrasing.trim() || Object.values(dials).some((v) => v !== 0);
+  const hasAny = substitutions.some((s3) => s3.from.trim() && s3.to.trim()) || phrasing.trim() || Object.values(dials).some((v) => v !== 0);
   return /* @__PURE__ */ jsxs(
     Dialog,
     {
@@ -114834,11 +115614,11 @@ function LanguageModal({ brandName, onClose, onApply, onRevert, busy, error, exi
             /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
               /* @__PURE__ */ jsx("label", { children: "Word substitutions" }),
               /* @__PURE__ */ jsx("p", { className: "dc-meta", children: "Applied wherever they fit, including grammatical variants." }),
-              /* @__PURE__ */ jsx("div", { className: "dc-subs", children: substitutions.map((s2, i) => /* @__PURE__ */ jsxs("div", { className: "dc-subs-row", children: [
+              /* @__PURE__ */ jsx("div", { className: "dc-subs", children: substitutions.map((s3, i) => /* @__PURE__ */ jsxs("div", { className: "dc-subs-row", children: [
                 /* @__PURE__ */ jsx(
                   "input",
                   {
-                    value: s2.from,
+                    value: s3.from,
                     onChange: (e) => setSub(i, "from", e.target.value),
                     placeholder: "Instead of",
                     "aria-label": `Substitution ${i + 1}: instead of`
@@ -114848,7 +115628,7 @@ function LanguageModal({ brandName, onClose, onApply, onRevert, busy, error, exi
                 /* @__PURE__ */ jsx(
                   "input",
                   {
-                    value: s2.to,
+                    value: s3.to,
                     onChange: (e) => setSub(i, "to", e.target.value),
                     placeholder: "Use",
                     "aria-label": `Substitution ${i + 1}: use`
@@ -114997,8 +115777,20 @@ function ClientAssessorNote({ note, compact = false }) {
     ] })
   ] });
 }
-function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null }) {
+var outsideInFrom = (a = {}) => ({
+  readiness: a.website?.aiReadiness || null,
+  timeline: a.website?.purposeTimeline || null,
+  proof: normalizeProof(a.earnedMedia?.proofAudit?.audit),
+  category: a.aiReputation?.categoryVisibility || null
+});
+var hasOutsideIn = (a = {}) => {
+  const o = outsideInFrom(a);
+  return !!(o.readiness || o.timeline || o.proof || o.category?.results);
+};
+function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null }) {
   return {
+    // The view from outside (v4.27.0), whitelisted in src/lib/outsideIn.js.
+    outsideIn: outsideIn ? clientOutsideIn(outsideIn) : null,
     // Who assessed it and when (v4.19.0). Only the name and the date: the
     // quality judgement never leaves the internal report.
     assessedBy: assessedBy?.name ? { name: String(assessedBy.name), date: assessedBy.date || null } : null,
@@ -115073,13 +115865,13 @@ function makeClientPayload({ project, scores, benchmark, assessorNote = null, as
   };
 }
 function ClientLinkModal({ brandName, buildPayload, onClose, profile, existingNote = null, onNoteChange }) {
-  const [password, setPassword] = useState3("");
-  const [confirm2, setConfirm] = useState3("");
-  const [url, setUrl] = useState3(null);
-  const [busy, setBusy] = useState3(false);
-  const [error, setError] = useState3(null);
-  const [copied, setCopied] = useState3(false);
-  const [noteText, setNoteText] = useState3(existingNote?.text || "");
+  const [password, setPassword] = useState4("");
+  const [confirm2, setConfirm] = useState4("");
+  const [url, setUrl] = useState4(null);
+  const [busy, setBusy] = useState4(false);
+  const [error, setError] = useState4(null);
+  const [copied, setCopied] = useState4(false);
+  const [noteText, setNoteText] = useState4(existingNote?.text || "");
   const author = profile?.full_name || profile?.email || "Antenna Group";
   const create = async () => {
     if (password.length < 6) {
@@ -115234,6 +116026,7 @@ function ClientReportView({ payload }) {
     ...campaignStage ? ["Campaign coherence"] : [],
     "Trust and credibility",
     ...payload.aiEngines ? ["How the AI engines see the brand"] : [],
+    ...payload.outsideIn ? ["The view from outside"] : [],
     ...scores?.sustainabilityNarrative ? ["Sustainability narrative"] : [],
     ...payload.eco?.opportunities?.length ? ["How earned creative could help"] : [],
     ...payload.audienceQuestions ? ["What this brand's audience is asking"] : [],
@@ -115348,6 +116141,11 @@ function ClientReportView({ payload }) {
         /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: "How the AI engines see the brand" }),
         /* @__PURE__ */ jsx(AiEngineChart, { engineScores: payload.aiEngines })
       ] }),
+      payload.outsideIn && /* @__PURE__ */ jsxs("section", { className: "dc-section dc-reveal", id: "outside-in", children: [
+        /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: "The view from outside" }),
+        /* @__PURE__ */ jsx("p", { className: "dc-oi-intro", children: "How the brand shows up beyond its own channels: in answers about its market, to the AI engines that read its site, in public records of its commitments, and in what it has said about itself over time." }),
+        /* @__PURE__ */ jsx(OutsideInSection, { data: payload.outsideIn })
+      ] }),
       scores?.sustainabilityNarrative && /* @__PURE__ */ jsxs("div", { className: "dc-reveal", "data-section": "thesis", children: [
         /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: "Sustainability narrative" }),
         /* @__PURE__ */ jsx("div", { style: { marginTop: 32, marginBottom: 8 }, children: /* @__PURE__ */ jsx(ThesisPanel, { thesis: scores.sustainabilityNarrative }) })
@@ -115379,13 +116177,13 @@ function ClientReportView({ payload }) {
   );
 }
 function ClientReportGate({ token }) {
-  const [row, setRow] = useState3(null);
-  const [status, setStatus] = useState3("loading");
-  const [password, setPassword] = useState3("");
-  const [payload, setPayload] = useState3(null);
-  const [error, setError] = useState3(null);
-  const [checking, setChecking] = useState3(false);
-  useEffect4(() => {
+  const [row, setRow] = useState4(null);
+  const [status, setStatus] = useState4("loading");
+  const [password, setPassword] = useState4("");
+  const [payload, setPayload] = useState4(null);
+  const [error, setError] = useState4(null);
+  const [checking, setChecking] = useState4(false);
+  useEffect5(() => {
     (async () => {
       const { data, error: err } = await fetchClientReport(token);
       if (err || !data) {
@@ -115593,77 +116391,77 @@ function SharedReportView({ report, onClose }) {
         ] })
       ] }),
       (() => {
-        const s2 = (id) => scores[id]?.score || 0;
+        const s3 = (id) => scores[id]?.score || 0;
         const conflicts = [];
-        if (s2("AWAKE") >= 60 && s2("INTENTIONAL") < 45) {
+        if (s3("AWAKE") >= 60 && s3("INTENTIONAL") < 45) {
           conflicts.push({
             title: "Narrative leadership without credibility infrastructure",
             attributes: ["Awake", "Intentional"],
-            scores: [s2("AWAKE"), s2("INTENTIONAL")],
-            tension: `${project.brandName} scores well for shaping narratives (${s2("AWAKE")}) but lacks the credibility infrastructure \u2014 trademarks, awards, executive visibility, client evidence \u2014 to sustain that authority (${s2("INTENTIONAL")}). Audiences encounter a brand that sounds like a leader but cannot prove it. The gap erodes trust at the moment of consideration.`,
+            scores: [s3("AWAKE"), s3("INTENTIONAL")],
+            tension: `${project.brandName} scores well for shaping narratives (${s3("AWAKE")}) but lacks the credibility infrastructure \u2014 trademarks, awards, executive visibility, client evidence \u2014 to sustain that authority (${s3("INTENTIONAL")}). Audiences encounter a brand that sounds like a leader but cannot prove it. The gap erodes trust at the moment of consideration.`,
             signal: "High ambition, thin proof."
           });
         }
-        if (s2("REFLECTIVE") >= 60 && s2("AWARE") < 45) {
+        if (s3("REFLECTIVE") >= 60 && s3("AWARE") < 45) {
           conflicts.push({
             title: "Internal authenticity disconnected from audience understanding",
             attributes: ["Reflective", "Aware"],
-            scores: [s2("REFLECTIVE"), s2("AWARE")],
-            tension: `The brand demonstrates authentic self-expression (${s2("REFLECTIVE")}) but shows limited evidence of genuinely understanding its audiences (${s2("AWARE")}). Authenticity without audience insight becomes self-indulgence. The brand says what it believes, not necessarily what its audiences need to hear.`,
+            scores: [s3("REFLECTIVE"), s3("AWARE")],
+            tension: `The brand demonstrates authentic self-expression (${s3("REFLECTIVE")}) but shows limited evidence of genuinely understanding its audiences (${s3("AWARE")}). Authenticity without audience insight becomes self-indulgence. The brand says what it believes, not necessarily what its audiences need to hear.`,
             signal: "Inward-facing brand, outward-facing blind spot."
           });
         }
-        if (s2("COGENT") >= 60 && s2("ATTENTIVE") < 45) {
+        if (s3("COGENT") >= 60 && s3("ATTENTIVE") < 45) {
           conflicts.push({
             title: "Strategic intelligence undermined by poor experience delivery",
             attributes: ["Cogent", "Attentive"],
-            scores: [s2("COGENT"), s2("ATTENTIVE")],
-            tension: `${project.brandName} shows evidence of data-driven marketing thinking (${s2("COGENT")}) but the experience audiences actually encounter falls short (${s2("ATTENTIVE")}). Smart strategy means nothing if the touchpoints fail. Audiences judge the brand by what they experience, not what its marketers intended.`,
+            scores: [s3("COGENT"), s3("ATTENTIVE")],
+            tension: `${project.brandName} shows evidence of data-driven marketing thinking (${s3("COGENT")}) but the experience audiences actually encounter falls short (${s3("ATTENTIVE")}). Smart strategy means nothing if the touchpoints fail. Audiences judge the brand by what they experience, not what its marketers intended.`,
             signal: "Good thinking, poor execution."
           });
         }
-        if (s2("VISIONARY") >= 60 && s2("REFLECTIVE") < 45) {
+        if (s3("VISIONARY") >= 60 && s3("REFLECTIVE") < 45) {
           conflicts.push({
             title: "Purpose claims not backed by authentic expression",
             attributes: ["Visionary", "Reflective"],
-            scores: [s2("VISIONARY"), s2("REFLECTIVE")],
-            tension: `The brand articulates meaningful purpose (${s2("VISIONARY")}) but external signals suggest a disconnect between stated values and observable behavior (${s2("REFLECTIVE")}). Purpose without authenticity reads as marketing. Audiences are increasingly skilled at identifying the gap.`,
+            scores: [s3("VISIONARY"), s3("REFLECTIVE")],
+            tension: `The brand articulates meaningful purpose (${s3("VISIONARY")}) but external signals suggest a disconnect between stated values and observable behavior (${s3("REFLECTIVE")}). Purpose without authenticity reads as marketing. Audiences are increasingly skilled at identifying the gap.`,
             signal: "Aspirational positioning, unconvincing reality."
           });
         }
-        if (s2("SENTIENT") >= 65 && s2("COGENT") < 45) {
+        if (s3("SENTIENT") >= 65 && s3("COGENT") < 45) {
           conflicts.push({
             title: "Emotional resonance without strategic intelligence",
             attributes: ["Sentient", "Cogent"],
-            scores: [s2("SENTIENT"), s2("COGENT")],
-            tension: `The brand creates emotional connection and distinctive creative (${s2("SENTIENT")}) but appears to lack the data-driven strategic infrastructure behind it (${s2("COGENT")}). Creative that isn't grounded in audience insight and measurement is hard to sustain and harder to scale. Without evidence of what's working, the energy dissipates.`,
+            scores: [s3("SENTIENT"), s3("COGENT")],
+            tension: `The brand creates emotional connection and distinctive creative (${s3("SENTIENT")}) but appears to lack the data-driven strategic infrastructure behind it (${s3("COGENT")}). Creative that isn't grounded in audience insight and measurement is hard to sustain and harder to scale. Without evidence of what's working, the energy dissipates.`,
             signal: "Inspired execution, unclear direction."
           });
         }
-        if (s2("AWAKE") >= 65 && s2("AWARE") < 45) {
+        if (s3("AWAKE") >= 65 && s3("AWARE") < 45) {
           conflicts.push({
             title: "Thought leadership broadcast into a vacuum",
             attributes: ["Awake", "Aware"],
-            scores: [s2("AWAKE"), s2("AWARE")],
-            tension: `${project.brandName} produces thought leadership and shapes industry discourse (${s2("AWAKE")}) but shows limited evidence of two-way audience engagement (${s2("AWARE")}). Leadership without listening becomes broadcasting. The brand talks at its audience rather than with them.`,
+            scores: [s3("AWAKE"), s3("AWARE")],
+            tension: `${project.brandName} produces thought leadership and shapes industry discourse (${s3("AWAKE")}) but shows limited evidence of two-way audience engagement (${s3("AWARE")}). Leadership without listening becomes broadcasting. The brand talks at its audience rather than with them.`,
             signal: "Loud voice, limited conversation."
           });
         }
-        if (s2("ATTENTIVE") >= 65 && s2("SENTIENT") < 40) {
+        if (s3("ATTENTIVE") >= 65 && s3("SENTIENT") < 40) {
           conflicts.push({
             title: "Polished execution with no emotional impact",
             attributes: ["Attentive", "Sentient"],
-            scores: [s2("ATTENTIVE"), s2("SENTIENT")],
-            tension: `The brand delivers technically consistent, well-executed touchpoints (${s2("ATTENTIVE")}) but fails to create genuine emotional connection or memorable creative distinction (${s2("SENTIENT")}). Competence without resonance is forgettable. Audiences find nothing to feel or remember.`,
+            scores: [s3("ATTENTIVE"), s3("SENTIENT")],
+            tension: `The brand delivers technically consistent, well-executed touchpoints (${s3("ATTENTIVE")}) but fails to create genuine emotional connection or memorable creative distinction (${s3("SENTIENT")}). Competence without resonance is forgettable. Audiences find nothing to feel or remember.`,
             signal: "Professional, but unmemorable."
           });
         }
-        if (s2("INTENTIONAL") >= 65 && s2("VISIONARY") < 40) {
+        if (s3("INTENTIONAL") >= 65 && s3("VISIONARY") < 40) {
           conflicts.push({
             title: "Established presence with no sense of direction",
             attributes: ["Intentional", "Visionary"],
-            scores: [s2("INTENTIONAL"), s2("VISIONARY")],
-            tension: `${project.brandName} projects credibility and professional substance (${s2("INTENTIONAL")}) but offers audiences no compelling sense of where it is headed or why it exists beyond commercial purpose (${s2("VISIONARY")}). Credibility tells people what to trust. Purpose tells them why it matters. Without the latter, the brand competes on features and price alone.`,
+            scores: [s3("INTENTIONAL"), s3("VISIONARY")],
+            tension: `${project.brandName} projects credibility and professional substance (${s3("INTENTIONAL")}) but offers audiences no compelling sense of where it is headed or why it exists beyond commercial purpose (${s3("VISIONARY")}). Credibility tells people what to trust. Purpose tells them why it matters. Without the latter, the brand competes on features and price alone.`,
             signal: "Respected, but not inspiring."
           });
         }
@@ -115827,7 +116625,7 @@ var archiveFromUrl = () => {
 function ArchiveThumb({ image, issue }) {
   const house = houseImageFor(issue);
   const src = image || house.src;
-  const [failed, setFailed] = useState3(null);
+  const [failed, setFailed] = useState4(null);
   return /* @__PURE__ */ jsx("span", { className: `dc-np-arch-img${image ? "" : " is-house"}`, "aria-hidden": "true", children: failed !== src && /* @__PURE__ */ jsx("img", { src, alt: "", loading: "lazy", style: image ? void 0 : { objectPosition: `${house.focus[0]}% ${house.focus[1]}%` }, onError: () => setFailed(src) }) });
 }
 var SignalsRuns = ({ text }) => signalsRuns(text).map((r, k) => r.link ? /* @__PURE__ */ jsx("a", { href: r.link, target: "_blank", rel: "noopener noreferrer", children: r.text }, k) : r.bold ? /* @__PURE__ */ jsx("strong", { children: r.text }, k) : /* @__PURE__ */ jsx(React.Fragment, { children: r.text }, k));
@@ -115857,7 +116655,7 @@ function SignalsArticle({ draft }) {
   ] });
 }
 function SignalsEditor({ draft, onSave, onClose, busy }) {
-  const [v, setV] = useState3(() => ({ title: draft.title || "", dek: draft.dek || "", body: draft.body || "", pullQuotes: [0, 1, 2].map((i) => draft.pullQuotes?.[i] || "") }));
+  const [v, setV] = useState4(() => ({ title: draft.title || "", dek: draft.dek || "", body: draft.body || "", pullQuotes: [0, 1, 2].map((i) => draft.pullQuotes?.[i] || "") }));
   return /* @__PURE__ */ jsxs(Dialog, { title: "Edit the Signals draft", subtitle: "The body is Markdown: ## for subheads, [words](link) for sources. Your edits are not re-checked.", onClose, busy, children: [
     /* @__PURE__ */ jsxs("div", { className: "dc-draft-edit", children: [
       /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
@@ -115896,11 +116694,11 @@ function SignalsPage() {
   ] });
 }
 function SignalsPanel() {
-  const [draft, setDraft] = useState3(void 0);
-  const [busy, setBusy] = useState3(false);
-  const [msg, setMsg] = useState3("");
-  const [open2, setOpen] = useState3(false);
-  const [editing, setEditing] = useState3(false);
+  const [draft, setDraft] = useState4(void 0);
+  const [busy, setBusy] = useState4(false);
+  const [msg, setMsg] = useState4("");
+  const [open2, setOpen] = useState4(false);
+  const [editing, setEditing] = useState4(false);
   const call = async (action, extra = {}) => {
     const r = await fetch("/api/refresh-stay-conscious-newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) });
     const d = await r.json();
@@ -115916,9 +116714,9 @@ function SignalsPanel() {
       setDraft(null);
     }
   };
-  const loadRef = useRef4(load);
+  const loadRef = useRef5(load);
   loadRef.current = load;
-  useEffect4(() => {
+  useEffect5(() => {
     loadRef.current();
   }, []);
   const run2 = async (fn, done) => {
@@ -116095,8 +116893,8 @@ function DraftEditor({ draft, onSave, onClose, busy }) {
   add("spotlight.why", "Spotlight: why it lifts the score", draft.spotlight?.why, true);
   add("landscapeAnalysis.headline", "Landscape: headline", draft.landscapeAnalysis?.headline);
   add("landscapeAnalysis.summary", "Landscape: text", draft.landscapeAnalysis?.summary, true);
-  const [values, setValues] = useState3(() => Object.fromEntries(fields.map((f) => [f.path, f.value])));
-  const [removed, setRemoved] = useState3(() => /* @__PURE__ */ new Set());
+  const [values, setValues] = useState4(() => Object.fromEntries(fields.map((f) => [f.path, f.value])));
+  const [removed, setRemoved] = useState4(() => /* @__PURE__ */ new Set());
   const save = () => {
     const edits = fields.filter((f) => values[f.path] !== f.value).map((f) => ({ path: f.path, value: values[f.path] }));
     removed.forEach((i) => edits.push({ path: `intelligenceItems.${i}`, value: null }));
@@ -116130,31 +116928,31 @@ function DraftEditor({ draft, onSave, onClose, busy }) {
   ] });
 }
 function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
-  const publicRef = useRef4(publicView);
-  const [newsletter, setNewsletter] = useState3(null);
-  const [loading, setLoading] = useState3(true);
-  const [refreshing, setRefreshing] = useState3(false);
-  const [error, setError] = useState3(null);
-  const [refreshedAt, setRefreshedAt] = useState3(null);
-  const [exportingDocx, setExportingDocx] = useState3(false);
-  const [issueId, setIssueId] = useState3(() => issueFromUrl());
-  const [pastIssues, setPastIssues] = useState3(null);
+  const publicRef = useRef5(publicView);
+  const [newsletter, setNewsletter] = useState4(null);
+  const [loading, setLoading] = useState4(true);
+  const [refreshing, setRefreshing] = useState4(false);
+  const [error, setError] = useState4(null);
+  const [refreshedAt, setRefreshedAt] = useState4(null);
+  const [exportingDocx, setExportingDocx] = useState4(false);
+  const [issueId, setIssueId] = useState4(() => issueFromUrl());
+  const [pastIssues, setPastIssues] = useState4(null);
   const canReview = isAdmin && !publicView;
-  const [draftState, setDraftState] = useState3(null);
-  const [viewingDraft, setViewingDraft] = useState3(false);
-  const [draftBusy, setDraftBusy] = useState3(false);
-  const [draftMsg, setDraftMsg] = useState3("");
-  const [editOpen, setEditOpen] = useState3(false);
+  const [draftState, setDraftState] = useState4(null);
+  const [viewingDraft, setViewingDraft] = useState4(false);
+  const [draftBusy, setDraftBusy] = useState4(false);
+  const [draftMsg, setDraftMsg] = useState4("");
+  const [editOpen, setEditOpen] = useState4(false);
   const shownIssue = viewingDraft && draftState?.draft ? draftState.draft : newsletter;
-  const [showArchive, setShowArchive] = useState3(() => archiveFromUrl());
-  const [gate, setGate] = useState3(null);
-  const [gateBusy, setGateBusy] = useState3(false);
-  const [gateMode, setGateMode] = useState3("signin");
-  const [gateForm, setGateForm] = useState3({ name: "", email: "", password: "" });
-  const [gateError, setGateError] = useState3("");
-  const [gateNote, setGateNote] = useState3("");
-  const [recovering, setRecovering] = useState3(() => publicView && isRecoveryVisit());
-  useEffect4(() => publicView ? onRecovery(() => setRecovering(true)) : void 0, [publicView]);
+  const [showArchive, setShowArchive] = useState4(() => archiveFromUrl());
+  const [gate, setGate] = useState4(null);
+  const [gateBusy, setGateBusy] = useState4(false);
+  const [gateMode, setGateMode] = useState4("signin");
+  const [gateForm, setGateForm] = useState4({ name: "", email: "", password: "" });
+  const [gateError, setGateError] = useState4("");
+  const [gateNote, setGateNote] = useState4("");
+  const [recovering, setRecovering] = useState4(() => publicView && isRecoveryVisit());
+  useEffect5(() => publicView ? onRecovery(() => setRecovering(true)) : void 0, [publicView]);
   const gateFrom = (res) => res.status === 401 ? "signin" : res.status === 403 ? "staff" : null;
   const apiUrl = (extra = {}) => {
     const q = new URLSearchParams({ ...publicRef.current ? { public: "1" } : {}, ...extra }).toString();
@@ -116324,9 +117122,9 @@ function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
     }
   };
   const storyCount = (nl) => (nl?.leadStory?.headline ? 1 : 0) + (nl?.intelligenceItems?.length || 0);
-  const [refreshOpen, setRefreshOpen] = useState3(false);
-  const [newStories, setNewStories] = useState3(false);
-  const [postToTeams, setPostToTeams] = useState3(true);
+  const [refreshOpen, setRefreshOpen] = useState4(false);
+  const [newStories, setNewStories] = useState4(false);
+  const [postToTeams, setPostToTeams] = useState4(true);
   const forceRefresh = async (findNew = storyCount(newsletter) < 6) => {
     setRefreshing(true);
     setError(null);
@@ -116357,7 +117155,7 @@ function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
     }
   };
   const hasFollowUps = !!(newsletter?.leadStory?.followUp || (newsletter?.intelligenceItems || []).some((i) => i?.followUp));
-  useEffect4(() => {
+  useEffect5(() => {
     if (hasFollowUps && pastIssues === null) loadersRef.current?.loadPastIssues();
   }, [hasFollowUps, pastIssues]);
   const editionId = (at) => {
@@ -116389,14 +117187,14 @@ function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
       /* @__PURE__ */ jsx("a", { href: src.url, target: "_blank", rel: "noopener noreferrer", title: src.title || void 0, children: src.outlet || src.title || "Read" })
     ] }, k))
   ] }) : null;
-  const loadersRef = useRef4(null);
+  const loadersRef = useRef5(null);
   loadersRef.current = { loadNewsletter, loadPastIssues, loadDraft };
-  useEffect4(() => {
+  useEffect5(() => {
     loadersRef.current.loadNewsletter();
     loadersRef.current.loadDraft();
     if (archiveFromUrl()) loadersRef.current.loadPastIssues();
   }, []);
-  useEffect4(() => {
+  useEffect5(() => {
     if (!publicRef.current) return void 0;
     const onPop = () => {
       const archive = archiveFromUrl();
@@ -116484,8 +117282,8 @@ function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
     }
     if (ns2.storyOpportunities?.length) {
       lines.push("STORY OPPORTUNITIES", "");
-      ns2.storyOpportunities.forEach((s2, i) => {
-        lines.push(`${i + 1}. ${s2.headline}`, s2.body, "");
+      ns2.storyOpportunities.forEach((s3, i) => {
+        lines.push(`${i + 1}. ${s3.headline}`, s3.body, "");
       });
       lines.push(divider, "");
     }
@@ -116518,7 +117316,7 @@ function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
       setExportingDocx(false);
     }
   };
-  const [linkCopied, setLinkCopied] = useState3(false);
+  const [linkCopied, setLinkCopied] = useState4(false);
   const shareLink = async () => {
     const url = showArchive ? `${publicNewsletterUrl()}?view=archive` : publicNewsletterUrl(issueId);
     try {
@@ -117018,7 +117816,7 @@ async function teaserSearchCall(prompt2, { searchUses = 5, maxTokens = 3e3 } = {
   return data.content?.filter((b) => b.type === "text").map((b) => b.text).join("\n") || data.text || "";
 }
 function XPulsePanel({ pulse }) {
-  const s2 = pulse.sentiment;
+  const s3 = pulse.sentiment;
   return /* @__PURE__ */ jsxs("div", { className: "dc-xpulse", children: [
     /* @__PURE__ */ jsxs("p", { className: "dc-body", children: [
       /* @__PURE__ */ jsx("strong", { children: X_LEVEL_WORDS[pulse.level] || "The conversation" }),
@@ -117028,31 +117826,31 @@ function XPulsePanel({ pulse }) {
       X_REPLY_WORDS[pulse.replies] || "does not reply",
       " there."
     ] }),
-    s2 && /* @__PURE__ */ jsxs("ul", { className: "dc-xpulse-tone", "aria-label": "Tone of the posts read", children: [
+    s3 && /* @__PURE__ */ jsxs("ul", { className: "dc-xpulse-tone", "aria-label": "Tone of the posts read", children: [
       /* @__PURE__ */ jsxs("li", { children: [
         /* @__PURE__ */ jsxs("b", { children: [
-          s2.positive,
+          s3.positive,
           "%"
         ] }),
         /* @__PURE__ */ jsx("span", { children: "positive" })
       ] }),
       /* @__PURE__ */ jsxs("li", { children: [
         /* @__PURE__ */ jsxs("b", { children: [
-          s2.neutral,
+          s3.neutral,
           "%"
         ] }),
         /* @__PURE__ */ jsx("span", { children: "neutral" })
       ] }),
       /* @__PURE__ */ jsxs("li", { children: [
         /* @__PURE__ */ jsxs("b", { children: [
-          s2.mixed,
+          s3.mixed,
           "%"
         ] }),
         /* @__PURE__ */ jsx("span", { children: "mixed" })
       ] }),
       /* @__PURE__ */ jsxs("li", { children: [
         /* @__PURE__ */ jsxs("b", { children: [
-          s2.negative,
+          s3.negative,
           "%"
         ] }),
         /* @__PURE__ */ jsx("span", { children: "negative" })
@@ -117207,6 +118005,10 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
         /* @__PURE__ */ jsx(EcoSection, { section, compact: true })
       ] });
     })(),
+    payload.outsideIn && /* @__PURE__ */ jsxs("section", { className: "dc-tz-sec", "data-field": "tz-outside-in", children: [
+      /* @__PURE__ */ jsx("h2", { className: "dc-h", children: "The view from outside" }),
+      /* @__PURE__ */ jsx(OutsideInSection, { data: payload.outsideIn, compact: true })
+    ] }),
     payload.xPulse && /* @__PURE__ */ jsxs("section", { className: "dc-tz-sec", "data-field": "x-pulse", children: [
       /* @__PURE__ */ jsx("h2", { className: "dc-h", children: "The conversation on X" }),
       /* @__PURE__ */ jsx(XPulsePanel, { pulse: payload.xPulse })
@@ -117283,10 +118085,10 @@ function TeaserReport({ record, busy, progress, error, audienceBusy = false, onA
 }, onStage = () => {
 }, onHeroImage = () => {
 }, onStaleCheck = null, baseline = null, baselineError = null, onBack, onRescore, onRefresh, onConvert, onDelete }) {
-  const heroRef = useRef4(null);
+  const heroRef = useRef5(null);
   const payload = makeTeaserClientPayload(record);
-  const [making, setMaking] = useState3(null);
-  const [heroError, setHeroError] = useState3(null);
+  const [making, setMaking] = useState4(null);
+  const [heroError, setHeroError] = useState4(null);
   const industryNameFull = INDUSTRIES.find((i) => i.id === record.industry)?.name || "";
   const scorecard = scorecardReady(record, baseline);
   const pickHero = async (file) => {
@@ -117584,26 +118386,26 @@ function TeaserReport({ record, busy, progress, error, audienceBusy = false, onA
 }
 function TeaserPage({ user, profile, apiKey, onConvert }) {
   const blank = { brandName: "", websiteUrl: "", businessModel: "b2b", industry: "", stage: "", context: "", campaignId: "" };
-  const [list2, setList] = useState3([]);
-  const [campaigns, setCampaigns] = useState3([]);
-  const [listLoading, setListLoading] = useState3(true);
-  const [listError, setListError] = useState3(null);
-  const [filter, setFilter] = useState3("all");
-  const [form, setForm] = useState3(blank);
-  const [newCampaign, setNewCampaign] = useState3(null);
-  const [newCampaignCso, setNewCampaignCso] = useState3(false);
-  const [open2, setOpen] = useState3(null);
-  const [busy, setBusy] = useState3(false);
-  const [aqBusy, setAqBusy] = useState3(false);
-  const [error, setError] = useState3(null);
-  const [campaignBusy, setCampaignBusy] = useState3(null);
-  const [staleLive, setStaleLive] = useState3(null);
-  const [benchPool, setBenchPool] = useState3(null);
-  const [benchError, setBenchError] = useState3(null);
-  const [statuses, setStatuses] = useState3({});
-  const [scoring, setScoring] = useState3("pending");
-  const [elapsed, setElapsed] = useState3(0);
-  const timerRef = useRef4(null);
+  const [list2, setList] = useState4([]);
+  const [campaigns, setCampaigns] = useState4([]);
+  const [listLoading, setListLoading] = useState4(true);
+  const [listError, setListError] = useState4(null);
+  const [filter, setFilter] = useState4("all");
+  const [form, setForm] = useState4(blank);
+  const [newCampaign, setNewCampaign] = useState4(null);
+  const [newCampaignCso, setNewCampaignCso] = useState4(false);
+  const [open2, setOpen] = useState4(null);
+  const [busy, setBusy] = useState4(false);
+  const [aqBusy, setAqBusy] = useState4(false);
+  const [error, setError] = useState4(null);
+  const [campaignBusy, setCampaignBusy] = useState4(null);
+  const [staleLive, setStaleLive] = useState4(null);
+  const [benchPool, setBenchPool] = useState4(null);
+  const [benchError, setBenchError] = useState4(null);
+  const [statuses, setStatuses] = useState4({});
+  const [scoring, setScoring] = useState4("pending");
+  const [elapsed, setElapsed] = useState4(0);
+  const timerRef = useRef5(null);
   const load = async () => {
     setListLoading(true);
     setListError(null);
@@ -117615,10 +118417,10 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
     }
     setListLoading(false);
   };
-  useEffect4(() => {
+  useEffect5(() => {
     load();
   }, []);
-  useEffect4(() => {
+  useEffect5(() => {
     const check = async () => {
       const v = await checkLiveVersion();
       setStaleLive(v.stale ? v.live : null);
@@ -117651,7 +118453,7 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
     timerRef.current = setInterval(() => setElapsed(Math.round((Date.now() - t0) / 1e3)), 1e3);
   };
   const stopClock = () => clearInterval(timerRef.current);
-  useEffect4(() => () => clearInterval(timerRef.current), []);
+  useEffect5(() => () => clearInterval(timerRef.current), []);
   const inputFrom = (rec) => ({
     // The campaign decides the audience at the moment of scoring.
     audience: campaigns.find((c) => c.id === rec.campaign_id)?.cso_audience ? "cso" : "general",
@@ -117698,6 +118500,10 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
       // without a key or on failure the teaser goes on without them.
       runXPulse: (inp) => teaserXPulse({ ...inp, context: inp.context || "" }),
       runCoverage: (inp) => teaserCoverageSnapshot(inp),
+      // The view from outside (v4.27.0, teaser method 2.11). Optional.
+      runReadiness: (inp) => teaserReadiness(inp),
+      runCategory: (inp) => teaserCategory(inp, { callClaude: (prompt2, opts) => callClaude(prompt2, apiKey, null, [], 0, false, 2500, opts?.webSearch ? { webSearch: true, searchUses: 3 } : null) }),
+      runTimeline: (inp) => teaserTimeline(inp, { callClaude: (prompt2) => callClaude(prompt2, apiKey, null, [], 0, true, 2e3) }),
       onProgress: (id, st) => setStatuses((prev) => ({ ...prev, [id]: st }))
     });
   };
@@ -117787,7 +118593,7 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
     if (!await liveGuard()) return;
     setBusy(true);
     setError(null);
-    setStatuses(Object.fromEntries(TEASER_SOURCES.map((s2) => [s2.id, open2.evidence?.sources?.[s2.id]?.status === "ok" ? "ok" : "failed"])));
+    setStatuses(Object.fromEntries(TEASER_SOURCES.map((s3) => [s3.id, open2.evidence?.sources?.[s3.id]?.status === "ok" ? "ok" : "failed"])));
     startClock();
     try {
       setOpen(await scoreAndSave(open2));
@@ -118280,8 +119086,8 @@ function KitSection({ title, note, children }) {
   ] });
 }
 function UIKitPage() {
-  const [tab, setTab] = useState3("one");
-  const [field, setField] = useState3("");
+  const [tab, setTab] = useState4("one");
+  const [field, setField] = useState4("");
   const swatch = (v) => `var(${v})`;
   return /* @__PURE__ */ jsxs("div", { className: "dc-wrap dc-page", "data-page": "uikit", children: [
     /* @__PURE__ */ jsx("div", { className: "dc-pagehead", children: /* @__PURE__ */ jsxs("div", { children: [
@@ -118416,21 +119222,21 @@ function UIKitPage() {
 }
 var QUALITY_STEP_BY_PAGE = { 2: "website", 3: "social", 4: "aiReputation", 5: "earnedMedia" };
 function AppContent() {
-  const [authLoading, setAuthLoading] = useState3(true);
-  const [recovering, setRecovering] = useState3(() => isRecoveryVisit());
-  useEffect4(() => onRecovery(() => setRecovering(true)), []);
-  const [user, setUser] = useState3(null);
-  const [profile, setProfile] = useState3(null);
-  const [showAdminPage, setShowAdminPage] = useState3(false);
-  const [currentStep, setCurrentStep] = useState3(0);
-  const [apiKey] = useState3(() => {
+  const [authLoading, setAuthLoading] = useState4(true);
+  const [recovering, setRecovering] = useState4(() => isRecoveryVisit());
+  useEffect5(() => onRecovery(() => setRecovering(true)), []);
+  const [user, setUser] = useState4(null);
+  const [profile, setProfile] = useState4(null);
+  const [showAdminPage, setShowAdminPage] = useState4(false);
+  const [currentStep, setCurrentStep] = useState4(0);
+  const [apiKey] = useState4(() => {
     try {
       localStorage.removeItem("conscious-compass-apikey");
     } catch {
     }
     return DEFAULT_API_KEY;
   });
-  const [project, setProject] = useState3({
+  const [project, setProject] = useState4({
     brandName: "",
     websiteUrl: "",
     businessModel: "b2b",
@@ -118441,22 +119247,22 @@ function AppContent() {
     additionalProperties: [],
     primaryLanguage: ""
   });
-  const [assessments, setAssessments] = useState3({
+  const [assessments, setAssessments] = useState4({
     website: { status: "pending", content: "", observations: "", images: [], pagesReviewed: "", websiteContent: "", credentialsContent: "", seoAssessment: "", techAudit: null },
     social: { status: "pending", content: "", observations: "", socialHealthCheck: "", linkedinUrl: "", linkedinAbout: "", linkedinPosts: "", linkedinArticles: "", linkedinFollowers: "", employeeAdvocacy: "", awardsRecognition: "", hashtagContent: "", paidMediaContent: "", campaignContent: "", linkedinAuto: "", xAuto: "", instagramAuto: "", youtubeAuto: "", otherPlatformsAuto: "", glassdoorAuto: "", campaignAuto: "", thirdPartyAuto: "", xUrl: "", xContent: "", instagramContent: "", youtubeContent: "", hasYouTube: true, redditAnswersContent: "", wikipediaContent: "", glassdoorContent: "", wipoContent: "", socialImages: [], instagramImages: [], noSocialPresence: false, noSocialNote: "", socialAutoEdited: {} },
     aiReputation: { status: "pending", content: "", observations: "", responses: {} },
     earnedMedia: { status: "pending", content: "", observations: "", coveragePaste: "" }
   });
-  const [scores, setScores] = useState3(null);
-  const [showSavedPage, setShowSavedPage] = useState3(false);
-  const [showResultsPage, setShowResultsPage] = useState3(false);
-  const [showComparisonPage, setShowComparisonPage] = useState3(false);
-  const [showStayConsciousPage, setShowStayConsciousPage] = useState3(false);
-  const [showTeaserPage, setShowTeaserPage] = useState3(false);
-  const [showUIKit, setShowUIKit] = useState3(false);
-  const [showSignalsPage, setShowSignalsPage] = useState3(false);
-  const [compareInitialTab, setCompareInitialTab] = useState3("brands");
-  const initialHashHandled = useRef4(false);
+  const [scores, setScores] = useState4(null);
+  const [showSavedPage, setShowSavedPage] = useState4(false);
+  const [showResultsPage, setShowResultsPage] = useState4(false);
+  const [showComparisonPage, setShowComparisonPage] = useState4(false);
+  const [showStayConsciousPage, setShowStayConsciousPage] = useState4(false);
+  const [showTeaserPage, setShowTeaserPage] = useState4(false);
+  const [showUIKit, setShowUIKit] = useState4(false);
+  const [showSignalsPage, setShowSignalsPage] = useState4(false);
+  const [compareInitialTab, setCompareInitialTab] = useState4("brands");
+  const initialHashHandled = useRef5(false);
   const HASH_ROUTES = {
     "newsletter": () => {
       setShowStayConsciousPage(true);
@@ -118563,7 +119369,7 @@ function AppContent() {
       alert(`Link copied: ${url}`);
     });
   };
-  useEffect4(() => {
+  useEffect5(() => {
     if (!initialHashHandled.current) return;
     if (new URLSearchParams(window.location.search).get("report")) return;
     let hash2 = "";
@@ -118579,7 +119385,7 @@ function AppContent() {
       window.history.replaceState(null, "", hash2 ? `#${hash2}` : window.location.pathname + window.location.search);
     }
   }, [showStayConsciousPage, showComparisonPage, showResultsPage, showSavedPage, showTeaserPage, showUIKit, showSignalsPage, compareInitialTab]);
-  useEffect4(() => {
+  useEffect5(() => {
     const applyHash = () => {
       const hash2 = window.location.hash.replace("#", "");
       if (hash2 && HASH_ROUTES[hash2]) HASH_ROUTES[hash2]();
@@ -118589,17 +119395,17 @@ function AppContent() {
     window.addEventListener("popstate", applyHash);
     return () => window.removeEventListener("popstate", applyHash);
   }, []);
-  const [showOnboarding, setShowOnboarding] = useState3(false);
-  const [savedAssessments, setSavedAssessments] = useState3([]);
-  const [compassResults, setCompassResults] = useState3([]);
+  const [showOnboarding, setShowOnboarding] = useState4(false);
+  const [savedAssessments, setSavedAssessments] = useState4([]);
+  const [compassResults, setCompassResults] = useState4([]);
   const latestResults = useMemo2(() => latestPerBrand(compassResults), [compassResults]);
-  const [dataLoading, setDataLoading] = useState3(true);
-  const [dataError, setDataError] = useState3(null);
-  const [sharedReport, setSharedReport] = useState3(null);
-  const [lastAutoSave, setLastAutoSave] = useState3(null);
-  const [draftRestoreOffer, setDraftRestoreOffer] = useState3(null);
+  const [dataLoading, setDataLoading] = useState4(true);
+  const [dataError, setDataError] = useState4(null);
+  const [sharedReport, setSharedReport] = useState4(null);
+  const [lastAutoSave, setLastAutoSave] = useState4(null);
+  const [draftRestoreOffer, setDraftRestoreOffer] = useState4(null);
   const getDraftKey = (userId) => `cc-draft-${userId}`;
-  useEffect4(() => {
+  useEffect5(() => {
     if (!user || currentStep === 0 || !project.brandName) return;
     const key = getDraftKey(user.id);
     try {
@@ -118621,7 +119427,7 @@ function AppContent() {
     } catch {
     }
   }, [project, assessments, scores, currentStep, user]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (!user) return;
     const key = getDraftKey(user.id);
     try {
@@ -118646,7 +119452,7 @@ function AppContent() {
     setCurrentStep(draft.currentStep || 1);
     setDraftRestoreOffer(null);
   };
-  useEffect4(() => {
+  useEffect5(() => {
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
@@ -118729,7 +119535,7 @@ function AppContent() {
     setCompassResults([]);
     setSavedAssessments([]);
   };
-  useEffect4(() => {
+  useEffect5(() => {
     try {
       localStorage.removeItem("conscious-compass-draft");
     } catch {
@@ -118798,9 +119604,9 @@ ${home.text}` : "", credentialsContent: "", seoAssessment: "", techAudit: null }
     window.history.pushState(null, "", window.location.pathname + window.location.search);
     return true;
   };
-  const savingRef = useRef4(false);
-  const latestRef = useRef4({ project, assessments, scores });
-  useEffect4(() => {
+  const savingRef = useRef5(false);
+  const latestRef = useRef5({ project, assessments, scores });
+  useEffect5(() => {
     latestRef.current = { ...latestRef.current, project, assessments, scores };
   });
   const qualityStepId = QUALITY_STEP_BY_PAGE[currentStep] || null;
@@ -118943,7 +119749,7 @@ ${home.text}` : "", credentialsContent: "", seoAssessment: "", techAudit: null }
       savingRef.current = false;
     }
   };
-  const [savingExit, setSavingExit] = useState3(false);
+  const [savingExit, setSavingExit] = useState4(false);
   const handleSaveExit = async () => {
     setSavingExit(true);
     const ok = await handleSave({ quiet: true, resumeStep: currentStep });
@@ -119055,9 +119861,9 @@ ${home.text}` : "", credentialsContent: "", seoAssessment: "", techAudit: null }
     });
   };
   const updateAssessment = (key, data) => setAssessments((prev) => ({ ...prev, [key]: { ...prev[key], ...data } }));
-  const [searchStatus, setSearchStatus] = useState3(null);
-  const searchRun = useRef4(null);
-  const wikiRun = useRef4(null);
+  const [searchStatus, setSearchStatus] = useState4(null);
+  const searchRun = useRef5(null);
+  const wikiRun = useRef5(null);
   const startSearchGather = ({ force = false } = {}) => {
     if (searchRun.current) return searchRun.current;
     const { project: p, assessments: a } = latestRef.current;
@@ -119091,7 +119897,7 @@ ${home.text}` : "", credentialsContent: "", seoAssessment: "", techAudit: null }
     });
     return searchRun.current;
   };
-  useEffect4(() => {
+  useEffect5(() => {
     if (currentStep < 2 || currentStep > 5) return;
     if (!assessments.wikipediaCheck && !wikiRun.current && project.brandName && project.websiteUrl) {
       wikiRun.current = fetchWikipediaCheck(searchInputFor(project)).then((check) => {

@@ -1,0 +1,178 @@
+// Outside-in evidence (v4.27.0). One endpoint, four reads:
+//
+// GET  ?check=readiness&url=<site>             robots.txt, llms.txt, homepage, sitemap
+// POST { check: 'wayback', url, years }         the homepage and about page from the
+//                                               Internet Archive at each year back
+// POST { check: 'serp', questions }             Google page one and AI Overview per question
+// POST { check: 'answer', engine, question }    one AI engine's answer (perplexity | grok)
+//
+// The pure parts (parsing, matching, the texts) live in src/lib/outsideIn.js.
+// Callers must be signed in (api/_auth.js). SerpApi, Perplexity and xAI keys
+// stay on the server.
+
+import { requireUser } from './_auth.js';
+import { readinessChecks, originOf, htmlLinks, htmlToReadable, waybackStamp, AI_ANSWER_PROMPT } from '../src/lib/outsideIn.js';
+import { pickAboutLinks } from '../src/lib/aboutContent.js';
+import { pickAiOverview } from './audience-questions.js';
+
+const UA = 'Mozilla/5.0 (compatible; ConsciousCompass/4; +https://antennagroup.com)';
+const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+async function getText(url, { fetchImpl, timeoutMs = 12000, accept = '*/*' }) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), timeoutMs);
+  try {
+    const r = await fetchImpl(url, { headers: { 'User-Agent': UA, Accept: accept }, redirect: 'follow', signal: c.signal });
+    const text = await r.text().catch(() => '');
+    return { status: r.status, ok: r.ok, text, type: r.headers?.get?.('content-type') || '' };
+  } catch (e) {
+    return { status: 0, ok: false, text: '', error: e.name === 'AbortError' ? 'timed out' : e.message };
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// ── AI readiness ──
+export async function readiness(url, { fetchImpl = fetch, now = Date.now() } = {}) {
+  const origin = originOf(url);
+  if (!origin) throw new Error('A website address is required.');
+  const [robots, llms, home] = await Promise.all([
+    getText(`${origin}/robots.txt`, { fetchImpl, accept: 'text/plain' }),
+    getText(`${origin}/llms.txt`, { fetchImpl, accept: 'text/plain' }),
+    getText(origin, { fetchImpl, accept: 'text/html' }),
+  ]);
+  const robotsOk = robots.ok && !/<html/i.test(robots.text.slice(0, 500));
+  const llmsOk = llms.ok && llms.text.trim().length > 20 && !/<html/i.test(llms.text.slice(0, 500));
+  const declared = robotsOk ? (robots.text.match(/^\s*sitemap\s*:\s*(\S+)/gim) || []).map(l => l.replace(/^\s*sitemap\s*:\s*/i, '').trim()) : [];
+  const sm = await getText(declared[0] || `${origin}/sitemap.xml`, { fetchImpl, accept: 'application/xml' });
+  const out = readinessChecks({
+    robots: robotsOk ? robots.text : (robots.status === 404 ? '' : null),
+    robotsStatus: robots.status || null,
+    llms: llmsOk ? llms.text : null,
+    html: home.ok ? home.text : '',
+    sitemap: sm.ok ? sm.text : null,
+  }, now);
+  return { ...out, url: origin, homepageRead: home.ok, checkedAt: new Date(now).toISOString() };
+}
+
+// ── Purpose over time ──
+export async function wayback(url, { years = [3, 2, 1, 0], fetchImpl = fetch, now = new Date() } = {}) {
+  const origin = originOf(url);
+  if (!origin) throw new Error('A website address is required.');
+  const pageAt = async (target, stamp) => {
+    const r = await getText(`https://web.archive.org/web/${stamp}id_/${target}`, { fetchImpl, timeoutMs: 20000, accept: 'text/html' });
+    return r.ok && r.text.length > 500 ? r.text : null;
+  };
+  const closest = async (target, stamp) => {
+    const r = await getText(`https://archive.org/wayback/available?${new URLSearchParams({ url: target, timestamp: stamp })}`, { fetchImpl, timeoutMs: 15000, accept: 'application/json' });
+    try { const c = JSON.parse(r.text)?.archived_snapshots?.closest; return c?.available ? c.timestamp : null; } catch { return null; }
+  };
+  const points = await Promise.all(years.map(async (y) => {
+    const label = y === 0 ? 'Today' : `${y} year${y === 1 ? '' : 's'} ago`;
+    const at = new Date(now.getTime() - y * 365.25 * 86400000);
+    let html = null; let stamp = null;
+    if (y === 0) {
+      const live = await getText(origin, { fetchImpl, accept: 'text/html' });
+      html = live.ok ? live.text : null;
+      stamp = html ? waybackStamp(now) : null;
+    } else {
+      stamp = await closest(origin, waybackStamp(at));
+      html = stamp ? await pageAt(origin, stamp) : null;
+    }
+    if (!html) return { label, date: null, text: '', archived: null };
+    const about = pickAboutLinks(htmlLinks(html, origin), origin, { max: 1 })[0];
+    let aboutText = '';
+    if (about?.url) {
+      const aboutHtml = y === 0 ? (await getText(about.url, { fetchImpl, accept: 'text/html' })).text : await pageAt(about.url, stamp);
+      aboutText = aboutHtml ? htmlToReadable(aboutHtml, 3000) : '';
+    }
+    const date = `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`;
+    return { label, date, archived: y === 0 ? origin : `https://web.archive.org/web/${stamp}/${origin}`, text: `HOMEPAGE\n${htmlToReadable(html, 2500)}${aboutText ? `\n\nABOUT PAGE\n${aboutText}` : ''}` };
+  }));
+  return { points, url: origin };
+}
+
+// ── Google page one and the AI Overview, per question ──
+export async function serp(questions, { key, fetchImpl = fetch, gl = 'us', hl = 'en' }) {
+  const one = async (q) => {
+    const r = await getText(`https://serpapi.com/search.json?${new URLSearchParams({ engine: 'google', q, gl, hl, api_key: key })}`, { fetchImpl, timeoutMs: 30000, accept: 'application/json' });
+    let body = {};
+    try { body = JSON.parse(r.text); } catch { body = {}; }
+    if (!r.ok || body.error) return { question: q, error: body.error || `HTTP ${r.status}` };
+    const organic = (Array.isArray(body.organic_results) ? body.organic_results : []).slice(0, 10).map(o => ({ title: clip(o.title, 160), link: o.link, snippet: clip(o.snippet, 240) }));
+    let ov = pickAiOverview(body);
+    let ovText = (body.ai_overview?.text_blocks || []).map(b => b.snippet || (b.list || []).map(x => x.snippet || x.title).join(' ')).join(' ');
+    if (ov.present && ov.token) {
+      const r2 = await getText(`https://serpapi.com/search.json?${new URLSearchParams({ engine: 'google_ai_overview', page_token: ov.token, api_key: key })}`, { fetchImpl, timeoutMs: 30000, accept: 'application/json' });
+      try {
+        const b2 = JSON.parse(r2.text);
+        ov = pickAiOverview({ ai_overview: b2.ai_overview || b2 });
+        ovText = ((b2.ai_overview || b2).text_blocks || []).map(b => b.snippet || (b.list || []).map(x => x.snippet || x.title).join(' ')).join(' ');
+      } catch { /* the overview stays as first seen */ }
+    }
+    return {
+      question: q,
+      google: { text: organic.map(o => `${o.title}. ${o.snippet}`).join('\n'), links: organic.map(o => o.link).filter(Boolean) },
+      overview: ov.present ? { text: clip(ovText, 4000), links: ov.sources.map(s => `https://${s.domain}`), titles: ov.sources.map(s => s.title) } : null,
+    };
+  };
+  const out = [];
+  for (let i = 0; i < questions.length; i += 4) out.push(...await Promise.all(questions.slice(i, i + 4).map(one)));
+  return out;
+}
+
+// ── One AI engine's answer ──
+export async function answer(engine, question, { fetchImpl = fetch }) {
+  const prompt = AI_ANSWER_PROMPT(question);
+  if (engine === 'perplexity') {
+    const key = process.env.PERPLEXITY_API_KEY;
+    if (!key) return { error: 'PERPLEXITY_API_KEY is not set.', notConfigured: true };
+    const r = await fetchImpl('https://api.perplexity.ai/v1/agent', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ preset: process.env.PERPLEXITY_ANSWER_PRESET || 'fast', input: prompt }) });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) return { error: body?.error?.message || `Perplexity said HTTP ${r.status}`, rateLimited: r.status === 429 };
+    const out = Array.isArray(body.output) ? body.output : [];
+    const text = body.output_text || out.filter(o => o.type === 'message').flatMap(o => (o.content || []).map(c => c.text || '')).join('');
+    const links = out.flatMap(o => (o.type === 'search_results' ? (o.results || []).map(x => x.url) : o.type === 'message' ? (o.content || []).flatMap(c => (c.annotations || []).map(a => a.url)) : [])).filter(Boolean);
+    return { text: clip(text, 6000), links: [...new Set(links)].slice(0, 30) };
+  }
+  if (engine === 'grok') {
+    const key = process.env.XAI_API_KEY;
+    if (!key) return { error: 'XAI_API_KEY is not set.', notConfigured: true };
+    const r = await fetchImpl('https://api.x.ai/v1/responses', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: process.env.XAI_MODEL || 'grok-4.7', input: [{ role: 'user', content: prompt }], tools: [{ type: 'web_search' }], max_tool_calls: 2, max_output_tokens: 3000 }) });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) return { error: body?.error?.message || (typeof body?.error === 'string' ? body.error : '') || `xAI said HTTP ${r.status}`, rateLimited: r.status === 429 };
+    const out = Array.isArray(body.output) ? body.output : [];
+    const text = body.output_text || out.filter(o => o.type === 'message').flatMap(o => (o.content || []).map(c => c.text || '')).join('');
+    const links = [...(Array.isArray(body.citations) ? body.citations : []), ...out.flatMap(o => (o.content || []).flatMap(c => (c.annotations || []).map(a => a.url)))].map(x => (typeof x === 'string' ? x : x?.url)).filter(Boolean);
+    return { text: clip(text, 6000), links: [...new Set(links)].slice(0, 30) };
+  }
+  return { error: 'Unknown engine.' };
+}
+
+export default async function handler(req, res, { fetchImpl = fetch } = {}) {
+  if (!(await requireUser(req, res, { fetchImpl }))) return;
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  let b = {};
+  if (req.method === 'POST') { try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch { return res.status(400).json({ error: 'The request was not valid JSON.' }); } }
+  const check = req.query?.check || b.check;
+  try {
+    if (check === 'readiness') return res.status(200).json(await readiness(req.query?.url || b.url, { fetchImpl }));
+    if (check === 'wayback') return res.status(200).json(await wayback(b.url, { years: Array.isArray(b.years) ? b.years.map(Number).filter(n => n >= 0 && n <= 10).slice(0, 5) : undefined, fetchImpl }));
+    if (check === 'serp') {
+      const key = process.env.SERPAPI_API_KEY;
+      if (!key) return res.status(503).json({ notConfigured: true, error: 'SERPAPI_API_KEY is not set.' });
+      const qs = (Array.isArray(b.questions) ? b.questions : []).map(q => clip(q, 200)).filter(Boolean).slice(0, 12);
+      if (!qs.length) return res.status(400).json({ error: 'No questions.' });
+      return res.status(200).json({ results: await serp(qs, { key, fetchImpl, gl: b.gl || 'us', hl: b.hl || 'en' }) });
+    }
+    if (check === 'answer') {
+      const out = await answer(b.engine, clip(b.question, 300), { fetchImpl });
+      return res.status(out.error ? (out.notConfigured ? 503 : out.rateLimited ? 429 : 502) : 200).json(out);
+    }
+    return res.status(400).json({ error: 'Unknown check.' });
+  } catch (e) {
+    console.error('outside-in error:', check, e);
+    return res.status(500).json({ error: e.message || 'The check failed.' });
+  }
+}

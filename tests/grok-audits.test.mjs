@@ -162,7 +162,7 @@ test('the steps: a row in each automated panel, a block, the analysis, scoring, 
 });
 
 test('teaser: the X pulse and the coverage snapshot are optional, scored when present, and shown to the prospect', async () => {
-  assert.equal(TEASER_VERSION, '2.10');
+  assert.ok(versionAtLeast(TEASER_VERSION, '2.10'));
   assert.ok(versionAtLeast(TEASER_VERSION, '2.9'), 'later than 2.9');
   const input = { brandName: 'Quaise', websiteUrl: 'https://quaise.com', businessModel: 'b2b' };
   const fetchImpl = async () => ({ ok: true, status: 200, text: async () => '<html><body>Quaise drills geothermal wells deep enough to reach supercritical heat anywhere.</body></html>', json: async () => ({}) });
