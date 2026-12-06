@@ -23,7 +23,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.0.0';
+const APP_VERSION = '5.0.1';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -4266,10 +4266,9 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
   // up to two about or company pages. It fills the site text and the pages
   // reviewed, which used to be pasted and typed by hand.
   const [isReadingSite, setIsReadingSite] = useState(false);
-  const [editingSite, setEditingSite] = useState(false);
   const readSite = async ({ quiet = false } = {}) => {
     if (!project.websiteUrl) return;
-    if (!quiet && assessmentData.websiteContentEdited && !window.confirm('You have corrected the site text. Reading the site again will replace your corrections. Continue?')) return;
+    if (!quiet && assessmentData.websiteContentEdited && websiteContent.trim() && !window.confirm('You have edited the website text. Reading the site again will replace your edits. Continue?')) return;
     setIsReadingSite(true);
     try {
       const w = await gatherWebsite({ websiteUrl: project.websiteUrl }, (url, opts) => fetch(url, opts));
@@ -4280,7 +4279,7 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
       setWebsiteContent(text); setPagesReviewed(list);
       setAssessmentData({ websiteContent: text, pagesReviewed: list, websiteContentEdited: false });
     } catch (e) {
-      if (!quiet) setError(`The site could not be read: ${e.message}. Paste the key copy into the site text instead.`);
+      if (!quiet) setError(`The site could not be read: ${e.message}. Paste the key copy into Website text instead.`);
     } finally { setIsReadingSite(false); }
   };
   const [isAssessingCredentials, setIsAssessingCredentials] = useState(false);
@@ -4639,7 +4638,7 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
     { label: 'Perplexity audit', done: !!pa.text.trim(), optional: true },
     { label: 'Grok X check', done: !!ga.text.trim(), optional: true },
     { label: 'Screenshots', done: screenshotsDone },
-    { label: 'Site text', done: !!websiteContent.trim() },
+    { label: 'Website text', done: !!websiteContent.trim() },
     { label: 'Analysis', done: isComplete },
   ];
   const blocker = stillNeeded(completionItems);
@@ -4658,7 +4657,7 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
       return;
     }
     if (!websiteContent.trim()) {
-      setProceedError('Please read the site (or paste its key copy) before proceeding.');
+      setProceedError('Please read the site, or paste its key copy into Website text, before proceeding.');
       return;
     }
     if (!isComplete) {
@@ -4761,19 +4760,18 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
         {images.length === 0 && isComplete && <p className="dc-hint" data-field="shots-not-kept">The analysis already ran on the screenshots. Saving does not keep them, so add them again only to rerun the analysis.</p>}
       </AssessBlock>
 
-      <AssessBlock title="Site text" tag="Required" status={websiteContent.trim() ? 'Read' : null} data-field="ws-site-text"
-        desc={websiteContent.trim()
-          ? (pagesReviewed ? `Pages read: ${pagesReviewed}` : null)
-          : 'Read the site from the panel above. If it cannot be read, paste the key copy here: headlines, taglines, about text and value propositions.'}>
-        {websiteContent.trim() ? (
-          <SocialAutoPanel content={websiteContent} isEditing={editingSite} isEdited={!!assessmentData.websiteContentEdited}
-            onStartEdit={() => setEditingSite(true)} onDoneEdit={() => setEditingSite(false)}
-            onChange={(v) => { setWebsiteContent(v); setAssessmentData({ websiteContent: v, websiteContentEdited: true }); }} />
-        ) : (
-          <textarea className="dc-textarea" id="ws-content" value={websiteContent}
-            onChange={(e) => { setWebsiteContent(e.target.value); setAssessmentData({ websiteContent: e.target.value, websiteContentEdited: true }); }}
-            placeholder="Paste key website copy here if the site cannot be read..." />
-        )}
+      {/* Website text (v5.0.1): always an editable field. Read the site fills
+          it from the scraper; if the site cannot be read, paste the copy. */}
+      <AssessBlock title="Website text" labelFor="ws-content" tag="Required" status={websiteContent.trim() ? (assessmentData.websiteContentEdited ? 'Edited' : 'Read') : null} data-field="ws-site-text"
+        desc={websiteContent.trim() && pagesReviewed && !assessmentData.websiteContentEdited
+          ? `Read from: ${pagesReviewed}. Edit anything the read got wrong.`
+          : 'Read the site to fill this automatically. If it cannot be read, paste the key copy: headlines, taglines, about text and value propositions.'}
+        actions={<button type="button" className="btn-secondary btn-sm" onClick={() => readSite()} disabled={isReadingSite} aria-busy={isReadingSite || undefined}>
+          {isReadingSite ? 'Reading...' : websiteContent.trim() ? 'Read again' : 'Read the site'}
+        </button>}>
+        <textarea className="dc-textarea is-tall" id="ws-content" value={websiteContent}
+          onChange={(e) => { setWebsiteContent(e.target.value); setAssessmentData({ websiteContent: e.target.value, websiteContentEdited: true }); }}
+          placeholder="Paste key website copy here if the site cannot be read..." />
       </AssessBlock>
 
       {/* Only shown when additional properties are registered */}

@@ -70,7 +70,7 @@ test('Website: the checklist names every required item; screenshots stay require
   const doc = render('WebsiteAssessment');
   const items = [...doc.querySelectorAll('.dc-checklist li')].map(li => li.textContent);
   // v4.21.0: the Perplexity website audit is optional.
-  assert.deepEqual(items, ['Auto-assess', 'Perplexity auditOptional', 'Grok X checkOptional', 'Screenshots', 'Site text', 'Analysis']);
+  assert.deepEqual(items, ['Auto-assess', 'Perplexity auditOptional', 'Grok X checkOptional', 'Screenshots', 'Website text', 'Analysis']);
   // v5.0.0: the site is read automatically; the SEO guess gave way to measured search evidence.
   assert.equal(doc.querySelector('[data-field="blocker"]').textContent, 'Still needed: auto-assess');
   const tiles = [...doc.querySelectorAll('.dc-tiles.is-scores .dc-tile input.dc-stat-n[type="number"]')];

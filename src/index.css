@@ -2178,3 +2178,4 @@ button { font: inherit; color: inherit; }
   .dc-assess-foot > div { flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; }
   .dc-assess-foot [data-field="blocker"] { order: -1; flex-basis: 100%; text-align: right; }
 }
+#ws-content { min-height: 220px; }

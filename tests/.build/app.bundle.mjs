@@ -98829,7 +98829,7 @@ var filled = (data, keys) => keys.some((k) => String(data?.[k] ?? "").trim());
 function stepSources(stepId, data = {}) {
   if (stepId === "website") return [
     ["Auto-assess", ["autoAssessContent"]],
-    ["Site text", ["websiteContent"]],
+    ["Website text", ["websiteContent"]],
     ["Perplexity website audit", ["perplexityContent"]],
     ["Grok X check", ["grokContent"]]
   ];
@@ -103868,7 +103868,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.0.0";
+var APP_VERSION = "5.0.1";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -107869,10 +107869,9 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
   const fileInputRef = useRef6(null);
   const seoAssessment = assessmentData.seoAssessment || "";
   const [isReadingSite, setIsReadingSite] = useState5(false);
-  const [editingSite, setEditingSite] = useState5(false);
   const readSite = async ({ quiet = false } = {}) => {
     if (!project.websiteUrl) return;
-    if (!quiet && assessmentData.websiteContentEdited && !window.confirm("You have corrected the site text. Reading the site again will replace your corrections. Continue?")) return;
+    if (!quiet && assessmentData.websiteContentEdited && websiteContent.trim() && !window.confirm("You have edited the website text. Reading the site again will replace your edits. Continue?")) return;
     setIsReadingSite(true);
     try {
       const w = await gatherWebsite({ websiteUrl: project.websiteUrl }, (url, opts) => fetch(url, opts));
@@ -107887,7 +107886,7 @@ ${pg.text}`).join("\n\n")}`;
       setPagesReviewed(list2);
       setAssessmentData({ websiteContent: text, pagesReviewed: list2, websiteContentEdited: false });
     } catch (e) {
-      if (!quiet) setError(`The site could not be read: ${e.message}. Paste the key copy into the site text instead.`);
+      if (!quiet) setError(`The site could not be read: ${e.message}. Paste the key copy into Website text instead.`);
     } finally {
       setIsReadingSite(false);
     }
@@ -108242,7 +108241,7 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
     { label: "Perplexity audit", done: !!pa.text.trim(), optional: true },
     { label: "Grok X check", done: !!ga.text.trim(), optional: true },
     { label: "Screenshots", done: screenshotsDone },
-    { label: "Site text", done: !!websiteContent.trim() },
+    { label: "Website text", done: !!websiteContent.trim() },
     { label: "Analysis", done: isComplete }
   ];
   const blocker = stillNeeded(completionItems);
@@ -108258,7 +108257,7 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
       return;
     }
     if (!websiteContent.trim()) {
-      setProceedError("Please read the site (or paste its key copy) before proceeding.");
+      setProceedError("Please read the site, or paste its key copy into Website text, before proceeding.");
       return;
     }
     if (!isComplete) {
@@ -108386,28 +108385,17 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
         /* @__PURE__ */ jsx(
           AssessBlock,
           {
-            title: "Site text",
+            title: "Website text",
+            labelFor: "ws-content",
             tag: "Required",
-            status: websiteContent.trim() ? "Read" : null,
+            status: websiteContent.trim() ? assessmentData.websiteContentEdited ? "Edited" : "Read" : null,
             "data-field": "ws-site-text",
-            desc: websiteContent.trim() ? pagesReviewed ? `Pages read: ${pagesReviewed}` : null : "Read the site from the panel above. If it cannot be read, paste the key copy here: headlines, taglines, about text and value propositions.",
-            children: websiteContent.trim() ? /* @__PURE__ */ jsx(
-              SocialAutoPanel,
-              {
-                content: websiteContent,
-                isEditing: editingSite,
-                isEdited: !!assessmentData.websiteContentEdited,
-                onStartEdit: () => setEditingSite(true),
-                onDoneEdit: () => setEditingSite(false),
-                onChange: (v) => {
-                  setWebsiteContent(v);
-                  setAssessmentData({ websiteContent: v, websiteContentEdited: true });
-                }
-              }
-            ) : /* @__PURE__ */ jsx(
+            desc: websiteContent.trim() && pagesReviewed && !assessmentData.websiteContentEdited ? `Read from: ${pagesReviewed}. Edit anything the read got wrong.` : "Read the site to fill this automatically. If it cannot be read, paste the key copy: headlines, taglines, about text and value propositions.",
+            actions: /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: () => readSite(), disabled: isReadingSite, "aria-busy": isReadingSite || void 0, children: isReadingSite ? "Reading..." : websiteContent.trim() ? "Read again" : "Read the site" }),
+            children: /* @__PURE__ */ jsx(
               "textarea",
               {
-                className: "dc-textarea",
+                className: "dc-textarea is-tall",
                 id: "ws-content",
                 value: websiteContent,
                 onChange: (e) => {

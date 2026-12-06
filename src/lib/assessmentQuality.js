@@ -61,7 +61,7 @@ const filled = (data, keys) => keys.some(k => String(data?.[k] ?? '').trim());
 export function stepSources(stepId, data = {}) {
   if (stepId === 'website') return [
     ['Auto-assess', ['autoAssessContent']],
-    ['Site text', ['websiteContent']],
+    ['Website text', ['websiteContent']],
     ['Perplexity website audit', ['perplexityContent']],
     ['Grok X check', ['grokContent']],
   ];
