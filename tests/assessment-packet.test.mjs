@@ -70,7 +70,7 @@ test('Website: the checklist names every required item; screenshots stay require
   const doc = render('WebsiteAssessment');
   const items = [...doc.querySelectorAll('.dc-checklist li')].map(li => li.textContent);
   // v4.21.0: the Perplexity website audit is optional.
-  assert.deepEqual(items, ['Auto-assess', 'Perplexity auditOptional', 'Grok X checkOptional', 'Screenshots', 'Website text', 'Analysis']);
+  assert.deepEqual(items, ['Auto-assess', 'Website auditOptional', 'X checkOptional', 'Screenshots', 'Website text', 'Analysis']);
   // v5.0.0: the site is read automatically; the SEO guess gave way to measured search evidence.
   assert.equal(doc.querySelector('[data-field="blocker"]').textContent, 'Still needed: auto-assess');
   const tiles = [...doc.querySelectorAll('.dc-tiles.is-scores .dc-tile input.dc-stat-n[type="number"]')];
@@ -86,8 +86,8 @@ test('Website: a PageSpeed score reads by word as well as colour', () => {
 test('Social: health check and campaign are optional in the rail; the no-presence note comes first when ticked', () => {
   const doc = render('SocialMediaAssessment');
   const optional = [...doc.querySelectorAll('.dc-checklist li')].filter(li => li.querySelector('em')).map(li => li.querySelector('span').textContent);
-  assert.deepEqual(optional, ['Health check', 'Perplexity audit', 'Grok X audit', 'Campaign']);
-  assert.equal(doc.querySelector('[data-field="blocker"]').textContent, 'Still needed: channels');
+  assert.deepEqual(optional, ['Health check', 'Social audit', 'X audit', 'Other channels', 'Campaign']);
+  assert.equal(doc.querySelector('[data-field="blocker"]').textContent, 'Still needed: main channels');
   assert.ok(doc.querySelector('.dc-acc-list .dc-acc-h[aria-expanded]'), 'channels are one accordion list');
   assert.ok(doc.querySelector('.dc-acc-list.is-secondary [data-channel="reputation"]'));
   const ticked = render('SocialMediaAssessment', { assessmentData: { noSocialPresence: true } });

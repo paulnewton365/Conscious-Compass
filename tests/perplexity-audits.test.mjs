@@ -117,7 +117,9 @@ test('the website and social system check: in the website auto-assess and the so
 test('the steps: one automated panel each, the audit optional, feeding the analysis and the report', () => {
   assert.ok(app.includes('<PerplexityAuditBlock kind="website" pa={pa} analysisAt={assessmentData.analyzedAt || null} />'));
   assert.ok(app.includes('<PerplexityAuditBlock kind="social" pa={pa} analysisAt={assessmentData.analyzedAt || null} />'));
-  assert.equal(app.split("{ label: 'Perplexity audit', done: !!pa.text.trim(), optional: true },").length - 1, 2);
+  // v5.1.0: named for what they read, matching the panel rows.
+  assert.ok(app.includes("{ label: 'Website audit', done: !!pa.text.trim(), optional: true },"));
+  assert.ok(app.includes("{ label: 'Social audit', done: !!pa.text.trim(), optional: true },"));
   assert.ok(app.includes('PERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor'));
   assert.ok(app.includes('=== PERPLEXITY SOCIAL AUDIT ==='));
   assert.ok(app.includes('Website Audit (Perplexity)') && app.includes('Social Audit (Perplexity)'));

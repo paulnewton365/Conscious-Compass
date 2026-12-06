@@ -43,7 +43,7 @@ const headShape = (doc) => {
 };
 
 test('both pages share the packet header, with no Back button', () => {
-  for (const [doc, file, title] of [[resultsDoc(), '07-compass-results.html', 'Compass Results'], [savedDoc(), '08-saved-assessments.html', 'Saved Assessments']]) {
+  for (const [doc, file, title] of [[resultsDoc(), '07-compass-results.html', 'Compass Results'], [savedDoc(), '08-saved-assessments.html', 'Assessments']]) {
     assert.deepEqual(headShape(doc), headShape(fixture(file)));
     assert.equal(doc.querySelector('.dc-page-head h1').textContent, title);
     assert.ok(![...doc.querySelectorAll('button')].some(b => /back/i.test(b.textContent)), `${title}: no Back button`);

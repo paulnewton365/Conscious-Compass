@@ -103868,7 +103868,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.0.1";
+var APP_VERSION = "5.1.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -106330,7 +106330,7 @@ function Header3({ onNewAssessment, onGoHome, onSavedAssessments, onCompassResul
     ["stay-conscious", "Stay Conscious", onStayConscious],
     ["compare", "Compare", onComparison],
     ["results", "Results", onCompassResults],
-    ["saved", "Saved", onSavedAssessments],
+    ["saved", "Assessments", onSavedAssessments],
     ...canTeaser(profile) && onTeaser ? [["teaser", "Teaser", onTeaser]] : [],
     ...profile?.is_admin && onSignals ? [["signals", "Signals", onSignals]] : [],
     ...profile?.is_admin ? [["admin", "Admin", onAdmin]] : []
@@ -107043,7 +107043,7 @@ function AssessFoot({ onPrev, canProceed, onProceed, blocker }) {
     ] })
   ] });
 }
-function AssessPage({ step, name, title, project, rail, standfirst = null, children }) {
+function AssessPage({ step, name, title, project, rail, standfirst = null, guide = null, children }) {
   const url = project.websiteUrl;
   return /* @__PURE__ */ jsxs("div", { className: "dc-wrap dc-page is-form", "data-screen": `assess-${name.toLowerCase().replace(/\s+/g, "-")}`, children: [
     /* @__PURE__ */ jsx(MobileAssessmentBanner, {}),
@@ -107061,7 +107061,13 @@ function AssessPage({ step, name, title, project, rail, standfirst = null, child
           " \xB7 ",
           /* @__PURE__ */ jsx("a", { href: url.startsWith("http") ? url : `https://${url}`, target: "_blank", rel: "noopener noreferrer", children: url })
         ] }) : null
-      ] }) })
+      ] }) }),
+      guide && // v5.1.0: how the step works, in order, for anyone new to it.
+      /* @__PURE__ */ jsxs("details", { className: "dc-step-guide", open: true, "data-field": "step-guide", children: [
+        /* @__PURE__ */ jsx("summary", { children: "How this step works" }),
+        /* @__PURE__ */ jsx("ol", { children: guide.steps.map((t, i) => /* @__PURE__ */ jsx("li", { children: t }, i)) }),
+        guide.note && /* @__PURE__ */ jsx("p", { children: guide.note })
+      ] })
     ] }),
     /* @__PURE__ */ jsxs("div", { className: "dc-assess", children: [
       /* @__PURE__ */ jsx("div", { className: "dc-assess-main", children }),
@@ -107153,7 +107159,8 @@ function WelcomePage({ onStart, draft = null, onResume = () => {
         /* @__PURE__ */ jsx("div", { className: "dc-kicker is-accent", children: "The Conscious Compass" }),
         /* @__PURE__ */ jsx("h1", { className: "dc-display is-hero is-inter", children: "Consequential brands are conscious brands" }),
         /* @__PURE__ */ jsx("p", { className: "dc-lead", children: "They don't just show up, they stand out. They don't follow trends; they shape narratives. The Conscious Compass explores your brand's impact across eight essential attributes." }),
-        /* @__PURE__ */ jsx("div", { className: "dc-head-actions", children: /* @__PURE__ */ jsx("button", { ref: startRef, className: "btn-primary", type: "button", onClick: onStart, children: "Start new assessment" }) })
+        /* @__PURE__ */ jsx("div", { className: "dc-head-actions", children: /* @__PURE__ */ jsx("button", { ref: startRef, className: "btn-primary", type: "button", onClick: onStart, children: "Start new assessment" }) }),
+        /* @__PURE__ */ jsx("p", { className: "dc-meta dc-welcome-need", children: "You need the brand's name and website. Allow about an hour: most of the research runs automatically, and your job is to check it and add your judgment. You can save and come back at any point." })
       ] }),
       /* @__PURE__ */ jsxs("figure", { className: "dc-badge", children: [
         /* @__PURE__ */ jsx("img", { src: "/fully-conscious-badge.png", alt: "Fully Conscious" }),
@@ -107240,7 +107247,7 @@ function ReadOnlyWelcomePage({ onCompassResults, onComparison, onSavedAssessment
             ] }),
             /* @__PURE__ */ jsxs("button", { onClick: onSavedAssessments, className: "btn-secondary flex items-center justify-center gap-2 text-lg px-8 py-4", children: [
               /* @__PURE__ */ jsx(import_lucide_react.FileText, { className: "w-5 h-5" }),
-              " Saved Assessments"
+              " Assessments"
             ] })
           ]
         }
@@ -107295,7 +107302,10 @@ function AdditionalPropertiesInput({ project, setProject }) {
         children: [
           /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2", children: [
             /* @__PURE__ */ jsx(import_lucide_react.Plus, { className: "w-4 h-4 text-[#5B6068]" }),
-            /* @__PURE__ */ jsx("span", { className: "text-sm font-medium text-[#15171A]", children: "Additional Properties" }),
+            /* @__PURE__ */ jsxs("span", { className: "text-sm font-medium text-[#15171A]", children: [
+              "Other websites the brand owns ",
+              /* @__PURE__ */ jsx("span", { className: "font-normal text-[#5B6068]", children: "(optional)" })
+            ] }),
             props.length > 0 && /* @__PURE__ */ jsx("span", { className: "text-xs font-semibold px-2 py-0.5 bg-[#15171A] text-white", children: props.length })
           ] }),
           /* @__PURE__ */ jsx(import_lucide_react.ChevronDown, { className: `w-4 h-4 text-[#5B6068] transition-transform ${open2 ? "rotate-180" : ""}` })
@@ -107386,7 +107396,8 @@ var SETUP_STEPS = [
   { id: "website", name: "Website" },
   { id: "social", name: "Social" },
   { id: "ai", name: "AI reputation" },
-  { id: "earned", name: "Earned media" }
+  { id: "earned", name: "Earned media" },
+  { id: "report", name: "Report" }
 ];
 function StepRail({ steps, currentStep }) {
   return /* @__PURE__ */ jsx("nav", { className: "dc-steprail", "aria-label": "Assessment steps", children: steps.slice(1).map((step, i) => {
@@ -107401,6 +107412,68 @@ function StepRail({ steps, currentStep }) {
     ] }, step.id);
   }) });
 }
+var CONTEXT_LINES = [
+  {
+    key: "competitors",
+    label: "Key competitors",
+    prefix: "Key competitors",
+    re: /^\s*[-•*]?\s*(?:key\s+)?(?:competitors?|peers?|competitive set)\s*(?::|\s-\s)\s*(.*)$/i,
+    placeholder: "e.g., Fervo Energy, Eavor, Sage Geosystems",
+    help: "Up to five, separated by commas. Category visibility, share of voice and the audits compare the brand against them."
+  },
+  {
+    key: "audiences",
+    label: "Primary audiences",
+    prefix: "Primary audiences",
+    re: /^\s*[-•*]?\s*(?:primary\s+)?audiences?\s*(?::|\s-\s)\s*(.*)$/i,
+    placeholder: "e.g., utilities, energy investors, policymakers",
+    help: "Who the brand most needs to reach. The website and social audits judge the brand against them."
+  },
+  {
+    key: "goal",
+    label: "Main conversion goal",
+    prefix: "Primary conversion goal",
+    re: /^\s*[-•*]?\s*(?:primary\s+)?conversion\s+goals?\s*(?::|\s-\s)\s*(.*)$/i,
+    placeholder: "e.g., partnership enquiries",
+    help: "What the website should get visitors to do."
+  },
+  {
+    key: "markets",
+    label: "Priority markets",
+    prefix: "Priority markets",
+    re: /^\s*[-•*]?\s*(?:priority\s+)?(?:markets?|regions?)\s*(?::|\s-\s)\s*(.*)$/i,
+    placeholder: "e.g., United States, Europe",
+    help: "Where the brand most needs to be known."
+  }
+];
+var ctxLines = (t) => String(t || "").split("\n");
+var isLabelled = (l) => CONTEXT_LINES.some((c) => c.re.test(l));
+function contextLine(text, f) {
+  for (const l of ctxLines(text)) {
+    const m = f.re.exec(l);
+    if (m) return m[1];
+  }
+  return "";
+}
+function withContextLine(text, f, value) {
+  const lines = String(text || "") ? ctxLines(text) : [];
+  const i = lines.findIndex((l) => f.re.test(l));
+  const v = String(value || "").replace(/\n/g, " ");
+  if (!v.trim()) {
+    if (i >= 0) lines.splice(i, 1);
+    return lines.join("\n");
+  }
+  const line = `${f.prefix}: ${v}`;
+  if (i >= 0) lines[i] = line;
+  else {
+    let j = 0;
+    while (j < lines.length && isLabelled(lines[j])) j++;
+    lines.splice(j, 0, line);
+  }
+  return lines.join("\n");
+}
+var contextRest = (text) => ctxLines(text).filter((l) => !isLabelled(l)).join("\n").replace(/^\n+/, "");
+var withContextRest = (text, rest) => [...ctxLines(text).filter(isLabelled), ...rest ? [rest] : []].join("\n");
 function SetupPage({ project, setProject, onNext, onBack }) {
   const canProceed = project.brandName && project.websiteUrl;
   return /* @__PURE__ */ jsxs("div", { className: "dc-wrap dc-page", children: [
@@ -107408,12 +107481,12 @@ function SetupPage({ project, setProject, onNext, onBack }) {
     /* @__PURE__ */ jsxs("div", { className: "dc-setup", children: [
       /* @__PURE__ */ jsx(StepRail, { steps: SETUP_STEPS, currentStep: 1 }),
       /* @__PURE__ */ jsxs("div", { children: [
-        /* @__PURE__ */ jsx("div", { className: "dc-kicker is-accent", children: "Step 1 of 5" }),
+        /* @__PURE__ */ jsx("div", { className: "dc-kicker is-accent", children: "Step 1 of 6" }),
         /* @__PURE__ */ jsx("h2", { className: "dc-h2", style: { marginTop: 10 }, children: "Set up the assessment" }),
-        /* @__PURE__ */ jsx("p", { className: "dc-lead", style: { marginTop: 14, marginBottom: 40, maxWidth: "58ch" }, children: "The brand, its market and the stage it is at. The four lenses run from these details." }),
+        /* @__PURE__ */ jsx("p", { className: "dc-lead", style: { marginTop: 14, marginBottom: 40, maxWidth: "58ch" }, children: "Which brand, its market and what it wants. Only the name and website are required, but every automated check reads these details, so the more you fill in, the sharper the results." }),
         /* @__PURE__ */ jsxs("div", { className: "dc-formstack", children: [
           /* @__PURE__ */ jsxs("div", { children: [
-            /* @__PURE__ */ jsx("label", { className: "block text-sm font-medium text-[#15171A] mb-2", children: "Brand Name *" }),
+            /* @__PURE__ */ jsx("label", { className: "block text-sm font-medium text-[#15171A] mb-2", children: "Brand name *" }),
             /* @__PURE__ */ jsx(
               "input",
               {
@@ -107426,7 +107499,7 @@ function SetupPage({ project, setProject, onNext, onBack }) {
             )
           ] }),
           /* @__PURE__ */ jsxs("div", { children: [
-            /* @__PURE__ */ jsx("label", { className: "block text-sm font-medium text-[#15171A] mb-2", children: "Website URL *" }),
+            /* @__PURE__ */ jsx("label", { className: "block text-sm font-medium text-[#15171A] mb-2", children: "Website *" }),
             /* @__PURE__ */ jsx(
               "input",
               {
@@ -107440,7 +107513,7 @@ function SetupPage({ project, setProject, onNext, onBack }) {
           ] }),
           /* @__PURE__ */ jsx(AdditionalPropertiesInput, { project, setProject }),
           /* @__PURE__ */ jsxs("div", { children: [
-            /* @__PURE__ */ jsx("label", { className: "block text-sm font-medium text-[#15171A] mb-2", children: "Business Model" }),
+            /* @__PURE__ */ jsx("label", { className: "block text-sm font-medium text-[#15171A] mb-2", children: "Business model" }),
             /* @__PURE__ */ jsx(
               "select",
               {
@@ -107452,7 +107525,7 @@ function SetupPage({ project, setProject, onNext, onBack }) {
             )
           ] }),
           /* @__PURE__ */ jsxs("div", { children: [
-            /* @__PURE__ */ jsx("label", { className: "block text-sm font-medium text-[#15171A] mb-2", children: "Company Stage" }),
+            /* @__PURE__ */ jsx("label", { className: "block text-sm font-medium text-[#15171A] mb-2", children: "Company stage" }),
             /* @__PURE__ */ jsxs(
               "select",
               {
@@ -107483,28 +107556,50 @@ function SetupPage({ project, setProject, onNext, onBack }) {
                 children: INDUSTRIES.map((i) => /* @__PURE__ */ jsx("option", { value: i.id, children: i.name }, i.id))
               }
             ),
-            /* @__PURE__ */ jsx("p", { className: "text-xs text-[#5B6068] mt-1", children: "Used for industry context in the assessment" })
+            /* @__PURE__ */ jsx("p", { className: "text-xs text-[#5B6068] mt-1", children: "Sets the sector the brand is benchmarked against." })
           ] }),
+          CONTEXT_LINES.map((f) => /* @__PURE__ */ jsxs("div", { children: [
+            /* @__PURE__ */ jsxs("label", { htmlFor: `ctx-${f.key}`, className: "block text-sm font-medium text-[#15171A] mb-2", children: [
+              f.label,
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "font-normal text-[#5B6068]", children: "(optional)" })
+            ] }),
+            /* @__PURE__ */ jsx(
+              "input",
+              {
+                id: `ctx-${f.key}`,
+                type: "text",
+                "data-field": `ctx-${f.key}`,
+                value: contextLine(project.assessorContext, f),
+                onChange: (e) => setProject({ ...project, assessorContext: withContextLine(project.assessorContext, f, e.target.value) }),
+                placeholder: f.placeholder,
+                className: "w-full px-3.5 py-3 border border-[#DEDAD2] bg-[#FBFAF7]"
+              }
+            ),
+            /* @__PURE__ */ jsx("p", { className: "text-xs text-[#5B6068] mt-1", children: f.help })
+          ] }, f.key)),
           /* @__PURE__ */ jsxs("div", { children: [
-            /* @__PURE__ */ jsx("label", { className: "block text-sm font-medium text-[#15171A] mb-2", children: "Assessor Context" }),
+            /* @__PURE__ */ jsxs("label", { htmlFor: "ctx-ambition", className: "block text-sm font-medium text-[#15171A] mb-2", children: [
+              "What the brand wants, and anything else to know ",
+              /* @__PURE__ */ jsx("span", { className: "font-normal text-[#5B6068]", children: "(optional)" })
+            ] }),
             /* @__PURE__ */ jsx(
               "textarea",
               {
-                value: project.assessorContext || "",
-                onChange: (e) => setProject({ ...project, assessorContext: e.target.value }),
+                id: "ctx-ambition",
+                value: contextRest(project.assessorContext),
+                onChange: (e) => setProject({ ...project, assessorContext: withContextRest(project.assessorContext, e.target.value) }),
                 rows: 5,
-                placeholder: `State what the brand wants to achieve, and the report will assess its readiness to get there. For example:
-
-- Strategic goals and aspirations (repositioning, new audience, new market, launch)
+                placeholder: `For example:
+- What the brand wants to achieve: reposition, reach a new audience, enter a market, launch
 - What the client has told you about their challenges
-- Key competitors: [names]
-- Known sensitivities or live issues to be aware of
-- The purpose of this assessment (new business, existing client review, benchmark)`,
+- Sensitivities or live issues to be aware of
+- Why this assessment is being done (new business, client review, benchmark)`,
                 className: "w-full px-4 py-3 border border-[#DEDAD2] bg-white text-sm leading-relaxed resize-y",
                 style: { minHeight: "120px" }
               }
             ),
-            /* @__PURE__ */ jsx("p", { className: "text-xs text-[#5B6068] mt-1", children: "Optional. This is the lens for the whole report. State what the brand wants, for example to reposition, reach a new audience, or launch, and the assessment will judge how ready the brand is to get there. It is not quoted in the report, only reflected as the brand's stated ambition. Leave it blank and this lens is not applied." })
+            /* @__PURE__ */ jsx("p", { className: "text-xs text-[#5B6068] mt-1", children: "If you state what the brand wants, the report judges how ready it is to get there. This is never quoted in the report. Leave it blank for a straight assessment." })
           ] })
         ] }),
         /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between mt-10", children: [
@@ -108238,8 +108333,8 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
   const screenshotsDone = images.length > 0 || isComplete;
   const completionItems = [
     { label: "Auto-assess", done: !!assessmentData.autoAssessContent },
-    { label: "Perplexity audit", done: !!pa.text.trim(), optional: true },
-    { label: "Grok X check", done: !!ga.text.trim(), optional: true },
+    { label: "Website audit", done: !!pa.text.trim(), optional: true },
+    { label: "X check", done: !!ga.text.trim(), optional: true },
     { label: "Screenshots", done: screenshotsDone },
     { label: "Website text", done: !!websiteContent.trim() },
     { label: "Analysis", done: isComplete }
@@ -108274,6 +108369,12 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
       name: "Website",
       title: "Website assessment",
       project,
+      guide: { steps: [
+        "Start the website audit in the dark panel. It takes a few minutes and keeps running while you work.",
+        "Run auto-assess. It also reads the site's text into Website text; check it.",
+        "Upload one or two screenshots of the homepage and a key page.",
+        "Add your observations, then run the analysis and continue."
+      ], note: "The other checks in the panel are optional. Each adds evidence the analysis reads." },
       rail: /* @__PURE__ */ jsx(AssessRail, { items: completionItems, next: "Social", canProceed, onProceed: handleProceed, onSaveExit, saving: savingExit }),
       children: [
         /* @__PURE__ */ jsx(StepSearchPanel, { search, status: searchStatus, stale: searchStale, signals: STEP_SIGNALS.website, onRefresh: onRefreshSearch }),
@@ -108286,6 +108387,8 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Read the site." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-optional", children: "Optional" }),
               " The homepage and up to two about or company pages, as text, for the analysis. Seconds. Auto-assess runs it too."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: () => readSite(), disabled: isReadingSite, "aria-busy": isReadingSite || void 0, className: "btn-primary is-on-dark", "data-field": "ws-read-site", children: isReadingSite ? "Reading..." : websiteContent.trim() ? "Read the site again" : "Read the site" })
@@ -108293,6 +108396,8 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Auto-assess website." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-required", children: "Required" }),
               " Analysis across 8 dimensions: Information Architecture, Design System, Layout, Content Strategy, UX, Data Visualization, Imagery, and Audience Optimization, then how the website and social presence work as one system."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: runAutoAssess, disabled: isAutoAssessing, "aria-busy": isAutoAssessing || void 0, className: "btn-primary is-on-dark", children: isAutoAssessing ? "Assessing..." : assessmentData.autoAssessContent ? "Run auto-assess again" : "Run auto-assess" })
@@ -108300,13 +108405,17 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Website audit, through Perplexity." }),
-              " A senior strategist's audit of journey, conversion, trust, authenticity, reputation, consistency, storytelling, engagement and competitors, with a scorecard, conversion killers, trust gaps and rewrites. A few minutes. Uses the audiences, goals and competitors in Setup's context."
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-optional", children: "Optional" }),
+              " A senior strategist's audit of journey, conversion, trust, authenticity, reputation, consistency, storytelling, engagement and competitors, with a scorecard, conversion killers, trust gaps and rewrites. A few minutes. Uses the audiences, goal and competitors from Setup."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: pa.run, disabled: pa.running, "aria-busy": pa.running || void 0, className: "btn-primary is-on-dark", children: pa.running ? "Researching..." : pa.text ? "Run audit again" : "Run website audit" })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Claims versus conversation, through Grok." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-optional", children: "Optional" }),
               " A light check of whether what people say on X over the last 90 days bears out the site's main claims. Takes a minute or two."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: ga.run, disabled: ga.running, "aria-busy": ga.running || void 0, className: "btn-primary is-on-dark", children: ga.running ? "Reading X..." : ga.text ? "Run check again" : "Run X check" })
@@ -108314,6 +108423,8 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "AI readiness." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-optional", children: "Optional" }),
               " Whether the site lets AI search engines in (robots.txt), offers llms.txt, says who the brand is in structured data, and keeps a fresh sitemap. A few seconds."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: () => runOi("readiness"), disabled: oiBusy.readiness, "aria-busy": oiBusy.readiness || void 0, className: "btn-primary is-on-dark", "data-field": "oi-run-readiness", children: oiBusy.readiness ? "Checking..." : assessmentData.aiReadiness ? "Check again" : "Check AI readiness" })
@@ -108321,6 +108432,8 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Purpose over time." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-optional", children: "Optional" }),
               " The homepage and about page from the Internet Archive one, two and three years ago, read for what the brand said it exists to do. About a minute."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: () => runOi("timeline"), disabled: oiBusy.timeline, "aria-busy": oiBusy.timeline || void 0, className: "btn-primary is-on-dark", "data-field": "oi-run-timeline", children: oiBusy.timeline ? "Reading the archive..." : assessmentData.purposeTimeline ? "Read again" : "Read purpose over time" })
@@ -109049,12 +109162,13 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
   const screenshotsDone = images.length > 0 || isComplete;
   const completionItems = [
     { label: "Health check", done: !!socialHealthCheck, optional: true },
-    { label: "Perplexity audit", done: !!pa.text.trim(), optional: true },
-    { label: "Grok X audit", done: !!ga.text.trim(), optional: true },
-    { label: "Channels", done: noSocialDeclared || leadChannelsCovered >= REQUIRED_LEAD_CHANNELS },
+    { label: "Social audit", done: !!pa.text.trim(), optional: true },
+    { label: "X audit", done: !!ga.text.trim(), optional: true },
+    { label: "Other channels", done: !!ch.text, optional: true },
+    { label: "Main channels", done: noSocialDeclared || leadChannelsCovered >= REQUIRED_LEAD_CHANNELS },
     { label: "Screenshot", done: noSocialDeclared || screenshotsDone },
     { label: "Campaign", done: noSocialDeclared || !!(inputs.campaignAuto || inputs.campaignContent), optional: true },
-    { label: "WIPO", done: !!inputs.wipoContent },
+    { label: "Trademark search", done: !!inputs.wipoContent },
     { label: "Analysis", done: isComplete }
   ];
   const blocker = noSocialPresence && !noSocialNote.trim() ? "Still needed: what you checked, for no social presence" : stillNeeded(completionItems);
@@ -109075,7 +109189,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
       return;
     }
     if (!inputs.wipoContent) {
-      setProceedError("Please check WIPO trademark registration before proceeding.");
+      setProceedError("Please run the trademark search (WIPO), under Reputation & trust signals, before proceeding.");
       return;
     }
     if (!isComplete) {
@@ -109155,6 +109269,12 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
       title: "Social media assessment",
       project,
       standfirst: `${project.brandName}'s social presence`,
+      guide: { steps: [
+        "Start the social audit, the X audit and the other channels read in the dark panel. They take a few minutes and keep running while you work.",
+        "Run everything. It checks each channel, searches trademarks and writes the analysis. You can also run each part on its own below.",
+        "Upload one or two screenshots of the main profiles, and correct anything the checks got wrong.",
+        "Continue once the analysis is done."
+      ], note: "If the brand has no real social presence, tick the box at the top instead." },
       rail: /* @__PURE__ */ jsx(AssessRail, { items: completionItems, next: "AI Reputation", canProceed, onProceed: handleProceed, onSaveExit, saving: savingExit }),
       children: [
         /* @__PURE__ */ jsxs("section", { className: "dc-block", children: [
@@ -109174,7 +109294,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
             ),
             /* @__PURE__ */ jsxs("span", { className: "dc-stack is-gap-1", children: [
               /* @__PURE__ */ jsx("span", { className: "dc-block-t", children: "No social presence found" }),
-              /* @__PURE__ */ jsx("span", { className: "dc-block-d", children: "Tick this only when the brand has no meaningful social presence to assess. Channel coverage, screenshots and campaign signals stop being required. WIPO and the analysis are still required, and the absence will be scored as an absence." })
+              /* @__PURE__ */ jsx("span", { className: "dc-block-d", children: "Tick this only when the brand has no meaningful social presence to assess. Channel coverage, screenshots and campaign signals stop being required. The trademark search and the analysis are still required, and the absence will be scored as an absence." })
             ] })
           ] }),
           noSocialPresence && /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
@@ -109211,6 +109331,8 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Social audit, through Perplexity." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-optional", children: "Optional" }),
               " A senior social strategist's audit of every active channel: strategy, conversion, trust, authenticity, reputation, consistency, storytelling, engagement and competitors, with a channel inventory, a scorecard and sample posts. Uses the social links this step has found."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: pa.run, disabled: pa.running, "aria-busy": pa.running || void 0, className: "btn-primary is-on-dark", children: pa.running ? "Researching..." : pa.text ? "Run audit again" : "Run social audit" })
@@ -109218,13 +109340,17 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "X conversation, through Grok." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-optional", children: "Optional" }),
               " What other people say about the brand on X over the last 90 days: volume, sentiment, the main voices, recurring praise and complaints, and whether the brand replies. Takes a minute or two."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: ga.run, disabled: ga.running, "aria-busy": ga.running || void 0, className: "btn-primary is-on-dark", children: ga.running ? "Reading X..." : ga.text ? "Run X audit again" : "Run X audit" })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
-              /* @__PURE__ */ jsx("strong", { children: "Beyond the main four." }),
+              /* @__PURE__ */ jsx("strong", { children: "Other channels and leaders." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-optional", children: "Optional" }),
               " Bluesky, podcasts, the newsletter, Hacker News, review ratings, TikTok, Facebook and Threads, and the leaders' own voices on LinkedIn and X. Through Bluesky, Podcast Index, SerpApi, Perplexity and Grok; a few minutes, and it keeps running while you work."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: () => ch.run({ confirm: (m) => window.confirm(m) }), disabled: ch.running, "aria-busy": ch.running || void 0, className: "btn-primary is-on-dark", "data-field": "channels-run", children: ch.running ? "Reading channels..." : ch.text ? "Read the channels again" : "Read the other channels" })
@@ -109232,6 +109358,8 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Run everything." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-recommended", children: "Recommended" }),
               " Checks every channel and how the website and social work as one system, searches trademarks, then writes the assessment."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: runEverything, disabled: isRunningAll || isAutoChecking || isProcessing, "aria-busy": isRunningAll || void 0, className: "btn-primary is-on-dark", children: isRunningAll ? "Running..." : "Run everything" })
@@ -109242,7 +109370,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
         /* @__PURE__ */ jsxs(
           AssessBlock,
           {
-            title: "Beyond the main four",
+            title: "Other channels and leaders",
             tag: "Optional",
             "data-field": "channels-block",
             status: ch.text ? "Read" : null,
@@ -109319,7 +109447,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
             title: "Social media health check",
             status: socialHealthCheck ? "Complete" : null,
             desc: "Fills the channel fields below. Re-running updates auto-checked content only and never overwrites your notes.",
-            actions: /* @__PURE__ */ jsx("button", { type: "button", onClick: () => runAutoCheck(), disabled: isAutoChecking || isRunningAll, "aria-busy": isAutoChecking || void 0, className: "btn-secondary btn-sm", children: isAutoChecking ? "Analyzing..." : "Health check only" }),
+            actions: /* @__PURE__ */ jsx("button", { type: "button", onClick: () => runAutoCheck(), disabled: isAutoChecking || isRunningAll, "aria-busy": isAutoChecking || void 0, className: "btn-secondary btn-sm", children: isAutoChecking ? "Checking..." : "Run health check" }),
             children: socialHealthCheck && /* @__PURE__ */ jsx(AssessOutput, { small: true, children: socialHealthCheck })
           }
         ),
@@ -109436,7 +109564,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
               /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
                 /* @__PURE__ */ jsxs("div", { className: "dc-field-row", children: [
                   /* @__PURE__ */ jsxs("label", { htmlFor: "so-wipo", children: [
-                    "WIPO trademark ",
+                    "Trademark search (WIPO) ",
                     /* @__PURE__ */ jsx("span", { className: "dc-req", children: "Required" }),
                     " ",
                     /* @__PURE__ */ jsx("span", { className: "dc-opt", children: "Feeds Intentional" })
@@ -109848,13 +109976,18 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
       name: "AI Reputation",
       title: "AI reputation assessment",
       project,
+      guide: { steps: [
+        "Copy the research prompt, then ask at least three AI engines with it. Each engine's button copies the prompt and opens the engine; paste its full answer back.",
+        "Run the category check, and fill Wikipedia, Reddit and the news and review signals (most have an Auto-fetch button).",
+        "Add your observations, then run the synthesis and continue."
+      ] },
       standfirst: `What prospects discover when researching ${project.brandName}`,
       rail: /* @__PURE__ */ jsx(AssessRail, { items: completionItems, next: "Earned Media", canProceed, onProceed: handleProceed, onSaveExit, saving: savingExit }),
       children: [
         /* @__PURE__ */ jsx(StepSearchPanel, { search, status: searchStatus, stale: searchStale, signals: STEP_SIGNALS.aiReputation, onRefresh: onRefreshSearch, filledInto: "Search snapshot and Google News" }),
         /* @__PURE__ */ jsxs("section", { className: "dc-panel-dark dc-action is-stacked", children: [
           /* @__PURE__ */ jsxs("div", { children: [
-            /* @__PURE__ */ jsx("div", { className: "dc-kicker", children: "Step one" }),
+            /* @__PURE__ */ jsx("div", { className: "dc-kicker", children: "Start here" }),
             /* @__PURE__ */ jsx("h2", { className: "dc-h is-card", children: "AI brand research prompt" }),
             /* @__PURE__ */ jsx("p", { children: "Copy this prompt and run it in each AI engine below. Paste each response back." })
           ] }),
@@ -109924,7 +110057,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
             title: "Category visibility",
             labelFor: "cv-questions",
             status: assessmentData.categoryVisibility ? "Complete" : void 0,
-            desc: `Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(", ")})` : ': add a "Key competitors:" line there to compare'}.`,
+            desc: `Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(", ")})` : ": add them under Key competitors in Setup to compare"}.`,
             actions: /* @__PURE__ */ jsxs(Fragment, { children: [
               /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: suggestCv, disabled: !!cvBusy, children: cvBusy === "suggest" ? "Writing questions..." : "Suggest questions" }),
               /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: runCv, disabled: !!cvBusy, "data-field": "cv-run", children: cvBusy?.startsWith("run") ? `Asking... ${cvBusy.split(":")[1] || ""}` : assessmentData.categoryVisibility ? "Run again" : "Run category check" })
@@ -110272,7 +110405,7 @@ Write in flowing prose with specific examples. End with priority recommendations
     { label: "Media audit", done: hasCoverage },
     { label: "Auto-assess", done: !!assessmentData.autoAssessContent },
     { label: "Additional coverage", done: !!coveragePaste.trim(), optional: true },
-    { label: "Grok social pickup", done: !!ga.text.trim(), optional: true },
+    { label: "Social pickup", done: !!ga.text.trim(), optional: true },
     { label: "Analysis", done: isComplete }
   ];
   const blocker = stillNeeded(completionItems.filter((i) => !i.optional));
@@ -110302,6 +110435,12 @@ Write in flowing prose with specific examples. End with priority recommendations
       title: "Earned media assessment",
       project,
       standfirst: `${project.brandName}'s press coverage`,
+      guide: { steps: [
+        "Run the media audit in the dark panel. It takes a few minutes and keeps running while you work.",
+        "Run auto-assess.",
+        "Add any coverage the audit cannot reach, such as paywalled trade press or a client's clip report.",
+        "Add your observations, then run the analysis and continue to the report."
+      ], note: "Social pickup and third-party proof are optional. Each adds evidence the analysis reads." },
       rail: /* @__PURE__ */ jsx(AssessRail, { items: completionItems, next: "the report", canProceed, onProceed: handleProceed, onSaveExit, saving: savingExit }),
       children: [
         /* @__PURE__ */ jsx(StepSearchPanel, { search, status: searchStatus, stale: searchStale, signals: STEP_SIGNALS.earnedMedia, onRefresh: onRefreshSearch }),
@@ -110314,8 +110453,10 @@ Write in flowing prose with specific examples. End with priority recommendations
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Media audit, through Perplexity." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-required", children: "Required" }),
               " The last six months of coverage: every item with its link, sentiment by outlet, announcement-led versus independent coverage, and share of voice against ",
-              peers.length ? `the competitors named in Setup (${peers.join(", ")})` : 'peers it identifies. To choose the peers, add a line such as "Key competitors: A, B, C" to the context in Setup',
+              peers.length ? `the competitors named in Setup (${peers.join(", ")})` : "peers it identifies. To choose the peers, add them under Key competitors in Setup",
               ". It takes a few minutes and keeps running if you carry on with the step."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: runMediaAudit, disabled: auditRunning, "aria-busy": auditRunning || void 0, className: "btn-primary is-on-dark", children: auditRunning ? "Researching..." : auditText ? "Run audit again" : "Run media audit" })
@@ -110323,6 +110464,8 @@ Write in flowing prose with specific examples. End with priority recommendations
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Auto-assess earned media performance." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-required", children: "Required" }),
               " Analysis across 10 dimensions: Outlet Caliber, Announcement-Driven vs Third-Party Earned, Reach, Sentiment, Share of Voice, Audience Relevance, Thought Leadership & Executive Visibility, Narrative Influence, Contradictions, and Credibility Built."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: runAutoAssess, disabled: isAutoAssessing, "aria-busy": isAutoAssessing || void 0, className: "btn-primary is-on-dark", children: isAutoAssessing ? "Assessing..." : assessmentData.autoAssessContent ? "Run auto-assess again" : "Run auto-assess" })
@@ -110330,6 +110473,8 @@ Write in flowing prose with specific examples. End with priority recommendations
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Social pickup, through Grok." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-optional", children: "Optional" }),
               " Which coverage and earned creative travelled on X over the last 90 days, who shared it, and the brand's share of the X conversation against ",
               peers.length ? `the competitors named in Setup` : "the closest competitors Grok identifies",
               ". Run it after the media audit so it can check the coverage the audit found. Takes a minute or two."
@@ -110339,6 +110484,8 @@ Write in flowing prose with specific examples. End with priority recommendations
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
               /* @__PURE__ */ jsx("strong", { children: "Third-party proof, through Perplexity." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-optional", children: "Optional" }),
               " Whether public registries back the brand's purpose and sustainability claims (SBTi, CDP, B Corp, UN Global Compact, RE100 and others), its third-party certifications, and any regulator actions, lawsuits or NGO criticism. A few minutes; it keeps running if you leave the step."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: proof.run, disabled: proof.running, "aria-busy": proof.running || void 0, className: "btn-primary is-on-dark", "data-field": "oi-run-proof", children: proof.running ? `Checking... ${Math.floor(proof.elapsed / 6e4)}:${String(Math.floor(proof.elapsed / 1e3) % 60).padStart(2, "0")}` : proof.audit ? "Check again" : "Check third-party proof" })
@@ -111690,7 +111837,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
       /* @__PURE__ */ jsxs("div", { className: "dc-page-head", children: [
         /* @__PURE__ */ jsx("div", { className: "dc-kicker is-accent", children: isScoring ? `Scoring \xB7 ${project.brandName}` : "Step 6 of 6 \xB7 Report" }),
         /* @__PURE__ */ jsx("h1", { className: "dc-display", children: isScoring ? "Reading the evidence." : "Generate the report" }),
-        /* @__PURE__ */ jsx("p", { className: "dc-standfirst", children: isScoring ? "The Compass reads your four readouts together and scores all eight attributes in three passes at once. If the first two agree it stops there; if not, it keeps the middle score of the three." : "Scoring reads the four readouts together and produces the full report: the eight attribute scores, what drives each one, and the actions." })
+        /* @__PURE__ */ jsx("p", { className: "dc-standfirst", children: isScoring ? "The Compass reads the analyses from the website, social, AI reputation and earned media steps together and scores all eight attributes. It scores three times at once and keeps the middle score where they differ, so this takes a few minutes." : "This reads the analyses from the website, social, AI reputation and earned media steps together and writes the full report: the eight attribute scores, what drives each one, and what to do next. It takes a few minutes. You can go back and change any step first." })
       ] }),
       isScoring ? /* @__PURE__ */ jsx(
         ScoringLive,
@@ -112782,8 +112929,8 @@ ${content.slice(0, 8e3)}`;
       /* @__PURE__ */ jsxs("div", { className: "dc-head-row is-baseline", children: [
         /* @__PURE__ */ jsx("div", { className: "flex items-center gap-4 flex-wrap min-w-0", children: isReadonly && /* @__PURE__ */ jsx("button", { onClick: onPrev, className: "btn-arrow", children: "\u2190 Back" }) }),
         !isReadonly ? /* @__PURE__ */ jsxs("div", { className: "dc-head-actions", children: [
-          /* @__PURE__ */ jsx("button", { onClick: () => setShowChallenge(true), className: "btn-secondary", children: "Challenge" }),
-          /* @__PURE__ */ jsx("button", { onClick: () => setShowLanguage(true), className: "btn-secondary", children: "Language" }),
+          /* @__PURE__ */ jsx("button", { onClick: () => setShowChallenge(true), className: "btn-secondary", title: "Add context the assessment missed, then rescore", children: "Challenge scores" }),
+          /* @__PURE__ */ jsx("button", { onClick: () => setShowLanguage(true), className: "btn-secondary", title: "Adjust the report's wording and tone. Scores are not affected.", children: "Wording" }),
           profile?.is_admin && /* @__PURE__ */ jsx(
             "button",
             {
@@ -112797,8 +112944,8 @@ ${content.slice(0, 8e3)}`;
             }
           ),
           /* @__PURE__ */ jsx("button", { type: "button", onClick: saveReport, className: "btn-secondary", disabled: saveState === "saving", "aria-busy": saveState === "saving" || void 0, "aria-live": "polite", "data-field": "save", children: saveState === "saving" ? "Saving\u2026" : saveState === "saved" ? "Saved" : "Save" }),
-          /* @__PURE__ */ jsx("button", { onClick: () => setShowClientLink(true), className: "btn-secondary", children: "Client link" }),
-          /* @__PURE__ */ jsx("button", { onClick: generateDocx, disabled: isGenerating || packing, className: "btn-secondary", "data-field": "export-docx", children: isGenerating && !packing ? "Preparing\u2026" : "Export DOCX" }),
+          /* @__PURE__ */ jsx("button", { onClick: () => setShowClientLink(true), className: "btn-secondary", title: "A read-only web link to share the report with the client", children: "Client link" }),
+          /* @__PURE__ */ jsx("button", { onClick: generateDocx, disabled: isGenerating || packing, className: "btn-secondary", "data-field": "export-docx", children: isGenerating && !packing ? "Preparing\u2026" : "Word document" }),
           /* @__PURE__ */ jsx(
             "button",
             {
@@ -113683,6 +113830,7 @@ function CompassResultsPage({ results: allResults, onUpdateResults, profile, use
     /* @__PURE__ */ jsxs("div", { className: "dc-head-row", children: [
       /* @__PURE__ */ jsxs("div", { className: "dc-page-head", children: [
         /* @__PURE__ */ jsx("h1", { className: "dc-display", children: "Compass Results" }),
+        /* @__PURE__ */ jsx("p", { className: "dc-standfirst", children: "The latest scores for every brand with a completed assessment, in one table. To continue or edit an assessment, use Assessments." }),
         /* @__PURE__ */ jsxs("p", { className: "dc-count", children: [
           results.length,
           " brand",
@@ -114976,7 +115124,7 @@ function ComparisonPage({ results, profile, initialTab = "brands", copyDeepLink,
     /* @__PURE__ */ jsxs("div", { className: "dc-head-row", "data-field": "compare-head", children: [
       /* @__PURE__ */ jsxs("div", { className: "dc-page-head", children: [
         /* @__PURE__ */ jsx("h1", { className: "dc-display", children: "Compare" }),
-        /* @__PURE__ */ jsx("p", { className: "dc-standfirst", children: "Compare brands or explore the consciousness landscape." })
+        /* @__PURE__ */ jsx("p", { className: "dc-standfirst", children: "Put brands side by side, or see where every assessed brand sits across the eight attributes." })
       ] }),
       /* @__PURE__ */ jsxs("div", { className: "dc-head-actions", children: [
         copyDeepLink && /* @__PURE__ */ jsx(
@@ -116007,8 +116155,8 @@ function SavedAssessmentsPage({ assessments, onLoad, onDelete, onImport, onExpor
     ),
     /* @__PURE__ */ jsxs("div", { className: "dc-head-row", children: [
       /* @__PURE__ */ jsxs("div", { className: "dc-page-head", children: [
-        /* @__PURE__ */ jsx("h1", { className: "dc-display", children: "Saved Assessments" }),
-        /* @__PURE__ */ jsx("p", { className: "dc-standfirst", children: "Your assessments are stored securely in the cloud" })
+        /* @__PURE__ */ jsx("h1", { className: "dc-display", children: "Assessments" }),
+        /* @__PURE__ */ jsx("p", { className: "dc-standfirst", children: "Every saved assessment, finished or in progress. Open one to continue it or read its report, share it with the client, or rescore it." })
       ] }),
       !isReadonly && /* @__PURE__ */ jsxs("div", { className: "dc-head-actions", children: [
         /* @__PURE__ */ jsx("input", { type: "file", ref: fileInputRef, onChange: handleFileImport, accept: ".json", hidden: true }),

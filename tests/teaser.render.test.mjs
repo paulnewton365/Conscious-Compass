@@ -631,7 +631,7 @@ test('the top navigation has no icons, desktop or mobile, and every control keep
     assert.ok(b.textContent.trim().length > 0, 'no unlabelled controls');
   }
   const labels = navButtons().map(b => b.textContent.trim());
-  for (const l of ['Stay Conscious', 'Compare', 'Results', 'Saved', 'Teaser', 'Admin', 'New assessment', 'Sign out', 'Menu']) assert.ok(labels.includes(l), l);
+  for (const l of ['Stay Conscious', 'Compare', 'Results', 'Assessments', 'Teaser', 'Admin', 'New assessment', 'Sign out', 'Menu']) assert.ok(labels.includes(l), l);
   // Open the mobile menu and check it too.
   await click([...container.querySelectorAll('button')].find(b => b.textContent.trim() === 'Menu'));
   // the drawer is in the DOM and toggles hidden, so count the visible ones
@@ -1101,7 +1101,7 @@ test('the header follows the screen examples: 64px shell, full-height nav, rust 
   const doc = new JSDOM(html).window.document;
   const active = [...doc.querySelectorAll('.dc-nav-links a[aria-current="page"]')];
   assert.equal(active.length, 1, 'exactly one active nav item');
-  assert.ok(active[0].textContent.includes('Saved'));
+  assert.ok(active[0].textContent.includes('Assessments'));
   assert.ok(doc.querySelector('.dc-wordmark'), 'the wordmark');
   assert.ok(doc.querySelector('.dc-menu-btn'), 'the Menu button');
 });
@@ -1118,13 +1118,13 @@ test('Setup uses the three-column layout with a step rail, not the old stacked f
   const rail = container.querySelector('.dc-steprail');
   assert.ok(rail, 'the step rail');
   const rows = [...rail.querySelectorAll('.dc-steprail-row')];
-  assert.equal(rows.length, 5, 'five steps after Welcome');
+  assert.equal(rows.length, 6, 'six steps after Welcome, the report last (v5.1.0)');
   assert.equal(rows[0].getAttribute('data-step-state'), 'now', 'Setup is the step in progress');
   assert.ok(rows[0].textContent.includes('In progress'));
   assert.equal(rows[1].getAttribute('data-step-state'), 'todo');
 
   // the page header pattern from the screen
-  assert.ok(container.textContent.includes('Step 1 of 5'));
+  assert.ok(container.textContent.includes('Step 1 of 6'));
   assert.ok(container.querySelector('.dc-h2').textContent.includes('Set up the assessment'));
   assert.ok(container.querySelector('.dc-lead'), 'standfirst');
   assert.ok(container.querySelector('.dc-formstack'), 'fields in the form stack');
@@ -1200,7 +1200,7 @@ test('the header matches the brief: three columns, account menu, drawer', async 
   assert.ok(container.querySelector('header.dc-header .dc-wrap'), 'the shell');
   assert.ok(container.querySelector('a.dc-wordmark img'), 'the wordmark');
   const links = [...container.querySelectorAll('.dc-nav-links a')].map(a => a.textContent.trim());
-  assert.deepEqual(links, ['Stay Conscious', 'Compare', 'Results', 'Saved', 'Teaser', 'Admin']);
+  assert.deepEqual(links, ['Stay Conscious', 'Compare', 'Results', 'Assessments', 'Teaser', 'Admin']);
   assert.equal(container.querySelectorAll('.dc-nav-links a[aria-current="page"]').length, 1);
 
   // session column: one filled button, the account menu closed by default

@@ -2179,3 +2179,15 @@ button { font: inherit; color: inherit; }
   .dc-assess-foot [data-field="blocker"] { order: -1; flex-basis: 100%; text-align: right; }
 }
 #ws-content { min-height: 220px; }
+
+/* v5.1.0: newcomer guidance. */
+.dc-row-tag { display: inline-block; margin: 0 4px 0 2px; padding: 1px 7px; border: 1px solid rgba(255,255,255,.35); font-size: 11px; font-weight: var(--cc-w-semi); letter-spacing: .04em; text-transform: uppercase; vertical-align: 1px; color: rgba(255,255,255,.75); }
+.dc-row-tag.is-required, .dc-row-tag.is-recommended { background: #fff; border-color: #fff; color: var(--cc-ink); }
+.dc-step-guide { margin-top: var(--cc-s-5); max-width: 72ch; border-left: 2px solid var(--cc-ink); padding: 4px 0 4px var(--cc-s-5); }
+.dc-step-guide summary { cursor: pointer; font-size: var(--cc-fs-ui); font-weight: var(--cc-w-semi); color: var(--cc-ink); list-style-position: outside; }
+.dc-step-guide ol { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--cc-fs-ui); line-height: 1.5; color: var(--cc-body); }
+.dc-step-guide > p { margin: 10px 0 0; font-size: var(--cc-fs-meta); color: var(--cc-muted); }
+.dc-welcome-need { margin-top: var(--cc-s-5); max-width: 52ch; }
+.dc-step-guide ol { list-style: decimal; }
+.dc-step-guide ol li::marker { color: var(--cc-muted); font-variant-numeric: tabular-nums; }
+.dc-formstack { display: flex; flex-direction: column; gap: 22px; }

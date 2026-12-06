@@ -651,11 +651,11 @@ test('the report toolbar keeps every action wired', () => {
   const at = app.indexOf('dc-head-actions', app.indexOf('<header className="dc-page-head">'));
   const bar = app.slice(at, at + 3200);
   const wired = [
-    ['Challenge', 'setShowChallenge(true)'],
-    ['Language', 'setShowLanguage(true)'],
+    ['Challenge scores', 'setShowChallenge(true)'],
+    ['Wording', 'setShowLanguage(true)'],
     ['Save', 'onClick={saveReport}'],   // v3.108.1: via saveReport, which shows Saving and Saved
     ['Client link', 'setShowClientLink(true)'],
-    ['Export DOCX', 'onClick={generateDocx}'],
+    ['Word document', 'onClick={generateDocx}'],
     ['Download Assessment Pack', 'onClick={downloadPack}'],
   ];
   assert.ok(!bar.includes('Copy full report') && !app.includes('copyReportText'), 'Copy full report is gone (v3.118.0)');

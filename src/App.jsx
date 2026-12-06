@@ -23,7 +23,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.0.1';
+const APP_VERSION = '5.1.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -2796,7 +2796,7 @@ function Header({ onNewAssessment, onGoHome, onSavedAssessments, onCompassResult
     ['stay-conscious', 'Stay Conscious', onStayConscious],
     ['compare', 'Compare', onComparison],
     ['results', 'Results', onCompassResults],
-    ['saved', 'Saved', onSavedAssessments],
+    ['saved', 'Assessments', onSavedAssessments],
     ...(canTeaser(profile) && onTeaser ? [['teaser', 'Teaser', onTeaser]] : []),
     ...(profile?.is_admin && onSignals ? [['signals', 'Signals', onSignals]] : []),
     ...(profile?.is_admin ? [['admin', 'Admin', onAdmin]] : []),
@@ -3404,7 +3404,7 @@ function AssessFoot({ onPrev, canProceed, onProceed, blocker }) {
 }
 
 // The whole step: notice, head, then the form beside the rail.
-function AssessPage({ step, name, title, project, rail, standfirst = null, children }) {
+function AssessPage({ step, name, title, project, rail, standfirst = null, guide = null, children }) {
   const url = project.websiteUrl;
   return (
     <div className="dc-wrap dc-page is-form" data-screen={`assess-${name.toLowerCase().replace(/\s+/g, '-')}`}>
@@ -3415,6 +3415,14 @@ function AssessPage({ step, name, title, project, rail, standfirst = null, child
         <p className="dc-standfirst">
           {standfirst || <>{project.brandName}{url ? <> · <a href={url.startsWith('http') ? url : `https://${url}`} target="_blank" rel="noopener noreferrer">{url}</a></> : null}</>}
         </p>
+        {guide && (
+          // v5.1.0: how the step works, in order, for anyone new to it.
+          <details className="dc-step-guide" open data-field="step-guide">
+            <summary>How this step works</summary>
+            <ol>{guide.steps.map((t, i) => <li key={i}>{t}</li>)}</ol>
+            {guide.note && <p>{guide.note}</p>}
+          </details>
+        )}
       </div>
       <div className="dc-assess">
         <div className="dc-assess-main">{children}</div>
@@ -3517,6 +3525,7 @@ function WelcomePage({ onStart, draft = null, onResume = () => {}, onDiscard = (
           <div className="dc-head-actions">
             <button ref={startRef} className="btn-primary" type="button" onClick={onStart}>Start new assessment</button>
           </div>
+          <p className="dc-meta dc-welcome-need">You need the brand's name and website. Allow about an hour: most of the research runs automatically, and your job is to check it and add your judgment. You can save and come back at any point.</p>
         </div>
         <figure className="dc-badge">
           <img src="/fully-conscious-badge.png" alt="Fully Conscious" />
@@ -3610,7 +3619,7 @@ function ReadOnlyWelcomePage({ onCompassResults, onComparison, onSavedAssessment
             <Users className="w-5 h-5" /> Compare Brands
           </button>
           <button onClick={onSavedAssessments} className="btn-secondary flex items-center justify-center gap-2 text-lg px-8 py-4">
-            <FileText className="w-5 h-5" /> Saved Assessments
+            <FileText className="w-5 h-5" /> Assessments
           </button>
         </div>
       </div>
@@ -3673,7 +3682,7 @@ function AdditionalPropertiesInput({ project, setProject }) {
       >
         <div className="flex items-center gap-2">
           <Plus className="w-4 h-4 text-[#5B6068]" />
-          <span className="text-sm font-medium text-[#15171A]">Additional Properties</span>
+          <span className="text-sm font-medium text-[#15171A]">Other websites the brand owns <span className="font-normal text-[#5B6068]">(optional)</span></span>
           {props.length > 0 && (
             <span className="text-xs font-semibold px-2 py-0.5 bg-[#15171A] text-white">{props.length}</span>
           )}
@@ -3761,6 +3770,7 @@ const SETUP_STEPS = [
   { id: 'social', name: 'Social' },
   { id: 'ai', name: 'AI reputation' },
   { id: 'earned', name: 'Earned media' },
+  { id: 'report', name: 'Report' },
 ];
 
 // The step rail from screen D: numbered rows with their state, under an ink
@@ -3785,6 +3795,46 @@ function StepRail({ steps, currentStep }) {
   );
 }
 
+// Setup's structured context (v5.1.0). Each field is one labelled line in the
+// context text, in the wording the automated checks already read, so a field
+// and a line typed by hand are the same thing.
+const CONTEXT_LINES = [
+  { key: 'competitors', label: 'Key competitors', prefix: 'Key competitors',
+    re: /^\s*[-•*]?\s*(?:key\s+)?(?:competitors?|peers?|competitive set)\s*(?::|\s-\s)\s*(.*)$/i,
+    placeholder: 'e.g., Fervo Energy, Eavor, Sage Geosystems',
+    help: 'Up to five, separated by commas. Category visibility, share of voice and the audits compare the brand against them.' },
+  { key: 'audiences', label: 'Primary audiences', prefix: 'Primary audiences',
+    re: /^\s*[-•*]?\s*(?:primary\s+)?audiences?\s*(?::|\s-\s)\s*(.*)$/i,
+    placeholder: 'e.g., utilities, energy investors, policymakers',
+    help: 'Who the brand most needs to reach. The website and social audits judge the brand against them.' },
+  { key: 'goal', label: 'Main conversion goal', prefix: 'Primary conversion goal',
+    re: /^\s*[-•*]?\s*(?:primary\s+)?conversion\s+goals?\s*(?::|\s-\s)\s*(.*)$/i,
+    placeholder: 'e.g., partnership enquiries',
+    help: 'What the website should get visitors to do.' },
+  { key: 'markets', label: 'Priority markets', prefix: 'Priority markets',
+    re: /^\s*[-•*]?\s*(?:priority\s+)?(?:markets?|regions?)\s*(?::|\s-\s)\s*(.*)$/i,
+    placeholder: 'e.g., United States, Europe',
+    help: 'Where the brand most needs to be known.' },
+];
+const ctxLines = (t) => String(t || '').split('\n');
+const isLabelled = (l) => CONTEXT_LINES.some(c => c.re.test(l));
+function contextLine(text, f) {
+  for (const l of ctxLines(text)) { const m = f.re.exec(l); if (m) return m[1]; }
+  return '';
+}
+function withContextLine(text, f, value) {
+  const lines = String(text || '') ? ctxLines(text) : [];
+  const i = lines.findIndex(l => f.re.test(l));
+  const v = String(value || '').replace(/\n/g, ' ');
+  if (!v.trim()) { if (i >= 0) lines.splice(i, 1); return lines.join('\n'); }
+  const line = `${f.prefix}: ${v}`;
+  if (i >= 0) lines[i] = line;
+  else { let j = 0; while (j < lines.length && isLabelled(lines[j])) j++; lines.splice(j, 0, line); }
+  return lines.join('\n');
+}
+const contextRest = (text) => ctxLines(text).filter(l => !isLabelled(l)).join('\n').replace(/^\n+/, '');
+const withContextRest = (text, rest) => [...ctxLines(text).filter(isLabelled), ...(rest ? [rest] : [])].join('\n');
+
 function SetupPage({ project, setProject, onNext, onBack }) {
   const canProceed = project.brandName && project.websiteUrl;
 
@@ -3794,21 +3844,21 @@ function SetupPage({ project, setProject, onNext, onBack }) {
       <div className="dc-setup">
         <StepRail steps={SETUP_STEPS} currentStep={1} />
         <div>
-          <div className="dc-kicker is-accent">Step 1 of 5</div>
+          <div className="dc-kicker is-accent">Step 1 of 6</div>
           <h2 className="dc-h2" style={{ marginTop: 10 }}>Set up the assessment</h2>
           <p className="dc-lead" style={{ marginTop: 14, marginBottom: 40, maxWidth: '58ch' }}>
-            The brand, its market and the stage it is at. The four lenses run from these details.
+            Which brand, its market and what it wants. Only the name and website are required, but every automated check reads these details, so the more you fill in, the sharper the results.
           </p>
 
           <div className="dc-formstack">
         <div>
-          <label className="block text-sm font-medium text-[#15171A] mb-2">Brand Name *</label>
+          <label className="block text-sm font-medium text-[#15171A] mb-2">Brand name *</label>
           <input type="text" value={project.brandName} onChange={(e) => setProject({ ...project, brandName: e.target.value })}
             placeholder="e.g., Antenna Group" className="w-full px-3.5 py-3 border border-[#DEDAD2] bg-[#FBFAF7]" />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-[#15171A] mb-2">Website URL *</label>
+          <label className="block text-sm font-medium text-[#15171A] mb-2">Website *</label>
           <input type="url" value={project.websiteUrl} onChange={(e) => setProject({ ...project, websiteUrl: e.target.value })}
             placeholder="https://www.example.com" className="w-full px-3.5 py-3 border border-[#DEDAD2] bg-[#FBFAF7]" />
         </div>
@@ -3816,7 +3866,7 @@ function SetupPage({ project, setProject, onNext, onBack }) {
         <AdditionalPropertiesInput project={project} setProject={setProject} />
 
         <div>
-          <label className="block text-sm font-medium text-[#15171A] mb-2">Business Model</label>
+          <label className="block text-sm font-medium text-[#15171A] mb-2">Business model</label>
           <select value={project.businessModel} onChange={(e) => setProject({ ...project, businessModel: e.target.value })}
             className="w-full px-3.5 py-3 border border-[#DEDAD2] bg-[#FBFAF7]">
             {BUSINESS_MODELS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -3824,7 +3874,7 @@ function SetupPage({ project, setProject, onNext, onBack }) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-[#15171A] mb-2">Company Stage</label>
+          <label className="block text-sm font-medium text-[#15171A] mb-2">Company stage</label>
           <select value={project.companyStage || ''} onChange={(e) => setProject({ ...project, companyStage: e.target.value })}
             data-field="company-stage"
             className="w-full px-3.5 py-3 border border-[#DEDAD2] bg-[#FBFAF7]">
@@ -3843,20 +3893,35 @@ function SetupPage({ project, setProject, onNext, onBack }) {
             className="w-full px-3.5 py-3 border border-[#DEDAD2] bg-[#FBFAF7]">
             {INDUSTRIES.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
           </select>
-          <p className="text-xs text-[#5B6068] mt-1">Used for industry context in the assessment</p>
+          <p className="text-xs text-[#5B6068] mt-1">Sets the sector the brand is benchmarked against.</p>
         </div>
 
+        {/* v5.1.0: the labelled lines the automated checks read ("Key
+            competitors:", "Primary audiences:" and so on) get their own
+            fields. They are kept as those lines inside the context, so every
+            check reads them exactly as before. */}
+        {CONTEXT_LINES.map(f => (
+          <div key={f.key}>
+            <label htmlFor={`ctx-${f.key}`} className="block text-sm font-medium text-[#15171A] mb-2">{f.label} <span className="font-normal text-[#5B6068]">(optional)</span></label>
+            <input id={`ctx-${f.key}`} type="text" data-field={`ctx-${f.key}`} value={contextLine(project.assessorContext, f)}
+              onChange={(e) => setProject({ ...project, assessorContext: withContextLine(project.assessorContext, f, e.target.value) })}
+              placeholder={f.placeholder} className="w-full px-3.5 py-3 border border-[#DEDAD2] bg-[#FBFAF7]" />
+            <p className="text-xs text-[#5B6068] mt-1">{f.help}</p>
+          </div>
+        ))}
+
         <div>
-          <label className="block text-sm font-medium text-[#15171A] mb-2">Assessor Context</label>
+          <label htmlFor="ctx-ambition" className="block text-sm font-medium text-[#15171A] mb-2">What the brand wants, and anything else to know <span className="font-normal text-[#5B6068]">(optional)</span></label>
           <textarea
-            value={project.assessorContext || ''}
-            onChange={(e) => setProject({ ...project, assessorContext: e.target.value })}
+            id="ctx-ambition"
+            value={contextRest(project.assessorContext)}
+            onChange={(e) => setProject({ ...project, assessorContext: withContextRest(project.assessorContext, e.target.value) })}
             rows={5}
-            placeholder={`State what the brand wants to achieve, and the report will assess its readiness to get there. For example:\n\n- Strategic goals and aspirations (repositioning, new audience, new market, launch)\n- What the client has told you about their challenges\n- Key competitors: [names]\n- Known sensitivities or live issues to be aware of\n- The purpose of this assessment (new business, existing client review, benchmark)`}
+            placeholder={`For example:\n- What the brand wants to achieve: reposition, reach a new audience, enter a market, launch\n- What the client has told you about their challenges\n- Sensitivities or live issues to be aware of\n- Why this assessment is being done (new business, client review, benchmark)`}
             className="w-full px-4 py-3 border border-[#DEDAD2] bg-white text-sm leading-relaxed resize-y"
             style={{ minHeight: '120px' }}
           />
-          <p className="text-xs text-[#5B6068] mt-1">Optional. This is the lens for the whole report. State what the brand wants, for example to reposition, reach a new audience, or launch, and the assessment will judge how ready the brand is to get there. It is not quoted in the report, only reflected as the brand's stated ambition. Leave it blank and this lens is not applied.</p>
+          <p className="text-xs text-[#5B6068] mt-1">If you state what the brand wants, the report judges how ready it is to get there. This is never quoted in the report. Leave it blank for a straight assessment.</p>
         </div>
 
       </div>
@@ -4635,8 +4700,8 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
   // included (the analysis runs on them), so none is labelled optional.
   const completionItems = [
     { label: 'Auto-assess', done: !!assessmentData.autoAssessContent },
-    { label: 'Perplexity audit', done: !!pa.text.trim(), optional: true },
-    { label: 'Grok X check', done: !!ga.text.trim(), optional: true },
+    { label: 'Website audit', done: !!pa.text.trim(), optional: true },
+    { label: 'X check', done: !!ga.text.trim(), optional: true },
     { label: 'Screenshots', done: screenshotsDone },
     { label: 'Website text', done: !!websiteContent.trim() },
     { label: 'Analysis', done: isComplete },
@@ -4670,6 +4735,12 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
 
   return (
     <AssessPage step={2} name="Website" title="Website assessment" project={project}
+      guide={{ steps: [
+        'Start the website audit in the dark panel. It takes a few minutes and keeps running while you work.',
+        'Run auto-assess. It also reads the site\'s text into Website text; check it.',
+        'Upload one or two screenshots of the homepage and a key page.',
+        'Add your observations, then run the analysis and continue.',
+      ], note: 'The other checks in the panel are optional. Each adds evidence the analysis reads.' }}
       rail={<AssessRail items={completionItems} next="Social" canProceed={canProceed} onProceed={handleProceed} onSaveExit={onSaveExit} saving={savingExit} />}>
 
       <StepSearchPanel search={search} status={searchStatus} stale={searchStale} signals={STEP_SIGNALS.website} onRefresh={onRefreshSearch} />
@@ -4681,37 +4752,37 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
           <p>Each feeds the analysis alongside your observations. Start the Perplexity audit first: it takes a few minutes and keeps running while you work.</p>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Read the site.</strong> The homepage and up to two about or company pages, as text, for the analysis. Seconds. Auto-assess runs it too.</p>
+          <p><strong>Read the site.</strong> <span className="dc-row-tag is-optional">Optional</span> The homepage and up to two about or company pages, as text, for the analysis. Seconds. Auto-assess runs it too.</p>
           <button type="button" onClick={() => readSite()} disabled={isReadingSite} aria-busy={isReadingSite || undefined} className="btn-primary is-on-dark" data-field="ws-read-site">
             {isReadingSite ? 'Reading...' : websiteContent.trim() ? 'Read the site again' : 'Read the site'}
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Auto-assess website.</strong> Analysis across 8 dimensions: Information Architecture, Design System, Layout, Content Strategy, UX, Data Visualization, Imagery, and Audience Optimization, then how the website and social presence work as one system.</p>
+          <p><strong>Auto-assess website.</strong> <span className="dc-row-tag is-required">Required</span> Analysis across 8 dimensions: Information Architecture, Design System, Layout, Content Strategy, UX, Data Visualization, Imagery, and Audience Optimization, then how the website and social presence work as one system.</p>
           <button type="button" onClick={runAutoAssess} disabled={isAutoAssessing} aria-busy={isAutoAssessing || undefined} className="btn-primary is-on-dark">
             {isAutoAssessing ? 'Assessing...' : assessmentData.autoAssessContent ? 'Run auto-assess again' : 'Run auto-assess'}
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Website audit, through Perplexity.</strong> A senior strategist's audit of journey, conversion, trust, authenticity, reputation, consistency, storytelling, engagement and competitors, with a scorecard, conversion killers, trust gaps and rewrites. A few minutes. Uses the audiences, goals and competitors in Setup's context.</p>
+          <p><strong>Website audit, through Perplexity.</strong> <span className="dc-row-tag is-optional">Optional</span> A senior strategist's audit of journey, conversion, trust, authenticity, reputation, consistency, storytelling, engagement and competitors, with a scorecard, conversion killers, trust gaps and rewrites. A few minutes. Uses the audiences, goal and competitors from Setup.</p>
           <button type="button" onClick={pa.run} disabled={pa.running} aria-busy={pa.running || undefined} className="btn-primary is-on-dark">
             {pa.running ? 'Researching...' : pa.text ? 'Run audit again' : 'Run website audit'}
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Claims versus conversation, through Grok.</strong> A light check of whether what people say on X over the last 90 days bears out the site's main claims. Takes a minute or two.</p>
+          <p><strong>Claims versus conversation, through Grok.</strong> <span className="dc-row-tag is-optional">Optional</span> A light check of whether what people say on X over the last 90 days bears out the site's main claims. Takes a minute or two.</p>
           <button type="button" onClick={ga.run} disabled={ga.running} aria-busy={ga.running || undefined} className="btn-primary is-on-dark">
             {ga.running ? 'Reading X...' : ga.text ? 'Run check again' : 'Run X check'}
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>AI readiness.</strong> Whether the site lets AI search engines in (robots.txt), offers llms.txt, says who the brand is in structured data, and keeps a fresh sitemap. A few seconds.</p>
+          <p><strong>AI readiness.</strong> <span className="dc-row-tag is-optional">Optional</span> Whether the site lets AI search engines in (robots.txt), offers llms.txt, says who the brand is in structured data, and keeps a fresh sitemap. A few seconds.</p>
           <button type="button" onClick={() => runOi('readiness')} disabled={oiBusy.readiness} aria-busy={oiBusy.readiness || undefined} className="btn-primary is-on-dark" data-field="oi-run-readiness">
             {oiBusy.readiness ? 'Checking...' : assessmentData.aiReadiness ? 'Check again' : 'Check AI readiness'}
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Purpose over time.</strong> The homepage and about page from the Internet Archive one, two and three years ago, read for what the brand said it exists to do. About a minute.</p>
+          <p><strong>Purpose over time.</strong> <span className="dc-row-tag is-optional">Optional</span> The homepage and about page from the Internet Archive one, two and three years ago, read for what the brand said it exists to do. About a minute.</p>
           <button type="button" onClick={() => runOi('timeline')} disabled={oiBusy.timeline} aria-busy={oiBusy.timeline || undefined} className="btn-primary is-on-dark" data-field="oi-run-timeline">
             {oiBusy.timeline ? 'Reading the archive...' : assessmentData.purposeTimeline ? 'Read again' : 'Read purpose over time'}
           </button>
@@ -5449,12 +5520,13 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
   // check them, so they are labelled optional (v3.99.0).
   const completionItems = [
     { label: 'Health check', done: !!socialHealthCheck, optional: true },
-    { label: 'Perplexity audit', done: !!pa.text.trim(), optional: true },
-    { label: 'Grok X audit', done: !!ga.text.trim(), optional: true },
-    { label: 'Channels', done: noSocialDeclared || leadChannelsCovered >= REQUIRED_LEAD_CHANNELS },
+    { label: 'Social audit', done: !!pa.text.trim(), optional: true },
+    { label: 'X audit', done: !!ga.text.trim(), optional: true },
+    { label: 'Other channels', done: !!ch.text, optional: true },
+    { label: 'Main channels', done: noSocialDeclared || leadChannelsCovered >= REQUIRED_LEAD_CHANNELS },
     { label: 'Screenshot', done: noSocialDeclared || screenshotsDone },
     { label: 'Campaign', done: noSocialDeclared || !!(inputs.campaignAuto || inputs.campaignContent), optional: true },
-    { label: 'WIPO', done: !!inputs.wipoContent },
+    { label: 'Trademark search', done: !!inputs.wipoContent },
     { label: 'Analysis', done: isComplete },
   ];
   const blocker = noSocialPresence && !noSocialNote.trim()
@@ -5481,7 +5553,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
       return;
     }
     if (!inputs.wipoContent) {
-      setProceedError('Please check WIPO trademark registration before proceeding.');
+      setProceedError('Please run the trademark search (WIPO), under Reputation & trust signals, before proceeding.');
       return;
     }
     if (!isComplete) {
@@ -5564,6 +5636,12 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
 
   return (
     <AssessPage step={3} name="Social" title="Social media assessment" project={project} standfirst={`${project.brandName}'s social presence`}
+      guide={{ steps: [
+        'Start the social audit, the X audit and the other channels read in the dark panel. They take a few minutes and keep running while you work.',
+        'Run everything. It checks each channel, searches trademarks and writes the analysis. You can also run each part on its own below.',
+        'Upload one or two screenshots of the main profiles, and correct anything the checks got wrong.',
+        'Continue once the analysis is done.',
+      ], note: 'If the brand has no real social presence, tick the box at the top instead.' }}
       rail={<AssessRail items={completionItems} next="AI Reputation" canProceed={canProceed} onProceed={handleProceed} onSaveExit={onSaveExit} saving={savingExit} />}>
 
       {/* No social presence. Absence is a finding in its own right, so it is
@@ -5574,7 +5652,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
             onChange={(e) => { const checked = e.target.checked; setNoSocialPresence(checked); setAssessmentData({ noSocialPresence: checked, noSocialNote }); }} />
           <span className="dc-stack is-gap-1">
             <span className="dc-block-t">No social presence found</span>
-            <span className="dc-block-d">Tick this only when the brand has no meaningful social presence to assess. Channel coverage, screenshots and campaign signals stop being required. WIPO and the analysis are still required, and the absence will be scored as an absence.</span>
+            <span className="dc-block-d">Tick this only when the brand has no meaningful social presence to assess. Channel coverage, screenshots and campaign signals stop being required. The trademark search and the analysis are still required, and the absence will be scored as an absence.</span>
           </span>
         </label>
         {noSocialPresence && (
@@ -5601,25 +5679,25 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
           )}
         </div>
         <div className="dc-action-foot">
-          <p><strong>Social audit, through Perplexity.</strong> A senior social strategist's audit of every active channel: strategy, conversion, trust, authenticity, reputation, consistency, storytelling, engagement and competitors, with a channel inventory, a scorecard and sample posts. Uses the social links this step has found.</p>
+          <p><strong>Social audit, through Perplexity.</strong> <span className="dc-row-tag is-optional">Optional</span> A senior social strategist's audit of every active channel: strategy, conversion, trust, authenticity, reputation, consistency, storytelling, engagement and competitors, with a channel inventory, a scorecard and sample posts. Uses the social links this step has found.</p>
           <button type="button" onClick={pa.run} disabled={pa.running} aria-busy={pa.running || undefined} className="btn-primary is-on-dark">
             {pa.running ? 'Researching...' : pa.text ? 'Run audit again' : 'Run social audit'}
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>X conversation, through Grok.</strong> What other people say about the brand on X over the last 90 days: volume, sentiment, the main voices, recurring praise and complaints, and whether the brand replies. Takes a minute or two.</p>
+          <p><strong>X conversation, through Grok.</strong> <span className="dc-row-tag is-optional">Optional</span> What other people say about the brand on X over the last 90 days: volume, sentiment, the main voices, recurring praise and complaints, and whether the brand replies. Takes a minute or two.</p>
           <button type="button" onClick={ga.run} disabled={ga.running} aria-busy={ga.running || undefined} className="btn-primary is-on-dark">
             {ga.running ? 'Reading X...' : ga.text ? 'Run X audit again' : 'Run X audit'}
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Beyond the main four.</strong> Bluesky, podcasts, the newsletter, Hacker News, review ratings, TikTok, Facebook and Threads, and the leaders' own voices on LinkedIn and X. Through Bluesky, Podcast Index, SerpApi, Perplexity and Grok; a few minutes, and it keeps running while you work.</p>
+          <p><strong>Other channels and leaders.</strong> <span className="dc-row-tag is-optional">Optional</span> Bluesky, podcasts, the newsletter, Hacker News, review ratings, TikTok, Facebook and Threads, and the leaders' own voices on LinkedIn and X. Through Bluesky, Podcast Index, SerpApi, Perplexity and Grok; a few minutes, and it keeps running while you work.</p>
           <button type="button" onClick={() => ch.run({ confirm: (m) => window.confirm(m) })} disabled={ch.running} aria-busy={ch.running || undefined} className="btn-primary is-on-dark" data-field="channels-run">
             {ch.running ? 'Reading channels...' : ch.text ? 'Read the channels again' : 'Read the other channels'}
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Run everything.</strong> Checks every channel and how the website and social work as one system, searches trademarks, then writes the assessment.</p>
+          <p><strong>Run everything.</strong> <span className="dc-row-tag is-recommended">Recommended</span> Checks every channel and how the website and social work as one system, searches trademarks, then writes the assessment.</p>
           <button type="button" onClick={runEverything} disabled={isRunningAll || isAutoChecking || isProcessing} aria-busy={isRunningAll || undefined} className="btn-primary is-on-dark">
             {isRunningAll ? 'Running...' : 'Run everything'}
           </button>
@@ -5628,7 +5706,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
       <PerplexityAuditBlock kind="social" pa={pa} analysisAt={assessmentData.analyzedAt || null} />
       <GrokAuditBlock kind="social" ga={ga} analysisAt={assessmentData.analyzedAt || null} />
 
-      <AssessBlock title="Beyond the main four" tag="Optional" data-field="channels-block"
+      <AssessBlock title="Other channels and leaders" tag="Optional" data-field="channels-block"
         status={ch.text ? 'Read' : null}
         desc="Who leads the brand, and anything the reads should start from. Leave blank to let the reads find them.">
         <div className="dc-field-grid">
@@ -5666,7 +5744,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
       <AssessBlock title="Social media health check" status={socialHealthCheck ? 'Complete' : null}
         desc="Fills the channel fields below. Re-running updates auto-checked content only and never overwrites your notes."
         actions={<button type="button" onClick={() => runAutoCheck()} disabled={isAutoChecking || isRunningAll} aria-busy={isAutoChecking || undefined} className="btn-secondary btn-sm">
-          {isAutoChecking ? 'Analyzing...' : 'Health check only'}
+          {isAutoChecking ? 'Checking...' : 'Run health check'}
         </button>}>
         {socialHealthCheck && <AssessOutput small>{socialHealthCheck}</AssessOutput>}
       </AssessBlock>
@@ -5764,7 +5842,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
             </div>
             <div className="dc-field">
               <div className="dc-field-row">
-                <label htmlFor="so-wipo">WIPO trademark <span className="dc-req">Required</span> <span className="dc-opt">Feeds Intentional</span></label>
+                <label htmlFor="so-wipo">Trademark search (WIPO) <span className="dc-req">Required</span> <span className="dc-opt">Feeds Intentional</span></label>
                 <div className="dc-block-actions">
                   <button type="button" className="btn-secondary btn-sm" onClick={runWipoSearch} disabled={isSearchingWipo || !project.brandName} aria-busy={isSearchingWipo || undefined}>
                     {isSearchingWipo ? 'Searching...' : 'Auto-search'}
@@ -6149,6 +6227,11 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
   ];
   return (
     <AssessPage step={4} name="AI Reputation" title="AI reputation assessment" project={project}
+      guide={{ steps: [
+        'Copy the research prompt, then ask at least three AI engines with it. Each engine\'s button copies the prompt and opens the engine; paste its full answer back.',
+        'Run the category check, and fill Wikipedia, Reddit and the news and review signals (most have an Auto-fetch button).',
+        'Add your observations, then run the synthesis and continue.',
+      ] }}
       standfirst={`What prospects discover when researching ${project.brandName}`}
       rail={<AssessRail items={completionItems} next="Earned Media" canProceed={canProceed} onProceed={handleProceed} onSaveExit={onSaveExit} saving={savingExit} />}>
 
@@ -6156,7 +6239,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
 
       <section className="dc-panel-dark dc-action is-stacked">
         <div>
-          <div className="dc-kicker">Step one</div>
+          <div className="dc-kicker">Start here</div>
           <h2 className="dc-h is-card">AI brand research prompt</h2>
           <p>Copy this prompt and run it in each AI engine below. Paste each response back.</p>
         </div>
@@ -6193,7 +6276,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
       </AssessBlock>
 
       <AssessBlock title="Category visibility" labelFor="cv-questions" status={assessmentData.categoryVisibility ? 'Complete' : undefined}
-        desc={`Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(', ')})` : ': add a "Key competitors:" line there to compare'}.`}
+        desc={`Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(', ')})` : ': add them under Key competitors in Setup to compare'}.`}
         actions={<>
           <button type="button" className="btn-secondary btn-sm" onClick={suggestCv} disabled={!!cvBusy}>{cvBusy === 'suggest' ? 'Writing questions...' : 'Suggest questions'}</button>
           <button type="button" className="btn-secondary btn-sm" onClick={runCv} disabled={!!cvBusy} data-field="cv-run">{cvBusy?.startsWith('run') ? `Asking... ${cvBusy.split(':')[1] || ''}` : assessmentData.categoryVisibility ? 'Run again' : 'Run category check'}</button>
@@ -6499,7 +6582,7 @@ Write in flowing prose with specific examples. End with priority recommendations
     { label: 'Media audit', done: hasCoverage },
     { label: 'Auto-assess', done: !!assessmentData.autoAssessContent },
     { label: 'Additional coverage', done: !!coveragePaste.trim(), optional: true },
-    { label: 'Grok social pickup', done: !!ga.text.trim(), optional: true },
+    { label: 'Social pickup', done: !!ga.text.trim(), optional: true },
     { label: 'Analysis', done: isComplete },
   ];
   const blocker = stillNeeded(completionItems.filter(i => !i.optional));
@@ -6526,6 +6609,12 @@ Write in flowing prose with specific examples. End with priority recommendations
 
   return (
     <AssessPage step={5} name="Earned Media" title="Earned media assessment" project={project} standfirst={`${project.brandName}'s press coverage`}
+      guide={{ steps: [
+        'Run the media audit in the dark panel. It takes a few minutes and keeps running while you work.',
+        'Run auto-assess.',
+        'Add any coverage the audit cannot reach, such as paywalled trade press or a client\'s clip report.',
+        'Add your observations, then run the analysis and continue to the report.',
+      ], note: 'Social pickup and third-party proof are optional. Each adds evidence the analysis reads.' }}
       rail={<AssessRail items={completionItems} next="the report" canProceed={canProceed} onProceed={handleProceed} onSaveExit={onSaveExit} saving={savingExit} />}>
 
       <StepSearchPanel search={search} status={searchStatus} stale={searchStale} signals={STEP_SIGNALS.earnedMedia} onRefresh={onRefreshSearch} />
@@ -6537,25 +6626,25 @@ Write in flowing prose with specific examples. End with priority recommendations
           <p>Each feeds the analysis alongside your observations. Start the media audit first: it takes a few minutes and keeps running while you work.</p>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Media audit, through Perplexity.</strong> The last six months of coverage: every item with its link, sentiment by outlet, announcement-led versus independent coverage, and share of voice against {peers.length ? `the competitors named in Setup (${peers.join(', ')})` : 'peers it identifies. To choose the peers, add a line such as "Key competitors: A, B, C" to the context in Setup'}. It takes a few minutes and keeps running if you carry on with the step.</p>
+          <p><strong>Media audit, through Perplexity.</strong> <span className="dc-row-tag is-required">Required</span> The last six months of coverage: every item with its link, sentiment by outlet, announcement-led versus independent coverage, and share of voice against {peers.length ? `the competitors named in Setup (${peers.join(', ')})` : 'peers it identifies. To choose the peers, add them under Key competitors in Setup'}. It takes a few minutes and keeps running if you carry on with the step.</p>
           <button type="button" onClick={runMediaAudit} disabled={auditRunning} aria-busy={auditRunning || undefined} className="btn-primary is-on-dark">
             {auditRunning ? 'Researching...' : auditText ? 'Run audit again' : 'Run media audit'}
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Auto-assess earned media performance.</strong> Analysis across 10 dimensions: Outlet Caliber, Announcement-Driven vs Third-Party Earned, Reach, Sentiment, Share of Voice, Audience Relevance, Thought Leadership &amp; Executive Visibility, Narrative Influence, Contradictions, and Credibility Built.</p>
+          <p><strong>Auto-assess earned media performance.</strong> <span className="dc-row-tag is-required">Required</span> Analysis across 10 dimensions: Outlet Caliber, Announcement-Driven vs Third-Party Earned, Reach, Sentiment, Share of Voice, Audience Relevance, Thought Leadership &amp; Executive Visibility, Narrative Influence, Contradictions, and Credibility Built.</p>
           <button type="button" onClick={runAutoAssess} disabled={isAutoAssessing} aria-busy={isAutoAssessing || undefined} className="btn-primary is-on-dark">
             {isAutoAssessing ? 'Assessing...' : assessmentData.autoAssessContent ? 'Run auto-assess again' : 'Run auto-assess'}
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Social pickup, through Grok.</strong> Which coverage and earned creative travelled on X over the last 90 days, who shared it, and the brand's share of the X conversation against {peers.length ? `the competitors named in Setup` : 'the closest competitors Grok identifies'}. Run it after the media audit so it can check the coverage the audit found. Takes a minute or two.</p>
+          <p><strong>Social pickup, through Grok.</strong> <span className="dc-row-tag is-optional">Optional</span> Which coverage and earned creative travelled on X over the last 90 days, who shared it, and the brand's share of the X conversation against {peers.length ? `the competitors named in Setup` : 'the closest competitors Grok identifies'}. Run it after the media audit so it can check the coverage the audit found. Takes a minute or two.</p>
           <button type="button" onClick={ga.run} disabled={ga.running} aria-busy={ga.running || undefined} className="btn-primary is-on-dark">
             {ga.running ? 'Reading X...' : ga.text ? 'Run pickup again' : 'Run social pickup'}
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Third-party proof, through Perplexity.</strong> Whether public registries back the brand's purpose and sustainability claims (SBTi, CDP, B Corp, UN Global Compact, RE100 and others), its third-party certifications, and any regulator actions, lawsuits or NGO criticism. A few minutes; it keeps running if you leave the step.</p>
+          <p><strong>Third-party proof, through Perplexity.</strong> <span className="dc-row-tag is-optional">Optional</span> Whether public registries back the brand's purpose and sustainability claims (SBTi, CDP, B Corp, UN Global Compact, RE100 and others), its third-party certifications, and any regulator actions, lawsuits or NGO criticism. A few minutes; it keeps running if you leave the step.</p>
           <button type="button" onClick={proof.run} disabled={proof.running} aria-busy={proof.running || undefined} className="btn-primary is-on-dark" data-field="oi-run-proof">
             {proof.running ? `Checking... ${Math.floor(proof.elapsed / 60000)}:${String(Math.floor(proof.elapsed / 1000) % 60).padStart(2, '0')}` : proof.audit ? 'Check again' : 'Check third-party proof'}
           </button>
@@ -7916,8 +8005,8 @@ Return the complete revised readout as prose. No preamble, no notes about what y
             <h1 className="dc-display">{isScoring ? 'Reading the evidence.' : 'Generate the report'}</h1>
             <p className="dc-standfirst">
               {isScoring
-                ? 'The Compass reads your four readouts together and scores all eight attributes in three passes at once. If the first two agree it stops there; if not, it keeps the middle score of the three.'
-                : 'Scoring reads the four readouts together and produces the full report: the eight attribute scores, what drives each one, and the actions.'}
+                ? 'The Compass reads the analyses from the website, social, AI reputation and earned media steps together and scores all eight attributes. It scores three times at once and keeps the middle score where they differ, so this takes a few minutes.'
+                : 'This reads the analyses from the website, social, AI reputation and earned media steps together and writes the full report: the eight attribute scores, what drives each one, and what to do next. It takes a few minutes. You can go back and change any step first.'}
             </p>
           </div>
 
@@ -9080,8 +9169,8 @@ ${content.slice(0, 8000)}`;
               one primary. The icons and the size overrides are gone. */}
           {!isReadonly ? (
             <div className="dc-head-actions">
-              <button onClick={() => setShowChallenge(true)} className="btn-secondary">Challenge</button>
-              <button onClick={() => setShowLanguage(true)} className="btn-secondary">Language</button>
+              <button onClick={() => setShowChallenge(true)} className="btn-secondary" title="Add context the assessment missed, then rescore">Challenge scores</button>
+              <button onClick={() => setShowLanguage(true)} className="btn-secondary" title="Adjust the report's wording and tone. Scores are not affected.">Wording</button>
               {profile?.is_admin && (
                 <button type="button" onClick={runConsistencyCheck} className={`btn-secondary${checkDone ? ' is-spent' : ''}`} disabled={consistency?.running}
                   data-field="consistency"
@@ -9092,9 +9181,9 @@ ${content.slice(0, 8000)}`;
               <button type="button" onClick={saveReport} className="btn-secondary" disabled={saveState === 'saving'} aria-busy={saveState === 'saving' || undefined} aria-live="polite" data-field="save">
                 {saveState === 'saving' ? 'Saving\u2026' : saveState === 'saved' ? 'Saved' : 'Save'}
               </button>
-              <button onClick={() => setShowClientLink(true)} className="btn-secondary">Client link</button>
+              <button onClick={() => setShowClientLink(true)} className="btn-secondary" title="A read-only web link to share the report with the client">Client link</button>
               <button onClick={generateDocx} disabled={isGenerating || packing} className="btn-secondary" data-field="export-docx">
-                {isGenerating && !packing ? 'Preparing\u2026' : 'Export DOCX'}
+                {isGenerating && !packing ? 'Preparing\u2026' : 'Word document'}
               </button>
               <button type="button" onClick={downloadPack} disabled={packing || isGenerating} className="btn-primary" data-field="download-pack"
                 title={packStatus.ready ? 'A zip holding the full report, the printed card and the slide' : `A zip holding the full report. For the card and slide, add ${packStatus.missing.join(' and ')}.`}>
@@ -9947,6 +10036,7 @@ function CompassResultsPage({ results: allResults, onUpdateResults, profile, use
       <div className="dc-head-row">
         <div className="dc-page-head">
           <h1 className="dc-display">Compass Results</h1>
+          <p className="dc-standfirst">The latest scores for every brand with a completed assessment, in one table. To continue or edit an assessment, use Assessments.</p>
           <p className="dc-count">{results.length} brand{results.length === 1 ? '' : 's'}{allResults.length > results.length ? ` · ${allResults.length} saves` : ''}</p>
         </div>
         <div className="dc-head-actions">
@@ -11249,7 +11339,7 @@ function ComparisonPage({ results, profile, initialTab = 'brands', copyDeepLink,
         <div className="dc-head-row" data-field="compare-head">
           <div className="dc-page-head">
             <h1 className="dc-display">Compare</h1>
-            <p className="dc-standfirst">Compare brands or explore the consciousness landscape.</p>
+            <p className="dc-standfirst">Put brands side by side, or see where every assessed brand sits across the eight attributes.</p>
           </div>
           <div className="dc-head-actions">
             {copyDeepLink && (
@@ -12336,8 +12426,8 @@ function SavedAssessmentsPage({ assessments, onLoad, onDelete, onImport, onExpor
       {/* Packet 08 (v3.100.0): the same header and labelled filter bar as Results. */}
       <div className="dc-head-row">
         <div className="dc-page-head">
-          <h1 className="dc-display">Saved Assessments</h1>
-          <p className="dc-standfirst">Your assessments are stored securely in the cloud</p>
+          <h1 className="dc-display">Assessments</h1>
+          <p className="dc-standfirst">Every saved assessment, finished or in progress. Open one to continue it or read its report, share it with the client, or rescore it.</p>
         </div>
         {!isReadonly && (
           <div className="dc-head-actions">
