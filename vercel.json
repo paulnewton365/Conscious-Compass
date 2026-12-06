@@ -41,6 +41,9 @@
     },
     "api/grok.js": {
       "maxDuration": 300
+    },
+    "api/channels.js": {
+      "maxDuration": 300
     }
   },
   "rewrites": [

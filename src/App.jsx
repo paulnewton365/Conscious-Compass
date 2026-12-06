@@ -6,6 +6,8 @@ import { useGrokAudit } from './lib/useGrokAudit.js';
 import { readinessText, readinessPromptBlock, timelineText, timelinePromptBlock, proofPromptBlock, normalizeProof, categoryText, categoryPromptBlock, clientOutsideIn, CV_SOURCES, STABILITY_WORDS, PROOF_STATUS_WORDS, CHALLENGE_WORDS, proofCounts } from './lib/outsideIn.js';
 import { runReadiness, runTimeline, suggestQuestions, runCategory, teaserCategory, teaserReadiness, teaserTimeline } from './lib/outsideInClient.js';
 import { useProofAudit } from './lib/useProofAudit.js';
+import { channelsPromptBlock, clientChannels, normalizeChannelsAudit, normalizeLeadersX, STATUS_WORDS as CHANNEL_STATUS_WORDS, PURPOSE_WORDS } from './lib/channels.js';
+import { useChannels, teaserChannels } from './lib/useChannels.js';
 import { fetchYouTubeDeep, computeYouTubeMetrics, youtubeReadPrompt, normalizeYouTubeRead, youtubeText, youtubePromptBlock, youtubeFigures } from './lib/youtubeInsights.js';
 import { GROK_KINDS, grokPromptBlock, coverageForGrok, teaserXPulse, X_LEVEL_WORDS, X_REPLY_WORDS } from './lib/grokAudits.js';
 import { AI_ENGINES, QUERY_POINTS, engineScoringPrompt, parseEngineScores, convergenceFrom, applyAiConvergence, convergencePromptBlock } from './lib/aiConvergence.js';
@@ -21,7 +23,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '4.27.0';
+const APP_VERSION = '4.28.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -590,6 +592,18 @@ function GrokCheck() {
     okText={(d) => `${d.keyName ? `key "${d.keyName}", ` : ''}model ${d.model}, a test X search worked${d.fallback ? ` (in the fallback form: ${d.attempt})` : ''}${d.postsFetched ? `, ${d.postsFetched} posts read` : ''}. X audits can run.`} />;
 }
 
+// Bluesky and Podcast Index (v4.28.0), for the channels beyond the main four.
+function BlueskyCheck() {
+  return <ConnectionCheck field="bluesky-check" title="Channels beyond the main four: Bluesky" url="/api/channels?check=connection&service=bluesky"
+    notConfigured="Not set up: BLUESKY_HANDLE and BLUESKY_APP_PASSWORD need adding in Vercel." cost="Signs in with the app password and runs one test search. Free."
+    okText={(d) => `signed in as ${d.handle}${d.searchWorked ? ', and a test search worked' : `. ${d.note || 'The test search did not answer.'}`}. Bluesky reads can run.`} />;
+}
+function PodcastIndexCheck() {
+  return <ConnectionCheck field="podcastindex-check" title="Channels beyond the main four: Podcast Index" url="/api/channels?check=connection&service=podcasts"
+    notConfigured="Not set up: PODCASTINDEX_API_KEY and PODCASTINDEX_API_SECRET need adding in Vercel." cost="Runs one test search. Free."
+    okText={() => 'the key and secret work, and a test search answered. Podcast reads can run.'} />;
+}
+
 // Admin User Management Page
 function AdminPage({ currentUser, onBack }) {
   const [users, setUsers] = useState([]);
@@ -697,6 +711,8 @@ function AdminPage({ currentUser, onBack }) {
         <SerpApiCheck />
         <PerplexityCheck />
         <GrokCheck />
+        <BlueskyCheck />
+        <PodcastIndexCheck />
 
         <AssessmentQualityAdmin currentUser={currentUser} adminName={users.find(u => u.id === currentUser?.id)?.full_name || null} />
 
@@ -3102,6 +3118,95 @@ function OutsideInSection({ data, compact = false }) {
   );
 }
 
+// Channels beyond the main four (v4.28.0): a footprint of the channels the
+// brand runs and where others talk about it, the leaders' own voices, and
+// review ratings. Status marks are green for active, amber for quiet, ink
+// for dormant and hollow for not found.
+const PURPOSE_STEPS = ['never', 'rarely', 'sometimes', 'often'];
+function ChannelFootprint({ rows, compact = false }) {
+  const groups = [['owned', 'Channels the brand runs'], ['conversation', 'Where others talk about it']].map(([k, t]) => [t, rows.filter(r => r.kind === k)]).filter(([, r]) => r.length);
+  const fmt = (n) => (n == null ? '' : n >= 10000 ? `${Math.round(n / 1000)}K` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K` : String(n));
+  return (
+    <div className="dc-oi" data-field="ch-footprint">
+      <div className="dc-oi-head">
+        <div className="dc-oi-score"><strong>{rows.filter(r => r.status === 'active' || r.status === 'discussed').length}<small>/{rows.length}</small></strong><span className="dc-kicker">Active or discussed</span></div>
+        <p className="dc-oi-lede">Where the brand shows up beyond LinkedIn, X, Instagram and YouTube, and where people talk about it. Active: posted within a month. Quiet: within four months. Dormant: longer ago.</p>
+      </div>
+      {groups.map(([title, list]) => (
+        <div key={title} className="dc-ch-group">
+          <span className="dc-kicker">{title}</span>
+          <ul className="dc-ch-rows">
+            {list.map(r => (
+              <li key={r.id} className={`is-${r.status}`}>
+                <span className="dc-ch-label">{r.label}</span>
+                <span className="dc-oi-mark">{CHANNEL_STATUS_WORDS[r.status] || r.status}</span>
+                <span className={r.figure != null ? 'dc-ch-fig' : 'dc-ch-fig is-empty'}>{r.figure != null ? <><b>{fmt(r.figure)}</b> {r.figureLabel}</> : <span className="dc-ch-none">-</span>}</span>
+                {!compact && (() => { const t = [r.last && `Last ${r.last}`, r.note && `${r.note[0].toUpperCase()}${r.note.slice(1)}`].filter(Boolean).join('. '); return <span className="dc-ch-note">{t}{r.source ? <small>{t ? ' · ' : ''}{r.source}</small> : null}</span>; })()}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+function LeaderVoices({ leaders }) {
+  return (
+    <div className="dc-oi" data-field="ch-leaders">
+      <div className="dc-oi-head is-plain">
+        <span className="dc-kicker">Leaders' own voices</span>
+        <p className="dc-oi-lede">Whether the people who lead the brand carry its purpose in their own channels, not only its products.</p>
+      </div>
+      <ul className="dc-ch-leaders">
+        {leaders.map(l => {
+          const step = PURPOSE_STEPS.indexOf(l.purposeTalk);
+          return (
+            <li key={l.name}>
+              <div className="dc-ch-leader-h"><b>{l.name}</b>{l.role && <span>{l.role}</span>}</div>
+              <div className="dc-ch-purpose" aria-label={`Talks about the purpose: ${PURPOSE_WORDS[l.purposeTalk]}`}>
+                <span className="dc-ch-meter">{PURPOSE_STEPS.map((p, i) => <i key={p} className={step >= 0 && i <= step ? 'is-on' : ''} />)}</span>
+                <span>Purpose: {PURPOSE_WORDS[l.purposeTalk]}</span>
+              </div>
+              {l.platforms.length > 0 && <ul className="dc-rec-tags">{l.platforms.map(p => <li key={p.platform} className="dc-pill">{p.platform}{p.followers ? ` · ${p.followers}` : ''}{p.cadence ? ` · ${p.cadence}` : ''}</li>)}</ul>}
+              {l.read && <p>{l.read}</p>}
+              {l.appearances.length > 0 && <p className="dc-ch-apps">{l.appearances.map(a => `${a.kind[0].toUpperCase()}${a.kind.slice(1)}: ${a.title}${a.date ? ` (${a.date})` : ''}`).join(' · ')}</p>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+function ReviewRatings({ reviews }) {
+  return (
+    <div className="dc-oi" data-field="ch-reviews">
+      <div className="dc-oi-head is-plain">
+        <span className="dc-kicker">Review ratings</span>
+        <p className="dc-oi-lede">Out of 5, on the review sites that matter for this category.</p>
+      </div>
+      <ul className="dc-oi-bars dc-ch-ratings">
+        {reviews.map(r => (
+          <li key={r.site} className={r.rating >= 4 ? 'is-good' : r.rating >= 3 ? 'is-mid' : 'is-low'}>
+            <span>{r.site}{r.count != null && <small> · {r.count.toLocaleString('en-US')} reviews</small>}</span>
+            <div className="dc-oi-bar"><i style={{ width: `${(r.rating / 5) * 100}%` }} /></div>
+            <b>{r.rating.toFixed(1)}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+function ChannelsSection({ data, compact = false }) {
+  if (!data) return null;
+  return (
+    <div className="dc-oi-stack dc-ch">
+      {data.rows?.length > 0 && <ChannelFootprint rows={data.rows} compact={compact} />}
+      {!compact && data.leaders?.length > 0 && <LeaderVoices leaders={data.leaders} />}
+      {data.reviews?.length > 0 && <ReviewRatings reviews={data.reviews} />}
+    </div>
+  );
+}
+
 // A Grok X audit on the website, social and earned steps (v4.24.0): its
 // figures and the editable report the analysis and scoring read.
 function GrokAuditBlock({ kind, ga, analysisAt = null }) {
@@ -4820,6 +4925,10 @@ function SocialMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
   const ga = useGrokAudit({ kind: 'social', data: assessmentData, setData: setAssessmentData,
     input: { brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || '',
       social: { linkedinUrl: assessmentData.linkedinUrl, xUrl: assessmentData.xUrl, socialHealthCheckStructured: assessmentData.socialHealthCheckStructured || null } } });
+  // Channels beyond the main four (v4.28.0): Bluesky, podcasts, newsletter,
+  // Hacker News, reviews, TikTok, Facebook, Threads and leaders.
+  const ch = useChannels({ data: assessmentData, setData: setAssessmentData, project });
+  const [editingChannels, setEditingChannels] = useState(false);
   const [runAllStage, setRunAllStage] = useState('');
   const [runAllProgress, setRunAllProgress] = useState(0);
   const [showAllChannels, setShowAllChannels] = useState(false);
@@ -5257,7 +5366,11 @@ ${inputs.youtubeAuto?.includes('[API Data]') ? '\nNote: YouTube data above inclu
 === OTHER PLATFORMS (Facebook, TikTok, Bluesky, Substack) ===
 ${inputs.otherPlatformsAuto || '[Not assessed]'}
 
-=== REDDIT ANSWERS (AI Search Visibility) ===
+${ch.latest() ? `=== CHANNELS BEYOND THE MAIN FOUR ===
+Bluesky, podcasts, the newsletter or blog, Hacker News, review sites, TikTok, Facebook, Threads and the leaders' own voices, read automatically and checked by the assessor. TikTok, Facebook and Threads come from search and are lighter evidence. Weigh each channel by whether this brand's audience is there; count each finding once.
+${ch.latest().slice(0, 9000)}
+
+` : ''}=== REDDIT ANSWERS (AI Search Visibility) ===
 ${inputs.redditAnswersContent || '[Not checked - Reddit Answers shows how AI perceives brand reputation]'}
 
 === WIKIPEDIA & KNOWLEDGE GRAPH ===
@@ -5560,6 +5673,12 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
           </button>
         </div>
         <div className="dc-action-foot">
+          <p><strong>Beyond the main four.</strong> Bluesky, podcasts, the newsletter, Hacker News, review ratings, TikTok, Facebook and Threads, and the leaders' own voices on LinkedIn and X. Through Bluesky, Podcast Index, SerpApi, Perplexity and Grok; a few minutes, and it keeps running while you work.</p>
+          <button type="button" onClick={() => ch.run({ confirm: (m) => window.confirm(m) })} disabled={ch.running} aria-busy={ch.running || undefined} className="btn-primary is-on-dark" data-field="channels-run">
+            {ch.running ? 'Reading channels...' : ch.text ? 'Read the channels again' : 'Read the other channels'}
+          </button>
+        </div>
+        <div className="dc-action-foot">
           <p><strong>Run everything.</strong> Checks every channel and how the website and social work as one system, searches trademarks, then writes the assessment.</p>
           <button type="button" onClick={runEverything} disabled={isRunningAll || isAutoChecking || isProcessing} aria-busy={isRunningAll || undefined} className="btn-primary is-on-dark">
             {isRunningAll ? 'Running...' : 'Run everything'}
@@ -5568,6 +5687,41 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
       </section>
       <PerplexityAuditBlock kind="social" pa={pa} analysisAt={assessmentData.analyzedAt || null} />
       <GrokAuditBlock kind="social" ga={ga} analysisAt={assessmentData.analyzedAt || null} />
+
+      <AssessBlock title="Beyond the main four" tag="Optional" data-field="channels-block"
+        status={ch.text ? 'Read' : null}
+        desc="Who leads the brand, and anything the reads should start from. Leave blank to let the reads find them.">
+        <div className="dc-field-grid">
+          <div className="dc-field">
+            <label htmlFor="ch-leaders">Leaders to read <span className="dc-opt">Up to three, one per line</span></label>
+            <textarea className="dc-textarea is-short" id="ch-leaders" value={assessmentData.channelsLeaders || ''} onChange={(e) => setAssessmentData({ channelsLeaders: e.target.value })}
+              placeholder={'Jane Doe, CEO\nSam Lee, Chief Sustainability Officer'} />
+          </div>
+          <div className="dc-field">
+            <label htmlFor="ch-bsky">Bluesky handle <span className="dc-opt">If known</span></label>
+            <input className="dc-input" id="ch-bsky" value={assessmentData.channelsBlueskyHandle || ''} onChange={(e) => setAssessmentData({ channelsBlueskyHandle: e.target.value })} placeholder="brand.com or brand.bsky.social" />
+            <label htmlFor="ch-news" style={{ marginTop: 12 }}>Newsletter or blog address <span className="dc-opt">If known</span></label>
+            <input className="dc-input" id="ch-news" value={assessmentData.channelsNewsletterUrl || ''} onChange={(e) => setAssessmentData({ channelsNewsletterUrl: e.target.value })} placeholder="https://brand.substack.com" />
+          </div>
+        </div>
+        <div className="dc-field">
+          <span className="dc-label">Review ratings to read through SerpApi</span>
+          <div className="dc-inline">
+            <label className="dc-check"><input type="checkbox" checked={assessmentData.channelsReviews?.google ?? true} onChange={(e) => setAssessmentData({ channelsReviews: { ...(assessmentData.channelsReviews || {}), google: e.target.checked } })} /> Google reviews</label>
+            <label className="dc-check"><input type="checkbox" checked={!!assessmentData.channelsReviews?.apps} onChange={(e) => setAssessmentData({ channelsReviews: { ...(assessmentData.channelsReviews || {}), apps: e.target.checked } })} /> App Store and Google Play</label>
+          </div>
+          <p className="dc-meta">G2, Capterra and other category sites come through the Perplexity read.</p>
+        </div>
+        {ch.running && <p className="dc-meta" role="status">{[ch.busy.scan && 'Reading Bluesky, podcasts, the feed, Hacker News and reviews', ch.busy.audit && `Perplexity is reading leaders, TikTok, Facebook, Threads and review sites (${Math.floor(ch.elapsed / 60000)}:${String(Math.floor(ch.elapsed / 1000) % 60).padStart(2, '0')})`, ch.busy.x && 'Grok is reading the leaders on X'].filter(Boolean).join('. ')}.</p>}
+        {Object.entries(ch.errors).filter(([, v]) => v).map(([k, v]) => <div key={k} className="dc-alert is-error" role="alert">{v}</div>)}
+        {ch.scan?.notes?.length > 0 && <p className="dc-note is-warn">{ch.scan.notes.join(' ')}</p>}
+        {(ch.scan || ch.audit || ch.leadersX) && <ChannelsSection data={clientChannels({ scan: ch.scan, audit: ch.audit, leadersX: ch.leadersX })} />}
+        {ch.text && (
+          <SocialAutoPanel content={ch.text} isEditing={editingChannels} isEdited={!!assessmentData.channelsEdited}
+            onStartEdit={() => setEditingChannels(true)} onDoneEdit={() => setEditingChannels(false)}
+            onChange={(value) => setAssessmentData({ channelsContent: value, channelsEdited: true })} />
+        )}
+      </AssessBlock>
 
       <AssessBlock title="Social media health check" status={socialHealthCheck ? 'Complete' : null}
         desc="Fills the channel fields below. Re-running updates auto-checked content only and never overwrites your notes."
@@ -6968,6 +7122,7 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
     trust: true,
     aiEngines: true,
     outsideIn: true,
+    channels: true,
     footprint: true,
     campaign: true,
     benchmark: true,
@@ -7277,7 +7432,7 @@ This is established fact, not missing data. Score the absence on its consequence
 ` : ''}${cap(scoringInputs.social.content)}
 ${[field('Glassdoor', cap([scoringInputs.social.glassdoorAuto, scoringInputs.social.glassdoorContent].filter(Boolean).join('\n'), 400)), field('Employee Advocacy', cap(scoringInputs.social.employeeAdvocacy, 300)), field('Campaign & Paid Signals', cap([scoringInputs.social.campaignAuto, scoringInputs.social.campaignContent, scoringInputs.social.paidMediaContent, scoringInputs.social.hashtagContent].filter(Boolean).join('\n'), 600)), field('Awards', cap(scoringInputs.social.awardsRecognition, 300)), field('WIPO', scoringInputs.social.wipoContent), field('Notes', scoringInputs.social.observations)].filter(Boolean).join('\n')}
 YouTube: ${scoringInputs.social.youtubeContent?.includes('[API Data]') ? 'Verified metrics included' : 'Manual only'}
-${scoringInputs.social?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.social.perplexityAudit.audit, 'social', scoringInputs.social.perplexityContent)}\n` : ''}${scoringInputs.social?.socialHealthCheckStructured?.websiteAndSocial ? `\n${systemPromptBlock(scoringInputs.social.socialHealthCheckStructured)}\n` : ''}${scoringInputs.social?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.social.grokAudit.audit, 'social', scoringInputs.social.grokContent)}\n` : ''}${scoringInputs.social?.youtubeInsights ? `\n${youtubePromptBlock(scoringInputs.social.youtubeInsights)}\n` : ''}
+${scoringInputs.social?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.social.perplexityAudit.audit, 'social', scoringInputs.social.perplexityContent)}\n` : ''}${scoringInputs.social?.socialHealthCheckStructured?.websiteAndSocial ? `\n${systemPromptBlock(scoringInputs.social.socialHealthCheckStructured)}\n` : ''}${scoringInputs.social?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.social.grokAudit.audit, 'social', scoringInputs.social.grokContent)}\n` : ''}${scoringInputs.social?.youtubeInsights ? `\n${youtubePromptBlock(scoringInputs.social.youtubeInsights)}\n` : ''}${scoringInputs.social?.channelsScan || scoringInputs.social?.channelsAudit || scoringInputs.social?.channelsLeadersX ? `\n${channelsPromptBlock({ scan: scoringInputs.social.channelsScan || null, audit: normalizeChannelsAudit(scoringInputs.social.channelsAudit?.audit), leadersX: normalizeLeadersX(scoringInputs.social.channelsLeadersX?.data) }, scoringInputs.social.channelsEdited ? scoringInputs.social.channelsContent : null)}\n` : ''}
 AI REPUTATION:
 ${(() => {
   const ai = scoringInputs.aiReputation;
@@ -8073,7 +8228,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
     });
   };
 
-  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments) });
+  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments), channels: channelsFrom(assessments) });
 
 
 
@@ -8951,6 +9106,7 @@ ${content.slice(0, 8000)}`;
     'Trust and credibility',
     ...(assessments.aiReputation?.engineScores ? ['How the AI engines see the brand'] : []),
     ...(hasOutsideIn(assessments) ? ['The view from outside'] : []),
+    ...(channelsFrom(assessments) ? ['Beyond the main channels'] : []),
     'Sustainability narrative',
     'Benchmark comparison',
     'How earned creative could help',
@@ -9156,6 +9312,20 @@ ${content.slice(0, 8000)}`;
             <>
               <p className="dc-oi-intro">How the brand shows up beyond its own channels: in answers about its market, to the AI engines that read its site, in public records of its commitments, and in what it has said about itself over time.</p>
               <OutsideInSection data={clientOutsideIn(outsideInFrom(assessments))} />
+            </>
+          )}
+        </section>
+      )}
+
+      {/* Channels beyond the main four (v4.28.0) */}
+      {channelsFrom(assessments) && (
+        <section className="dc-section dc-reveal" id="channels">
+          <SectionHeading order={sectionOrder} label="Beyond the main channels" open={expandedSections.channels}
+            onToggle={() => toggleSection('channels')} />
+          {expandedSections.channels && (
+            <>
+              <p className="dc-oi-intro">The channels past the big four: Bluesky, podcasts, the newsletter, TikTok, Facebook and Threads, what engineers say on Hacker News, review ratings, and whether the leaders carry the purpose themselves.</p>
+              <ChannelsSection data={channelsFrom(assessments)} />
             </>
           )}
         </section>
@@ -11732,7 +11902,7 @@ function ElapsedTime({ since }) {
 // heads ClientReportView actually renders, so the two cannot drift.
 const CLIENT_REPORT_SECTIONS = [
   'results at a glance', 'brand maturity', 'attribute analysis', 'brand footprint',
-  'campaign coherence', 'trust and credibility', 'how the AI engines see the brand', 'the view from outside', 'the sustainability narrative',
+  'campaign coherence', 'trust and credibility', 'how the AI engines see the brand', 'the view from outside', 'beyond the main channels', 'the sustainability narrative',
   'how earned creative could help', "what this brand's audience is asking", 'the benchmark comparison', 'the conclusions',
 ];
 const CLIENT_REPORT_SECTIONS_TEXT = `${CLIENT_REPORT_SECTIONS.slice(0, -1).join(', ')} and ${CLIENT_REPORT_SECTIONS.at(-1)}`;
@@ -11865,6 +12035,7 @@ function ClientLinksModal({ assessments, profile, onClose }) {
       assessedBy: clientAssessedBy(src.assessments?.quality, null, src.project?.date),
       engineScores: src.assessments?.aiReputation?.engineScores || null,
       outsideIn: outsideInFrom(src.assessments || {}),
+      channels: channelsFrom(src.assessments || {}),
     });
     const { error: err } = await resetClientReportPassword({ token: link.token, payload, password: newPassword });
     if (err) setError('Reset failed: ' + err.message);
@@ -12607,9 +12778,16 @@ const outsideInFrom = (a = {}) => ({
   category: a.aiReputation?.categoryVisibility || null,
 });
 const hasOutsideIn = (a = {}) => { const o = outsideInFrom(a); return !!(o.readiness || o.timeline || o.proof || o.category?.results); };
+// Channels beyond the main four, from the social step (v4.28.0).
+const channelsFrom = (a = {}) => {
+  const s = a.social || {};
+  return clientChannels({ scan: s.channelsScan || null, audit: normalizeChannelsAudit(s.channelsAudit?.audit), leadersX: normalizeLeadersX(s.channelsLeadersX?.data) });
+};
 
-function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null }) {
+function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null, channels = null }) {
   return {
+    // Channels beyond the main four (v4.28.0), already whitelisted by clientChannels.
+    channels: channels || null,
     // The view from outside (v4.27.0), whitelisted in src/lib/outsideIn.js.
     outsideIn: outsideIn ? clientOutsideIn(outsideIn) : null,
     // Who assessed it and when (v4.19.0). Only the name and the date: the
@@ -12875,6 +13053,7 @@ function ClientReportView({ payload }) {
     'Trust and credibility',
     ...(payload.aiEngines ? ['How the AI engines see the brand'] : []),
     ...(payload.outsideIn ? ['The view from outside'] : []),
+    ...(payload.channels ? ['Beyond the main channels'] : []),
     ...(scores?.sustainabilityNarrative ? ['Sustainability narrative'] : []),
     ...(payload.eco?.opportunities?.length ? ['How earned creative could help'] : []),
     ...(payload.audienceQuestions ? ["What this brand's audience is asking"] : []),
@@ -13023,6 +13202,15 @@ function ClientReportView({ payload }) {
             <SectionHeading order={clientSections} label="The view from outside" />
             <p className="dc-oi-intro">How the brand shows up beyond its own channels: in answers about its market, to the AI engines that read its site, in public records of its commitments, and in what it has said about itself over time.</p>
             <OutsideInSection data={payload.outsideIn} />
+          </section>
+        )}
+
+        {/* ── Channels beyond the main four (v4.28.0) ── */}
+        {payload.channels && (
+          <section className="dc-section dc-reveal" id="channels">
+            <SectionHeading order={clientSections} label="Beyond the main channels" />
+            <p className="dc-oi-intro">The channels past the big four: Bluesky, podcasts, the newsletter, TikTok, Facebook and Threads, what engineers say on Hacker News, review ratings, and whether the leaders carry the purpose themselves.</p>
+            <ChannelsSection data={payload.channels} />
           </section>
         )}
 
@@ -14920,6 +15108,13 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
         </section>
       )}
 
+      {payload.channels && (
+        <section className="dc-tz-sec" data-field="tz-channels">
+          <h2 className="dc-h">Beyond the main channels</h2>
+          <ChannelsSection data={payload.channels} compact />
+        </section>
+      )}
+
       {payload.xPulse && (
         <section className="dc-tz-sec" data-field="x-pulse">
           <h2 className="dc-h">The conversation on X</h2>
@@ -15376,6 +15571,8 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
       runReadiness: (inp) => teaserReadiness(inp),
       runCategory: (inp) => teaserCategory(inp, { callClaude: (prompt, opts) => callClaude(prompt, apiKey, null, [], 0, false, 2500, opts?.webSearch ? { webSearch: true, searchUses: 3 } : null) }),
       runTimeline: (inp) => teaserTimeline(inp, { callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 2000) }),
+      // Bluesky, podcasts, the feed and Hacker News (v4.28.0, method 2.12). Optional.
+      runChannels: (inp) => teaserChannels(inp),
       onProgress: (id, st) => setStatuses(prev => ({ ...prev, [id]: st })),
     });
   };

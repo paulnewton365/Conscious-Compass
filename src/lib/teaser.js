@@ -36,6 +36,7 @@ import { searchPromptBlock } from './searchEvidence.js';
 import { fetchWikipediaCheck, wikipediaPromptLine } from './wikipediaCheck.js';
 import { grokPromptBlock, clientXPulse } from './grokAudits.js';
 import { categoryPromptBlock, readinessPromptBlock, timelinePromptBlock, clientOutsideIn } from './outsideIn.js';
+import { channelsPromptBlock, clientChannels } from './channels.js';
 
 // 2.0 (v3.32): scoring calibrated to what a teaser can observe, and no
 // campaign modifier. Results carry the version so teasers scored with 1.0
@@ -65,7 +66,7 @@ import { categoryPromptBlock, readinessPromptBlock, timelinePromptBlock, clientO
 // 2.11 (v4.27.0): the view from outside: AI readiness, a five-question
 // category visibility check and purpose three years ago against today. All
 // optional, like the X pulse.
-export const TEASER_VERSION = '2.11';
+export const TEASER_VERSION = '2.12';
 export const isCurrentMethod = (result) => !!result && result.teaserVersion === TEASER_VERSION;
 
 // Sources in the order they are shown while a teaser runs. `required` sources
@@ -309,7 +310,7 @@ export async function gatherKnowledgeGraph(input, fetchImpl) {
 // brand search page and autocomplete, in the markets the audience run named.
 // It never counts toward the sources needed to score; the scoring prompt
 // reads it when it succeeded.
-export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness = null, runCategory = null, runTimeline = null, onProgress = () => {} }) {
+export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness = null, runCategory = null, runTimeline = null, runChannels = null, onProgress = () => {} }) {
   const website = gatherWebsite(input, fetchImpl);
   website.catch(() => {});
   const audience = runAudience ? website.then(w => siteTextOf(w), () => '').then(text => runAudience(text)) : null;
@@ -334,6 +335,8 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
     ...(runReadiness ? { aiReadiness: () => runReadiness(input) } : {}),
     ...(runCategory ? { categoryVisibility: () => runCategory(input) } : {}),
     ...(runTimeline ? { purposeTimeline: () => runTimeline(input) } : {}),
+    // Channels beyond the main four (v4.28.0, method 2.12).
+    ...(runChannels ? { channels: () => runChannels(input) } : {}),
   };
 
   const sources = {};
@@ -362,13 +365,14 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
 }
 
 // Sources that report their own status and are kept whole.
-const KEPT_WHOLE = ['audienceQuestions', 'searchSignals', 'wikipedia', 'xPulse', 'coverageSnapshot', 'aiReadiness', 'categoryVisibility', 'purposeTimeline'];
+const KEPT_WHOLE = ['audienceQuestions', 'searchSignals', 'wikipedia', 'xPulse', 'coverageSnapshot', 'aiReadiness', 'categoryVisibility', 'purposeTimeline', 'channels'];
 export const EXTRA_TEASER_SOURCES = [
   { id: 'xPulse', label: 'X conversation (Grok)' },
   { id: 'coverageSnapshot', label: 'Coverage snapshot (Perplexity)' },
   { id: 'aiReadiness', label: 'AI readiness of the site' },
   { id: 'categoryVisibility', label: 'Category visibility' },
   { id: 'purposeTimeline', label: 'Purpose over time (Internet Archive)' },
+  { id: 'channels', label: 'Bluesky, podcasts, newsletter and Hacker News' },
 ];
 
 // The website pages as one block of text, for the audience questions pass.
@@ -472,6 +476,8 @@ ${categoryPromptBlock(s.categoryVisibility)}
 ${readinessPromptBlock(s.aiReadiness)}
 ` : ''}${s.purposeTimeline?.status === 'ok' ? `
 ${timelinePromptBlock(s.purposeTimeline)}
+` : ''}${s.channels?.status === 'ok' && s.channels.scan ? `
+${channelsPromptBlock({ scan: s.channels.scan })}
 ` : ''}${s.searchSignals?.status === 'ok' ? `
 ${searchPromptBlock(s.searchSignals, { label: 'SEARCH EVIDENCE: BRAND SEARCH PAGE AND AUTOCOMPLETE' })}
 ` : ''}
@@ -760,6 +766,8 @@ export function makeTeaserClientPayload(record) {
       const ok = (x) => (x?.status === 'ok' ? x : null);
       return clientOutsideIn({ readiness: ok(src.aiReadiness), timeline: ok(src.purposeTimeline), category: ok(src.categoryVisibility) });
     })(),
+    // Channels beyond the main four (v4.28.0), whitelisted in its own module.
+    channels: record.evidence?.sources?.channels?.status === 'ok' ? clientChannels({ scan: record.evidence.sources.channels.scan }) : null,
     frameworkVersion: r.frameworkVersion,
   };
 }

@@ -19,6 +19,7 @@
 
 import { requireUser } from './_auth.js';
 import { proofPrompt, PROOF_SCHEMA } from '../src/lib/outsideIn.js';
+import { channelsPrompt, CHANNELS_SCHEMA } from '../src/lib/channels.js';
 import { websiteAuditPrompt, socialAuditPrompt, WEB_AUDIT_SCHEMA } from '../src/lib/perplexityAudits.js';
 
 const PPLX = 'https://api.perplexity.ai';
@@ -93,7 +94,7 @@ Be honest. If coverage is thin, mostly syndicated, or absent between announcemen
 
 // The website and social audits (v4.21.0): Antenna's own audit prompts,
 // the same background run, a scorecard and a report.
-export const KINDS = ['media', 'website', 'social', 'proof'];
+export const KINDS = ['media', 'website', 'social', 'proof', 'channels'];
 export function buildRequest(input, now = new Date()) {
   const kind = KINDS.includes(input?.kind) ? input.kind : 'media';
   if (kind === 'proof') {
@@ -105,6 +106,18 @@ export function buildRequest(input, now = new Date()) {
       instructions: 'You are a sustainability and reputation analyst at a communications agency. Check each registry on its own site before you judge. Never mark anything verified without a page that shows it.',
       tools: [{ type: 'web_search' }, { type: 'fetch_url' }],
       response_format: { type: 'json_schema', json_schema: { name: 'proof_audit', schema: PROOF_SCHEMA, strict: true } },
+    };
+  }
+  if (kind === 'channels') {
+    // Channels beyond the main four (v4.28.0): leaders' own voices, TikTok,
+    // Facebook and Threads, the newsletter and category review sites.
+    return {
+      effort: EFFORT,
+      background: true,
+      input: channelsPrompt({ brand: clip(input.brand, 120), url: clip(input.url, 200), businessModel: clip(input.businessModel, 20), context: String(input.context || '').slice(0, 1500), leaders: (Array.isArray(input.leaders) ? input.leaders : []).map(l => clip(l, 120)).slice(0, 3) }),
+      instructions: 'You are a senior social and reputation strategist at a communications agency. Open the real profiles, pages and review sites before you judge. Never invent an account, a figure, a rating or an appearance; leave a field empty instead.',
+      tools: [{ type: 'web_search' }, { type: 'fetch_url' }],
+      response_format: { type: 'json_schema', json_schema: { name: 'channels_audit', schema: CHANNELS_SCHEMA, strict: true } },
     };
   }
   if (kind !== 'media') {
