@@ -37401,7 +37401,7 @@ async function scrapePage(url, fetchImpl) {
   const body = await r.json().catch(() => ({}));
   if (!r.ok || !body.text) throw new Error(body.error || `Could not read ${url}`);
   const notFound = body.notFound ?? looksNotFound({ title: body.title, text: body.text });
-  return { url, chars: body.text.length, text: body.text, links: Array.isArray(body.links) ? body.links : [], notFound: !!notFound };
+  return { url, chars: body.text.length, text: body.text, readable: body.readable || "", links: Array.isArray(body.links) ? body.links : [], notFound: !!notFound };
 }
 async function gatherWebsite(input, fetchImpl) {
   const home = normaliseUrl(input.websiteUrl);
@@ -37422,7 +37422,7 @@ async function gatherWebsite(input, fetchImpl) {
     kept.push(page);
   }
   const about = kept.length ? { found: "page", url: kept[0].url, via, linkText: kept[0].linkText || null } : { found: homepageHasAbout(homePage.text) ? "homepage" : "none", url: homePage.url, via, linkText: null };
-  const strip = ({ url, chars, text }) => ({ url, chars, text });
+  const strip = ({ url, chars, text, readable }) => ({ url, chars, text, ...readable ? { readable } : {} });
   return { pages: [strip(homePage), ...kept.map(strip)], about };
 }
 async function gatherKnowledgeGraph(input, fetchImpl) {
@@ -103868,7 +103868,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.2.1";
+var APP_VERSION = "5.3.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -104370,6 +104370,19 @@ function GrokCheck() {
     }
   );
 }
+function JinaCheck() {
+  return /* @__PURE__ */ jsx(
+    ConnectionCheck,
+    {
+      field: "jina-check",
+      title: "Website reads: Jina Reader",
+      url: "/api/scrape?check=connection",
+      notConfigured: "Not set up: JINA_API_KEY needs adding in Vercel. Reads still work without it, but share a low rate limit.",
+      cost: "Reads example.com once. A fraction of a cent.",
+      okText: () => "the key works. Website reads use it, with a full-browser retry for pages that load with JavaScript."
+    }
+  );
+}
 function BlueskyCheck() {
   return /* @__PURE__ */ jsx(
     ConnectionCheck,
@@ -104491,6 +104504,7 @@ function AdminPage({ currentUser, onBack }) {
     /* @__PURE__ */ jsx(SerpApiCheck, {}),
     /* @__PURE__ */ jsx(PerplexityCheck, {}),
     /* @__PURE__ */ jsx(GrokCheck, {}),
+    /* @__PURE__ */ jsx(JinaCheck, {}),
     /* @__PURE__ */ jsx(BlueskyCheck, {}),
     /* @__PURE__ */ jsx(PodcastIndexCheck, {}),
     /* @__PURE__ */ jsx(AssessmentQualityAdmin, { currentUser, adminName: users.find((u) => u.id === currentUser?.id)?.full_name || null }),
@@ -107976,7 +107990,7 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
       const text = `[Read from the site: ${pages.length} page${pages.length === 1 ? "" : "s"}, ${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}. Correct anything that is wrong.]
 
 ${pages.map((pg) => `[${pg.url}]
-${pg.text}`).join("\n\n")}`;
+${pg.readable || pg.text}`).join("\n\n")}`;
       const list2 = pages.map((pg) => pg.url).join(", ");
       setWebsiteContent(text);
       setPagesReviewed(list2);

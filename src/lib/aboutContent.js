@@ -47,6 +47,20 @@ export function extractLinks({ links = null, content = '' } = {}) {
 }
 
 // Markdown to plain text for the evidence: link targets and images dropped.
+// The same, keeping headings as "## " lines and list items as "- ", so an
+// analysis can tell a headline from body copy (v5.3.0).
+export function markdownToReadable(md) {
+  return String(md || '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^(#{1,6})\s+(.*)$/gm, (_, h, t) => (t.trim() ? `${h.length <= 2 ? '##' : '###'} ${t.trim()}` : ''))
+    .replace(/^\s*[*+]\s+/gm, '- ')
+    .replace(/[*_]{1,3}([^*_\n]+)[*_]{1,3}/g, '$1')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export function markdownToText(md) {
   return String(md || '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')

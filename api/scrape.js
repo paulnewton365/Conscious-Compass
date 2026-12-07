@@ -6,7 +6,38 @@
 // the payload before it reaches the model.
 
 import { requireUser } from './_auth.js';
-import { extractLinks, markdownToText, looksNotFound } from '../src/lib/aboutContent.js';
+import { extractLinks, markdownToText, markdownToReadable, looksNotFound } from '../src/lib/aboutContent.js';
+
+// v5.3.0: reading with a Jina key, and harder. Every read drops cookie and
+// consent banners and images and waits up to 20 seconds for the page to
+// settle. A page that comes back nearly empty, usually because it builds its
+// content with JavaScript, is read again in a full browser.
+const THIN = 400;
+const CLUTTER = '[id*="cookie"], [class*="cookie"], [id*="consent"], [class*="consent"], [id*="onetrust"], [class*="onetrust"], [aria-modal="true"]';
+export function readerHeaders({ linksMode = false, browser = false, key = process.env.JINA_API_KEY } = {}) {
+  const h = linksMode
+    ? { 'Accept': 'application/json', 'X-With-Links-Summary': 'true' }
+    : { 'Accept': 'text/plain', 'X-Return-Format': 'text' };
+  h['X-Remove-Selector'] = CLUTTER;
+  h['X-Retain-Images'] = 'none';
+  h['X-Timeout'] = browser ? '30' : '20';
+  if (browser) h['X-Engine'] = 'browser';
+  if (key) h['Authorization'] = `Bearer ${key}`;
+  return h;
+}
+
+// The admin connection check: one read of example.com with the key.
+export async function checkJina({ fetchImpl = fetch, key = process.env.JINA_API_KEY } = {}) {
+  if (!key) return { notConfigured: true };
+  try {
+    const r = await fetchImpl('https://r.jina.ai/https://example.com', { headers: { Accept: 'application/json', Authorization: `Bearer ${key}`, 'X-Retain-Images': 'none' } });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401 || r.status === 403) return { error: 'Jina rejected the key. Check JINA_API_KEY in Vercel.' };
+    if (r.status === 402) return { error: 'The Jina key has run out of credit. Top it up at jina.ai.' };
+    if (!r.ok) return { error: d?.readableMessage || d?.message || `Jina said HTTP ${r.status}` };
+    return { ok: true, tokens: d?.data?.usage?.tokens ?? null };
+  } catch (e) { return { error: e.message || 'Jina could not be reached.' }; }
+}
 
 export default async function handler(req, res) {
   // Callers must be signed in (v3.100.1); see api/_auth.js.
@@ -21,6 +52,10 @@ export default async function handler(req, res) {
   // links=1 (v4.20.2): also return the page's links and whether it is an
   // error page, so a caller can follow the site's own links rather than guess.
   const { url, maxChars, links: withLinks } = req.query;
+  if (req.query.check === 'connection') {
+    const out = await checkJina();
+    return res.status(out.notConfigured ? 503 : out.error ? 502 : 200).json(out);
+  }
   if (!url) return res.status(400).json({ error: 'URL parameter is required' });
 
   // Reject a non-http scheme before the prefix below disguises it: without
@@ -48,17 +83,23 @@ export default async function handler(req, res) {
   const cap = Math.min(Number(maxChars) || 12000, 30000);
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45000);
+  const timeout = setTimeout(() => controller.abort(), 55000);
 
   try {
     const linksMode = withLinks === '1';
-    const headers = linksMode
-      ? { 'Accept': 'application/json', 'X-With-Links-Summary': 'true' }
-      : { 'Accept': 'text/plain', 'X-Return-Format': 'text' };
-    // Optional. Without a key Jina still works but is rate limited by IP.
-    if (process.env.JINA_API_KEY) headers['Authorization'] = `Bearer ${process.env.JINA_API_KEY}`;
-
-    const r = await fetch(`https://r.jina.ai/${target}`, { headers, signal: controller.signal });
+    // A quick read first; if it is nearly empty, once more in a full browser.
+    const read = (browser) => fetch(`https://r.jina.ai/${target}`, { headers: readerHeaders({ linksMode, browser }), signal: controller.signal });
+    let r = await read(false);
+    let usedBrowser = false;
+    if (r.ok) {
+      const raw = await r.clone().text();
+      let content = raw;
+      if (linksMode) { try { const b = JSON.parse(raw); content = String((b?.data || b)?.content || ''); } catch { /* markdown */ } }
+      if (markdownToText(content).trim().length < THIN) {
+        const again = await read(true).catch(() => null);
+        if (again?.ok) { r = again; usedBrowser = true; }
+      }
+    }
 
     if (!r.ok) {
       return res.status(502).json({
@@ -85,9 +126,13 @@ export default async function handler(req, res) {
         return res.status(422).json({ error: 'That page returned almost no readable text. It may be script-rendered or blocked.' });
       }
       const trimmedPlain = plain.length > cap ? plain.slice(0, cap) : plain;
+      const readable = markdownToReadable(content);
       return res.status(200).json({
         url: data.url || target,
         title: data.title || null,
+        // Headings kept, for the website text (v5.3.0).
+        readable: readable.length > cap ? readable.slice(0, cap) : readable,
+        browser: usedBrowser,
         chars: trimmedPlain.length,
         truncated: plain.length > cap,
         text: trimmedPlain,

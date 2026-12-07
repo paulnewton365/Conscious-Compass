@@ -4,7 +4,7 @@
 
 A React-based tool for evaluating brands across eight consciousness attributes using AI-powered analysis.
 
-![Version](https://img.shields.io/badge/version-5.2.1-blue)
+![Version](https://img.shields.io/badge/version-5.3.0-blue)
 ![Framework](https://img.shields.io/badge/framework-v2.18-green)
 ![Status](https://img.shields.io/badge/status-live-brightgreen)
 
@@ -643,6 +643,8 @@ Evidence is gathered automatically and in parallel: website pages, a social scan
 **Three AI engines answer automatically (v5.2.0).** On the AI reputation step, Claude, Perplexity and Grok answer the research prompt through their APIs: one button asks all three at once (only those still empty, or all three again after a confirm), and each has its own Ask automatically button. Claude runs through the existing Claude call with web search (8 searches); Perplexity through the Agent API (`PERPLEXITY_RESEARCH_PRESET`, default low) and Grok with web and X search, both via `check: 'research'` in `api/outside-in.js`, with the sources each used listed at the end. Each answer lands in the engine's usual field, stamped as asked automatically (the API can answer a little differently from the consumer app), and stays editable; asking again over an existing answer confirms first. ChatGPT, Gemini and Copilot are still copied and pasted, and three answers remain enough to continue, so the three automatic answers alone unlock the synthesis. Everything downstream (engine scoring, agreement, the chart) reads them as before.
 
 **No repeat lead stories (v5.2.1).** The newsletter's lead could be the same story two weeks running, because the lead was chosen by rank and topic only. A story that led the live issue or any of the three before it can no longer lead again, however it ranks (`sameStory` and `pickLead` in `api/refresh-stay-conscious-newsletter.js`): the same story means a source page in common, or a headline sharing most of its significant words. Only if every fact-checked story that week is a repeat does one lead again, and the draft's review panel then says so, so it can be swapped before publishing.
+
+**Better website reads through Jina (v5.3.0).** Every website read (the website step's Read the site, the About page checks and the teaser) goes through Jina Reader in `api/scrape.js`, now with `JINA_API_KEY` (its own rate limit in place of the shared one by IP). Each read drops cookie and consent banners and images, and waits up to 20 seconds for the page to settle (`readerHeaders`). A page that comes back nearly empty, usually one that builds its content with JavaScript, is read again in a full browser (`X-Engine: browser`, 30 seconds). The response also carries the page as readable text with its headings and bullets kept (`markdownToReadable` in `src/lib/aboutContent.js`), which is what fills the website step's Website text, so the analysis can tell a headline from body copy. The admin page has a connection check for Jina.
 
 **Grok joins the AI reputation step (v4.22.0).** Grok (xAI) is a sixth AI engine on the AI reputation step, pasted by hand like the other five: an engine card with a link to grok.com and a paste box. It counts toward the three engines needed for the synthesis, appears in the synthesis readiness line and the quality record's sources, goes into the synthesis and the final scoring alongside the other engines, and is named in the report's methodology ("up to six AI engines"), the evaluated inputs and the shared report summary. No new key and no cost.
 

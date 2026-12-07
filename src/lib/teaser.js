@@ -251,7 +251,7 @@ async function scrapePage(url, fetchImpl) {
   if (!r.ok || !body.text) throw new Error(body.error || `Could not read ${url}`);
   // Older scrape responses carry no flag: check the text here too.
   const notFound = body.notFound ?? looksNotFound({ title: body.title, text: body.text });
-  return { url, chars: body.text.length, text: body.text, links: Array.isArray(body.links) ? body.links : [], notFound: !!notFound };
+  return { url, chars: body.text.length, text: body.text, readable: body.readable || '', links: Array.isArray(body.links) ? body.links : [], notFound: !!notFound };
 }
 
 export async function gatherWebsite(input, fetchImpl) {
@@ -276,7 +276,8 @@ export async function gatherWebsite(input, fetchImpl) {
     ? { found: 'page', url: kept[0].url, via, linkText: kept[0].linkText || null }
     : { found: homepageHasAbout(homePage.text) ? 'homepage' : 'none', url: homePage.url, via, linkText: null };
   // The evidence keeps the text, not the link lists.
-  const strip = ({ url, chars, text }) => ({ url, chars, text });
+  // readable keeps the headings, for the website step's text (v5.3.0).
+  const strip = ({ url, chars, text, readable }) => ({ url, chars, text, ...(readable ? { readable } : {}) });
   return { pages: [strip(homePage), ...kept.map(strip)], about };
 }
 

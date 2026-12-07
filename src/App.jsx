@@ -23,7 +23,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.2.1';
+const APP_VERSION = '5.3.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -593,6 +593,13 @@ function GrokCheck() {
     okText={(d) => `${d.keyName ? `key "${d.keyName}", ` : ''}model ${d.model}, a test X search worked${d.fallback ? ` (in the fallback form: ${d.attempt})` : ''}${d.postsFetched ? `, ${d.postsFetched} posts read` : ''}. X audits can run.`} />;
 }
 
+// Jina Reader (v5.3.0): every website read goes through it.
+function JinaCheck() {
+  return <ConnectionCheck field="jina-check" title="Website reads: Jina Reader" url="/api/scrape?check=connection"
+    notConfigured="Not set up: JINA_API_KEY needs adding in Vercel. Reads still work without it, but share a low rate limit." cost="Reads example.com once. A fraction of a cent."
+    okText={() => 'the key works. Website reads use it, with a full-browser retry for pages that load with JavaScript.'} />;
+}
+
 // Bluesky and Podcast Index (v4.28.0), for the channels beyond the main four.
 function BlueskyCheck() {
   return <ConnectionCheck field="bluesky-check" title="Channels beyond the main four: Bluesky" url="/api/channels?check=connection&service=bluesky"
@@ -712,6 +719,7 @@ function AdminPage({ currentUser, onBack }) {
         <SerpApiCheck />
         <PerplexityCheck />
         <GrokCheck />
+        <JinaCheck />
         <BlueskyCheck />
         <PodcastIndexCheck />
 
@@ -4340,7 +4348,7 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
       const w = await gatherWebsite({ websiteUrl: project.websiteUrl }, (url, opts) => fetch(url, opts));
       const pages = (w.pages || []).filter(pg => pg.text);
       if (!pages.length) throw new Error('No page could be read.');
-      const text = `[Read from the site: ${pages.length} page${pages.length === 1 ? '' : 's'}, ${new Date().toISOString().slice(0, 10)}. Correct anything that is wrong.]\n\n${pages.map(pg => `[${pg.url}]\n${pg.text}`).join('\n\n')}`;
+      const text = `[Read from the site: ${pages.length} page${pages.length === 1 ? '' : 's'}, ${new Date().toISOString().slice(0, 10)}. Correct anything that is wrong.]\n\n${pages.map(pg => `[${pg.url}]\n${pg.readable || pg.text}`).join('\n\n')}`;
       const list = pages.map(pg => pg.url).join(', ');
       setWebsiteContent(text); setPagesReviewed(list);
       setAssessmentData({ websiteContent: text, pagesReviewed: list, websiteContentEdited: false });
