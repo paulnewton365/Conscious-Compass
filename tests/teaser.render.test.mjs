@@ -219,7 +219,7 @@ test('full run: evidence saved before scoring, then scored result saved and show
   assert.equal(claudeCalls.filter(c => c.body.useWebSearch).length, 4, 'four web-searched evidence calls');
   // v4.27.0: the view from outside adds optional calls of its own (category
   // questions, purpose over time); they are not the scoring call.
-  const outsideIn = (c) => /Name the 3 companies it most directly competes with|own website at four moments/.test(JSON.stringify(c.body));
+  const outsideIn = (c) => /Name the 3 companies it most directly competes with|Name the 3 companies .* most directly competes with|own website at four moments|careful sustainability-communications reviewer/.test(JSON.stringify(c.body));
   assert.equal(claudeCalls.filter(c => !c.body.useWebSearch && !outsideIn(c)).length, 1, 'one scoring call, without web search');
   const scoringPrompt = claudeCalls.find(c => !c.body.useWebSearch && !outsideIn(c)).body.messages[0].content.at(-1).text;
   assert.ok(scoringPrompt.includes('Do NOT use em-dashes'), 'house formatting rules applied to the scoring call');

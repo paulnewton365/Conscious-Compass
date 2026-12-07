@@ -193,6 +193,33 @@ export async function research(engine, prompt, { fetchImpl = fetch, env = proces
   }
 }
 
+// Share of search and Google ads (v5.4.0), both through SerpApi.
+export async function trends(terms, { geo = '', key = process.env.SERPAPI_API_KEY, fetchImpl = fetch } = {}) {
+  if (!key) return { error: 'SERPAPI_API_KEY is not set.', notConfigured: true };
+  const qs = new URLSearchParams({ engine: 'google_trends', q: terms.join(','), data_type: 'TIMESERIES', date: 'today 12-m', api_key: key });
+  if (geo) qs.set('geo', geo);
+  const r = await withTimeout(fetchImpl, `https://serpapi.com/search.json?${qs}`, {}, 45000);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok || body.error) return { error: body.error || `SerpApi said HTTP ${r.status}` };
+  return { body };
+}
+export async function googleAds(domain, { key = process.env.SERPAPI_API_KEY, fetchImpl = fetch, region = '' } = {}) {
+  if (!key) return { error: 'SERPAPI_API_KEY is not set.', notConfigured: true };
+  const qs = new URLSearchParams({ engine: 'google_ads_transparency_center', text: domain, num: '60', api_key: key });
+  if (region) qs.set('region', region);
+  const r = await withTimeout(fetchImpl, `https://serpapi.com/search.json?${qs}`, {}, 45000);
+  const body = await r.json().catch(() => ({}));
+  // No ads is an empty answer, not an error.
+  if (body.error && /hasn.t returned any results|no results/i.test(body.error)) return { body: { ad_creatives: [], search_information: { total_results: 0 } } };
+  if (!r.ok || body.error) return { error: body.error || `SerpApi said HTTP ${r.status}` };
+  return { body };
+}
+export async function googleAdDetails(advertiserId, creativeId, { key = process.env.SERPAPI_API_KEY, fetchImpl = fetch } = {}) {
+  const qs = new URLSearchParams({ engine: 'google_ads_transparency_center_ad_details', advertiser_id: advertiserId, creative_id: creativeId, api_key: key });
+  const r = await withTimeout(fetchImpl, `https://serpapi.com/search.json?${qs}`, {}, 30000);
+  return r.ok ? r.json().catch(() => ({})) : {};
+}
+
 export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   if (!(await requireUser(req, res, { fetchImpl }))) return;
   res.setHeader('Cache-Control', 'private, no-store');
@@ -213,6 +240,23 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
     if (check === 'answer') {
       const out = await answer(b.engine, clip(b.question, 300), { fetchImpl });
       return res.status(out.error ? (out.notConfigured ? 503 : out.rateLimited ? 429 : 502) : 200).json(out);
+    }
+    if (check === 'trends') {
+      const terms = (Array.isArray(b.terms) ? b.terms : []).map(t => clip(t, 60)).filter(Boolean).slice(0, 5);
+      if (!terms.length) return res.status(400).json({ error: 'No search terms.' });
+      const out = await trends(terms, { geo: /^[A-Z]{2}$/.test(String(b.geo || '')) ? b.geo : '', fetchImpl });
+      return res.status(out.error ? (out.notConfigured ? 503 : 502) : 200).json(out);
+    }
+    if (check === 'ads') {
+      const domain = clip(String(b.domain || '').replace(/^https?:\/\/(www\.)?/i, '').split('/')[0], 120);
+      if (!domain) return res.status(400).json({ error: 'No domain.' });
+      const out = await googleAds(domain, { fetchImpl });
+      if (out.error) return res.status(out.notConfigured ? 503 : 502).json(out);
+      // The words of up to four recent text ads.
+      const ids = (out.body.ad_creatives || []).filter(x => String(x.format).toLowerCase() === 'text' && x.ad_creative_id && x.advertiser_id)
+        .sort((x, y) => Number(y.last_shown || 0) - Number(x.last_shown || 0)).slice(0, 4).map(x => ({ id: x.ad_creative_id, advertiserId: x.advertiser_id }));
+      const details = await Promise.all(ids.map(d => googleAdDetails(clip(d.advertiserId, 40), clip(d.id, 40), { fetchImpl }).catch(() => ({}))));
+      return res.status(200).json({ ...out, details });
     }
     if (check === 'research') {
       const out = await research(b.engine, b.prompt, { fetchImpl });
