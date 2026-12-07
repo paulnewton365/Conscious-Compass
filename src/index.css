@@ -12,17 +12,10 @@
 /* ── Carried forward ──────────────────────────────────────
    The pre-restyle stylesheet is gone: it defined 52 of the same
    classes as the design system, including every button, and set
-   properties the new rules never reset, which is why underlines,
-   button colours and alignment kept leaking through. These few
-   rules are the ones the system does not cover and the app still
-   uses. */
-.dc-pill-o { font-size: 11px; font-weight: 700; border: 1px solid var(--antenna-rule);
+   properties the new rules never reset, which is why underlines { font-size: 11px; font-weight: 700; border: 1px solid var(--antenna-rule);
                 color: var(--antenna-muted); padding: 4px 8px; white-space: nowrap; }
 /* Score adjustment: three numbers keep their columns but tighten */
   .dc-adj-row { gap: 6px !important; }
-/* Band ranges only appear once the labels stack: at full width each label
-   already sits beneath its own segment of the bar. */
-.dc-band-range { display: none; }
 
 /* Conscious Compass — app tokens + dc-* rules (direction 1b)
    Paste into src/index.css. Self-host Newsreader 400 and Hanken Grotesk 400/500/600/700 from public/. */
@@ -1923,11 +1916,6 @@ button { font: inherit; color: inherit; }
    own rule. A second line and its space read as an empty band. */
 .dc-page-head { padding-bottom: 0; border-bottom: 0; margin-bottom: var(--cc-s-6); }
 
-/* The score adjustment panel runs the width of the attribute grid; as one
-   cell it left most of a row blank. Its table spreads to match. */
-.dc-attr-span { grid-column: 1 / -1; }
-.dc-attr-span table { width: 100%; }
-
 /* Findings under the lens panel: two columns of sentences, each with a small
    key showing whether it supports the score or works against it. */
 .dc-findings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -1948,7 +1936,6 @@ button { font: inherit; color: inherit; }
 
 /* Assessment quality record (v4.19.0) */
 .dc-quality-box { border-top: var(--cc-border); padding-top: var(--cc-s-4); display: flex; flex-direction: column; gap: 8px; }
-.dc-quality-na { display: flex; flex-direction: column; gap: 6px; }
 .dc-textarea.is-sm { min-height: 64px; font-size: 13px; }
 .dc-table-wrap { overflow-x: auto; margin: 12px 0; }
 .dc-quality-label { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 2px 8px; color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
@@ -2227,3 +2214,8 @@ button { font: inherit; color: inherit; }
   .dc-ms-claims li { grid-template-columns: 1fr; gap: 6px; }
   .dc-ms-claims .dc-oi-mark { width: auto; justify-self: start; }
 }
+
+/* v5.4.2: admin connections, grouped and compact. */
+.dc-conns { display: flex; flex-direction: column; gap: 10px; margin-bottom: var(--cc-s-8, 40px); }
+.dc-conns > .dc-meta { margin: 0 0 6px; }
+.dc-conn { margin: 0; }

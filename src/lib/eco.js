@@ -23,8 +23,6 @@
 // AWAKE from framework 2.15; SENTIENT and INTENTIONAL before.
 // ─────────────────────────────────────────────────────────────
 
-export const ECO_VERSION = '2.0';
-
 import { versionAtLeast } from '../data/rubric.js';
 
 // The score lift for earned creative in use (framework 2.11). From 2.15 it

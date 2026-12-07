@@ -73,8 +73,8 @@ export function engineScoringPrompt(brand, answers) {
   const blocks = answers.map(a => `=== ${a.name.toUpperCase()} ===\n${String(a.text || '').slice(0, 9000)}`).join('\n\n');
   return `Below are answers from ${answers.length} AI engines, each asked the same nine questions about ${brand}: 1 Brand understanding, 2 Purpose and mission, 3 How they work, 4 Personality and voice, 5 Values, 6 Reputation (including credibility), 7 Authenticity, 8 Relevance, 9 Digital presence and findability.
 
-Score each engine's answer to each question from 1 to 10 for how clear, specific, well-evidenced and favourable a picture of the brand that engine gives on that question:
-- 9 to 10: a clear, specific picture backed by named evidence, and favourable.
+Score each engine's answer to each question from 1 to 10 for how clear, specific, well-evidenced and favorable a picture of the brand that engine gives on that question:
+- 9 to 10: a clear, specific picture backed by named evidence, and favorable.
 - 6 to 8: a reasonable picture with some specifics, or a clear but mixed one.
 - 3 to 5: vague, generic, thin or noticeably mixed.
 - 1 to 2: nothing found, the wrong entity, or a clearly negative picture.

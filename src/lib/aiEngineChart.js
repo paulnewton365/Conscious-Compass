@@ -6,7 +6,6 @@ import { AI_ENGINES, convergenceFrom } from './aiConvergence.js';
 
 export const ENGINE_COLORS = { claude: '#257de0', chatgpt: '#f47230', gemini: '#00b894', perplexity: '#f2a600', copilot: '#ee7fac', grok: '#008a17' };
 export const AGREE_WORDS = { converge: 'Agree', mixed: 'Mixed', diverge: 'Split' };
-export const AI_CHART_TITLE = 'How the AI engines see the brand';
 export const AI_CHART_CAPTION = 'How each AI engine describes the brand, question by question. Each dot is one engine; the band runs from the lowest engine score to the highest, so the wider it is, the more the engines disagree.';
 export const AI_CHART_KEY = [
   ['The score', '1 to 10 for how clear, specific, well evidenced and favorable a picture of the brand each engine gives on that question. 1 is vague, wrong or unfavorable; 10 is clear, accurate and favorable.'],

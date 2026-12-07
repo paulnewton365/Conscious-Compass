@@ -164,7 +164,7 @@ export function buildSlideShapes(d, rels = {}) {
   s.push(textBox('Measured by', L.leftX, L.footY, L.leftW, L.footH + 6,
     para(run(d?.source === 'full' ? 'SCORES MEASURED BY THE CONSCIOUS COMPASS FULL ASSESSMENT' : 'INDICATIVE SCORES MEASURED BY THE CONSCIOUS COMPASS TEASER ASSESSMENT', { size: 15, color: C.dim, tracking: 0.18 }), { size: 15, lineHeight: 1.2 })));
 
-  (d.lensKeys || [['credibility'], ['trust'], ['reputation'], ['authenticity']]).map(([key]) => [key, key.toUpperCase()])
+  (d.lensKeys || [['reputation'], ['trust'], ['relevance'], ['authenticity']]).map(([key]) => [key, key.toUpperCase()])
     .forEach(([key, label], i) => {
       const x = L.leftX + i * (L.tileW + L.tileGap);
       s.push(rect(`Tile ${label}`, x, L.tileY, L.tileW, L.tileH, C.panel, { line: C.keyline, lineW: 1 }));

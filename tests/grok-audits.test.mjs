@@ -304,7 +304,7 @@ test('v4.24.2: connection checks for Perplexity and Grok on the admin page', asy
   assert.match(res.body.error, /blocked or disabled/);
   delete process.env.XAI_API_KEY;
 
-  assert.ok(app.includes('<SerpApiCheck />\n        <PerplexityCheck />\n        <GrokCheck />'));
+  assert.ok(app.includes('<SerpApiCheck />\n          <PerplexityCheck />\n          <GrokCheck />'));
   assert.ok(app.includes('data-field={`${src.id}-error`}'), 'a skipped teaser source shows its reason');
   assert.ok(app.includes('url="/api/media-audit?check=1"') && app.includes('url="/api/grok?check=1"'));
 });

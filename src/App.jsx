@@ -26,7 +26,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.4.1';
+const APP_VERSION = '5.4.2';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -547,11 +547,12 @@ function SerpApiCheck() {
     } catch (e) { setState({ error: e.message }); }
   };
   return (
-    <div className="dc-alert" data-field="serpapi-check" style={{ marginBottom: 24 }}>
-      <strong>Audience questions: SerpApi</strong>
+    <div className="dc-alert dc-conn" data-field="serpapi-check">
+      <strong>Google search, audience questions, category visibility, share of search, ads and reviews: SerpApi</strong>
       <div className="dc-inline">
         <button type="button" className="btn-secondary is-sm" onClick={run} disabled={state?.running}>{state?.running ? 'Checking...' : 'Check connection'}</button>
-        {state?.ok && <span className="dc-meta">Connected{state.plan ? ` · ${state.plan}` : ''}{state.searchesLeft !== null ? ` · ${state.searchesLeft} searches left` : ''}{state.usedThisMonth !== null ? ` · ${state.usedThisMonth} used this month` : ''}. A teaser uses up to {searchBudget('teaser')}, a full assessment up to {searchBudget('full')}.</span>}
+        {state?.ok && <span className="dc-meta">Connected{state.plan ? ` · ${state.plan}` : ''}{state.searchesLeft !== null ? ` · ${state.searchesLeft} searches left` : ''}{state.usedThisMonth !== null ? ` · ${state.usedThisMonth} used this month` : ''}. A teaser uses up to about {searchBudget('teaser') + 13} searches, a full assessment up to about {searchBudget('full') + 37}.</span>}
+        {!state && <span className="dc-meta">Reads the plan and this month's usage. Free.</span>}
         {state?.error && <span className="dc-note is-warn">{state.error}</span>}
       </div>
     </div>
@@ -572,7 +573,7 @@ function ConnectionCheck({ field, title, url, notConfigured, okText, cost }) {
     } catch (e) { setState({ error: e.message }); }
   };
   return (
-    <div className="dc-alert" data-field={field} style={{ marginBottom: 24 }}>
+    <div className="dc-alert dc-conn" data-field={field}>
       <strong>{title}</strong>
       <div className="dc-inline">
         <button type="button" className="btn-secondary is-sm" onClick={run} disabled={state?.running}>{state?.running ? 'Checking...' : 'Check connection'}</button>
@@ -605,12 +606,12 @@ function JinaCheck() {
 
 // Bluesky and Podcast Index (v4.28.0), for the channels beyond the main four.
 function BlueskyCheck() {
-  return <ConnectionCheck field="bluesky-check" title="Channels beyond the main four: Bluesky" url="/api/channels?check=connection&service=bluesky"
+  return <ConnectionCheck field="bluesky-check" title="Other channels: Bluesky" url="/api/channels?check=connection&service=bluesky"
     notConfigured="Not set up: BLUESKY_HANDLE and BLUESKY_APP_PASSWORD need adding in Vercel." cost="Signs in with the app password and runs one test search. Free."
     okText={(d) => `signed in as ${d.handle}${d.searchWorked ? ', and a test search worked' : `. ${d.note || 'The test search did not answer.'}`}. Bluesky reads can run.`} />;
 }
 function PodcastIndexCheck() {
-  return <ConnectionCheck field="podcastindex-check" title="Channels beyond the main four: Podcast Index" url="/api/channels?check=connection&service=podcasts"
+  return <ConnectionCheck field="podcastindex-check" title="Other channels: Podcast Index" url="/api/channels?check=connection&service=podcasts"
     notConfigured="Not set up: PODCASTINDEX_API_KEY and PODCASTINDEX_API_SECRET need adding in Vercel." cost="Runs one test search. Free."
     okText={() => 'the key and secret work, and a test search answered. Podcast reads can run.'} />;
 }
@@ -638,7 +639,8 @@ function AdminPage({ currentUser, onBack }) {
     setLoading(false);
   }
 
-  useEffect(() => { loadUsers(); }, []);
+  // Deferred a tick, so the effect itself sets no state (QA v5.4.2).
+  useEffect(() => { Promise.resolve().then(loadUsers); }, []);
 
   const handleApprove = async (userId) => {
     await approveUser(userId);
@@ -719,12 +721,18 @@ function AdminPage({ currentUser, onBack }) {
           </div>
         </div>
 
-        <SerpApiCheck />
-        <PerplexityCheck />
-        <GrokCheck />
-        <JinaCheck />
-        <BlueskyCheck />
-        <PodcastIndexCheck />
+        {/* v5.4.2: the outside services, grouped, so a key that stopped
+            working is found in one place. */}
+        <section className="dc-conns" data-field="connections">
+          <h2 className="dc-h is-card">Connections</h2>
+          <p className="dc-meta">Check that each outside service answers with the key set in Vercel. Run a check after adding or changing a key.</p>
+          <SerpApiCheck />
+          <PerplexityCheck />
+          <GrokCheck />
+          <JinaCheck />
+          <BlueskyCheck />
+          <PodcastIndexCheck />
+        </section>
 
         <AssessmentQualityAdmin currentUser={currentUser} adminName={users.find(u => u.id === currentUser?.id)?.full_name || null} />
 
@@ -1396,7 +1404,8 @@ function SpiderChart({ scores, animate = true, total = null }) {
   const [progress, setProgress] = useState(moving ? 0 : 1);
 
   useEffect(() => {
-    if (!moving) { setProgress(1); return; }
+    // Without motion the chart starts drawn (progress begins at 1).
+    if (!moving) return;
     // Small delay so the page has painted before the animation begins
     const delay = setTimeout(() => {
       const duration = 2500;
@@ -1728,7 +1737,7 @@ function useReveal(threshold = 0.25, duration = 900) {
 
   useEffect(() => {
     if (!inView) return;
-    if (typeof window === 'undefined' || !window.requestAnimationFrame) { setProgress(1); return; }
+    if (typeof window === 'undefined' || !window.requestAnimationFrame) { const t = setTimeout(() => setProgress(1), 0); return () => clearTimeout(t); }
     let raf;
     const start = performance.now();
     // easeOutCubic
@@ -3466,7 +3475,7 @@ function AssessmentQualityAdmin({ currentUser, adminName }) {
           <summary>History ({history.length})</summary>
           <div className="dc-table-wrap">
             <table className="dc-table">
-              <thead><tr><th>Brand</th><th>Assessor</th><th>Saved</th><th>Judgement</th><th>Review</th></tr></thead>
+              <thead><tr><th>Brand</th><th>Assessor</th><th>Saved</th><th>Judgment</th><th>Review</th></tr></thead>
               <tbody>
                 {history.map(r => (
                   <tr key={r.id}>
@@ -6247,7 +6256,7 @@ ${reputationFlags}` : ''}`;
 
   const fetchTrustpilot = () => fetchSignal(
     'Trustpilot',
-    `Find the Trustpilot profile for "${project.brandName}". Report the overall rating, number of reviews, and the split between positive and negative. Summarise the recurring praise and the recurring complaints in the customers' own framing. Note how the brand responds to reviews. If there is no Trustpilot presence, say so.`,
+    `Find the Trustpilot profile for "${project.brandName}". Report the overall rating, number of reviews, and the split between positive and negative. Summarize the recurring praise and the recurring complaints in the customers' own framing. Note how the brand responds to reviews. If there is no Trustpilot presence, say so.`,
     '[Auto-fetched: Trustpilot]',
     setTrustpilotContent
   );
@@ -6389,7 +6398,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
         </div>
         <pre className="dc-prompt">{aiPerceptionPrompt.substring(0, 400)}...</pre>
         <div className="dc-action-foot">
-          <p>Customised for <strong>{project.brandName}</strong> · {industryName}</p>
+          <p>Customized for <strong>{project.brandName}</strong> · {industryName}</p>
           <button type="button" className="btn-primary is-on-dark" onClick={() => copyToClipboard(aiPerceptionPrompt)}>Copy prompt</button>
         </div>
       </section>
@@ -6793,7 +6802,7 @@ Write in flowing prose with specific examples. End with priority recommendations
         'Run auto-assess.',
         'Add any coverage the audit cannot reach, such as paywalled trade press or a client\'s clip report.',
         'Add your observations, then run the analysis and continue to the report.',
-      ], note: 'Social pickup and third-party proof are optional. Each adds evidence the analysis reads.' }}
+      ], note: 'The other reads in the panel are optional. Each adds evidence the analysis reads.' }}
       rail={<AssessRail items={completionItems} next="the report" canProceed={canProceed} onProceed={handleProceed} onSaveExit={onSaveExit} saving={savingExit} />}>
 
       <StepSearchPanel search={search} status={searchStatus} stale={searchStale} signals={STEP_SIGNALS.earnedMedia} onRefresh={onRefreshSearch} />
@@ -6914,6 +6923,8 @@ function useSectionReveal(deps) {
     }, { threshold: 0.08 });
     nodes.forEach(n => obs.observe(n));
     return () => obs.disconnect();
+  // The caller passes the values that should re-run it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }
 
@@ -8398,8 +8409,8 @@ Return the complete revised readout as prose. No preamble, no notes about what y
     const div = '─'.repeat(50);
 
     // Top line
-    let text = `${project.brandName} — Conscious Compass Assessment\n`;
-    text += `Overall Score: ${overall}/100 — ${stage.name}\n`;
+    let text = `${project.brandName}: Conscious Compass Assessment\n`;
+    text += `Overall Score: ${overall}/100, ${stage.name}\n`;
     if (scores.headline) text += `"${scores.headline}"\n`;
     text += `${project.brandName} demonstrates strength in ${summaryPicks(sortedAttrs).strengths.join(' and ')}, with opportunities to grow in ${summaryPicks(sortedAttrs).growth.join(' and ')}.\n`;
 
@@ -8420,7 +8431,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
     ATTRIBUTES.forEach(attr => {
       const s = scores[attr.id];
       if (!s) return;
-      text += `\n${attr.name} (${attr.fullName}) — ${s.score}/100\n`;
+      text += `\n${attr.name} (${attr.fullName}): ${s.score}/100\n`;
       if (s.findings || s.summary) text += `${s.findings || s.summary}\n`;
       if (s.impact) text += `What's driving it: ${s.impact}\n`;
       if (s.actions) text += `To improve the score: ${s.actions}\n`;
@@ -8581,12 +8592,12 @@ Return the complete revised readout as prose. No preamble, no notes about what y
         } catch { return null; }
       };
 
-      // ── Summarise assessment sections via Claude ───────────────
+      // ── Summarize assessment sections via Claude ───────────────
       const summariseSection = async (content, sectionName) => {
         if (!content || content.length < 200) return content;
         const prompt = `You are preparing a concise section of a brand assessment report.
 
-Below is the full ${sectionName} assessment for a brand. Summarise it into 3-4 tight paragraphs covering:
+Below is the full ${sectionName} assessment for a brand. Summarize it into 3-4 tight paragraphs covering:
 - The key observations and findings that most affected the score
 - The most significant risks or gaps identified  
 - The priority recommendations
@@ -12218,7 +12229,7 @@ function ClientLinksModal({ assessments, profile, onClose }) {
     if (err) { setError('Could not load client links. Has the migration been run?'); return; }
     setLinks(data || []);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { Promise.resolve().then(load); }, []);
 
   const urlFor = (token) => `${window.location.origin}${window.location.pathname}?client=${token}`;
 
@@ -13741,7 +13752,7 @@ function SharedReportView({ report, onClose }) {
               title: 'Narrative leadership without credibility infrastructure',
               attributes: ['Awake', 'Intentional'],
               scores: [s('AWAKE'), s('INTENTIONAL')],
-              tension: `${project.brandName} scores well for shaping narratives (${s('AWAKE')}) but lacks the credibility infrastructure — trademarks, awards, executive visibility, client evidence — to sustain that authority (${s('INTENTIONAL')}). Audiences encounter a brand that sounds like a leader but cannot prove it. The gap erodes trust at the moment of consideration.`,
+              tension: `${project.brandName} scores well for shaping narratives (${s('AWAKE')}) but lacks the proof to sustain that authority (trademarks, awards, executive visibility, client evidence) (${s('INTENTIONAL')}). Audiences encounter a brand that sounds like a leader but cannot prove it. The gap erodes trust at the moment of consideration.`,
               signal: 'High ambition, thin proof.',
             });
           }
@@ -15297,7 +15308,7 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
                     <div className="dc-rec-tags">
                       {svc.attributes?.map(a => <span key={a} className="dc-pill">{a}</span>)}
                       {svc.beyondCatalogue && (
-                        <span className="dc-pill" data-field="beyond-catalogue" title="Not one of the standing services: this read argued for it specifically">Beyond the catalogue</span>
+                        <span className="dc-pill" data-field="beyond-catalogue" title="Not one of the standing services: this read argued for it specifically">Beyond the catalog</span>
                       )}
                     </div>
                   )}
@@ -16319,7 +16330,7 @@ function UIKitPage() {
         </div>
       </div>
 
-      <KitSection title="Colour" note="Swatches read from the tokens themselves, so a changed token shows here first.">
+      <KitSection title="Color" note="Swatches read from the tokens themselves, so a changed token shows here first.">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 2 }}>
           {KIT_COLORS.map(([v, use]) => (
             <div key={v} className="dc-block" style={{ padding: 0, overflow: 'hidden' }}>
@@ -16580,6 +16591,8 @@ function AppContent() {
     initialHashHandled.current = true;
     window.addEventListener('popstate', applyHash);
     return () => window.removeEventListener('popstate', applyHash);
+  // Once, on load: the routes table is rebuilt every render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [savedAssessments, setSavedAssessments] = useState([]);

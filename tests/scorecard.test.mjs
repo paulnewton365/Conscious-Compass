@@ -7,21 +7,11 @@ import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
 import { ATTRIBUTES } from '../src/data/rubric.js';
 import {
-  cardNameSize, slideNameSize,
   scorecardReady, scorecardData, buildSlidePptx, exportScorecardPdf, exportScorecardSlide, cardFilename, TRIM, BLEED, SLIDE,
 } from '../src/lib/scorecard.js';
 
 const tpl = (n) => readFileSync(new URL(`./fixtures/templates/${n}`, import.meta.url), 'utf8');
-const D = { brand: 'Acme & Sons', sector: 'Energy & Utilities', baseline: 51, overall: 65, credibility: 69, trust: 65, reputation: 66, authenticity: 62, img: 'data:image/jpeg;base64,AAAA' };
-
-// Style attributes carry no brand data apart from the name size, so comparing
-// them against the template is a direct fidelity check.
-test('name sizes follow the template ladders', () => {
-  assert.deepEqual(['Nasdaq', 'Autodesk', 'Wells Fargo', 'Mitsubishi Heavy Industries'].map(cardNameSize), ['34px', '34px', '25px', '13px']);
-  assert.deepEqual(['Nasdaq', 'Wells Fargo', 'Mitsubishi Heavy Industries'].map(slideNameSize), ['84px', '66px', '40px']);
-  assert.equal(cardNameSize('Mercedes-Benz High-Power Charging'), '13px');
-  assert.equal(slideNameSize('CarbonQuest'), '66px');
-});
+const D = { brand: 'Acme & Sons', sector: 'Energy & Utilities', baseline: 51, overall: 65, reputation: 69, trust: 65, relevance: 66, authenticity: 62, img: 'data:image/jpeg;base64,AAAA' };
 
 test('a scorecard needs a score, a brand image and a baseline', () => {
   const rec = { brand_name: 'Acme', result: { overall: 60, lensScores: {} }, hero_image: 'data:,' };
@@ -156,7 +146,7 @@ test('the front carries the brand, every score and the fixed copy', () => {
     assert.ok(drawn.replace(/\s/g, '').includes(word.replace(/\s/g, '')), word);
   }
   ['65', '51', '69', '66', '62'].forEach(v => assert.ok(drawn.includes(v), v));
-  ['CREDIBILITY', 'TRUST', 'REPUTATION', 'AUTHENTICITY'].forEach(l => assert.ok(drawn.includes(l), l));
+  ['REPUTATION', 'TRUST', 'RELEVANCE', 'AUTHENTICITY'].forEach(l => assert.ok(drawn.includes(l), l));
   assert.ok(drawn.includes('MEASUREDBYTHECONSCIOUSCOMPASSTEASERASSESSMENT'.slice(0, 8)) || drawn.includes('MEASURED'));
   assert.ok(drawn.includes('AREYOU') || drawn.includes('ARE YOU'));
 });
@@ -282,7 +272,7 @@ test('the slide is native shapes and text, not a picture of the frame', () => {
   assert.ok(shapes > 20, `expected a shape per element, got ${shapes}`);
   // Every word a reader sees is real text.
   for (const t of ['ACME &amp; SONS', 'CONSEQUENTIAL', 'BRANDS ARE', 'CONSCIOUS BRANDS', 'YOUR COMPASS', 'INDUSTRY AVERAGE',
-    'CREDIBILITY', 'TRUST', 'REPUTATION', 'AUTHENTICITY', 'antennagroup.com', 'ARE YOU', 'CONSCIOUS?']) {
+    'REPUTATION', 'TRUST', 'RELEVANCE', 'AUTHENTICITY', 'antennagroup.com', 'ARE YOU', 'CONSCIOUS?']) {
     assert.ok(xml.includes(`<a:t>${t}</a:t>`), t);
   }
   ['65', '51', '69', '66', '62'].forEach(v => assert.ok(xml.includes(`<a:t>${v}</a:t>`), v));
@@ -378,7 +368,7 @@ test('the slide follows the cleaned-up reference deck (v3.52)', () => {
   // plate label 20 bold, chip label 16.
   assert.ok(xml.includes(`sz="${58 * 50}"`), 'headline 58px');
   assert.ok(body.includes(`sz="${23 * 50}"`), 'body 23px');
-  const tile = xml.slice(xml.indexOf('name="CREDIBILITY value"'), xml.indexOf('name="Tile TRUST"'));
+  const tile = xml.slice(xml.indexOf('name="REPUTATION value"'), xml.indexOf('name="Tile TRUST"'));
   assert.ok(tile.includes(`sz="${66 * 50}"`), 'tile value 66px');
   const plateLabel = xml.slice(xml.indexOf('name="Compass score label"'), xml.indexOf('name="Compass score value"'));
   assert.ok(plateLabel.includes(`sz="${24 * 50}"`) && plateLabel.includes('b="1"'), 'plate label 24px bold');

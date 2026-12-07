@@ -39,11 +39,6 @@ export const TRIM = { w: 5, h: 7 };           // inches
 export const BLEED = 0.125;                    // inches on every side
 export const SLIDE = { w: 1920, h: 1080 };     // px
 
-
-// Type scales from the templates, driven by the length of the brand name.
-export const cardNameSize = (brand) => { const n = String(brand || '').length; return n > 24 ? '13px' : n > 16 ? '17px' : n > 9 ? '25px' : '34px'; };
-export const slideNameSize = (brand) => { const n = String(brand || '').length; return n > 24 ? '40px' : n > 16 ? '54px' : n > 9 ? '66px' : '84px'; };
-
 // What a teaser has to have before a scorecard can be made.
 export function scorecardReady(record, baseline) {
   const missing = [];

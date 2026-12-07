@@ -911,7 +911,7 @@ export function getAllRecommendations(scores, options = {}) {
 
   // Process attributes in order of lowest score first
   const sortedAttrs = Object.entries(scores)
-    .filter(([key, val]) => val && typeof val.score === 'number')
+    .filter(([, val]) => val && typeof val.score === 'number')
     .sort((a, b) => a[1].score - b[1].score);
 
   for (const [attrId, attrData] of sortedAttrs) {
@@ -1133,25 +1133,4 @@ export function getForceIncludeServicesFromAIReputation(aiReputationSynthesis, a
   }
   
   return forceInclude;
-}
-
-/**
- * Format budget for display
- */
-export function formatBudget(service) {
-  if (!service?.budget) return 'Contact for pricing';
-  const { low, high } = service.budget;
-  const fmt = n => n >= 1000 ? `$${(n / 1000).toFixed(0)}K` : `$${n}`;
-  return `${fmt(low)} - ${fmt(high)}`;
-}
-
-/**
- * Format term for display
- */
-export function formatTerm(service) {
-  if (!service?.weeks) return '';
-  const { low, high } = service.weeks;
-  if (low === 52 && high === 52) return 'Annual';
-  if (low === high) return `${low} weeks`;
-  return `${low}-${high} weeks`;
 }

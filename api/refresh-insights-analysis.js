@@ -122,7 +122,7 @@ export default async function handler(req, res) {
     const prompt = `You are a brand strategist at Antenna Group, a brand strategy agency. You have just run Brand Consciousness assessments on the following brands and you are identifying thought leadership storytelling opportunities — the kinds of stories Antenna Group could write, speak about, or publish based on what the data reveals.
 
 Brand Consciousness is a proprietary framework with 8 attributes:
-AWAKE (Narrative Leadership), AWARE (Audience Understanding), REFLECTIVE (Authenticity), ATTENTIVE (Experience Quality), COGENT (Strategic Intelligence), SENTIENT (Emotional Connection), VISIONARY (Future Vision), INTENTIONAL (Organisational Credibility).
+AWAKE (Narrative Leadership), AWARE (Audience Understanding), REFLECTIVE (Authenticity), ATTENTIVE (Experience Quality), COGENT (Strategic Intelligence), SENTIENT (Emotional Connection), VISIONARY (Future Vision), INTENTIONAL (Organizational Credibility).
 
 PORTFOLIO OVERVIEW (${totalBrands} brands across ${sectorSummaries.length} sectors):
 Portfolio average: ${avgScore}/100
@@ -146,7 +146,7 @@ ${crossSectorSpread.map(c => `  ${c.attr}: spread ${c.spread}pts (low ${c.min} �
 BRANDS ASSESSED:
 ${results.map(r => `${r.brand_name} (${r.industry || 'unspecified'}, ${r.business_model || ''}, score: ${r.total_score})`).join('\n')}
 
-Based on this data — particularly the full sector attribute matrix, the cross-sector spread, and where sectors diverge or converge on specific attributes — identify 3 to 5 thought leadership stories Antenna Group could tell. Each story should be grounded in a specific pattern, tension, or insight from the data. Prioritise stories that emerge from cross-sector attribute comparisons, unexpected gaps, or attributes with high spread. These should be publishable angles: blog posts, talks, LinkedIn articles, or POV pieces.
+Based on this data — particularly the full sector attribute matrix, the cross-sector spread, and where sectors diverge or converge on specific attributes — identify 3 to 5 thought leadership stories Antenna Group could tell. Each story should be grounded in a specific pattern, tension, or insight from the data. Prioritize stories that emerge from cross-sector attribute comparisons, unexpected gaps, or attributes with high spread. These should be publishable angles: blog posts, talks, LinkedIn articles, or POV pieces.
 
 For each story write:
 - A punchy headline (max 12 words)

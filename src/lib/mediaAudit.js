@@ -9,7 +9,6 @@
 
 export const MEDIA_AUDIT_PREFIX = '[Media audit: Perplexity web research';
 // Six months (v4.20.1; 90 days in v4.20.0). Matches api/media-audit.js.
-export const MEDIA_AUDIT_DAYS = 182;
 export const MEDIA_AUDIT_WINDOW = 'last six months';
 // Ten seconds between checks, backing off to a minute while Perplexity is
 // rate limiting (v4.24.6).

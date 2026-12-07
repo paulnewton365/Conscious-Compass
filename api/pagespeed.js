@@ -44,7 +44,7 @@ export default async function handler(req, res) {
     } catch (err) {
       if (err.name === 'AbortError') {
         return res.status(504).json({
-          error: 'Google took too long to analyse this site. Large or slow pages sometimes time out, try again or use the Manual button.'
+          error: 'Google took too long to analyze this site. Large or slow pages sometimes time out, try again or use the Manual button.'
         });
       }
       throw err;

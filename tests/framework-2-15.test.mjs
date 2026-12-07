@@ -107,12 +107,10 @@ test('the lift goes to Sentient and Awake from 2.15; scores from before keep Sen
 // ── The Reputation lens ──
 
 test('Reputation draws on the attributes that hold the evidence of promises kept; Attentive carries little', () => {
-  // 2.19 moved these to the legacy set, read for scores made before it.
-  const rep = rubric.LEGACY_TRUST_LENSES.find(l => l.id === 'reputation').weights;
-  assert.deepEqual(rep, { REFLECTIVE: 30, VISIONARY: 25, AWAKE: 15, INTENTIONAL: 15, AWARE: 10, ATTENTIVE: 5 });
+  // 2.19 merged credibility into it; the legacy weights were retired in v5.4.2.
+  const rep = rubric.TRUST_LENSES.find(l => l.id === 'reputation').weights;
   assert.equal(Object.values(rep).reduce((a, b) => a + b, 0), 100);
-  // The other lenses are unchanged.
-  assert.deepEqual(rubric.LEGACY_TRUST_LENSES.find(l => l.id === 'credibility').weights, { INTENTIONAL: 35, AWAKE: 20, COGENT: 15, AWARE: 15, SENTIENT: 10, ATTENTIVE: 5 });
+  assert.equal(rep.ATTENTIVE, 5);
   assert.deepEqual(rubric.TRUST_FOUNDATION.weights, { REFLECTIVE: 40, AWARE: 20, SENTIENT: 10, VISIONARY: 10, INTENTIONAL: 10, COGENT: 10 });
 });
 

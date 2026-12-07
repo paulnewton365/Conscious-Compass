@@ -977,7 +977,7 @@ test('a service beyond the catalogue is flagged in the report', async () => {
   assert.ok(svc.textContent.includes('Partner Co-marketing Program'));
   const flags = svc.querySelectorAll('[data-field="beyond-catalogue"]');
   assert.equal(flags.length, 1, 'only the proposed one is flagged');
-  assert.ok(flags[0].textContent.includes('Beyond the catalogue'));
+  assert.ok(flags[0].textContent.includes('Beyond the catalog'));
   await act(async () => root.unmount());
 });
 
@@ -1069,11 +1069,11 @@ test('the UI kit renders every component group against the live stylesheet', asy
   const root = client.createRoot(container);
   await act(async () => { root.render(h(App.UIKitPage, {})); });
   const sections = [...container.querySelectorAll('[data-kit-section]')].map(el => el.getAttribute('data-kit-section'));
-  for (const s of ['Colour', 'Type scale', 'Buttons', 'Form fields', 'Surfaces', 'Scores', 'Chips, pills and confidence', 'Tabs and rows', 'Alerts', 'Loading']) {
+  for (const s of ['Color', 'Type scale', 'Buttons', 'Form fields', 'Surfaces', 'Scores', 'Chips, pills and confidence', 'Tabs and rows', 'Alerts', 'Loading']) {
     assert.ok(sections.includes(s), `${s} section`);
   }
   // the swatches read the tokens rather than repeating hex values
-  const swatches = container.querySelectorAll('[data-kit-section="Colour"] .dc-block');
+  const swatches = container.querySelectorAll('[data-kit-section="Color"] .dc-block');
   assert.ok(swatches.length >= 15, `expected the palette, found ${swatches.length}`);
   assert.ok(container.innerHTML.includes('var(--cc-rust)'), 'colour comes from the tokens');
   assert.ok(container.innerHTML.includes('var(--cc-serif)'), 'the serif scale is shown');

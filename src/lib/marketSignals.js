@@ -155,25 +155,6 @@ export function normalizePaid(raw) {
 export const PAID_STATUS_WORDS = { active: 'Running now', recent: 'In the last six months', none: 'None found', unknown: 'Not confirmed' };
 export const FIT_WORDS = { matches: 'Matches the website story', partly: 'Partly matches the website story', different: 'Tells a different story from the website', unknown: 'Fit not confirmed' };
 export const PURPOSE_PAID_WORDS = { leads: 'Purpose leads the ads', present: 'Purpose appears in the ads', absent: 'Purpose is absent from the ads', unknown: 'Purpose not confirmed' };
-export function paidText({ google = null, social = null } = {}, { ranAt = null } = {}) {
-  if (!google && !social) return '';
-  const lines = [`[Paid media (Google Ads Transparency Center via SerpApi, and a Perplexity read of the Meta and LinkedIn ad libraries${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ''}). Check it and correct anything that is wrong.]`, ''];
-  if (google) {
-    lines.push(`GOOGLE (Search, YouTube, Maps, Shopping): ${google.total ? `${plural(google.total, 'ad')} in the library, ${google.active} shown in the last two weeks` : 'no ads in the library'}${google.total ? `. Formats: ${google.formats.text} text, ${google.formats.image} image, ${google.formats.video} video. First seen ${google.first || 'unknown'}, last seen ${google.last || 'unknown'}` : ''}.`);
-    (google.messages || []).forEach(m => lines.push(`- Text ad: "${m}"`));
-    lines.push('');
-  }
-  for (const p of social?.platforms || []) {
-    lines.push(`${p.platform.toUpperCase()}: ${PAID_STATUS_WORDS[p.status]}${p.adsSeen ? `, ${p.adsSeen} ads seen` : ''}${p.since ? `, since ${p.since}` : ''}${p.audiences ? `. Targets: ${p.audiences}` : ''}${p.note ? `. ${p.note}` : ''}`);
-    p.messages.forEach(m => lines.push(`- "${m}"`));
-  }
-  if (social) {
-    if (social.themes.length) lines.push(`Themes: ${social.themes.join(', ')}`);
-    lines.push(`${PURPOSE_PAID_WORDS[social.purposeInPaid]}. ${FIT_WORDS[social.messageFit]}${social.fitNote ? `: ${social.fitNote}` : '.'}`);
-    if (social.summary) lines.push(`READ: ${social.summary}`);
-  }
-  return lines.join('\n').trim();
-}
 export function paidPromptBlock({ google = null, social = null } = {}, edited = null) {
   if (!google && !social) return '';
   const parts = [];

@@ -413,7 +413,6 @@ export function searchedResults(content = []) {
   });
   return found;
 }
-export const searchedUrls = (content = []) => new Set(searchedResults(content).keys());
 
 const tidy = (v) => noDashes(v).replace(/\s+/g, ' ').trim();
 const cleanText = (v, n) => tidy(v).slice(0, n);

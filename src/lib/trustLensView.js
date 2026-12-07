@@ -57,7 +57,7 @@ export function trustLensView(scores, findings = [], overall) {
       overallLeft: hasOverall ? pct(at(overall)) : null,
       scoreLeft: pct(at(row.score)),
       ticks: [win.lo, win.mid, win.hi],
-      meta: `${win.lo}–${win.hi} scale${hasOverall ? ` · tick = Compass overall ${overall}` : ''}`,
+      meta: `${win.lo} to ${win.hi} scale${hasOverall ? ` · tick = Compass overall ${overall}` : ''}`,
     },
     columns: row.contributions.map(c => ({
       id: c.id,

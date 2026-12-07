@@ -39,7 +39,6 @@ export const SEARCH_VERSION = '1.0';
 
 // Searches per run, for the budget and the tests.
 export const AIO_FOLLOWUPS_MAX = 5;
-export const searchesPerMarket = (mode) => (mode === 'teaser' ? 2 : 3);
 
 // ── Autocomplete word lists (approved November 3, 2026) ───────
 // In code, not the prompt, so the sort is the same every run.

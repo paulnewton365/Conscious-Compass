@@ -204,7 +204,7 @@ test('the scale marks the lens score and the Compass overall inside the window',
   assert.equal(scale.querySelector('b').style.left, at(40));
   assert.equal(scale.querySelector('i').style.left, at(v.rows[0].score));
   assert.deepEqual([...scale.querySelectorAll('.dc-scale-ticks span')].map(t => t.textContent), [lo, Math.round((lo + hi) / 2), hi].map(String));
-  assert.equal(scale.querySelector('.dc-meta').textContent, `${lo}–${hi} scale · tick = Compass overall 40`);
+  assert.equal(scale.querySelector('.dc-meta').textContent, `${lo} to ${hi} scale · tick = Compass overall 40`);
   assert.equal(scale.getAttribute('aria-label'), `Reputation ${v.rows[0].score} on a ${lo} to ${hi} scale; Compass overall 40`);
 });
 

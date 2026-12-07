@@ -221,7 +221,6 @@ Use it for COGENT (does the brand understand how people now find it?) and ATTENT
 
 // ══ 2. Purpose over time ══════════════════════════════════════════
 
-export const TIMELINE_YEARS = [3, 2, 1, 0];
 export const waybackStamp = (date) => date.toISOString().slice(0, 10).replace(/-/g, '');
 
 // Links in raw HTML, resolved against the page's own address.

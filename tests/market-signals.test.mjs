@@ -42,8 +42,6 @@ test('paid media: Google ads counted by format and recency; the Perplexity read 
   const p = m.normalizePaid({ platforms: [{ platform: 'Meta', status: 'active', adsSeen: '', since: '', libraryUrl: '', messages: [], audiences: '', note: '' }, { platform: 'LinkedIn', status: 'recent', adsSeen: 'about 6', since: '2026-08', libraryUrl: 'https://www.linkedin.com/ad-library/x', messages: ['Firm power, anywhere'], audiences: 'utility executives', note: '' }], themes: ['firm power'], purposeInPaid: 'present', messageFit: 'partly', fitNote: 'The ads sell reliability; the site leads on climate.', summary: 'S' });
   assert.equal(p.platforms[0].status, 'unknown', 'an active claim with nothing to show is not confirmed');
   assert.equal(p.platforms[1].status, 'recent');
-  const text = m.paidText({ google: { ...g, messages: ['Geothermal anywhere'] }, social: p });
-  assert.match(text, /GOOGLE \(Search, YouTube, Maps, Shopping\): 3 ads in the library/);
   assert.match(m.paidPromptBlock({ google: g, social: p }), /COGENT/);
   const client = m.clientMarketSignals({ paid: { google: { ...g, messages: ['x'] }, social: p } });
   assert.equal(client.paid.social.platforms[1].platform, 'LinkedIn');

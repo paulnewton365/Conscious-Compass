@@ -36654,7 +36654,7 @@ var init_teaserExport = __esm({
 <fill><patternFill patternType="solid"><fgColor rgb="FF0B0B0B"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFDCEFE5"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFF8E6D2"/><bgColor indexed="64"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFF9DADA"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFE4E2DE"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFF2F0EA"/><bgColor indexed="64"/></patternFill></fill>
 </fills>
 <borders count="2">
@@ -36692,10 +36692,10 @@ var init_teaserExport = __esm({
       "Where a sector has fewer than 5 full assessments, the baseline falls back to the average across all full assessments, and Baseline basis says so. Teaser scores are never part of any baseline. Vs baseline is the brand's overall minus the baseline.",
       "Teaser scores are indicative and baselines come from full assessments, so read Vs baseline as a directional signal, not a like-for-like ranking.",
       "For campaigns aimed at CSOs and impact leaders, the sustainability narrative columns rate six tenets of Antenna Group's thesis as Buried, Surfacing or Breaking through. Progress vs voice compares how much real sustainability progress is evidenced with how loudly it is told.",
-      "Colour bands: green 70 and above, orange 45 to 69, red below 45.",
+      "Color bands: green 70 and above, amber 45 to 69, gray below 45.",
       "Scores are calibrated to the evidence a quick read can reach. Each attribute is judged on the signals the teaser could observe; signals it could not see count neither for nor against. Nothing is added to scores after the fact, and there is no campaign modifier.",
       "Low-confidence attributes counts scores resting on thin evidence. Limited evidence is flagged when three or more attributes are low confidence.",
-      "Services indicated lists the marketing services this read argues for, led by the Conscious Compass service catalogue and ordered by the weakest attributes. An entry marked (proposed) is not a standing service: the read argued for it for that brand specifically. A full assessment sets the depth and the order.",
+      "Services indicated lists the marketing services this read argues for, led by the Conscious Compass service catalog and ordered by the weakest attributes. An entry marked (proposed) is not a standing service: the read argued for it for that brand specifically. A full assessment sets the depth and the order.",
       "Scoring method shows which version scored each brand. Brands marked Earlier were scored before calibration; rescore them before comparing rows.",
       "Not scored means evidence was gathered but the teaser has not been scored yet. Maturity is the band the overall score falls into; Stage is where the company sits in its own evolution (Startup through Global Brand), which decides what evidence the read expects of it."
     ];
@@ -37841,7 +37841,7 @@ AUDIENCE. This read is for a Chief Sustainability Officer or impact leader at th
 - "opportunity" is the commercial read, two or three sentences, written for the person who runs this brand's marketing: what the scores say is being left on the table, what shifting it would unlock commercially, and the size of the gap between what the brand has built and how well that is landing. Ground it in the evidence. No flattery, no pitch language, no promises about results.
 - "services" names two or three marketing services that would move the weakest parts of this score. Work from the catalogue below first, by exact title, weakest attributes first, and do not pick a service whose problem you did not observe. For each, "why" is one sentence of under 30 words tying it to what this pass saw in THIS brand, not a description of the service.
 - Services must fit the stage. Do not recommend work that assumes a function, a bench or an audience this company does not have yet, and do not recommend fixing something the stage guidance says is not yet expected.
-- Where the evidence argues for work the catalogue does not cover, you may add ONE service of your own. Set "beyondCatalogue" to true on it, give it a plain, specific name a marketer would recognise (no invented product names), and list in "attributes" the Compass attributes it would lift. Use this only when a catalogue service genuinely does not fit, and never as the first entry.
+- Where the evidence argues for work the catalogue does not cover, you may add ONE service of your own. Set "beyondCatalogue" to true on it, give it a plain, specific name a marketer would recognize (no invented product names), and list in "attributes" the Compass attributes it would lift. Use this only when a catalogue service genuinely does not fit, and never as the first entry.
 - "fullAssessmentWouldResolve" names two or three specific questions this pass could not settle and a full assessment would. Specific to this brand, never generic.
 - Stay diagnostic. Name what the evidence supports, and leave the depth, sequencing and effort to the full assessment.
 
@@ -100328,8 +100328,8 @@ function engineScoringPrompt(brand, answers) {
 ${String(a.text || "").slice(0, 9e3)}`).join("\n\n");
   return `Below are answers from ${answers.length} AI engines, each asked the same nine questions about ${brand}: 1 Brand understanding, 2 Purpose and mission, 3 How they work, 4 Personality and voice, 5 Values, 6 Reputation (including credibility), 7 Authenticity, 8 Relevance, 9 Digital presence and findability.
 
-Score each engine's answer to each question from 1 to 10 for how clear, specific, well-evidenced and favourable a picture of the brand that engine gives on that question:
-- 9 to 10: a clear, specific picture backed by named evidence, and favourable.
+Score each engine's answer to each question from 1 to 10 for how clear, specific, well-evidenced and favorable a picture of the brand that engine gives on that question:
+- 9 to 10: a clear, specific picture backed by named evidence, and favorable.
 - 6 to 8: a reasonable picture with some specifics, or a clear but mixed one.
 - 3 to 5: vague, generic, thin or noticeably mixed.
 - 1 to 2: nothing found, the wrong entity, or a clearly negative picture.
@@ -101674,7 +101674,7 @@ function getAllRecommendations(scores, options = {}) {
   const { forceIncludeServices = [] } = options;
   const allRecs = [];
   const seenServices = /* @__PURE__ */ new Set();
-  const sortedAttrs = Object.entries(scores).filter(([key, val]) => val && typeof val.score === "number").sort((a, b) => a[1].score - b[1].score);
+  const sortedAttrs = Object.entries(scores).filter(([, val]) => val && typeof val.score === "number").sort((a, b) => a[1].score - b[1].score);
   for (const [attrId, attrData] of sortedAttrs) {
     const recs = getRecommendationsForAttribute(attrId, attrData.score);
     for (const rec of recs) {
@@ -102749,7 +102749,7 @@ function trustLensView(scores, findings = [], overall) {
       overallLeft: hasOverall ? pct4(at(overall)) : null,
       scoreLeft: pct4(at(row.score)),
       ticks: [win.lo, win.mid, win.hi],
-      meta: `${win.lo}\u2013${win.hi} scale${hasOverall ? ` \xB7 tick = Compass overall ${overall}` : ""}`
+      meta: `${win.lo} to ${win.hi} scale${hasOverall ? ` \xB7 tick = Compass overall ${overall}` : ""}`
     },
     columns: row.contributions.map((c) => ({
       id: c.id,
@@ -102991,7 +102991,7 @@ function drawCardFront(pdf, d, assets = {}) {
   const tileTop = imageTop + imageH + TILES_TOP_GAP;
   const gap = TILE_GAP;
   const tileW = (W - gap * 3) / 4;
-  (d.lensKeys || [["credibility"], ["trust"], ["reputation"], ["authenticity"]]).map(([key]) => [key, key.toUpperCase()]).forEach(([key, label], i) => {
+  (d.lensKeys || [["reputation"], ["trust"], ["relevance"], ["authenticity"]]).map(([key]) => [key, key.toUpperCase()]).forEach(([key, label], i) => {
     const x = L + i * (tileW + gap);
     pdf.setFillColor(C2.panel);
     pdf.rect(x, tileTop, tileW, tileH, "F");
@@ -103198,7 +103198,7 @@ function buildSlideShapes(d, rels = {}) {
     L.footH + 6,
     para(run(d?.source === "full" ? "SCORES MEASURED BY THE CONSCIOUS COMPASS FULL ASSESSMENT" : "INDICATIVE SCORES MEASURED BY THE CONSCIOUS COMPASS TEASER ASSESSMENT", { size: 15, color: C3.dim, tracking: 0.18 }), { size: 15, lineHeight: 1.2 })
   ));
-  (d.lensKeys || [["credibility"], ["trust"], ["reputation"], ["authenticity"]]).map(([key]) => [key, key.toUpperCase()]).forEach(([key, label], i) => {
+  (d.lensKeys || [["reputation"], ["trust"], ["relevance"], ["authenticity"]]).map(([key]) => [key, key.toUpperCase()]).forEach(([key, label], i) => {
     const x = L.leftX + i * (L.tileW + L.tileGap);
     s5.push(rect(`Tile ${label}`, x, L.tileY, L.tileW, L.tileH, C3.panel, { line: C3.keyline, lineW: 1 }));
     s5.push(textBox(`${label} value`, x, L.tileY + 30.1, L.tileW, 60, para(run(num6(d[key]), { size: 66 }), { align: "ctr", lineHeight: 54 / 66, size: 66 })));
@@ -104218,7 +104218,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.4.1";
+var APP_VERSION = "5.4.2";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -104650,8 +104650,8 @@ function SerpApiCheck() {
       setState({ error: e.message });
     }
   };
-  return /* @__PURE__ */ jsxs("div", { className: "dc-alert", "data-field": "serpapi-check", style: { marginBottom: 24 }, children: [
-    /* @__PURE__ */ jsx("strong", { children: "Audience questions: SerpApi" }),
+  return /* @__PURE__ */ jsxs("div", { className: "dc-alert dc-conn", "data-field": "serpapi-check", children: [
+    /* @__PURE__ */ jsx("strong", { children: "Google search, audience questions, category visibility, share of search, ads and reviews: SerpApi" }),
     /* @__PURE__ */ jsxs("div", { className: "dc-inline", children: [
       /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary is-sm", onClick: run2, disabled: state2?.running, children: state2?.running ? "Checking..." : "Check connection" }),
       state2?.ok && /* @__PURE__ */ jsxs("span", { className: "dc-meta", children: [
@@ -104659,12 +104659,13 @@ function SerpApiCheck() {
         state2.plan ? ` \xB7 ${state2.plan}` : "",
         state2.searchesLeft !== null ? ` \xB7 ${state2.searchesLeft} searches left` : "",
         state2.usedThisMonth !== null ? ` \xB7 ${state2.usedThisMonth} used this month` : "",
-        ". A teaser uses up to ",
-        searchBudget("teaser"),
-        ", a full assessment up to ",
-        searchBudget("full"),
+        ". A teaser uses up to about ",
+        searchBudget("teaser") + 13,
+        " searches, a full assessment up to about ",
+        searchBudget("full") + 37,
         "."
       ] }),
+      !state2 && /* @__PURE__ */ jsx("span", { className: "dc-meta", children: "Reads the plan and this month's usage. Free." }),
       state2?.error && /* @__PURE__ */ jsx("span", { className: "dc-note is-warn", children: state2.error })
     ] })
   ] });
@@ -104681,7 +104682,7 @@ function ConnectionCheck({ field, title, url, notConfigured, okText, cost }) {
       setState({ error: e.message });
     }
   };
-  return /* @__PURE__ */ jsxs("div", { className: "dc-alert", "data-field": field, style: { marginBottom: 24 }, children: [
+  return /* @__PURE__ */ jsxs("div", { className: "dc-alert dc-conn", "data-field": field, children: [
     /* @__PURE__ */ jsx("strong", { children: title }),
     /* @__PURE__ */ jsxs("div", { className: "dc-inline", children: [
       /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary is-sm", onClick: run2, disabled: state2?.running, children: state2?.running ? "Checking..." : "Check connection" }),
@@ -104738,7 +104739,7 @@ function BlueskyCheck() {
     ConnectionCheck,
     {
       field: "bluesky-check",
-      title: "Channels beyond the main four: Bluesky",
+      title: "Other channels: Bluesky",
       url: "/api/channels?check=connection&service=bluesky",
       notConfigured: "Not set up: BLUESKY_HANDLE and BLUESKY_APP_PASSWORD need adding in Vercel.",
       cost: "Signs in with the app password and runs one test search. Free.",
@@ -104751,7 +104752,7 @@ function PodcastIndexCheck() {
     ConnectionCheck,
     {
       field: "podcastindex-check",
-      title: "Channels beyond the main four: Podcast Index",
+      title: "Other channels: Podcast Index",
       url: "/api/channels?check=connection&service=podcasts",
       notConfigured: "Not set up: PODCASTINDEX_API_KEY and PODCASTINDEX_API_SECRET need adding in Vercel.",
       cost: "Runs one test search. Free.",
@@ -104780,7 +104781,7 @@ function AdminPage({ currentUser, onBack }) {
     setLoading(false);
   }
   useEffect7(() => {
-    loadUsers();
+    Promise.resolve().then(loadUsers);
   }, []);
   const handleApprove = async (userId) => {
     await approveUser(userId);
@@ -104851,12 +104852,16 @@ function AdminPage({ currentUser, onBack }) {
         /* @__PURE__ */ jsx("p", { className: "text-sm text-[#5B6068]", children: "Approve users and manage access" })
       ] })
     ] }),
-    /* @__PURE__ */ jsx(SerpApiCheck, {}),
-    /* @__PURE__ */ jsx(PerplexityCheck, {}),
-    /* @__PURE__ */ jsx(GrokCheck, {}),
-    /* @__PURE__ */ jsx(JinaCheck, {}),
-    /* @__PURE__ */ jsx(BlueskyCheck, {}),
-    /* @__PURE__ */ jsx(PodcastIndexCheck, {}),
+    /* @__PURE__ */ jsxs("section", { className: "dc-conns", "data-field": "connections", children: [
+      /* @__PURE__ */ jsx("h2", { className: "dc-h is-card", children: "Connections" }),
+      /* @__PURE__ */ jsx("p", { className: "dc-meta", children: "Check that each outside service answers with the key set in Vercel. Run a check after adding or changing a key." }),
+      /* @__PURE__ */ jsx(SerpApiCheck, {}),
+      /* @__PURE__ */ jsx(PerplexityCheck, {}),
+      /* @__PURE__ */ jsx(GrokCheck, {}),
+      /* @__PURE__ */ jsx(JinaCheck, {}),
+      /* @__PURE__ */ jsx(BlueskyCheck, {}),
+      /* @__PURE__ */ jsx(PodcastIndexCheck, {})
+    ] }),
     /* @__PURE__ */ jsx(AssessmentQualityAdmin, { currentUser, adminName: users.find((u) => u.id === currentUser?.id)?.full_name || null }),
     loading ? /* @__PURE__ */ jsxs("div", { className: "card text-center", children: [
       /* @__PURE__ */ jsx(import_lucide_react.Loader2, { className: "w-8 h-8 animate-spin mx-auto text-[#C23B22]" }),
@@ -105437,10 +105442,7 @@ function SpiderChart({ scores, animate = true, total = null }) {
   const moving = animate && motionAllowed();
   const [progress, setProgress] = useState6(moving ? 0 : 1);
   useEffect7(() => {
-    if (!moving) {
-      setProgress(1);
-      return;
-    }
+    if (!moving) return;
     const delay = setTimeout(() => {
       const duration = 2500;
       const start = Date.now();
@@ -105740,8 +105742,8 @@ function useReveal(threshold = 0.25, duration = 900) {
   useEffect7(() => {
     if (!inView) return;
     if (typeof window === "undefined" || !window.requestAnimationFrame) {
-      setProgress(1);
-      return;
+      const t = setTimeout(() => setProgress(1), 0);
+      return () => clearTimeout(t);
     }
     let raf;
     const start = performance.now();
@@ -107488,7 +107490,7 @@ function AssessmentQualityAdmin({ currentUser, adminName }) {
           /* @__PURE__ */ jsx("th", { children: "Brand" }),
           /* @__PURE__ */ jsx("th", { children: "Assessor" }),
           /* @__PURE__ */ jsx("th", { children: "Saved" }),
-          /* @__PURE__ */ jsx("th", { children: "Judgement" }),
+          /* @__PURE__ */ jsx("th", { children: "Judgment" }),
           /* @__PURE__ */ jsx("th", { children: "Review" })
         ] }) }),
         /* @__PURE__ */ jsx("tbody", { children: history.map((r) => /* @__PURE__ */ jsxs("tr", { children: [
@@ -110361,7 +110363,7 @@ ${String(text).trim()}`;
   );
   const fetchTrustpilot = () => fetchSignal(
     "Trustpilot",
-    `Find the Trustpilot profile for "${project.brandName}". Report the overall rating, number of reviews, and the split between positive and negative. Summarise the recurring praise and the recurring complaints in the customers' own framing. Note how the brand responds to reviews. If there is no Trustpilot presence, say so.`,
+    `Find the Trustpilot profile for "${project.brandName}". Report the overall rating, number of reviews, and the split between positive and negative. Summarize the recurring praise and the recurring complaints in the customers' own framing. Note how the brand responds to reviews. If there is no Trustpilot presence, say so.`,
     "[Auto-fetched: Trustpilot]",
     setTrustpilotContent
   );
@@ -110515,7 +110517,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
-              "Customised for ",
+              "Customized for ",
               /* @__PURE__ */ jsx("strong", { children: project.brandName }),
               " \xB7 ",
               industryName
@@ -111012,7 +111014,7 @@ Write in flowing prose with specific examples. End with priority recommendations
         "Run auto-assess.",
         "Add any coverage the audit cannot reach, such as paywalled trade press or a client's clip report.",
         "Add your observations, then run the analysis and continue to the report."
-      ], note: "Social pickup and third-party proof are optional. Each adds evidence the analysis reads." },
+      ], note: "The other reads in the panel are optional. Each adds evidence the analysis reads." },
       rail: /* @__PURE__ */ jsx(AssessRail, { items: completionItems, next: "the report", canProceed, onProceed: handleProceed, onSaveExit, saving: savingExit }),
       children: [
         /* @__PURE__ */ jsx(StepSearchPanel, { search, status: searchStatus, stale: searchStale, signals: STEP_SIGNALS.earnedMedia, onRefresh: onRefreshSearch }),
@@ -112568,9 +112570,9 @@ Return the complete revised readout as prose. No preamble, no notes about what y
   const websiteEvalDescription = assessments.website?.pagesReviewed ? `Website analysis covered ${assessments.website.pagesReviewed}, examining brand positioning, messaging and storytelling, information architecture, UI design, user experience, accessibility, and AI search readability.` : "Website analysis examined homepage and key pages for brand positioning, messaging, information architecture, UI/UX design, accessibility compliance, and AI search readability.";
   const copyProposalText = () => {
     const div = "\u2500".repeat(50);
-    let text = `${project.brandName} \u2014 Conscious Compass Assessment
+    let text = `${project.brandName}: Conscious Compass Assessment
 `;
-    text += `Overall Score: ${overall}/100 \u2014 ${stage.name}
+    text += `Overall Score: ${overall}/100, ${stage.name}
 `;
     if (scores.headline) text += `"${scores.headline}"
 `;
@@ -112605,7 +112607,7 @@ ${div}
       const s5 = scores[attr.id];
       if (!s5) return;
       text += `
-${attr.name} (${attr.fullName}) \u2014 ${s5.score}/100
+${attr.name} (${attr.fullName}): ${s5.score}/100
 `;
       if (s5.findings || s5.summary) text += `${s5.findings || s5.summary}
 `;
@@ -112766,7 +112768,7 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
         if (!content || content.length < 200) return content;
         const prompt2 = `You are preparing a concise section of a brand assessment report.
 
-Below is the full ${sectionName} assessment for a brand. Summarise it into 3-4 tight paragraphs covering:
+Below is the full ${sectionName} assessment for a brand. Summarize it into 3-4 tight paragraphs covering:
 - The key observations and findings that most affected the score
 - The most significant risks or gaps identified  
 - The priority recommendations
@@ -116360,7 +116362,7 @@ function ClientLinksModal({ assessments, profile, onClose }) {
     setLinks(data || []);
   };
   useEffect7(() => {
-    load();
+    Promise.resolve().then(load);
   }, []);
   const urlFor = (token) => `${window.location.origin}${window.location.pathname}?client=${token}`;
   const copy = (token) => {
@@ -117755,7 +117757,7 @@ function SharedReportView({ report, onClose }) {
             title: "Narrative leadership without credibility infrastructure",
             attributes: ["Awake", "Intentional"],
             scores: [s5("AWAKE"), s5("INTENTIONAL")],
-            tension: `${project.brandName} scores well for shaping narratives (${s5("AWAKE")}) but lacks the credibility infrastructure \u2014 trademarks, awards, executive visibility, client evidence \u2014 to sustain that authority (${s5("INTENTIONAL")}). Audiences encounter a brand that sounds like a leader but cannot prove it. The gap erodes trust at the moment of consideration.`,
+            tension: `${project.brandName} scores well for shaping narratives (${s5("AWAKE")}) but lacks the proof to sustain that authority (trademarks, awards, executive visibility, client evidence) (${s5("INTENTIONAL")}). Audiences encounter a brand that sounds like a leader but cannot prove it. The gap erodes trust at the moment of consideration.`,
             signal: "High ambition, thin proof."
           });
         }
@@ -119337,7 +119339,7 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
           /* @__PURE__ */ jsx("h2", { children: svc.title }),
           (svc.attributes?.length > 0 || svc.beyondCatalogue) && /* @__PURE__ */ jsxs("div", { className: "dc-rec-tags", children: [
             svc.attributes?.map((a) => /* @__PURE__ */ jsx("span", { className: "dc-pill", children: a }, a)),
-            svc.beyondCatalogue && /* @__PURE__ */ jsx("span", { className: "dc-pill", "data-field": "beyond-catalogue", title: "Not one of the standing services: this read argued for it specifically", children: "Beyond the catalogue" })
+            svc.beyondCatalogue && /* @__PURE__ */ jsx("span", { className: "dc-pill", "data-field": "beyond-catalogue", title: "Not one of the standing services: this read argued for it specifically", children: "Beyond the catalog" })
           ] }),
           svc.why && /* @__PURE__ */ jsx("p", { children: svc.why }),
           svc.impact && /* @__PURE__ */ jsx("p", { className: "dc-meta", children: svc.impact })
@@ -120460,7 +120462,7 @@ function UIKitPage() {
         APP_VERSION
       ] })
     ] }) }),
-    /* @__PURE__ */ jsx(KitSection, { title: "Colour", note: "Swatches read from the tokens themselves, so a changed token shows here first.", children: /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 2 }, children: KIT_COLORS.map(([v, use]) => /* @__PURE__ */ jsxs("div", { className: "dc-block", style: { padding: 0, overflow: "hidden" }, children: [
+    /* @__PURE__ */ jsx(KitSection, { title: "Color", note: "Swatches read from the tokens themselves, so a changed token shows here first.", children: /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 2 }, children: KIT_COLORS.map(([v, use]) => /* @__PURE__ */ jsxs("div", { className: "dc-block", style: { padding: 0, overflow: "hidden" }, children: [
       /* @__PURE__ */ jsx("div", { style: { height: 56, background: swatch(v), borderBottom: "1px solid var(--cc-rule)" } }),
       /* @__PURE__ */ jsxs("div", { style: { padding: "10px 12px" }, children: [
         /* @__PURE__ */ jsx("div", { className: "text-sm font-semibold", children: v.replace("--cc-", "") }),

@@ -113,10 +113,10 @@ export default async function handler(req, res) {
     }).sort((a, b) => b.spread - a.spread);
 
     // 5. Build prompt
-    const prompt = `You are a senior brand strategist at Antenna Group analysing Brand Consciousness assessment data across multiple sectors. Your job is to interpret what the data is telling us — not to give generic advice, but to read the actual numbers and surface what is genuinely interesting, surprising, or strategically significant.
+    const prompt = `You are a senior brand strategist at Antenna Group analyzing Brand Consciousness assessment data across multiple sectors. Your job is to interpret what the data is telling us — not to give generic advice, but to read the actual numbers and surface what is genuinely interesting, surprising, or strategically significant.
 
 Brand Consciousness has 8 attributes:
-AWAKE (Narrative Leadership), AWARE (Audience Understanding), REFLECTIVE (Authenticity), ATTENTIVE (Experience Quality), COGENT (Strategic Intelligence), SENTIENT (Emotional Connection), VISIONARY (Future Vision), INTENTIONAL (Organisational Credibility).
+AWAKE (Narrative Leadership), AWARE (Audience Understanding), REFLECTIVE (Authenticity), ATTENTIVE (Experience Quality), COGENT (Strategic Intelligence), SENTIENT (Emotional Connection), VISIONARY (Future Vision), INTENTIONAL (Organizational Credibility).
 
 Maturity stages: 0–25 Pre-Foundational, 26–39 Foundational, 40–55 Establishing, 56–69 Differentiating, 70–84 Leading, 85–100 Transforming.
 
@@ -145,7 +145,7 @@ Write a structured analysis. Use plain prose — no bullet points, no markdown h
 Output four sections with exactly these labels (each label on its own line, in this order):
 
 LANDSCAPE SUMMARY
-Summarise the overall picture in 2–3 sentences. What maturity level does this landscape represent? Is there a dominant pattern?
+Summarize the overall picture in 2–3 sentences. What maturity level does this landscape represent? Is there a dominant pattern?
 
 SECTOR ANALYSIS
 For each sector, one short paragraph describing where it is strong, where it is weak, and what the attribute pattern reveals. Reference specific scores where notable.

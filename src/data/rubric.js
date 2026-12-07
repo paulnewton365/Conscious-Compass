@@ -503,17 +503,6 @@ export const TRUST_LENSES = [
     weights: { AWARE: 25, AWAKE: 20, VISIONARY: 15, SENTIENT: 15, COGENT: 15, ATTENTIVE: 10 } },
 ];
 
-// The lenses before 2.19, read for any scores made under an earlier framework.
-export const LEGACY_TRUST_LENSES = [
-  { id: 'credibility', name: 'Credibility', def: 'Whether the promise is believable',
-    weights: { INTENTIONAL: 35, AWAKE: 20, COGENT: 15, AWARE: 15, SENTIENT: 10, ATTENTIVE: 5 } },
-  { id: 'trust', name: 'Trust', def: 'Whether audiences believe in you',
-    weights: { AWARE: 35, INTENTIONAL: 20, COGENT: 15, ATTENTIVE: 15, REFLECTIVE: 10, AWAKE: 5 } },
-  { id: 'reputation', name: 'Reputation', def: 'Whether the promise is kept',
-    weights: { REFLECTIVE: 30, VISIONARY: 25, AWAKE: 15, INTENTIONAL: 15, AWARE: 10, ATTENTIVE: 5 } },
-];
-
-export const LEGACY_REPUTATION_WEIGHTS = { AWAKE: 35, INTENTIONAL: 20, ATTENTIVE: 15, AWARE: 15, COGENT: 5, SENTIENT: 5, REFLECTIVE: 5 };
 
 // Version order without reading "2.10" as 2.1: compare each part as a number.
 export function versionAtLeast(v, min) {

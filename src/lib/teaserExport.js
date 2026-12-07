@@ -19,7 +19,7 @@ import { findStage } from '../data/stages.js';
 import { loadJSZip } from './lazyZip.js';
 
 // Framework 2.19: Reputation, Trust, Relevance and Authenticity. Teasers
-// scored earlier keep a Credibility score, so that column stays for them.
+// scored earlier are recalculated on the same four (v5.4.1).
 const LENSES = [['reputation', 'Reputation'], ['trust', 'Trust'], ['relevance', 'Relevance'], ['authenticity', 'Authenticity']];
 
 export const EXPORT_COLUMNS = [
@@ -158,7 +158,7 @@ export const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <fill><patternFill patternType="solid"><fgColor rgb="FF0B0B0B"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFDCEFE5"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFF8E6D2"/><bgColor indexed="64"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFF9DADA"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFE4E2DE"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFF2F0EA"/><bgColor indexed="64"/></patternFill></fill>
 </fills>
 <borders count="2">
@@ -232,10 +232,10 @@ const NOTES = [
   'Where a sector has fewer than 5 full assessments, the baseline falls back to the average across all full assessments, and Baseline basis says so. Teaser scores are never part of any baseline. Vs baseline is the brand\'s overall minus the baseline.',
   'Teaser scores are indicative and baselines come from full assessments, so read Vs baseline as a directional signal, not a like-for-like ranking.',
   'For campaigns aimed at CSOs and impact leaders, the sustainability narrative columns rate six tenets of Antenna Group\'s thesis as Buried, Surfacing or Breaking through. Progress vs voice compares how much real sustainability progress is evidenced with how loudly it is told.',
-  'Colour bands: green 70 and above, orange 45 to 69, red below 45.',
+  'Color bands: green 70 and above, amber 45 to 69, gray below 45.',
   'Scores are calibrated to the evidence a quick read can reach. Each attribute is judged on the signals the teaser could observe; signals it could not see count neither for nor against. Nothing is added to scores after the fact, and there is no campaign modifier.',
   'Low-confidence attributes counts scores resting on thin evidence. Limited evidence is flagged when three or more attributes are low confidence.',
-  'Services indicated lists the marketing services this read argues for, led by the Conscious Compass service catalogue and ordered by the weakest attributes. An entry marked (proposed) is not a standing service: the read argued for it for that brand specifically. A full assessment sets the depth and the order.',
+  'Services indicated lists the marketing services this read argues for, led by the Conscious Compass service catalog and ordered by the weakest attributes. An entry marked (proposed) is not a standing service: the read argued for it for that brand specifically. A full assessment sets the depth and the order.',
   'Scoring method shows which version scored each brand. Brands marked Earlier were scored before calibration; rescore them before comparing rows.',
   'Not scored means evidence was gathered but the teaser has not been scored yet. Maturity is the band the overall score falls into; Stage is where the company sits in its own evolution (Startup through Global Brand), which decides what evidence the read expects of it.',
 ];
