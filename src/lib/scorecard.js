@@ -17,7 +17,7 @@
 // from, which would break the export. Same destination, same 1000px source.
 // ─────────────────────────────────────────────────────────────
 
-import { lensListFor } from '../data/rubric.js';
+import { lensListFor, lensScoresFor } from '../data/rubric.js';
 import { drawCardFront, CARD } from './cardVector.js';
 import { slideXml, SLIDE_PX } from './slideVector.js';
 import { drawTeaserReport, reportData, REPORT_FONTS, PAGE as REPORT_PAGE } from './teaserReport.js';
@@ -60,13 +60,9 @@ export function scorecardData(record, baseline, sectorName) {
     sector: sectorName || baseline?.sectorName || '',
     baseline: baseline?.avgScore,
     overall: r.overall,
-    credibility: r.lensScores?.credibility,
-    trust: r.lensScores?.trust,
-    reputation: r.lensScores?.reputation,
-    relevance: r.lensScores?.relevance,
-    authenticity: r.lensScores?.authenticity,
-    // The four tiles, in the set the scores were made with (2.19).
-    lensKeys: lensListFor(r.lensScores),
+    // Always reputation, trust, relevance and authenticity (v5.4.1).
+    ...lensScoresFor(r),
+    lensKeys: lensListFor(),
     img: record?.hero_image || '',
   };
 }

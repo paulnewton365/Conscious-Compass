@@ -17,7 +17,7 @@ import { AI_ENGINES, QUERY_POINTS, engineScoringPrompt, parseEngineScores, conve
 import { ENGINE_COLORS, AGREE_WORDS, AI_CHART_CAPTION, AI_CHART_KEY, SCALE_ENDS, informsText, aiEngineChartSvg } from './lib/aiEngineChart.js';
 import { webAuditPromptBlock, systemPromptBlock, averageScore, glassdoorText } from './lib/perplexityAudits.js';
 import { peersFromContext, mediaAuditText, mediaAuditPromptBlock, startMediaAudit, waitForMediaAudit, normalizeAudit, ratioLine, teaserCoverageSnapshot } from './lib/mediaAudit.js';
-import { lensListFor, lensHeadingFor, lensKeysOf, TRUST_LENSES, TRUST_FOUNDATION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, hasFootprintData, ATTRIBUTES, BUSINESS_MODELS, getMaturityStage, MATURITY_STAGES, SERVICE_RECOMMENDATIONS, FRAMEWORK_VERSION, CAMPAIGN_LADDER, CAMPAIGN_MODIFIERS, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_EVIDENCE_RULE, getCampaignLevel, applyCampaignModifiers, computeTrustLenses } from './data/rubric';
+import { lensListFor, lensHeadingFor, lensKeysOf, lensScoresFor, TRUST_LENSES, TRUST_FOUNDATION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, hasFootprintData, ATTRIBUTES, BUSINESS_MODELS, getMaturityStage, MATURITY_STAGES, SERVICE_RECOMMENDATIONS, FRAMEWORK_VERSION, CAMPAIGN_LADDER, CAMPAIGN_MODIFIERS, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_EVIDENCE_RULE, getCampaignLevel, applyCampaignModifiers, computeTrustLenses } from './data/rubric';
 import { attributesMentioned } from './data/attributeGlossary.js';
 import { ecStatusNote, nextIssueAt, NEWSLETTER_HOUSE_IMAGES, houseImageFor, noDashes, NEWSLETTER_EC_COPY, followUpText, newsletterDocument, newsletterDocxName, plural as countOf, readMinutes, SIGNALS_AUTHOR, SIGNALS_SERIES, SIGNALS_CLOSE, signalsLayout, signalsRuns, signalsHtml, signalsDocument, signalsDocxName } from './lib/newsletter.js';
 import { getAllRecommendations, getForceIncludeServicesFromAIReputation } from './data/serviceMapping';
@@ -26,7 +26,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.4.0';
+const APP_VERSION = '5.4.1';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -16062,8 +16062,9 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
   const teaserRow = (t) => {
     const r = t.result;
     const stage = r ? bandOf(r.overall) : null;
-    const LENS_CODES = { credibility: 'CRD', trust: 'TRS', reputation: 'REP', relevance: 'RLV', authenticity: 'AUT' };
-    const lenses = lensListFor(r?.lensScores).map(([id]) => [LENS_CODES[id], r?.lensScores?.[id]]);
+    const LENS_CODES = { trust: 'TRS', reputation: 'REP', relevance: 'RLV', authenticity: 'AUT' };
+    const ls = r ? lensScoresFor(r) : {};
+    const lenses = lensListFor().map(([id]) => [LENS_CODES[id], ls[id]]);
     const open = (e) => { e.preventDefault(); if (!busy) openRecord(t.id); };
     return (
       <li key={t.id}>

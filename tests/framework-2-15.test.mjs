@@ -116,18 +116,13 @@ test('Reputation draws on the attributes that hold the evidence of promises kept
   assert.deepEqual(rubric.TRUST_FOUNDATION.weights, { REFLECTIVE: 40, AWARE: 20, SENTIENT: 10, VISIONARY: 10, INTENTIONAL: 10, COGENT: 10 });
 });
 
-test('saved reports keep their Reputation number until rescored', () => {
+test('every report reads the 2.19 lenses whatever it was scored under (v5.4.1)', () => {
   const sc = Object.fromEntries(rubric.ATTRIBUTES.map((a, i) => [a.id, { score: 40 + i * 5 }]));
-  const rep = (s, opt) => rubric.computeTrustLenses(s, [], opt).rows.find(r => r.id === 'reputation');
-  const legacy = rep(sc);
-  assert.equal(legacy.weights, rubric.LEGACY_REPUTATION_WEIGHTS, 'no version: the weights it was shown with');
-  assert.equal(rep({ ...sc, earnedCreative: { frameworkVersion: '2.14' } }).score, legacy.score, 'read from what scoring stamped');
-  assert.notEqual(rep({ ...sc, frameworkVersion: '2.15' }).score, legacy.score, '2.15 reads the new weights');
-  assert.equal(rep(sc, { frameworkVersion: '2.15' }).score, rep({ ...sc, frameworkVersion: '2.15' }).score);
-  // The reach column is read with the same weights as the rows.
-  const reach = (s) => rubric.computeTrustLenses(s).reach.find(r => r.id === 'VISIONARY').count;
-  assert.equal(reach(sc), 1, 'before 2.15 Visionary feeds Authenticity only');
-  assert.equal(reach({ ...sc, frameworkVersion: '2.15' }), 2);
+  const ids = (s) => rubric.computeTrustLenses(s).rows.map(r => r.id);
+  assert.deepEqual(ids(sc), ['reputation', 'trust', 'relevance']);
+  assert.deepEqual(ids({ ...sc, earnedCreative: { frameworkVersion: '2.14' } }), ['reputation', 'trust', 'relevance']);
+  const rep = (s) => rubric.computeTrustLenses(s).rows.find(r => r.id === 'reputation').score;
+  assert.equal(rep(sc), rep({ ...sc, frameworkVersion: '2.19' }), 'the same weights for old and new');
   assert.equal(rubric.versionAtLeast('2.10', '2.9'), true);
   assert.equal(rubric.versionAtLeast('2.9', '2.15'), false);
   assert.equal(rubric.versionAtLeast(null, '2.15'), false);

@@ -1544,6 +1544,17 @@ function versionAtLeast2(v, min2) {
   }
   return true;
 }
+function lensScoresFor(result) {
+  const ls = result?.lensScores || {};
+  if (Object.prototype.hasOwnProperty.call(ls, "relevance")) return { reputation: ls.reputation ?? null, trust: ls.trust ?? null, relevance: ls.relevance ?? null, authenticity: ls.authenticity ?? null };
+  const sc = result?.scores;
+  if (sc && ATTRIBUTES.every((a) => Number.isFinite(sc[a.id]?.score))) {
+    const l = computeTrustLenses(sc, sc.trustFindings || [], { frameworkVersion: LENS_SET_VERSION });
+    return { ...Object.fromEntries(l.rows.map((r) => [r.id, r.score ?? null])), authenticity: l.foundation?.score ?? ls.authenticity ?? null };
+  }
+  const both = [ls.credibility, ls.reputation].filter(Number.isFinite);
+  return { reputation: both.length ? Math.round(both.reduce((a, b) => a + b, 0) / both.length) : null, trust: ls.trust ?? null, relevance: null, authenticity: ls.authenticity ?? null };
+}
 function computeTrustLenses(scores, findings = [], { frameworkVersion = null } = {}) {
   if (!scores) return null;
   const version = frameworkVersion || scoresFrameworkVersion(scores);
@@ -1568,7 +1579,8 @@ function computeTrustLenses(scores, findings = [], { frameworkVersion = null } =
         weight: lens.weights[a.id] || 0,
         score: Number(scores?.[a.id]?.score) || 0
       })),
-      findingsCount: findings.filter((f) => Array.isArray(f.tags) && f.tags.includes(lens.id)).length
+      // A finding tagged credibility (before 2.19) counts for Reputation.
+      findingsCount: findings.filter((f) => Array.isArray(f.tags) && f.tags.map((t) => t === "credibility" ? "reputation" : t).includes(lens.id)).length
     };
   };
   const rows = lensesFor(version).map(build);
@@ -1594,7 +1606,7 @@ function computeTrustLenses(scores, findings = [], { frameworkVersion = null } =
 function getMaturityStage(score) {
   return MATURITY_STAGES.find((s5) => score >= s5.min && score <= s5.max) || MATURITY_STAGES[0];
 }
-var FRAMEWORK_VERSION, MATURITY_STAGES, BUSINESS_MODELS, ATTRIBUTES, CAMPAIGN_LADDER, CAMPAIGN_EVIDENCE_RULE, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_MODIFIERS, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, ATTRIBUTE_CODES, LENS_SET_VERSION, TRUST_LENSES, LEGACY_TRUST_LENSES, LEGACY_REPUTATION_WEIGHTS, scoresFrameworkVersion, lensesFor, lensWeightsFor, lensIdsFor, LENS_LABELS, lensListFor, lensKeysOf, lensHeadingFor, TRUST_FOUNDATION, lensScore, SERVICE_RECOMMENDATIONS;
+var FRAMEWORK_VERSION, MATURITY_STAGES, BUSINESS_MODELS, ATTRIBUTES, CAMPAIGN_LADDER, CAMPAIGN_EVIDENCE_RULE, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_MODIFIERS, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, ATTRIBUTE_CODES, LENS_SET_VERSION, TRUST_LENSES, scoresFrameworkVersion, lensesFor, lensWeightsFor, lensIdsFor, LENS_LABELS, lensListFor, lensKeysOf, lensHeadingFor, TRUST_FOUNDATION, lensScore, SERVICE_RECOMMENDATIONS;
 var init_rubric = __esm({
   "src/data/rubric.js"() {
     FRAMEWORK_VERSION = "2.19";
@@ -1994,38 +2006,14 @@ var init_rubric = __esm({
         weights: { AWARE: 25, AWAKE: 20, VISIONARY: 15, SENTIENT: 15, COGENT: 15, ATTENTIVE: 10 }
       }
     ];
-    LEGACY_TRUST_LENSES = [
-      {
-        id: "credibility",
-        name: "Credibility",
-        def: "Whether the promise is believable",
-        weights: { INTENTIONAL: 35, AWAKE: 20, COGENT: 15, AWARE: 15, SENTIENT: 10, ATTENTIVE: 5 }
-      },
-      {
-        id: "trust",
-        name: "Trust",
-        def: "Whether audiences believe in you",
-        weights: { AWARE: 35, INTENTIONAL: 20, COGENT: 15, ATTENTIVE: 15, REFLECTIVE: 10, AWAKE: 5 }
-      },
-      {
-        id: "reputation",
-        name: "Reputation",
-        def: "Whether the promise is kept",
-        weights: { REFLECTIVE: 30, VISIONARY: 25, AWAKE: 15, INTENTIONAL: 15, AWARE: 10, ATTENTIVE: 5 }
-      }
-    ];
-    LEGACY_REPUTATION_WEIGHTS = { AWAKE: 35, INTENTIONAL: 20, ATTENTIVE: 15, AWARE: 15, COGENT: 5, SENTIENT: 5, REFLECTIVE: 5 };
     scoresFrameworkVersion = (scores) => scores?.frameworkVersion || scores?.earnedCreative?.frameworkVersion || scores?.campaignCoherence?.frameworkVersion || null;
-    lensesFor = (frameworkVersion) => versionAtLeast2(frameworkVersion, LENS_SET_VERSION) ? TRUST_LENSES : LEGACY_TRUST_LENSES;
-    lensWeightsFor = (lens, frameworkVersion) => lens.id === "reputation" && !versionAtLeast2(frameworkVersion, "2.15") ? LEGACY_REPUTATION_WEIGHTS : lens.weights;
+    lensesFor = () => TRUST_LENSES;
+    lensWeightsFor = (lens) => lens.weights;
     lensIdsFor = (frameworkVersion) => [...lensesFor(frameworkVersion).map((l) => l.id), "authenticity"];
     LENS_LABELS = { credibility: "Credibility", trust: "Trust", reputation: "Reputation", relevance: "Relevance", authenticity: "Authenticity" };
-    lensListFor = (lensScores) => {
-      const ids = lensScores && Object.prototype.hasOwnProperty.call(lensScores, "relevance") ? lensIdsFor(LENS_SET_VERSION) : lensIdsFor("2.18");
-      return ids.map((id) => [id, LENS_LABELS[id]]);
-    };
+    lensListFor = () => lensIdsFor(LENS_SET_VERSION).map((id) => [id, LENS_LABELS[id]]);
     lensKeysOf = (scores, frameworkVersion = null) => Object.fromEntries(lensIdsFor(frameworkVersion || scoresFrameworkVersion(scores)).map((id) => [id, true]));
-    lensHeadingFor = (lensScores) => lensScores && Object.prototype.hasOwnProperty.call(lensScores, "relevance") ? "Trust, reputation, relevance and authenticity" : "Trust, credibility, reputation and authenticity";
+    lensHeadingFor = () => "Trust, reputation, relevance and authenticity";
     TRUST_FOUNDATION = {
       id: "authenticity",
       name: "Authenticity",
@@ -36498,7 +36486,10 @@ function buildCampaignRows(teasers, baselines = {}) {
       companyStage: findStage(t.stage)?.name || "",
       ...baselineCells(baselines[t.id], r.overall),
       ...thesisCells(r.scores?.sustainabilityNarrative),
-      ...Object.fromEntries(LENSES.map(([k]) => [k, r.lensScores?.[k] ?? null])),
+      ...(() => {
+        const ls = lensScoresFor(r);
+        return Object.fromEntries(LENSES.map(([k]) => [k, ls[k] ?? null]));
+      })(),
       ...Object.fromEntries(ATTRIBUTES.map((a) => [a.id, r.scores?.[a.id]?.score ?? null])),
       lowConfidence: r.lowConfidenceCount ?? null,
       thinRecord: r.thinRecord ? "Yes" : "No",
@@ -36605,7 +36596,7 @@ var init_teaserExport = __esm({
     init_thesis();
     init_stages();
     init_lazyZip();
-    LENSES = [["reputation", "Reputation"], ["trust", "Trust"], ["relevance", "Relevance"], ["authenticity", "Authenticity"], ["credibility", "Credibility (before 2.19)"]];
+    LENSES = [["reputation", "Reputation"], ["trust", "Trust"], ["relevance", "Relevance"], ["authenticity", "Authenticity"]];
     EXPORT_COLUMNS = [
       { key: "brand", label: "Brand", width: 26 },
       { key: "website", label: "Website", width: 30 },
@@ -36696,7 +36687,7 @@ var init_teaserExport = __esm({
       "About these scores",
       "Each row is an indicative Conscious Compass read, built from publicly observable evidence gathered in a single automated pass: website, social, AI perception, review and search signals, and earned media.",
       "Scores use the same rubric and the same calculations as the full Conscious Compass assessment. The full assessment goes much deeper and can move these numbers.",
-      "Overall is the average of the eight attribute scores. Reputation, Trust, Relevance and Authenticity are fixed weightings of the attribute scores, not separate judgments. Teasers scored before framework 2.19 show Credibility in place of Relevance, with Reputation on its older definition, until rescored.",
+      "Overall is the average of the eight attribute scores. Reputation, Trust, Relevance and Authenticity are fixed weightings of the attribute scores, not separate judgments, so teasers scored before framework 2.19 are recalculated on the same four.",
       "Sector baseline is the average overall score of full Conscious Compass assessments in the brand's sector, recalculated on the export date so every row uses the same figures. The brand's own full assessment, if it has one, is never counted in its baseline. Only assessments on the current framework are included.",
       "Where a sector has fewer than 5 full assessments, the baseline falls back to the average across all full assessments, and Baseline basis says so. Teaser scores are never part of any baseline. Vs baseline is the brand's overall minus the baseline.",
       "Teaser scores are indicative and baselines come from full assessments, so read Vs baseline as a directional signal, not a like-for-like ranking.",
@@ -38025,7 +38016,8 @@ function makeTeaserClientPayload(record) {
       verdict: r.scores.sustainabilityNarrative.verdict,
       tenets: r.scores.sustainabilityNarrative.tenets
     })) : null,
-    lensScores: { ...r.lensScores },
+    // Always reputation, trust, relevance and authenticity (v5.4.1).
+    lensScores: lensScoresFor(r),
     thinRecord: !!r.thinRecord,
     lensEvidence: r.lensEvidence ? JSON.parse(JSON.stringify(r.lensEvidence)) : null,
     negativeTriggers: (r.scores?.negativeTriggers || []).map((t) => ({ text: t.text, lens: t.lens, source: t.source, severity: t.severity })),
@@ -102768,12 +102760,11 @@ function trustLensView(scores, findings = [], overall) {
       label: `${c.name}: ${c.weight}% weight`
     }))
   });
-  const isNew = data.rows.some((r) => r.id === "relevance");
   return {
     // 2.19: the merged Reputation lens and Relevance; earlier scores keep the
     // legacy names until rescored.
     heading: lensHeadingFor(Object.fromEntries(data.rows.map((r) => [r.id, true]))),
-    kicker: isNew ? "Trust lenses" : "Trust & Credibility Lens",
+    kicker: "Trust lenses",
     reachNote: data.reachNote,
     reach,
     rows: data.rows.map(lens),
@@ -103862,13 +103853,9 @@ function scorecardData(record, baseline, sectorName) {
     sector: sectorName || baseline?.sectorName || "",
     baseline: baseline?.avgScore,
     overall: r.overall,
-    credibility: r.lensScores?.credibility,
-    trust: r.lensScores?.trust,
-    reputation: r.lensScores?.reputation,
-    relevance: r.lensScores?.relevance,
-    authenticity: r.lensScores?.authenticity,
-    // The four tiles, in the set the scores were made with (2.19).
-    lensKeys: lensListFor(r.lensScores),
+    // Always reputation, trust, relevance and authenticity (v5.4.1).
+    ...lensScoresFor(r),
+    lensKeys: lensListFor(),
     img: record?.hero_image || ""
   };
 }
@@ -104231,7 +104218,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.4.0";
+var APP_VERSION = "5.4.1";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -120181,8 +120168,9 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
   const teaserRow = (t) => {
     const r = t.result;
     const stage = r ? bandOf(r.overall) : null;
-    const LENS_CODES = { credibility: "CRD", trust: "TRS", reputation: "REP", relevance: "RLV", authenticity: "AUT" };
-    const lenses = lensListFor(r?.lensScores).map(([id]) => [LENS_CODES[id], r?.lensScores?.[id]]);
+    const LENS_CODES = { trust: "TRS", reputation: "REP", relevance: "RLV", authenticity: "AUT" };
+    const ls = r ? lensScoresFor(r) : {};
+    const lenses = lensListFor().map(([id]) => [LENS_CODES[id], ls[id]]);
     const open3 = (e) => {
       e.preventDefault();
       if (!busy) openRecord(t.id);

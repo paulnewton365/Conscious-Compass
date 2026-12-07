@@ -17,17 +17,21 @@ test('the new lenses: Reputation, Trust and Relevance, each weighted to 100', ()
   assert.deepEqual(rubric.TRUST_LENSES.find(l => l.id === 'reputation').weights, { INTENTIONAL: 25, REFLECTIVE: 20, AWAKE: 15, VISIONARY: 15, COGENT: 10, AWARE: 10, ATTENTIVE: 5 });
 });
 
-test('scores made before 2.19 keep credibility; 2.19 scores read the new set', () => {
+test('v5.4.1: every report and saved teaser shows reputation, trust, relevance and authenticity', () => {
   const ids = (s) => rubric.computeTrustLenses(s).rows.map(r => r.id);
-  assert.deepEqual(ids({ ...sc, frameworkVersion: '2.18' }), ['credibility', 'trust', 'reputation']);
-  assert.deepEqual(ids(sc), ['credibility', 'trust', 'reputation'], 'no version stamped: legacy');
-  assert.deepEqual(ids({ ...sc, frameworkVersion: '2.19' }), ['reputation', 'trust', 'relevance']);
-  // The legacy reputation number does not move.
-  const rep = (s) => rubric.computeTrustLenses(s).rows.find(r => r.id === 'reputation').score;
-  assert.equal(rep({ ...sc, frameworkVersion: '2.18' }), rep({ ...sc, frameworkVersion: '2.15' }));
-  assert.deepEqual(rubric.lensListFor({ credibility: 1, trust: 2, reputation: 3, authenticity: 4 }).map(([k]) => k), ['credibility', 'trust', 'reputation', 'authenticity']);
-  assert.deepEqual(rubric.lensListFor({ reputation: 1, trust: 2, relevance: 3, authenticity: 4 }).map(([k]) => k), ['reputation', 'trust', 'relevance', 'authenticity']);
-  assert.equal(rubric.lensHeadingFor({ relevance: 1 }), 'Trust, reputation, relevance and authenticity');
+  assert.deepEqual(ids({ ...sc, frameworkVersion: '2.18' }), ['reputation', 'trust', 'relevance']);
+  assert.deepEqual(ids(sc), ['reputation', 'trust', 'relevance']);
+  assert.deepEqual(rubric.lensListFor().map(([k]) => k), ['reputation', 'trust', 'relevance', 'authenticity']);
+  assert.equal(rubric.lensHeadingFor(), 'Trust, reputation, relevance and authenticity');
+  // A teaser saved before 2.19 is recalculated from its attribute scores.
+  const old = { lensScores: { credibility: 60, trust: 55, reputation: 50, authenticity: 58 }, scores: { ...sc, trustFindings: [{ text: 'x', tags: ['credibility'], supports: true }] } };
+  const now = rubric.lensScoresFor(old);
+  assert.deepEqual(Object.keys(now), ['reputation', 'trust', 'relevance', 'authenticity']);
+  const fresh = rubric.computeTrustLenses(sc, [], { frameworkVersion: '2.19' });
+  assert.equal(now.relevance, fresh.rows.find(r => r.id === 'relevance').score);
+  assert.equal(rubric.computeTrustLenses(sc, old.scores.trustFindings).rows.find(r => r.id === 'reputation').findingsCount, 1, 'a credibility finding counts for reputation');
+  // Without attribute scores, credibility folds into reputation.
+  assert.deepEqual(rubric.lensScoresFor({ lensScores: { credibility: 60, trust: 55, reputation: 50, authenticity: 58 } }), { reputation: 55, trust: 55, relevance: null, authenticity: 58 });
 });
 
 test('AI engines: reputation and relevance questions; saved credibility answers still read', () => {

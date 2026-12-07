@@ -69,12 +69,11 @@ export function trustLensView(scores, findings = [], overall) {
     })),
   });
 
-  const isNew = data.rows.some(r => r.id === 'relevance');
   return {
     // 2.19: the merged Reputation lens and Relevance; earlier scores keep the
     // legacy names until rescored.
     heading: lensHeadingFor(Object.fromEntries(data.rows.map(r => [r.id, true]))),
-    kicker: isNew ? 'Trust lenses' : 'Trust & Credibility Lens',
+    kicker: 'Trust lenses',
     reachNote: data.reachNote,
     reach,
     rows: data.rows.map(lens),

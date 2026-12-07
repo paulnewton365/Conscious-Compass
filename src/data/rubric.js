@@ -533,27 +533,42 @@ export const scoresFrameworkVersion = (scores) =>
   scores?.frameworkVersion || scores?.earnedCreative?.frameworkVersion || scores?.campaignCoherence?.frameworkVersion || null;
 
 // The three lenses a set of scores is read with.
-export const lensesFor = (frameworkVersion) => (versionAtLeast(frameworkVersion, LENS_SET_VERSION) ? TRUST_LENSES : LEGACY_TRUST_LENSES);
+// v5.4.1: every report and teaser reads Reputation, Trust and Relevance
+// (with Authenticity), whatever framework it was scored under. The lenses
+// are fixed weightings of the attribute scores, so older work is simply
+// recalculated; the legacy set is kept only for reference.
+export const lensesFor = () => TRUST_LENSES;
 
 // The weights a lens is read with. Unknown or earlier than 2.15 keeps the
 // oldest Reputation weights, so no saved report moves until rescored.
-export const lensWeightsFor = (lens, frameworkVersion) =>
-  (lens.id === 'reputation' && !versionAtLeast(frameworkVersion, '2.15') ? LEGACY_REPUTATION_WEIGHTS : lens.weights);
+export const lensWeightsFor = (lens) => lens.weights;
 
 // Every lens id, the foundation last, for a framework version.
 export const lensIdsFor = (frameworkVersion) => [...lensesFor(frameworkVersion).map(l => l.id), 'authenticity'];
 export const LENS_LABELS = { credibility: 'Credibility', trust: 'Trust', reputation: 'Reputation', relevance: 'Relevance', authenticity: 'Authenticity' };
 // Saved lens scores (teasers, scorecards, exports) carry their own set: one
 // with a relevance score is 2.19 or later, anything else is the legacy four.
-export const lensListFor = (lensScores) => {
-  const ids = lensScores && Object.prototype.hasOwnProperty.call(lensScores, 'relevance') ? lensIdsFor(LENS_SET_VERSION) : lensIdsFor('2.18');
-  return ids.map(id => [id, LENS_LABELS[id]]);
-};
+export const lensListFor = () => lensIdsFor(LENS_SET_VERSION).map(id => [id, LENS_LABELS[id]]);
 // The lens ids present on a set of scores, as a lookup for the helpers below.
 export const lensKeysOf = (scores, frameworkVersion = null) => Object.fromEntries(lensIdsFor(frameworkVersion || scoresFrameworkVersion(scores)).map(id => [id, true]));
 // How the four are named together in headings.
-export const lensHeadingFor = (lensScores) => (lensScores && Object.prototype.hasOwnProperty.call(lensScores, 'relevance')
-  ? 'Trust, reputation, relevance and authenticity' : 'Trust, credibility, reputation and authenticity');
+export const lensHeadingFor = () => 'Trust, reputation, relevance and authenticity';
+
+// The four lens scores of a saved result (a teaser's, a scorecard's). One
+// saved before 2.19 carries credibility and no relevance: it is recalculated
+// from its attribute scores, and only when those are missing is credibility
+// folded into reputation (relevance then unknown).
+export function lensScoresFor(result) {
+  const ls = result?.lensScores || {};
+  if (Object.prototype.hasOwnProperty.call(ls, 'relevance')) return { reputation: ls.reputation ?? null, trust: ls.trust ?? null, relevance: ls.relevance ?? null, authenticity: ls.authenticity ?? null };
+  const sc = result?.scores;
+  if (sc && ATTRIBUTES.every(a => Number.isFinite(sc[a.id]?.score))) {
+    const l = computeTrustLenses(sc, sc.trustFindings || [], { frameworkVersion: LENS_SET_VERSION });
+    return { ...Object.fromEntries(l.rows.map(r => [r.id, r.score ?? null])), authenticity: l.foundation?.score ?? ls.authenticity ?? null };
+  }
+  const both = [ls.credibility, ls.reputation].filter(Number.isFinite);
+  return { reputation: both.length ? Math.round(both.reduce((a, b) => a + b, 0) / both.length) : null, trust: ls.trust ?? null, relevance: null, authenticity: ls.authenticity ?? null };
+}
 
 export const TRUST_FOUNDATION = {
   id: 'authenticity', name: 'Authenticity', def: 'Internal culture, externally expressed',
@@ -596,7 +611,8 @@ export function computeTrustLenses(scores, findings = [], { frameworkVersion = n
         weight: lens.weights[a.id] || 0,
         score: Number(scores?.[a.id]?.score) || 0,
       })),
-      findingsCount: findings.filter(f => Array.isArray(f.tags) && f.tags.includes(lens.id)).length,
+      // A finding tagged credibility (before 2.19) counts for Reputation.
+      findingsCount: findings.filter(f => Array.isArray(f.tags) && f.tags.map(t => (t === 'credibility' ? 'reputation' : t)).includes(lens.id)).length,
     };
   };
 

@@ -1,4 +1,5 @@
 // Campaign scores download. Run with the rest: npm test
+import { lensScoresFor } from '../src/data/rubric.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
@@ -38,7 +39,10 @@ test('rows copy stored scores exactly; nothing is recalculated', () => {
   const t = teaser('Acme', 61);
   const [row] = buildCampaignRows([t]);
   assert.equal(row.overall, 61);
-  for (const k of ['credibility', 'trust', 'reputation', 'authenticity']) assert.equal(row[k], t.result.lensScores[k]);
+  // v5.4.1: the four lenses, recalculated from the attribute scores for a teaser saved before 2.19.
+  const ls = lensScoresFor(t.result);
+  for (const k of ['reputation', 'trust', 'relevance', 'authenticity']) assert.equal(row[k], ls[k]);
+  assert.ok(!('credibility' in row));
   ATTRIBUTES.forEach(a => assert.equal(row[a.id], t.result.scores[a.id].score));
   assert.equal(row.headline, 'Acme headline');
 });
@@ -62,7 +66,8 @@ test('columns cover everything asked for, in order', () => {
   const labels = EXPORT_COLUMNS.map(c => c.label);
   assert.deepEqual(labels.slice(0, 6), ['Brand', 'Website', 'Overall', 'Maturity', 'Stage', 'Sector']);
   const c = labels.indexOf('Reputation');
-  assert.deepEqual(labels.slice(c, c + 5), ['Reputation', 'Trust', 'Relevance', 'Authenticity', 'Credibility (before 2.19)']);
+  assert.deepEqual(labels.slice(c, c + 4), ['Reputation', 'Trust', 'Relevance', 'Authenticity']);
+  assert.ok(!labels.some(l => /Credibility/.test(l)));
   ATTRIBUTES.forEach(a => assert.ok(labels.includes(a.name), a.name));
   for (const l of ['Headline', 'Scored', 'Limited evidence', 'Scoring method']) assert.ok(labels.includes(l));
   assert.ok(!labels.includes('Thin public record'));

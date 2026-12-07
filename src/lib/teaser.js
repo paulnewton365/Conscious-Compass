@@ -26,7 +26,7 @@
 
 import { pickAboutLinks, looksNotFound, homepageHasAbout, aboutNote } from './aboutContent.js';
 import {
-  ATTRIBUTES, FRAMEWORK_VERSION, SERVICE_RECOMMENDATIONS, computeTrustLenses, lensIdsFor, getMaturityStage,
+  ATTRIBUTES, FRAMEWORK_VERSION, SERVICE_RECOMMENDATIONS, computeTrustLenses, lensIdsFor, lensScoresFor, getMaturityStage,
 } from '../data/rubric.js';
 import { thesisPromptBlock, THESIS_SCHEMA, parseThesis } from '../data/thesis.js';
 import { stagePromptBlock, findStage, STAGE_IDS } from '../data/stages.js';
@@ -760,7 +760,8 @@ export function makeTeaserClientPayload(record) {
       verdict: r.scores.sustainabilityNarrative.verdict,
       tenets: r.scores.sustainabilityNarrative.tenets,
     })) : null,
-    lensScores: { ...r.lensScores },
+    // Always reputation, trust, relevance and authenticity (v5.4.1).
+    lensScores: lensScoresFor(r),
     thinRecord: !!r.thinRecord,
     lensEvidence: r.lensEvidence ? JSON.parse(JSON.stringify(r.lensEvidence)) : null,
     negativeTriggers: (r.scores?.negativeTriggers || []).map(t => ({ text: t.text, lens: t.lens, source: t.source, severity: t.severity })),

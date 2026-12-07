@@ -156,7 +156,11 @@ const FINDINGS = [
 const tl = (props = {}) => inSection(h(App.TrustLensPanel, { scores: SCORES(), findings: [], overall: 40, ...props }), 'trust-lens');
 
 test('the lens section matches the design export element for element', () => {
-  assert.deepEqual(sig(tl()), sig(design('15-trust-lens.html', 'trust-lens')));
+  // v5.4.1: Reputation, Trust and Relevance in place of the design's
+  // Credibility, Trust and Reputation, so which columns are full or zero
+  // differs; the elements are otherwise the same.
+  const plain = (root) => sig(root).map(x => x.replace(/\.is-(full|zero)/g, ''));
+  assert.deepEqual(plain(tl()), plain(design('15-trust-lens.html', 'trust-lens')));
 });
 
 test('reach and weight columns follow the notes', () => {
@@ -167,17 +171,17 @@ test('reach and weight columns follow the notes', () => {
   assert.ok(awr.classList.contains('is-full'));
   assert.equal(awr.querySelector('i').style.height, '100%');
   assert.equal(awr.getAttribute('aria-label'), 'Aware: feeds 4 of 4 lenses');
-  assert.equal(reach[6].querySelector('.dc-weight-v').textContent, '1/4');
-  assert.equal(s.querySelector('.dc-reach .dc-strong').textContent, 'Aware, Cogent and Intentional feed every lens.');
+  assert.equal(reach[6].querySelector('.dc-weight-v').textContent, '3/4');
+  assert.equal(s.querySelector('.dc-reach .dc-strong').textContent, 'Aware and Cogent feed every lens.');
 
   const cred = s.querySelectorAll('.dc-lens:not(.dc-reach)')[0];
-  assert.equal(cred.querySelector('.dc-h.is-card').textContent, 'Credibility');
-  assert.equal(cred.querySelector('.dc-kicker').textContent, 'Led by Intentional, 35%');
+  assert.equal(cred.querySelector('.dc-h.is-card').textContent, 'Reputation');
+  assert.equal(cred.querySelector('.dc-kicker').textContent, 'Led by Intentional, 25%');
   const cols = [...cred.querySelectorAll('.dc-weight')];
-  assert.equal(cols[7].querySelector('i').style.height, '87.5%', '35 of a 40% ceiling');
-  assert.equal(cols[7].getAttribute('aria-label'), 'Intentional: 35% weight');
-  assert.ok(cols[2].classList.contains('is-zero'));
-  assert.equal(cols[2].querySelector('.dc-weight-v').textContent, '0');
+  assert.equal(cols[7].querySelector('i').style.height, '62.5%', '25 of a 40% ceiling');
+  assert.equal(cols[7].getAttribute('aria-label'), 'Intentional: 25% weight');
+  assert.ok(cols[5].classList.contains('is-zero'));
+  assert.equal(cols[5].querySelector('.dc-weight-v').textContent, '0');
   const found = s.querySelector('.dc-lens.is-foundation.dc-panel-dark');
   assert.equal(found.querySelector('.dc-h.is-card').textContent, 'Authenticity');
   assert.equal(found.firstElementChild.textContent, 'Foundation');
@@ -201,7 +205,7 @@ test('the scale marks the lens score and the Compass overall inside the window',
   assert.equal(scale.querySelector('i').style.left, at(v.rows[0].score));
   assert.deepEqual([...scale.querySelectorAll('.dc-scale-ticks span')].map(t => t.textContent), [lo, Math.round((lo + hi) / 2), hi].map(String));
   assert.equal(scale.querySelector('.dc-meta').textContent, `${lo}–${hi} scale · tick = Compass overall 40`);
-  assert.equal(scale.getAttribute('aria-label'), `Credibility ${v.rows[0].score} on a ${lo} to ${hi} scale; Compass overall 40`);
+  assert.equal(scale.getAttribute('aria-label'), `Reputation ${v.rows[0].score} on a ${lo} to ${hi} scale; Compass overall 40`);
 });
 
 test('clicking a column spotlights that attribute across all five rows, and again clears it', async () => {

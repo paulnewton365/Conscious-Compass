@@ -35,7 +35,8 @@ test('scorecard data comes from the teaser and the full-assessment baseline', ()
   const d = scorecardData(
     { brand_name: 'Acme', hero_image: 'data:x', result: { overall: 65, lensScores: { credibility: 69, trust: 65, reputation: 66, authenticity: 62 } } },
     { avgScore: 51, sectorName: 'Energy & Utilities' }, 'Energy & Utilities');
-  assert.deepEqual(d, { brand: 'Acme', sector: 'Energy & Utilities', baseline: 51, overall: 65, credibility: 69, trust: 65, reputation: 66, relevance: undefined, authenticity: 62, lensKeys: [['credibility', 'Credibility'], ['trust', 'Trust'], ['reputation', 'Reputation'], ['authenticity', 'Authenticity']], img: 'data:x' });
+  // v5.4.1: an older teaser without attribute scores folds credibility into reputation.
+  assert.deepEqual(d, { brand: 'Acme', sector: 'Energy & Utilities', baseline: 51, overall: 65, reputation: 68, trust: 65, relevance: null, authenticity: 62, lensKeys: [['reputation', 'Reputation'], ['trust', 'Trust'], ['relevance', 'Relevance'], ['authenticity', 'Authenticity']], img: 'data:x' });
   // 2.19 teasers carry reputation, trust, relevance and authenticity.
   const n = scorecardData({ brand_name: 'A', result: { overall: 60, lensScores: { reputation: 61, trust: 62, relevance: 63, authenticity: 64 } } }, { avgScore: 50 }, 'E');
   assert.deepEqual(n.lensKeys.map(([k]) => k), ['reputation', 'trust', 'relevance', 'authenticity']);
@@ -409,7 +410,7 @@ test('report data maps the read onto the template, in radar order', () => {
   const d = reportData(readPayload());
   assert.equal(d.brand.name, 'Acme & Sons');
   assert.deepEqual(d.attributes.map(a => a.name), ATTRIBUTES.map(a => a.name), 'eight attributes, radar order');
-  assert.deepEqual(d.pillars.map(p => p.name), ['Credibility', 'Trust', 'Reputation', 'Authenticity']);
+  assert.deepEqual(d.pillars.map(p => p.name), ['Reputation', 'Trust', 'Relevance', 'Authenticity']);
   assert.equal(d.overall.score, 29);
   assert.equal(d.overall.band, 'Foundational');
   assert.equal(d.limitedEvidence, true, 'the caveat shows when evidence was thin');
