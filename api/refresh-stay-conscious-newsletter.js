@@ -122,8 +122,27 @@ export function parseSpotlight(text, pick) {
 export const hasSubstance = (i) => paragraphsOf(i?.insight).flat().length >= 2
   && !!String(i?.whyItMatters || '').trim()
   && (Array.isArray(i?.sources) ? i.sources : []).some(src => /^https:\/\//.test(String(src?.url || '')));
-export function pickLead(items = [], recentLeadCategories = []) {
+// v5.2.1: the same story led two weeks running. A story that led any of the
+// last four issues can no longer lead again, however it ranks: same story
+// means a source page in common, or a headline that shares most of its words.
+const LEAD_STOP = new Set('about after again against also among around because been being between could does from have into just more most over said says some than that their them then there these they this those through under until very what when where which while will with would your year years week weeks new news'.split(' '));
+const pageKey = (u) => String(u || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+const headlineWords = (h) => new Set(String(h || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length >= 4 && !LEAD_STOP.has(w)));
+export function sameStory(a, b) {
+  if (!a || !b) return false;
+  const pa = new Set((Array.isArray(a.sources) ? a.sources : []).map(x => pageKey(x?.url)).filter(Boolean));
+  if ((Array.isArray(b.sources) ? b.sources : []).some(x => pa.has(pageKey(x?.url)))) return true;
+  const wa = headlineWords(a.headline); const wb = headlineWords(b.headline);
+  if (!wa.size || !wb.size) return false;
+  const common = [...wa].filter(w => wb.has(w)).length;
+  return common / Math.min(wa.size, wb.size) >= 0.6;
+}
+export function pickLead(items = [], recentLeadCategories = [], recentLeads = []) {
   const recent = new Set(recentLeadCategories.map(c => String(c || '').toLowerCase()));
+  // Stories that already led are out, unless every story did (then the old
+  // order applies, and the run reports it).
+  const unled = items.filter(i => !recentLeads.some(r => sameStory(i, r)));
+  if (unled.length) items = unled;
   const fresh = items.filter(i => !i.followUp);
   const notRecent = (i) => !recent.has(String(i.category || '').toLowerCase());
   return fresh.find(i => notRecent(i) && hasSubstance(i)) || fresh.find(hasSubstance)
@@ -1779,6 +1798,14 @@ export default async function handler(req, res) {
     } catch { return null; }
   };
 
+  // The stories that led the live issue and the three before it (v5.2.1),
+  // so none of them leads again.
+  const recentLeadStories = async () => {
+    const live = await readIssueRow(LIVE_ID);
+    const arch = await getRows('stay_conscious_newsletter_archive?select=l:newsletter->leadStory&order=refreshed_at.desc&limit=3');
+    return [live?.newsletter?.leadStory, ...arch.map(r => r?.l)].filter(x => x && (x.headline || x.sources));
+  };
+
   // The topics that led the live issue and the two before it (v4.8.0).
   const recentLeadCategories = async () => {
     const live = await readIssueRow(LIVE_ID);
@@ -1840,8 +1867,9 @@ export default async function handler(req, res) {
     // The lead (v4.8.0): the most significant fresh story (the stories come
     // ranked) whose topic has not led any of the last three issues. Follow-ups
     // to earlier coverage sit among the other stories (v4.5.0).
-    const recentLeads = await recentLeadCategories();
-    const pickedLead = pickLead(intelligenceItems, recentLeads);
+    const [recentLeads, recentLeadItems] = await Promise.all([recentLeadCategories(), recentLeadStories()]);
+    const pickedLead = pickLead(intelligenceItems, recentLeads, recentLeadItems);
+    const leadRepeats = recentLeadItems.some(r => sameStory(pickedLead, r));
     const supportingItems = intelligenceItems.filter(i => i !== pickedLead);
     // Written up in full from its sources and fact-checked (v4.20.4).
     const leadWriteUp = await writeUpLead(pickedLead, { anthropicKey, deadline: Date.now() + 90000 });
@@ -1951,7 +1979,7 @@ export default async function handler(req, res) {
     // removed on publish with the rest of _draft (v4.10.0).
     const check = {
       stories: storyCheck.report?.stories || [], passed: storyCheck.items.length,
-      lead: { headline: leadItem.headline, ...leadWriteUp.report },
+      lead: { headline: leadItem.headline, ...leadWriteUp.report, ...(leadRepeats ? { repeat: 'Every fact-checked story this week has led a recent issue, so this one leads again. Refresh the stories or swap the lead before publishing.' } : {}) },
       earnedCreative: newsletter.earnedCreative?.carriedFrom ? [] : (newsletter.earnedCreative?.status?.factCheck || []),
       figures: figureReport,
     };

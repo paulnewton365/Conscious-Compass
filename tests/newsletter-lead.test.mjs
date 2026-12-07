@@ -105,7 +105,7 @@ test('the prompt asks for a full write-up from the pages only, in the house voic
 
 test('wiring: written up after the pick, reported to the reviewer', () => {
   assert.ok(src.includes("const leadWriteUp = await writeUpLead(pickedLead, { anthropicKey, deadline: Date.now() + 90000 });"));
-  assert.ok(src.includes('lead: { headline: leadItem.headline, ...leadWriteUp.report },'));
+  assert.ok(src.includes('lead: { headline: leadItem.headline, ...leadWriteUp.report, ...(leadRepeats ? { repeat:'), 'the report also flags a forced repeat (v5.2.1)');
   assert.ok(app.includes('Written up in full from its sources: ${check.lead.sentences} sentences confirmed by the fact check.'));
 });
 
