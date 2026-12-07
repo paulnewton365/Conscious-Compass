@@ -125,7 +125,7 @@ test('AI reputation: each engine shows its own status and the block counts them;
   // v5.2.0: Claude, Perplexity and Grok have an Ask automatically button and a
   // small copy-and-open link; the other three keep the copy-and-open button.
   engines.forEach(e => {
-    const auto = ['claude', 'perplexity', 'grok'].includes(e.getAttribute('data-engine'));
+    const auto = ['claude', 'chatgpt', 'perplexity', 'grok'].includes(e.getAttribute('data-engine'));
     assert.equal(e.querySelector('a').className, auto ? 'dc-link-sm' : 'btn-secondary btn-sm');
     assert.equal(!!e.querySelector(`[data-field="ask-${e.getAttribute('data-engine')}"]`), auto);
   });

@@ -51,10 +51,10 @@ export async function runCategory({ questions, entities, sources = CV_SOURCES.ma
       });
     });
   }
-  ['perplexity', 'grok'].filter(e => sources.includes(e)).forEach(engine => questions.forEach((q, i) => jobs.push(async () => {
+  ['chatgpt', 'perplexity', 'grok'].filter(e => sources.includes(e)).forEach(engine => questions.forEach((q, i) => jobs.push(async () => {
     let r = await post({ check: 'answer', engine, question: q }, fetchImpl);
     if (r.rateLimited) { await new Promise(res => setTimeout(res, 8000)); r = await post({ check: 'answer', engine, question: q }, fetchImpl); }
-    cells[`${i}:${engine}`] = r.error ? { ok: false, error: r.error } : { ok: true, text: r.text, links: r.links || [] };
+    cells[`${i}:${engine}`] = r.error || !String(r.text || '').trim() ? { ok: false, error: r.error || 'Empty answer.' } : { ok: true, text: r.text, links: r.links || [] };
     tick();
   })));
   if (sources.includes('claude')) questions.forEach((q, i) => jobs.push(async () => {
@@ -87,7 +87,7 @@ export async function teaserCategory({ brandName, websiteUrl, industryName = '' 
     const questions = (Array.isArray(j?.questions) ? j.questions : []).map(q => String(q).trim()).filter(q => q.length > 8).slice(0, 5);
     if (questions.length < 3) return { status: 'failed', error: 'No category questions came back.' };
     const entities = [{ id: 'brand', name: brandName, domain: websiteUrl }, ...(Array.isArray(j?.competitors) ? j.competitors : []).slice(0, 3).map((n, i) => ({ id: `peer${i}`, name: String(n).slice(0, 80) }))];
-    const out = await runCategory({ questions, entities, sources: ['google', 'overview', 'perplexity'] }, { callClaude, fetchImpl, concurrency: 4 });
+    const out = await runCategory({ questions, entities, sources: ['google', 'overview', 'chatgpt', 'perplexity'] }, { callClaude, fetchImpl, concurrency: 4 });
     return out.results?.answered ? { status: 'ok', ...out } : { status: 'failed', error: 'No source answered.' };
   } catch (e) { return { status: 'failed', error: e.message }; }
 }

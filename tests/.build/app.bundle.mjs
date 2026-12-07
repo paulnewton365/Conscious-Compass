@@ -934,7 +934,7 @@ function categoryPromptBlock(cv) {
   const { results: r, entities } = cv;
   const b = r.share.brand || { pct: 0, first: 0 };
   const peers = entities.filter((e) => e.id !== "brand").map((e) => `${e.name} ${r.share[e.id]?.pct ?? 0}%`).join(", ");
-  return `CATEGORY VISIBILITY (measured: ${cv.questions.length} questions a buyer would ask without naming any company, through Google page one, Google's AI Overview, Perplexity, Grok and Claude): the brand appears in ${b.pct}% of ${r.answered} answers and is named first in ${b.first}${peers ? `; competitors: ${peers}` : ""}.
+  return `CATEGORY VISIBILITY (measured: ${cv.questions.length} questions a buyer would ask without naming any company, through Google page one, Google's AI Overview and the AI engines ${CV_SOURCES.filter((x) => !["google", "overview"].includes(x.id) && r.bySource[x.id]?.answered).map((x) => x.label).join(", ") || "none"}): the brand appears in ${b.pct}% of ${r.answered} answers and is named first in ${b.first}${peers ? `; competitors: ${peers}` : ""}.
 By source: ${CV_SOURCES.map((s5) => `${s5.label} ${r.bySource[s5.id].brand}/${r.bySource[s5.id].answered}`).join(", ")}.
 Use it for AWAKE (does the brand lead its category conversation, or is it absent from it?) and COGENT (does it understand and win how people now find providers?). Weigh it against the competitors: the share relative to theirs matters more than the absolute figure. Count it once with the AI reputation analysis.`;
 }
@@ -982,6 +982,8 @@ var init_outsideIn = __esm({
     CV_SOURCES = [
       { id: "google", label: "Google page one" },
       { id: "overview", label: "Google AI Overview" },
+      // v5.5.0: ChatGPT, through the OpenAI Responses API with web search.
+      { id: "chatgpt", label: "ChatGPT" },
       { id: "perplexity", label: "Perplexity" },
       { id: "grok", label: "Grok" },
       { id: "claude", label: "Claude" }
@@ -990,6 +992,42 @@ var init_outsideIn = __esm({
 
 Answer as you would for anyone asking: name the specific companies or organizations you would point them to, with a sentence on each, and cite your sources.`;
     esc = (s5) => s5.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+});
+
+// src/lib/chatgptView.js
+function excerptOf(text, max2 = 480) {
+  const flat = plainText(text).replace(/\s*\n+\s*/g, " ");
+  if (flat.length <= max2) return flat;
+  const cut = flat.slice(0, max2);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+  return end > 120 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}...`;
+}
+async function teaserChatGPT({ brandName, websiteUrl, industryName = "" }, fetchImpl = fetch) {
+  try {
+    const r = await fetchImpl("/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ check: "research", engine: "chatgpt", prompt: chatgptBuyerPrompt({ brand: brandName, url: websiteUrl, industry: industryName }) }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return { status: "failed", error: d.notConfigured ? "OPENAI_API_KEY is not set." : d.error || `HTTP ${r.status}` };
+    if (!String(d.text || "").trim()) return { status: "failed", error: "ChatGPT returned an empty answer." };
+    return { status: "ok", text: String(d.text).slice(0, 8e3), links: (d.links || []).slice(0, 15), model: d.model || null, askedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  } catch (e) {
+    return { status: "failed", error: e.message };
+  }
+}
+function clientChatGPTView(v) {
+  if (v?.status !== "ok" || !v.text) return null;
+  const excerpt = excerptOf(v.text);
+  return excerpt.length > 40 ? { excerpt, askedAt: v.askedAt || null, sources: (v.links || []).length } : null;
+}
+var chatgptBuyerPrompt, plainText, chatgptPromptBlock, chatgptViewLine;
+var init_chatgptView = __esm({
+  "src/lib/chatgptView.js"() {
+    chatgptBuyerPrompt = ({ brand, url, industry = "" }) => `I'm considering working with ${brand} (${url})${industry ? `, in ${industry}` : ""}. Search the web, then tell me: what do they do, how well regarded are they, can I trust what they say about themselves (including any purpose or sustainability claims), and how do they compare with the alternatives I should look at? About 250 words, plain prose, no headings.`;
+    plainText = (t) => String(t || "").replace(/\n\nSources:\n[\s\S]*$/, "").replace(/\[([^\]]+)\]\((?:https?:)?[^)]*\)/g, "$1").replace(/\((?:https?:\/\/|www\.)[^)]*\)/g, "").replace(/https?:\/\/\S+/g, "").replace(/[*_`#>]+/g, "").replace(/^\s*[-•]\s+/gm, "").replace(/[ \t]+/g, " ").replace(/ ([.,;:])/g, "$1").trim();
+    chatgptPromptBlock = (v) => v?.status === "ok" ? `WHAT CHATGPT TELLS A BUYER (asked as a prospective customer would ask it, through the OpenAI API with web search; this is close to what someone researching the brand in ChatGPT reads):
+${plainText(v.text).slice(0, 3500)}
+Use it for AWARE and AWAKE (is the brand described the way it describes itself, and as current?) and for the trust and reputation reads (does ChatGPT vouch for its claims, hedge them or not know them?). It overlaps the AI reputation read, so count each point once.` : "";
+    chatgptViewLine = (c) => `${c.excerpt}${c.askedAt ? ` (ChatGPT, asked ${String(c.askedAt).slice(0, 10)}${c.sources ? `, citing ${c.sources} source${c.sources === 1 ? "" : "s"}` : ""}.)` : ""}`;
   }
 });
 
@@ -37653,7 +37691,7 @@ async function gatherKnowledgeGraph(input, fetchImpl) {
     ].filter(Boolean).join("\n")
   };
 }
-async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness: runReadiness2 = null, runCategory: runCategory2 = null, runTimeline: runTimeline2 = null, runChannels = null, runShareOfSearch: runShareOfSearch2 = null, runGreenClaims: runGreenClaims2 = null, onProgress = () => {
+async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness: runReadiness2 = null, runCategory: runCategory2 = null, runTimeline: runTimeline2 = null, runChannels = null, runShareOfSearch: runShareOfSearch2 = null, runGreenClaims: runGreenClaims2 = null, runChatGPT = null, onProgress = () => {
 } }) {
   const website = gatherWebsite(input, fetchImpl);
   website.catch(() => {
@@ -37685,7 +37723,9 @@ async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null
     ...runChannels ? { channels: () => runChannels(input) } : {},
     // Share of search and green claims risk (v5.4.0, method 2.14).
     ...runShareOfSearch2 ? { shareOfSearch: () => runShareOfSearch2(input) } : {},
-    ...runGreenClaims2 ? { greenClaims: () => runGreenClaims2(input) } : {}
+    ...runGreenClaims2 ? { greenClaims: () => runGreenClaims2(input) } : {},
+    // What ChatGPT tells a buyer (v5.5.0, method 2.15).
+    ...runChatGPT ? { chatgptView: () => runChatGPT(input) } : {}
   };
   const sources = {};
   await Promise.all(Object.entries(tasks).map(async ([id, run2]) => {
@@ -37774,6 +37814,8 @@ ${sourceBlock("EARNED MEDIA", s5.earned, "web-searched scan")}
 ${s5.coverageSnapshot?.status === "ok" ? `
 COVERAGE AND REPUTATION SNAPSHOT (Perplexity search with citations, last six months; overlaps the earned media and third-party scans, so count each item once):
 ${trimTo(s5.coverageSnapshot.text, 4e3)}
+` : ""}${s5.chatgptView?.status === "ok" ? `
+${chatgptPromptBlock(s5.chatgptView)}
 ` : ""}${s5.xPulse?.status === "ok" && s5.xPulse.audit ? `
 ${grokPromptBlock(s5.xPulse.audit, "pulse")}
 ` : ""}${s5.categoryVisibility?.status === "ok" ? `
@@ -38027,6 +38069,8 @@ function makeTeaserClientPayload(record) {
     audienceQuestions: clientAudienceQuestions(record.evidence?.sources?.audienceQuestions),
     // The X pulse (v4.24.0), whitelisted in its own module. Null without one.
     xPulse: clientXPulse(record.evidence?.sources?.xPulse),
+    // What ChatGPT tells a buyer (v5.5.0): an excerpt only.
+    chatgptView: clientChatGPTView(record.evidence?.sources?.chatgptView),
     // The view from outside (v4.27.0), whitelisted in its own module.
     outsideIn: (() => {
       const src = record.evidence?.sources || {};
@@ -38051,10 +38095,11 @@ var init_teaser = __esm({
     init_searchEvidence();
     init_wikipediaCheck();
     init_grokAudits();
+    init_chatgptView();
     init_outsideIn();
     init_channels();
     init_marketSignals();
-    TEASER_VERSION = "2.14";
+    TEASER_VERSION = "2.15";
     isCurrentMethod = (result) => !!result && result.teaserVersion === TEASER_VERSION;
     TEASER_SOURCES = [
       { id: "website", label: "Website", required: true },
@@ -38079,7 +38124,7 @@ var init_teaser = __esm({
       return t.length > n3 ? `${t.slice(0, n3)}... [truncated]` : t;
     };
     samePage = (a, b) => a.slice(0, 600).replace(/\s+/g, " ") === b.slice(0, 600).replace(/\s+/g, " ");
-    KEPT_WHOLE = ["audienceQuestions", "searchSignals", "wikipedia", "xPulse", "coverageSnapshot", "aiReadiness", "categoryVisibility", "purposeTimeline", "channels", "shareOfSearch", "greenClaims"];
+    KEPT_WHOLE = ["audienceQuestions", "searchSignals", "wikipedia", "xPulse", "coverageSnapshot", "aiReadiness", "categoryVisibility", "purposeTimeline", "channels", "shareOfSearch", "greenClaims", "chatgptView"];
     EXTRA_TEASER_SOURCES = [
       { id: "xPulse", label: "X conversation (Grok)" },
       { id: "coverageSnapshot", label: "Coverage snapshot (Perplexity)" },
@@ -38088,7 +38133,8 @@ var init_teaser = __esm({
       { id: "purposeTimeline", label: "Purpose over time (Internet Archive)" },
       { id: "channels", label: "Bluesky, podcasts, newsletter and Hacker News" },
       { id: "shareOfSearch", label: "Share of search (Google Trends)" },
-      { id: "greenClaims", label: "Green claims risk" }
+      { id: "greenClaims", label: "Green claims risk" },
+      { id: "chatgptView", label: "What ChatGPT tells a buyer" }
     ];
     siteTextOf = (website) => (website?.pages || []).map((p) => `[${p.url}]
 ${p.text}`).join("\n\n");
@@ -99623,6 +99669,7 @@ function useGrokAudit({ kind, data = {}, setData, input }) {
 
 // src/App.jsx
 init_outsideIn();
+init_chatgptView();
 
 // src/lib/outsideInClient.js
 init_outsideIn();
@@ -99682,13 +99729,13 @@ async function runCategory({ questions, entities, sources = CV_SOURCES.map((s5) 
       });
     });
   }
-  ["perplexity", "grok"].filter((e) => sources.includes(e)).forEach((engine) => questions.forEach((q, i) => jobs.push(async () => {
+  ["chatgpt", "perplexity", "grok"].filter((e) => sources.includes(e)).forEach((engine) => questions.forEach((q, i) => jobs.push(async () => {
     let r = await post({ check: "answer", engine, question: q }, fetchImpl);
     if (r.rateLimited) {
       await new Promise((res) => setTimeout(res, 8e3));
       r = await post({ check: "answer", engine, question: q }, fetchImpl);
     }
-    cells[`${i}:${engine}`] = r.error ? { ok: false, error: r.error } : { ok: true, text: r.text, links: r.links || [] };
+    cells[`${i}:${engine}`] = r.error || !String(r.text || "").trim() ? { ok: false, error: r.error || "Empty answer." } : { ok: true, text: r.text, links: r.links || [] };
     tick();
   })));
   if (sources.includes("claude")) questions.forEach((q, i) => jobs.push(async () => {
@@ -99727,7 +99774,7 @@ async function teaserCategory({ brandName, websiteUrl, industryName = "" }, { ca
     const questions = (Array.isArray(j?.questions) ? j.questions : []).map((q) => String(q).trim()).filter((q) => q.length > 8).slice(0, 5);
     if (questions.length < 3) return { status: "failed", error: "No category questions came back." };
     const entities = [{ id: "brand", name: brandName, domain: websiteUrl }, ...(Array.isArray(j?.competitors) ? j.competitors : []).slice(0, 3).map((n3, i) => ({ id: `peer${i}`, name: String(n3).slice(0, 80) }))];
-    const out = await runCategory({ questions, entities, sources: ["google", "overview", "perplexity"] }, { callClaude: callClaude2, fetchImpl, concurrency: 4 });
+    const out = await runCategory({ questions, entities, sources: ["google", "overview", "chatgpt", "perplexity"] }, { callClaude: callClaude2, fetchImpl, concurrency: 4 });
     return out.results?.answered ? { status: "ok", ...out } : { status: "failed", error: "No source answered." };
   } catch (e) {
     return { status: "failed", error: e.message };
@@ -103287,6 +103334,7 @@ ${buildSlideShapes(d, rels)}
 }
 
 // src/lib/teaserReport.js
+init_chatgptView();
 init_rubric();
 var EVIDENCE_GAP = 12;
 var PAGE = { w: 816, h: 1056, padX: 60, padTop: 52, padBottom: 40 };
@@ -103605,6 +103653,17 @@ function pageEvidence(d, data) {
       y = top + 28 + bh;
     }
   }
+  if (data.chatgptView) {
+    const body = chatgptViewLine(data.chatgptView);
+    const bh = d.paragraphHeight(body, a.width, { family: "ui", size: 13.5, lineHeight: 1.5 });
+    const top = y + 36;
+    if (top + 22 + bh < oppTop - 20) {
+      d.rule(a.left, top - 14, a.width);
+      d.text("What ChatGPT tells buyers".toUpperCase(), a.left, top + 6, { family: "ui-bold", size: 11, color: C4.muted, spacing: 1.5 });
+      d.paragraph(body, a.left, top + 28, a.width, { family: "ui", size: 13.5, color: C4.body, lineHeight: 1.5 });
+      y = top + 28 + bh;
+    }
+  }
   if (data.opportunity) {
     const oppY = Math.max(y + 24, oppTop);
     d.rule(a.left, oppY, a.width, C4.ink);
@@ -103822,6 +103881,7 @@ function reportData(payload) {
     // Already whitelisted by clientAudienceQuestions; null without ideas.
     audience: payload.audienceQuestions?.ideas?.length ? payload.audienceQuestions : null,
     xPulse: payload.xPulse || null,
+    chatgptView: payload.chatgptView || null,
     method: `An indicative read against the Conscious Compass framework v${payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: the brand's website, a social scan, an AI perception read, review and search signals, ${payload.xPulse ? "an earned media scan and a read of the conversation on X" : "and an earned media scan"}. Scores use the Compass rubric, judged on the evidence this read can reach. The full assessment adds six AI engines, verified channel data, technical and paid media audits, and expert review.${payload.audienceQuestions?.ideas?.length ? " Audience questions come from the \u201CPeople also ask\u201D questions in Google search, for the niche named from the brand's homepage. Answers were looked for on the homepage and about page only." : ""}`
   };
 }
@@ -104218,7 +104278,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.4.2";
+var APP_VERSION = "5.5.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -104734,6 +104794,19 @@ function JinaCheck() {
     }
   );
 }
+function OpenAICheck() {
+  return /* @__PURE__ */ jsx(
+    ConnectionCheck,
+    {
+      field: "openai-check",
+      title: "AI reputation, category visibility and the teaser ChatGPT read: ChatGPT",
+      url: "/api/outside-in?check=openai",
+      notConfigured: "Not set up: OPENAI_API_KEY needs adding in Vercel.",
+      cost: "Asks one short question with one web search. About a cent.",
+      okText: (d) => `model ${d.model}${d.searched ? ", and a web search worked" : ", but no web search came back, so answers may rest on training data"}. ChatGPT answers can run.`
+    }
+  );
+}
 function BlueskyCheck() {
   return /* @__PURE__ */ jsx(
     ConnectionCheck,
@@ -104858,6 +104931,7 @@ function AdminPage({ currentUser, onBack }) {
       /* @__PURE__ */ jsx(SerpApiCheck, {}),
       /* @__PURE__ */ jsx(PerplexityCheck, {}),
       /* @__PURE__ */ jsx(GrokCheck, {}),
+      /* @__PURE__ */ jsx(OpenAICheck, {}),
       /* @__PURE__ */ jsx(JinaCheck, {}),
       /* @__PURE__ */ jsx(BlueskyCheck, {}),
       /* @__PURE__ */ jsx(PodcastIndexCheck, {})
@@ -110244,7 +110318,7 @@ ${reputationFlags}` : ""}`;
     { key: "grok", name: "Grok", brand: "xAI", url: "https://grok.com/", color: "#2E3238", hover: "#15171A" }
   ];
   const filledCount = engines.filter((e) => !!manualInput[e.key]).length;
-  const AUTO_ENGINES = ["claude", "perplexity", "grok"];
+  const AUTO_ENGINES = ["claude", "chatgpt", "perplexity", "grok"];
   const AUTO_STAMP = "[Asked automatically through the";
   const [asking, setAsking] = useState6({});
   const [askErrors, setAskErrors] = useState6({});
@@ -110276,7 +110350,7 @@ ${String(text).trim()}`;
   };
   const askAll = () => {
     const empty = AUTO_ENGINES.filter((k) => !manualInput[k]?.trim());
-    if (!empty.length && !window.confirm("Claude, Perplexity and Grok already have answers. Ask all three again and replace them?")) return;
+    if (!empty.length && !window.confirm("Claude, ChatGPT, Perplexity and Grok already have answers. Ask all four again and replace them?")) return;
     (empty.length ? empty : AUTO_ENGINES).forEach((k) => askEngine(k));
   };
   const askingAny = AUTO_ENGINES.some((k) => asking[k]);
@@ -110497,7 +110571,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
       title: "AI reputation assessment",
       project,
       guide: { steps: [
-        "Ask Claude, Perplexity and Grok automatically (a minute or two). For ChatGPT, Gemini and Copilot, copy the prompt into each and paste the answer back. Three answers are enough to continue.",
+        "Ask Claude, ChatGPT, Perplexity and Grok automatically (a minute or two). For Gemini and Copilot, copy the prompt into each and paste the answer back. Three answers are enough to continue.",
         "Run the category check, and fill Wikipedia, Reddit and the news and review signals (most have an Auto-fetch button).",
         "Add your observations, then run the synthesis and continue."
       ] },
@@ -110509,7 +110583,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
           /* @__PURE__ */ jsxs("div", { children: [
             /* @__PURE__ */ jsx("div", { className: "dc-kicker", children: "Start here" }),
             /* @__PURE__ */ jsx("h2", { className: "dc-h is-card", children: "AI brand research prompt" }),
-            /* @__PURE__ */ jsx("p", { children: "The same prompt goes to every engine. Claude, Perplexity and Grok can be asked automatically below; for ChatGPT, Gemini and Copilot, copy it in and paste each answer back." })
+            /* @__PURE__ */ jsx("p", { children: "The same prompt goes to every engine. Claude, ChatGPT, Perplexity and Grok can be asked automatically below; for Gemini and Copilot, copy it in and paste each answer back." })
           ] }),
           /* @__PURE__ */ jsxs("pre", { className: "dc-prompt", children: [
             aiPerceptionPrompt.substring(0, 400),
@@ -110531,8 +110605,8 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
           {
             className: "is-list",
             title: "AI engines",
-            desc: "Claude, Perplexity and Grok can answer automatically, which takes a minute or two. For ChatGPT, Gemini and Copilot, the button copies the prompt and opens the engine in a new tab; paste its full answer back here. Three answers are enough to continue; more make the agreement check stronger.",
-            actions: /* @__PURE__ */ jsx("button", { type: "button", className: "btn-primary btn-sm", onClick: askAll, disabled: askingAny, "aria-busy": askingAny || void 0, "data-field": "ask-engines", children: askingAny ? "Asking..." : "Ask Claude, Perplexity and Grok" }),
+            desc: "Claude, ChatGPT, Perplexity and Grok can answer automatically, which takes a minute or two. For Gemini and Copilot, the button copies the prompt and opens the engine in a new tab; paste its full answer back here. Three answers are enough to continue; more make the agreement check stronger.",
+            actions: /* @__PURE__ */ jsx("button", { type: "button", className: "btn-primary btn-sm", onClick: askAll, disabled: askingAny, "aria-busy": askingAny || void 0, "data-field": "ask-engines", children: askingAny ? "Asking..." : "Ask all four automatically" }),
             children: [
               /* @__PURE__ */ jsxs("span", { className: filledCount >= 3 ? "dc-status is-done" : "dc-status is-empty", "data-field": "engine-count", children: [
                 filledCount,
@@ -110598,7 +110672,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
             title: "Category visibility",
             labelFor: "cv-questions",
             status: assessmentData.categoryVisibility ? "Complete" : void 0,
-            desc: `Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(", ")})` : ": add them under Key competitors in Setup to compare"}.`,
+            desc: `Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), ChatGPT, Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(", ")})` : ": add them under Key competitors in Setup to compare"}.`,
             actions: /* @__PURE__ */ jsxs(Fragment, { children: [
               /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: suggestCv, disabled: !!cvBusy, children: cvBusy === "suggest" ? "Writing questions..." : "Suggest questions" }),
               /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: runCv, disabled: !!cvBusy, "data-field": "cv-run", children: cvBusy?.startsWith("run") ? `Asking... ${cvBusy.split(":")[1] || ""}` : assessmentData.categoryVisibility ? "Run again" : "Run category check" })
@@ -119228,6 +119302,17 @@ function XPulsePanel({ pulse }) {
     ] })
   ] });
 }
+function ChatGPTViewPanel({ view }) {
+  return /* @__PURE__ */ jsxs("figure", { className: "dc-gptview", children: [
+    /* @__PURE__ */ jsx("blockquote", { className: "dc-body", children: view.excerpt }),
+    /* @__PURE__ */ jsxs("figcaption", { className: "dc-meta", children: [
+      "Asked the way a prospective customer would ask it, through the OpenAI API with web search",
+      view.askedAt ? ` on ${new Date(view.askedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : "",
+      view.sources ? `, citing ${view.sources} source${view.sources === 1 ? "" : "s"}` : "",
+      ". The ChatGPT app can answer a little differently."
+    ] })
+  ] });
+}
 function TeaserClientView({ payload, heroImage = null, baseline = null }) {
   const motionRef = useScrollMotion();
   if (!payload) return null;
@@ -119366,6 +119451,10 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
     payload.channels && /* @__PURE__ */ jsxs("section", { className: "dc-tz-sec", "data-field": "tz-channels", children: [
       /* @__PURE__ */ jsx("h2", { className: "dc-h", children: "Beyond the main channels" }),
       /* @__PURE__ */ jsx(ChannelsSection, { data: payload.channels, compact: true })
+    ] }),
+    payload.chatgptView && /* @__PURE__ */ jsxs("section", { className: "dc-tz-sec", "data-field": "tz-chatgpt", children: [
+      /* @__PURE__ */ jsx("h2", { className: "dc-h", children: "What ChatGPT tells buyers" }),
+      /* @__PURE__ */ jsx(ChatGPTViewPanel, { view: payload.chatgptView })
     ] }),
     payload.xPulse && /* @__PURE__ */ jsxs("section", { className: "dc-tz-sec", "data-field": "x-pulse", children: [
       /* @__PURE__ */ jsx("h2", { className: "dc-h", children: "The conversation on X" }),
@@ -119867,6 +119956,8 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
       // Share of search and green claims risk (v5.4.0, method 2.14). Optional.
       runShareOfSearch: (inp) => teaserShareOfSearch(inp, { peersFromContext, callClaude: (prompt2) => callClaude(prompt2, apiKey, null, [], 0, true, 300) }),
       runGreenClaims: (inp) => teaserGreenClaims(inp, { gatherWebsite, callClaude: (prompt2) => callClaude(prompt2, apiKey, null, [], 0, true, 5e3) }),
+      // What ChatGPT tells a buyer (v5.5.0, method 2.15). Optional.
+      runChatGPT: (inp) => teaserChatGPT(inp),
       onProgress: (id, st) => setStatuses((prev) => ({ ...prev, [id]: st }))
     });
   };

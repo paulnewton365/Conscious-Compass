@@ -151,7 +151,7 @@ test('the browser runner: every source per question, failures left out of the sh
   };
   const out = await client.runCategory({ questions: ['Q one long enough?', 'Q two long enough?'], entities: [{ id: 'brand', name: 'Quaise Energy' }, { id: 'peer0', name: 'Fervo' }] }, { callClaude: async () => 'Fervo is the leader.', fetchImpl });
   assert.equal(out.results.answered, 6, 'google, perplexity and claude for two questions');
-  assert.equal(out.failed, 2, 'grok failed twice; no overview is not a failure');
+  assert.equal(out.failed, 4, 'grok failed twice and chatgpt gave nothing twice; no overview is not a failure');
   assert.equal(out.results.share.brand.pct, 67);
 });
 
@@ -164,7 +164,7 @@ test('the steps, the reports and the teaser carry it', () => {
   assert.ok(app.includes('readinessPromptBlock(scoringInputs.website.aiReadiness)') && app.includes('timelinePromptBlock(scoringInputs.website.purposeTimeline)'));
   assert.ok(app.includes('proofPromptBlock(normalizeProof(scoringInputs.earnedMedia.proofAudit.audit))'));
   assert.ok(app.includes('if (ai?.categoryVisibility) parts.push(categoryPromptBlock(ai.categoryVisibility));'));
-  assert.equal(TEASER_VERSION, '2.14');
+  assert.equal(TEASER_VERSION, '2.15');
   const ev = { sources: { categoryVisibility: { status: 'ok', questions: ['Q?'], entities: [{ id: 'brand', name: 'Acme' }], results: o.categoryResults({ questions: ['Q?'], cells: { '0:google': { ok: true, text: 'Acme', links: [] } }, entities: [{ id: 'brand', name: 'Acme' }] }) }, aiReadiness: { status: 'ok', ...o.readinessChecks({ robots: '', html: '' }, NOW) }, purposeTimeline: { status: 'failed', error: 'none' } } };
   const prompt = buildTeaserScoringPrompt({ brandName: 'Acme', websiteUrl: 'https://acme.com' }, ev);
   assert.match(prompt, /CATEGORY VISIBILITY/);

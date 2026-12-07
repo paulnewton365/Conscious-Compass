@@ -2219,3 +2219,8 @@ button { font: inherit; color: inherit; }
 .dc-conns { display: flex; flex-direction: column; gap: 10px; margin-bottom: var(--cc-s-8, 40px); }
 .dc-conns > .dc-meta { margin: 0 0 6px; }
 .dc-conn { margin: 0; }
+
+/* v5.5.0: what ChatGPT tells buyers, on the teaser. */
+.dc-gptview { margin: 0; }
+.dc-gptview blockquote { margin: 0 0 10px; padding-left: 18px; border-left: 2px solid var(--cc-ink, #15171A); font-size: 17px; line-height: 1.6; color: var(--cc-ink, #15171A); }
+.dc-gptview figcaption { max-width: 62ch; }

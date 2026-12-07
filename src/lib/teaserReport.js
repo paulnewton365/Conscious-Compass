@@ -10,6 +10,7 @@
 // a px is a px; font sizes convert to points (px * 0.75).
 // ─────────────────────────────────────────────────────────────
 
+import { chatgptViewLine } from './chatgptView.js';
 import { ATTRIBUTES, lensListFor, lensHeadingFor } from '../data/rubric.js';
 
 // Visible space between an evidence item and the rule after it, and the rule
@@ -386,6 +387,19 @@ function pageEvidence(d, data) {
     }
   }
 
+  // What ChatGPT tells buyers (v5.5.0), under the same rule: only when it fits.
+  if (data.chatgptView) {
+    const body = chatgptViewLine(data.chatgptView);
+    const bh = d.paragraphHeight(body, a.width, { family: 'ui', size: 13.5, lineHeight: 1.5 });
+    const top = y + 36;
+    if (top + 22 + bh < oppTop - 20) {
+      d.rule(a.left, top - 14, a.width);
+      d.text('What ChatGPT tells buyers'.toUpperCase(), a.left, top + 6, { family: 'ui-bold', size: 11, color: C.muted, spacing: 1.5 });
+      d.paragraph(body, a.left, top + 28, a.width, { family: 'ui', size: 13.5, color: C.body, lineHeight: 1.5 });
+      y = top + 28 + bh;
+    }
+  }
+
   if (data.opportunity) {
     const oppY = Math.max(y + 24, oppTop);
     d.rule(a.left, oppY, a.width, C.ink);
@@ -622,6 +636,7 @@ export function reportData(payload) {
     // Already whitelisted by clientAudienceQuestions; null without ideas.
     audience: payload.audienceQuestions?.ideas?.length ? payload.audienceQuestions : null,
     xPulse: payload.xPulse || null,
+    chatgptView: payload.chatgptView || null,
     method: `An indicative read against the Conscious Compass framework v${payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: the brand's website, a social scan, an AI perception read, review and search signals, ${payload.xPulse ? 'an earned media scan and a read of the conversation on X' : 'and an earned media scan'}. Scores use the Compass rubric, judged on the evidence this read can reach. The full assessment adds six AI engines, verified channel data, technical and paid media audits, and expert review.${payload.audienceQuestions?.ideas?.length ?  " Audience questions come from the \u201cPeople also ask\u201d questions in Google search, for the niche named from the brand's homepage. Answers were looked for on the homepage and about page only." : ''}`,
   };
 }

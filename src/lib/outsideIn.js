@@ -15,7 +15,7 @@
 //    VISIONARY, REFLECTIVE and INTENTIONAL.
 // 4. Category visibility (AI reputation step): unbranded questions a buyer
 //    would ask, through Google (page one and the AI Overview) and AI engines
-//    (Perplexity, Grok, Claude), counting how often the brand and its Setup
+//    (ChatGPT, Perplexity, Grok, Claude), counting how often the brand and its Setup
 //    competitors appear. Evidence for AWAKE and COGENT.
 //
 // This module holds the pure parts: parsing, matching, scoring, the texts
@@ -391,6 +391,8 @@ Use it for VISIONARY (is the purpose backed by commitments others hold the brand
 export const CV_SOURCES = [
   { id: 'google', label: 'Google page one' },
   { id: 'overview', label: 'Google AI Overview' },
+  // v5.5.0: ChatGPT, through the OpenAI Responses API with web search.
+  { id: 'chatgpt', label: 'ChatGPT' },
   { id: 'perplexity', label: 'Perplexity' },
   { id: 'grok', label: 'Grok' },
   { id: 'claude', label: 'Claude' },
@@ -493,7 +495,7 @@ export function categoryPromptBlock(cv) {
   const { results: r, entities } = cv;
   const b = r.share.brand || { pct: 0, first: 0 };
   const peers = entities.filter(e => e.id !== 'brand').map(e => `${e.name} ${r.share[e.id]?.pct ?? 0}%`).join(', ');
-  return `CATEGORY VISIBILITY (measured: ${cv.questions.length} questions a buyer would ask without naming any company, through Google page one, Google's AI Overview, Perplexity, Grok and Claude): the brand appears in ${b.pct}% of ${r.answered} answers and is named first in ${b.first}${peers ? `; competitors: ${peers}` : ''}.
+  return `CATEGORY VISIBILITY (measured: ${cv.questions.length} questions a buyer would ask without naming any company, through Google page one, Google's AI Overview and the AI engines ${CV_SOURCES.filter(x => !['google', 'overview'].includes(x.id) && r.bySource[x.id]?.answered).map(x => x.label).join(', ') || 'none'}): the brand appears in ${b.pct}% of ${r.answered} answers and is named first in ${b.first}${peers ? `; competitors: ${peers}` : ''}.
 By source: ${CV_SOURCES.map(s => `${s.label} ${r.bySource[s.id].brand}/${r.bySource[s.id].answered}`).join(', ')}.
 Use it for AWAKE (does the brand lead its category conversation, or is it absent from it?) and COGENT (does it understand and win how people now find providers?). Weigh it against the competitors: the share relative to theirs matters more than the absolute figure. Count it once with the AI reputation analysis.`;
 }

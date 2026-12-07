@@ -1,5 +1,5 @@
 // v5.2.0: Claude, Perplexity and Grok answer the AI reputation research
-// prompt through their APIs; ChatGPT, Gemini and Copilot are still pasted.
+// prompt through their APIs; v5.5.0 adds ChatGPT (tests/chatgpt.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,12 +27,12 @@ test('Grok: web and X search; errors and missing keys are reported', async () =>
   assert.equal((await research('perplexity', 'x', { env: { PERPLEXITY_API_KEY: 'k' }, fetchImpl: async () => ok({ output_text: '' }) })).error, 'Perplexity returned an empty answer.');
   const rl = await research('perplexity', 'x', { env: { PERPLEXITY_API_KEY: 'k' }, fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) }) });
   assert.equal(rl.rateLimited, true);
-  assert.equal((await research('chatgpt', 'x', { env: {} })).error, 'Unknown engine.');
+  assert.equal((await research('copilot', 'x', { env: {} })).error, 'Unknown engine.');
 });
 
-test('the AI reputation step asks the three automatically and keeps the other three as pastes', () => {
+test('the AI reputation step asks four automatically (v5.5.0: ChatGPT too) and keeps Gemini and Copilot as pastes', () => {
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-  assert.match(app, /const AUTO_ENGINES = \['claude', 'perplexity', 'grok'\];/);
+  assert.match(app, /const AUTO_ENGINES = \['claude', 'chatgpt', 'perplexity', 'grok'\];/);
   assert.match(app, /data-field="ask-engines"/);
   assert.match(app, /check: 'research', engine: key, prompt: aiPerceptionPrompt/);
   assert.match(app, /callClaude\(aiPerceptionPrompt, apiKey, null, \[\], 0, false, 6000, \{ webSearch: true, searchUses: 8 \}\)/);

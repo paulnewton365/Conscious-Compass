@@ -35,6 +35,7 @@ import { clientAudienceQuestions } from './audienceQuestions.js';
 import { searchPromptBlock } from './searchEvidence.js';
 import { fetchWikipediaCheck, wikipediaPromptLine } from './wikipediaCheck.js';
 import { grokPromptBlock, clientXPulse } from './grokAudits.js';
+import { chatgptPromptBlock, clientChatGPTView } from './chatgptView.js';
 import { categoryPromptBlock, readinessPromptBlock, timelinePromptBlock, clientOutsideIn } from './outsideIn.js';
 import { channelsPromptBlock, clientChannels } from './channels.js';
 import { trendsPromptBlock, greenClaimsPromptBlock, clientMarketSignals } from './marketSignals.js';
@@ -67,7 +68,9 @@ import { trendsPromptBlock, greenClaimsPromptBlock, clientMarketSignals } from '
 // 2.11 (v4.27.0): the view from outside: AI readiness, a five-question
 // category visibility check and purpose three years ago against today. All
 // optional, like the X pulse.
-export const TEASER_VERSION = '2.14';
+// 2.15 (v5.5.0): what ChatGPT tells a buyer, through the OpenAI API with web
+// search, and ChatGPT among the category visibility sources. Optional.
+export const TEASER_VERSION = '2.15';
 export const isCurrentMethod = (result) => !!result && result.teaserVersion === TEASER_VERSION;
 
 // Sources in the order they are shown while a teaser runs. `required` sources
@@ -312,7 +315,7 @@ export async function gatherKnowledgeGraph(input, fetchImpl) {
 // brand search page and autocomplete, in the markets the audience run named.
 // It never counts toward the sources needed to score; the scoring prompt
 // reads it when it succeeded.
-export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness = null, runCategory = null, runTimeline = null, runChannels = null, runShareOfSearch = null, runGreenClaims = null, onProgress = () => {} }) {
+export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness = null, runCategory = null, runTimeline = null, runChannels = null, runShareOfSearch = null, runGreenClaims = null, runChatGPT = null, onProgress = () => {} }) {
   const website = gatherWebsite(input, fetchImpl);
   website.catch(() => {});
   const audience = runAudience ? website.then(w => siteTextOf(w), () => '').then(text => runAudience(text)) : null;
@@ -342,6 +345,8 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
     // Share of search and green claims risk (v5.4.0, method 2.14).
     ...(runShareOfSearch ? { shareOfSearch: () => runShareOfSearch(input) } : {}),
     ...(runGreenClaims ? { greenClaims: () => runGreenClaims(input) } : {}),
+    // What ChatGPT tells a buyer (v5.5.0, method 2.15).
+    ...(runChatGPT ? { chatgptView: () => runChatGPT(input) } : {}),
   };
 
   const sources = {};
@@ -370,7 +375,7 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
 }
 
 // Sources that report their own status and are kept whole.
-const KEPT_WHOLE = ['audienceQuestions', 'searchSignals', 'wikipedia', 'xPulse', 'coverageSnapshot', 'aiReadiness', 'categoryVisibility', 'purposeTimeline', 'channels', 'shareOfSearch', 'greenClaims'];
+const KEPT_WHOLE = ['audienceQuestions', 'searchSignals', 'wikipedia', 'xPulse', 'coverageSnapshot', 'aiReadiness', 'categoryVisibility', 'purposeTimeline', 'channels', 'shareOfSearch', 'greenClaims', 'chatgptView'];
 export const EXTRA_TEASER_SOURCES = [
   { id: 'xPulse', label: 'X conversation (Grok)' },
   { id: 'coverageSnapshot', label: 'Coverage snapshot (Perplexity)' },
@@ -380,6 +385,7 @@ export const EXTRA_TEASER_SOURCES = [
   { id: 'channels', label: 'Bluesky, podcasts, newsletter and Hacker News' },
   { id: 'shareOfSearch', label: 'Share of search (Google Trends)' },
   { id: 'greenClaims', label: 'Green claims risk' },
+  { id: 'chatgptView', label: 'What ChatGPT tells a buyer' },
 ];
 
 // The website pages as one block of text, for the audience questions pass.
@@ -475,6 +481,8 @@ ${sourceBlock('EARNED MEDIA', s.earned, 'web-searched scan')}
 ${s.coverageSnapshot?.status === 'ok' ? `
 COVERAGE AND REPUTATION SNAPSHOT (Perplexity search with citations, last six months; overlaps the earned media and third-party scans, so count each item once):
 ${trimTo(s.coverageSnapshot.text, 4000)}
+` : ''}${s.chatgptView?.status === 'ok' ? `
+${chatgptPromptBlock(s.chatgptView)}
 ` : ''}${s.xPulse?.status === 'ok' && s.xPulse.audit ? `
 ${grokPromptBlock(s.xPulse.audit, 'pulse')}
 ` : ''}${s.categoryVisibility?.status === 'ok' ? `
@@ -771,6 +779,8 @@ export function makeTeaserClientPayload(record) {
     audienceQuestions: clientAudienceQuestions(record.evidence?.sources?.audienceQuestions),
     // The X pulse (v4.24.0), whitelisted in its own module. Null without one.
     xPulse: clientXPulse(record.evidence?.sources?.xPulse),
+    // What ChatGPT tells a buyer (v5.5.0): an excerpt only.
+    chatgptView: clientChatGPTView(record.evidence?.sources?.chatgptView),
     // The view from outside (v4.27.0), whitelisted in its own module.
     outsideIn: (() => {
       const src = record.evidence?.sources || {};

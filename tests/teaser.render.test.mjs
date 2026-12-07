@@ -1299,3 +1299,15 @@ test('Compass sign-up sends the confirmation link back to this site, not Supabas
   const lib = readFileSync(new URL('../src/lib/supabase.js', import.meta.url), 'utf8');
   assert.ok(lib.includes('supabase.auth.verifyOtp({ token_hash, type })') && lib.includes("supabase.auth.resend({ type: 'signup'"));
 });
+
+test('v5.5.0: what ChatGPT tells buyers shows as a quoted excerpt, only when it ran', async () => {
+  const rec = await makeRecord();
+  const without = server.renderToStaticMarkup(h(App.TeaserClientView, { payload: logic.makeTeaserClientPayload(rec) }));
+  assert.ok(!without.includes('data-field="tz-chatgpt"'));
+  rec.evidence.sources.chatgptView = { status: 'ok', text: 'Acme makes industrial heat pumps and is well regarded by utilities. Its sustainability claims are backed by third-party certification.', links: ['https://a.com'], askedAt: '2026-12-07T10:00:00Z' };
+  const doc = new JSDOM(server.renderToStaticMarkup(h(App.TeaserClientView, { payload: logic.makeTeaserClientPayload(rec) }))).window.document;
+  const sec = doc.querySelector('[data-field="tz-chatgpt"]');
+  assert.equal(sec.querySelector('h2').textContent, 'What ChatGPT tells buyers');
+  assert.match(sec.querySelector('blockquote').textContent, /^Acme makes industrial heat pumps/);
+  assert.match(sec.querySelector('figcaption').textContent, /on December 7, 2026, citing 1 source\./);
+});

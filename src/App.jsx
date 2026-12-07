@@ -4,6 +4,7 @@ import { useQualityTracker } from './lib/qualityTracker.js';
 import { usePerplexityAudit } from './lib/usePerplexityAudit.js';
 import { useGrokAudit } from './lib/useGrokAudit.js';
 import { readinessText, readinessPromptBlock, timelineText, timelinePromptBlock, proofPromptBlock, normalizeProof, categoryText, categoryPromptBlock, clientOutsideIn, CV_SOURCES, STABILITY_WORDS, PROOF_STATUS_WORDS, CHALLENGE_WORDS, proofCounts } from './lib/outsideIn.js';
+import { teaserChatGPT } from './lib/chatgptView.js';
 import { runReadiness, runTimeline, suggestQuestions, runCategory, teaserCategory, teaserReadiness, teaserTimeline } from './lib/outsideInClient.js';
 import { useProofAudit } from './lib/useProofAudit.js';
 import { channelsPromptBlock, clientChannels, normalizeChannelsAudit, normalizeLeadersX, STATUS_WORDS as CHANNEL_STATUS_WORDS, PURPOSE_WORDS } from './lib/channels.js';
@@ -26,7 +27,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.4.2';
+const APP_VERSION = '5.5.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -604,6 +605,14 @@ function JinaCheck() {
     okText={() => 'the key works. Website reads use it, with a full-browser retry for pages that load with JavaScript.'} />;
 }
 
+// ChatGPT (v5.5.0): the AI reputation answer, category visibility and the
+// teaser's ChatGPT read all go through the OpenAI Responses API.
+function OpenAICheck() {
+  return <ConnectionCheck field="openai-check" title="AI reputation, category visibility and the teaser ChatGPT read: ChatGPT" url="/api/outside-in?check=openai"
+    notConfigured="Not set up: OPENAI_API_KEY needs adding in Vercel." cost="Asks one short question with one web search. About a cent."
+    okText={(d) => `model ${d.model}${d.searched ? ', and a web search worked' : ', but no web search came back, so answers may rest on training data'}. ChatGPT answers can run.`} />;
+}
+
 // Bluesky and Podcast Index (v4.28.0), for the channels beyond the main four.
 function BlueskyCheck() {
   return <ConnectionCheck field="bluesky-check" title="Other channels: Bluesky" url="/api/channels?check=connection&service=bluesky"
@@ -729,6 +738,7 @@ function AdminPage({ currentUser, onBack }) {
           <SerpApiCheck />
           <PerplexityCheck />
           <GrokCheck />
+          <OpenAICheck />
           <JinaCheck />
           <BlueskyCheck />
           <PodcastIndexCheck />
@@ -6135,9 +6145,9 @@ ${reputationFlags}` : ''}`;
   const filledCount = engines.filter(e => !!manualInput[e.key]).length;
 
   // v5.2.0: Claude, Perplexity and Grok answer the research prompt through
-  // their APIs, so only ChatGPT, Gemini and Copilot are pasted by hand. The
-  // answer lands in the same field, stamped, and can still be edited.
-  const AUTO_ENGINES = ['claude', 'perplexity', 'grok'];
+  // their APIs; v5.5.0 adds ChatGPT, so only Gemini and Copilot are pasted by
+  // hand. The answer lands in the same field, stamped, and can be edited.
+  const AUTO_ENGINES = ['claude', 'chatgpt', 'perplexity', 'grok'];
   const AUTO_STAMP = '[Asked automatically through the';
   const [asking, setAsking] = useState({});
   const [askErrors, setAskErrors] = useState({});
@@ -6167,7 +6177,7 @@ ${reputationFlags}` : ''}`;
   };
   const askAll = () => {
     const empty = AUTO_ENGINES.filter(k => !manualInput[k]?.trim());
-    if (!empty.length && !window.confirm('Claude, Perplexity and Grok already have answers. Ask all three again and replace them?')) return;
+    if (!empty.length && !window.confirm('Claude, ChatGPT, Perplexity and Grok already have answers. Ask all four again and replace them?')) return;
     (empty.length ? empty : AUTO_ENGINES).forEach(k => askEngine(k));
   };
   const askingAny = AUTO_ENGINES.some(k => asking[k]);
@@ -6381,7 +6391,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
   return (
     <AssessPage step={4} name="AI Reputation" title="AI reputation assessment" project={project}
       guide={{ steps: [
-        'Ask Claude, Perplexity and Grok automatically (a minute or two). For ChatGPT, Gemini and Copilot, copy the prompt into each and paste the answer back. Three answers are enough to continue.',
+        'Ask Claude, ChatGPT, Perplexity and Grok automatically (a minute or two). For Gemini and Copilot, copy the prompt into each and paste the answer back. Three answers are enough to continue.',
         'Run the category check, and fill Wikipedia, Reddit and the news and review signals (most have an Auto-fetch button).',
         'Add your observations, then run the synthesis and continue.',
       ] }}
@@ -6394,7 +6404,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
         <div>
           <div className="dc-kicker">Start here</div>
           <h2 className="dc-h is-card">AI brand research prompt</h2>
-          <p>The same prompt goes to every engine. Claude, Perplexity and Grok can be asked automatically below; for ChatGPT, Gemini and Copilot, copy it in and paste each answer back.</p>
+          <p>The same prompt goes to every engine. Claude, ChatGPT, Perplexity and Grok can be asked automatically below; for Gemini and Copilot, copy it in and paste each answer back.</p>
         </div>
         <pre className="dc-prompt">{aiPerceptionPrompt.substring(0, 400)}...</pre>
         <div className="dc-action-foot">
@@ -6406,9 +6416,9 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
       {error && <div className="dc-alert is-error" role="alert">{error}</div>}
 
       <AssessBlock className="is-list" title="AI engines"
-        desc="Claude, Perplexity and Grok can answer automatically, which takes a minute or two. For ChatGPT, Gemini and Copilot, the button copies the prompt and opens the engine in a new tab; paste its full answer back here. Three answers are enough to continue; more make the agreement check stronger."
+        desc="Claude, ChatGPT, Perplexity and Grok can answer automatically, which takes a minute or two. For Gemini and Copilot, the button copies the prompt and opens the engine in a new tab; paste its full answer back here. Three answers are enough to continue; more make the agreement check stronger."
         actions={<button type="button" className="btn-primary btn-sm" onClick={askAll} disabled={askingAny} aria-busy={askingAny || undefined} data-field="ask-engines">
-          {askingAny ? 'Asking...' : 'Ask Claude, Perplexity and Grok'}
+          {askingAny ? 'Asking...' : 'Ask all four automatically'}
         </button>}>
         <span className={filledCount >= 3 ? 'dc-status is-done' : 'dc-status is-empty'} data-field="engine-count">{filledCount} of {engines.length} answered</span>
         <div className="dc-engines">
@@ -6443,7 +6453,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
       </AssessBlock>
 
       <AssessBlock title="Category visibility" labelFor="cv-questions" status={assessmentData.categoryVisibility ? 'Complete' : undefined}
-        desc={`Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(', ')})` : ': add them under Key competitors in Setup to compare'}.`}
+        desc={`Whether ${project.brandName} is named when people ask about its market without naming any company. Each question goes to Google (page one and the AI Overview), ChatGPT, Perplexity, Grok and Claude, and the brand is counted against the competitors in Setup${peersFromContext(project.assessorContext).length ? ` (${peersFromContext(project.assessorContext).slice(0, 5).join(', ')})` : ': add them under Key competitors in Setup to compare'}.`}
         actions={<>
           <button type="button" className="btn-secondary btn-sm" onClick={suggestCv} disabled={!!cvBusy}>{cvBusy === 'suggest' ? 'Writing questions...' : 'Suggest questions'}</button>
           <button type="button" className="btn-secondary btn-sm" onClick={runCv} disabled={!!cvBusy} data-field="cv-run">{cvBusy?.startsWith('run') ? `Asking... ${cvBusy.split(':')[1] || ''}` : assessmentData.categoryVisibility ? 'Run again' : 'Run category check'}</button>
@@ -15170,6 +15180,16 @@ function XPulsePanel({ pulse }) {
   );
 }
 
+// v5.5.0: the opening of ChatGPT's answer to a buyer's question.
+function ChatGPTViewPanel({ view }) {
+  return (
+    <figure className="dc-gptview">
+      <blockquote className="dc-body">{view.excerpt}</blockquote>
+      <figcaption className="dc-meta">Asked the way a prospective customer would ask it, through the OpenAI API with web search{view.askedAt ? ` on ${new Date(view.askedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : ''}{view.sources ? `, citing ${view.sources} source${view.sources === 1 ? '' : 's'}` : ''}. The ChatGPT app can answer a little differently.</figcaption>
+    </figure>
+  );
+}
+
 function TeaserClientView({ payload, heroImage = null, baseline = null }) {
   const motionRef = useScrollMotion();
   if (!payload) return null;
@@ -15353,6 +15373,13 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
         <section className="dc-tz-sec" data-field="tz-channels">
           <h2 className="dc-h">Beyond the main channels</h2>
           <ChannelsSection data={payload.channels} compact />
+        </section>
+      )}
+
+      {payload.chatgptView && (
+        <section className="dc-tz-sec" data-field="tz-chatgpt">
+          <h2 className="dc-h">What ChatGPT tells buyers</h2>
+          <ChatGPTViewPanel view={payload.chatgptView} />
         </section>
       )}
 
@@ -15817,6 +15844,8 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
       // Share of search and green claims risk (v5.4.0, method 2.14). Optional.
       runShareOfSearch: (inp) => teaserShareOfSearch(inp, { peersFromContext, callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 300) }),
       runGreenClaims: (inp) => teaserGreenClaims(inp, { gatherWebsite, callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 5000) }),
+      // What ChatGPT tells a buyer (v5.5.0, method 2.15). Optional.
+      runChatGPT: (inp) => teaserChatGPT(inp),
       onProgress: (id, st) => setStatuses(prev => ({ ...prev, [id]: st })),
     });
   };

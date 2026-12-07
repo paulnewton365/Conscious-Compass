@@ -4,7 +4,9 @@
 // POST { check: 'wayback', url, years }         the homepage and about page from the
 //                                               Internet Archive at each year back
 // POST { check: 'serp', questions }             Google page one and AI Overview per question
-// POST { check: 'answer', engine, question }    one AI engine's answer (perplexity | grok)
+// POST { check: 'answer', engine, question }    one AI engine's answer (perplexity | grok | chatgpt)
+// POST { check: 'research', engine, prompt }    a longer, cited answer (perplexity | grok | chatgpt)
+// POST { check: 'openai' }                      the admin connection check for ChatGPT
 //
 // The pure parts (parsing, matching, the texts) live in src/lib/outsideIn.js.
 // Callers must be signed in (api/_auth.js). SerpApi, Perplexity and xAI keys
@@ -17,6 +19,11 @@ import { pickAiOverview } from './audience-questions.js';
 
 const UA = 'Mozilla/5.0 (compatible; ConsciousCompass/4; +https://antennagroup.com)';
 const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const withTimeout = async (fetchImpl, url, opts, ms) => {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try { return await fetchImpl(url, { ...opts, signal: c.signal }); } finally { clearTimeout(t); }
+};
 
 async function getText(url, { fetchImpl, timeoutMs = 12000, accept = '*/*' }) {
   const c = new AbortController();
@@ -121,9 +128,46 @@ export async function serp(questions, { key, fetchImpl = fetch, gl = 'us', hl = 
   return out;
 }
 
+// ── ChatGPT through the OpenAI Responses API (v5.5.0) ──
+// chat-latest is OpenAI's rolling alias for the model behind everyday
+// ChatGPT, so the answer is the closest the API gets to what a buyer sees
+// there. OPENAI_MODEL overrides it; if a model is refused, the next is tried.
+export const OPENAI_MODELS = (env = process.env) => [...new Set([env.OPENAI_MODEL, 'chat-latest', 'gpt-6.2-astra'].filter(Boolean))];
+const modelRefused = (status, body) => (status === 400 || status === 404) && /model|not supported|does not exist|unsupported/i.test(String(body?.error?.message || body?.error?.code || ''));
+export function openaiText(body) {
+  const out = Array.isArray(body?.output) ? body.output : [];
+  const text = body?.output_text || out.filter(o => o.type === 'message').flatMap(o => (o.content || []).map(c => c.text || '')).join('');
+  const cited = out.filter(o => o.type === 'message').flatMap(o => (o.content || []).flatMap(c => (c.annotations || []).map(a => a.url)));
+  const searched = out.filter(o => o.type === 'web_search_call').flatMap(o => (o.action?.sources || []).map(x => x.url));
+  return { text: String(text || '').trim(), links: [...new Set([...cited, ...searched].filter(Boolean))] };
+}
+export async function askOpenAI(input, { fetchImpl = fetch, env = process.env, maxToolCalls = 2, maxTokens = 4000, ms = 120000 } = {}) {
+  const key = env.OPENAI_API_KEY;
+  if (!key) return { error: 'OPENAI_API_KEY is not set.', notConfigured: true };
+  let last = null;
+  for (const model of OPENAI_MODELS(env)) {
+    const r = await withTimeout(fetchImpl, 'https://api.openai.com/v1/responses', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, input: [{ role: 'user', content: input }], tools: [{ type: 'web_search' }], include: ['web_search_call.action.sources'], max_tool_calls: maxToolCalls, max_output_tokens: maxTokens }) }, ms);
+    const body = await r.json().catch(() => ({}));
+    if (r.ok) {
+      const { text, links } = openaiText(body);
+      if (!text) return { error: body.status === 'incomplete' ? 'ChatGPT ran out of room before answering. Try again.' : 'ChatGPT returned an empty answer.' };
+      return { text, links, model: body.model || model };
+    }
+    last = { error: body?.error?.message || `OpenAI said HTTP ${r.status}`, rateLimited: r.status === 429 };
+    if (!modelRefused(r.status, body)) return last;
+  }
+  return last || { error: 'No OpenAI model answered.' };
+}
+
 // ── One AI engine's answer ──
 export async function answer(engine, question, { fetchImpl = fetch }) {
   const prompt = AI_ANSWER_PROMPT(question);
+  if (engine === 'chatgpt') {
+    try {
+      const out = await askOpenAI(prompt, { fetchImpl, maxToolCalls: 2, maxTokens: 4000, ms: 90000 });
+      return out.error ? out : { text: clip(out.text, 6000), links: out.links.slice(0, 30) };
+    } catch (e) { return { error: e.name === 'AbortError' ? 'ChatGPT took too long.' : (e.message || 'The request failed.') }; }
+  }
   if (engine === 'perplexity') {
     const key = process.env.PERPLEXITY_API_KEY;
     if (!key) return { error: 'PERPLEXITY_API_KEY is not set.', notConfigured: true };
@@ -153,11 +197,6 @@ export async function answer(engine, question, { fetchImpl = fetch }) {
 // through their APIs (v5.2.0), so the assessor no longer pastes those two by
 // hand. A deeper read than a category answer: more searches, a longer answer,
 // and the sources it used listed at the end.
-const withTimeout = async (fetchImpl, url, opts, ms) => {
-  const c = new AbortController();
-  const t = setTimeout(() => c.abort(), ms);
-  try { return await fetchImpl(url, { ...opts, signal: c.signal }); } finally { clearTimeout(t); }
-};
 const sourcesBlock = (links) => (links.length ? `\n\nSources:\n${links.map(u => `- ${u}`).join('\n')}` : '');
 export async function research(engine, prompt, { fetchImpl = fetch, env = process.env } = {}) {
   const input = String(prompt || '').slice(0, 9000);
@@ -186,6 +225,12 @@ export async function research(engine, prompt, { fetchImpl = fetch, env = proces
       const links = [...new Set([...(Array.isArray(body.citations) ? body.citations : []), ...out.flatMap(o => (o.content || []).flatMap(c => (c.annotations || []).map(a => a.url)))].map(x => (typeof x === 'string' ? x : x?.url)).filter(Boolean))].slice(0, 25);
       if (!text.trim()) return { error: 'Grok returned an empty answer.' };
       return { text: String(text).trim().slice(0, 14000) + sourcesBlock(links), links, model: body.model || null };
+    }
+    if (engine === 'chatgpt') {
+      const out = await askOpenAI(input, { fetchImpl, env, maxToolCalls: 8, maxTokens: 9000, ms: 250000 });
+      if (out.error) return out;
+      const links = out.links.slice(0, 25);
+      return { text: out.text.slice(0, 14000) + sourcesBlock(links), links, model: out.model };
     }
     return { error: 'Unknown engine.' };
   } catch (e) {
@@ -261,6 +306,12 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
     if (check === 'research') {
       const out = await research(b.engine, b.prompt, { fetchImpl });
       return res.status(out.error ? (out.notConfigured ? 503 : out.rateLimited ? 429 : 502) : 200).json(out);
+    }
+    if (check === 'openai') {
+      const started = Date.now();
+      const out = await askOpenAI('In one sentence, and after one web search: what is the latest news about Antenna Group, the communications agency?', { fetchImpl, maxToolCalls: 1, maxTokens: 1500, ms: 60000 });
+      if (out.error) return res.status(out.notConfigured ? 503 : out.rateLimited ? 429 : 502).json(out);
+      return res.status(200).json({ ok: true, model: out.model, searched: out.links.length > 0, ms: Date.now() - started });
     }
     return res.status(400).json({ error: 'Unknown check.' });
   } catch (e) {
