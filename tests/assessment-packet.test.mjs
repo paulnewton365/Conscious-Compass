@@ -121,8 +121,14 @@ test('AI reputation: each engine shows its own status and the block counts them;
   const engines = [...doc.querySelectorAll('.dc-engine')];
   assert.ok(engines.length >= 4);
   const pasted = engines.filter(e => e.querySelector('.dc-status').textContent === 'Pasted').length;
-  assert.equal(doc.querySelector('[data-field="engine-count"]').textContent, `${pasted} of ${engines.length} pasted`);
-  engines.forEach(e => assert.equal(e.querySelector('a').className, 'btn-secondary btn-sm', 'one neutral button per engine'));
+  assert.equal(doc.querySelector('[data-field="engine-count"]').textContent, `${pasted} of ${engines.length} answered`);
+  // v5.2.0: Claude, Perplexity and Grok have an Ask automatically button and a
+  // small copy-and-open link; the other three keep the copy-and-open button.
+  engines.forEach(e => {
+    const auto = ['claude', 'perplexity', 'grok'].includes(e.getAttribute('data-engine'));
+    assert.equal(e.querySelector('a').className, auto ? 'dc-link-sm' : 'btn-secondary btn-sm');
+    assert.equal(!!e.querySelector(`[data-field="ask-${e.getAttribute('data-engine')}"]`), auto);
+  });
   assert.match(doc.querySelector('[data-field="blocker"]').textContent, /^Still needed: \d more AI engine response/);
   const optional = [...doc.querySelectorAll('.dc-checklist li em')].map(em => em.parentElement.querySelector('span').textContent);
   assert.deepEqual(optional, ['Wikipedia', 'Reddit']);

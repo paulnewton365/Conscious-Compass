@@ -149,6 +149,50 @@ export async function answer(engine, question, { fetchImpl = fetch }) {
   return { error: 'Unknown engine.' };
 }
 
+// The AI reputation step's research prompt, asked of Perplexity or Grok
+// through their APIs (v5.2.0), so the assessor no longer pastes those two by
+// hand. A deeper read than a category answer: more searches, a longer answer,
+// and the sources it used listed at the end.
+const withTimeout = async (fetchImpl, url, opts, ms) => {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try { return await fetchImpl(url, { ...opts, signal: c.signal }); } finally { clearTimeout(t); }
+};
+const sourcesBlock = (links) => (links.length ? `\n\nSources:\n${links.map(u => `- ${u}`).join('\n')}` : '');
+export async function research(engine, prompt, { fetchImpl = fetch, env = process.env } = {}) {
+  const input = String(prompt || '').slice(0, 9000);
+  if (!input.trim()) return { error: 'No prompt.' };
+  try {
+    if (engine === 'perplexity') {
+      const key = env.PERPLEXITY_API_KEY;
+      if (!key) return { error: 'PERPLEXITY_API_KEY is not set.', notConfigured: true };
+      const r = await withTimeout(fetchImpl, 'https://api.perplexity.ai/v1/agent', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ preset: env.PERPLEXITY_RESEARCH_PRESET || 'low', input }) }, 240000);
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) return { error: body?.error?.message || `Perplexity said HTTP ${r.status}`, rateLimited: r.status === 429 };
+      const out = Array.isArray(body.output) ? body.output : [];
+      const text = body.output_text || out.filter(o => o.type === 'message').flatMap(o => (o.content || []).map(c => c.text || '')).join('');
+      const links = [...new Set(out.flatMap(o => (o.type === 'search_results' ? (o.results || []).map(x => x.url) : o.type === 'message' ? (o.content || []).flatMap(c => (c.annotations || []).map(a => a.url)) : [])).filter(Boolean))].slice(0, 25);
+      if (!text.trim()) return { error: 'Perplexity returned an empty answer.' };
+      return { text: String(text).trim().slice(0, 14000) + sourcesBlock(links), links, model: body.model || null };
+    }
+    if (engine === 'grok') {
+      const key = env.XAI_API_KEY;
+      if (!key) return { error: 'XAI_API_KEY is not set.', notConfigured: true };
+      const r = await withTimeout(fetchImpl, 'https://api.x.ai/v1/responses', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: env.XAI_MODEL || 'grok-4.7', input: [{ role: 'user', content: input }], tools: [{ type: 'web_search' }, { type: 'x_search' }], max_tool_calls: 8, max_output_tokens: 7000 }) }, 250000);
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) return { error: body?.error?.message || (typeof body?.error === 'string' ? body.error : '') || `xAI said HTTP ${r.status}`, rateLimited: r.status === 429 };
+      const out = Array.isArray(body.output) ? body.output : [];
+      const text = body.output_text || out.filter(o => o.type === 'message').flatMap(o => (o.content || []).map(c => c.text || '')).join('');
+      const links = [...new Set([...(Array.isArray(body.citations) ? body.citations : []), ...out.flatMap(o => (o.content || []).flatMap(c => (c.annotations || []).map(a => a.url)))].map(x => (typeof x === 'string' ? x : x?.url)).filter(Boolean))].slice(0, 25);
+      if (!text.trim()) return { error: 'Grok returned an empty answer.' };
+      return { text: String(text).trim().slice(0, 14000) + sourcesBlock(links), links, model: body.model || null };
+    }
+    return { error: 'Unknown engine.' };
+  } catch (e) {
+    return { error: e.name === 'AbortError' ? 'The engine took too long. Try again.' : (e.message || 'The request failed.') };
+  }
+}
+
 export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   if (!(await requireUser(req, res, { fetchImpl }))) return;
   res.setHeader('Cache-Control', 'private, no-store');
@@ -168,6 +212,10 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
     }
     if (check === 'answer') {
       const out = await answer(b.engine, clip(b.question, 300), { fetchImpl });
+      return res.status(out.error ? (out.notConfigured ? 503 : out.rateLimited ? 429 : 502) : 200).json(out);
+    }
+    if (check === 'research') {
+      const out = await research(b.engine, b.prompt, { fetchImpl });
       return res.status(out.error ? (out.notConfigured ? 503 : out.rateLimited ? 429 : 502) : 200).json(out);
     }
     return res.status(400).json({ error: 'Unknown check.' });

@@ -2191,3 +2191,8 @@ button { font: inherit; color: inherit; }
 .dc-step-guide ol { list-style: decimal; }
 .dc-step-guide ol li::marker { color: var(--cc-muted); font-variant-numeric: tabular-nums; }
 .dc-formstack { display: flex; flex-direction: column; gap: 22px; }
+
+/* v5.2.0: engines that answer automatically keep a small copy-and-open link. */
+.dc-engine-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dc-link-sm { margin-top: 6px; font-size: var(--cc-fs-meta); color: var(--cc-muted); text-decoration: underline; text-underline-offset: 2px; align-self: flex-start; }
+.dc-link-sm:hover { color: var(--cc-ink); }

@@ -103868,7 +103868,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.1.0";
+var APP_VERSION = "5.2.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -109760,6 +109760,42 @@ ${reputationFlags}` : ""}`;
     { key: "grok", name: "Grok", brand: "xAI", url: "https://grok.com/", color: "#2E3238", hover: "#15171A" }
   ];
   const filledCount = engines.filter((e) => !!manualInput[e.key]).length;
+  const AUTO_ENGINES = ["claude", "perplexity", "grok"];
+  const AUTO_STAMP = "[Asked automatically through the";
+  const [asking, setAsking] = useState5({});
+  const [askErrors, setAskErrors] = useState5({});
+  const askEngine = async (key) => {
+    const name = engines.find((e) => e.key === key)?.name || key;
+    setAsking((a) => ({ ...a, [key]: true }));
+    setAskErrors((er) => ({ ...er, [key]: null }));
+    try {
+      let text = "";
+      if (key === "claude") {
+        text = await callClaude(aiPerceptionPrompt, apiKey, null, [], 0, false, 6e3, { webSearch: true, searchUses: 8 });
+      } else {
+        const r = await fetch("/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ check: "research", engine: key, prompt: aiPerceptionPrompt }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.notConfigured ? `${name} is not set up: its API key needs adding in Vercel` : d.error || `HTTP ${r.status}`);
+        text = d.text;
+      }
+      if (!String(text || "").trim()) throw new Error("The answer came back empty");
+      const stamped = `${AUTO_STAMP} ${name} API, ${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}. The API can answer a little differently from the ${name} app.]
+
+${String(text).trim()}`;
+      setManualInput((m) => ({ ...m, [key]: stamped }));
+      setAssessmentData({ [`${key}Manual`]: stamped });
+    } catch (e) {
+      setAskErrors((er) => ({ ...er, [key]: `${name} could not answer: ${e.message || "unknown error"}. Try again, or copy the prompt and paste its answer.` }));
+    } finally {
+      setAsking((a) => ({ ...a, [key]: false }));
+    }
+  };
+  const askAll = () => {
+    const empty = AUTO_ENGINES.filter((k) => !manualInput[k]?.trim());
+    if (!empty.length && !window.confirm("Claude, Perplexity and Grok already have answers. Ask all three again and replace them?")) return;
+    (empty.length ? empty : AUTO_ENGINES).forEach((k) => askEngine(k));
+  };
+  const askingAny = AUTO_ENGINES.some((k) => asking[k]);
   const [cvQuestions, setCvQuestions] = useState5((assessmentData.categoryVisibility?.questions || []).join("\n"));
   const [cvBusy, setCvBusy] = useState5(null);
   const [cvError, setCvError] = useState5(null);
@@ -109977,7 +110013,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
       title: "AI reputation assessment",
       project,
       guide: { steps: [
-        "Copy the research prompt, then ask at least three AI engines with it. Each engine's button copies the prompt and opens the engine; paste its full answer back.",
+        "Ask Claude, Perplexity and Grok automatically (a minute or two). For ChatGPT, Gemini and Copilot, copy the prompt into each and paste the answer back. Three answers are enough to continue.",
         "Run the category check, and fill Wikipedia, Reddit and the news and review signals (most have an Auto-fetch button).",
         "Add your observations, then run the synthesis and continue."
       ] },
@@ -109989,7 +110025,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
           /* @__PURE__ */ jsxs("div", { children: [
             /* @__PURE__ */ jsx("div", { className: "dc-kicker", children: "Start here" }),
             /* @__PURE__ */ jsx("h2", { className: "dc-h is-card", children: "AI brand research prompt" }),
-            /* @__PURE__ */ jsx("p", { children: "Copy this prompt and run it in each AI engine below. Paste each response back." })
+            /* @__PURE__ */ jsx("p", { children: "The same prompt goes to every engine. Claude, Perplexity and Grok can be asked automatically below; for ChatGPT, Gemini and Copilot, copy it in and paste each answer back." })
           ] }),
           /* @__PURE__ */ jsxs("pre", { className: "dc-prompt", children: [
             aiPerceptionPrompt.substring(0, 400),
@@ -110011,41 +110047,62 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
           {
             className: "is-list",
             title: "AI engines",
-            desc: "Each button copies the prompt and opens the engine in a new tab. Paste the full response back here.",
+            desc: "Claude, Perplexity and Grok can answer automatically, which takes a minute or two. For ChatGPT, Gemini and Copilot, the button copies the prompt and opens the engine in a new tab; paste its full answer back here. Three answers are enough to continue; more make the agreement check stronger.",
+            actions: /* @__PURE__ */ jsx("button", { type: "button", className: "btn-primary btn-sm", onClick: askAll, disabled: askingAny, "aria-busy": askingAny || void 0, "data-field": "ask-engines", children: askingAny ? "Asking..." : "Ask Claude, Perplexity and Grok" }),
             children: [
               /* @__PURE__ */ jsxs("span", { className: filledCount >= 3 ? "dc-status is-done" : "dc-status is-empty", "data-field": "engine-count", children: [
                 filledCount,
                 " of ",
                 engines.length,
-                " pasted"
+                " answered"
               ] }),
               /* @__PURE__ */ jsx("div", { className: "dc-engines", children: engines.map((engine) => {
-                const pasted = !!manualInput[engine.key];
+                const answer = manualInput[engine.key] || "";
+                const auto = AUTO_ENGINES.includes(engine.key);
+                const status = asking[engine.key] ? "Asking..." : !answer ? "No answer yet" : answer.startsWith(AUTO_STAMP) ? "Asked automatically" : "Pasted";
                 return /* @__PURE__ */ jsxs("div", { className: "dc-engine", "data-engine": engine.key, children: [
                   /* @__PURE__ */ jsxs("div", { className: "dc-engine-side", children: [
                     /* @__PURE__ */ jsx("strong", { children: engine.name }),
                     /* @__PURE__ */ jsx("span", { className: "dc-meta", children: engine.brand }),
-                    /* @__PURE__ */ jsx("span", { className: pasted ? "dc-status is-done" : "dc-status is-empty", children: pasted ? "Pasted" : "Not pasted" }),
-                    /* @__PURE__ */ jsxs("a", { className: "btn-secondary btn-sm", href: engine.url, target: "_blank", rel: "noopener noreferrer", onClick: () => copyToClipboard(aiPerceptionPrompt), children: [
-                      "Copy & open ",
+                    /* @__PURE__ */ jsx("span", { className: answer ? "dc-status is-done" : "dc-status is-empty", children: status }),
+                    auto && /* @__PURE__ */ jsx(
+                      "button",
+                      {
+                        type: "button",
+                        className: "btn-secondary btn-sm",
+                        disabled: !!asking[engine.key],
+                        "data-field": `ask-${engine.key}`,
+                        onClick: () => {
+                          if (answer.trim() && !window.confirm(`Replace the ${engine.name} answer already here?`)) return;
+                          askEngine(engine.key);
+                        },
+                        children: asking[engine.key] ? "Asking..." : answer ? "Ask again" : "Ask automatically"
+                      }
+                    ),
+                    /* @__PURE__ */ jsxs("a", { className: auto ? "dc-link-sm" : "btn-secondary btn-sm", href: engine.url, target: "_blank", rel: "noopener noreferrer", onClick: () => copyToClipboard(aiPerceptionPrompt), children: [
+                      auto ? "Or copy the prompt and open" : "Copy & open",
+                      " ",
                       engine.name,
                       " \u2197"
                     ] })
                   ] }),
-                  /* @__PURE__ */ jsx(
-                    "textarea",
-                    {
-                      className: "dc-textarea",
-                      "aria-label": `${engine.name} response`,
-                      value: manualInput[engine.key],
-                      onChange: (e) => {
-                        const val = e.target.value;
-                        setManualInput((m) => ({ ...m, [engine.key]: val }));
-                        setAssessmentData({ [`${engine.key}Manual`]: val });
-                      },
-                      placeholder: `Paste ${engine.name}'s response here...`
-                    }
-                  )
+                  /* @__PURE__ */ jsxs("div", { className: "dc-engine-main", children: [
+                    /* @__PURE__ */ jsx(
+                      "textarea",
+                      {
+                        className: "dc-textarea",
+                        "aria-label": `${engine.name} response`,
+                        value: answer,
+                        onChange: (e) => {
+                          const val = e.target.value;
+                          setManualInput((m) => ({ ...m, [engine.key]: val }));
+                          setAssessmentData({ [`${engine.key}Manual`]: val });
+                        },
+                        placeholder: auto ? `Ask ${engine.name} automatically, or paste its answer here...` : `Paste ${engine.name}'s answer here...`
+                      }
+                    ),
+                    askErrors[engine.key] && /* @__PURE__ */ jsx("p", { className: "dc-note is-warn", role: "alert", children: askErrors[engine.key] })
+                  ] })
                 ] }, engine.key);
               }) })
             ]
