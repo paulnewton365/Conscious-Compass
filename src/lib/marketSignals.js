@@ -15,6 +15,7 @@
 // client report may show.
 
 import { readJsonLoose } from './outsideIn.js';
+import { clientAiAccuracy } from './aiAccuracy.js';
 
 const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const tidy = (s, n) => clip(String(s ?? '').replace(/[—–]/g, '-'), n);
@@ -64,6 +65,36 @@ export function shapeTrends(body = {}, terms = [], { geo = '' } = {}) {
     from: isoDay(Number(rows[0]?.timestamp) * 1000) || null, to: isoDay(Number(rows.at(-1)?.timestamp) * 1000) || null,
   };
 }
+// What people search around the brand and its category (v5.6.0). SerpApi's
+// related_queries: top [{ query, extracted_value }] (0 to 100, relative) and
+// rising [{ query, value: '+250%' | 'Breakout', extracted_value }].
+export const RELATED_MAX = 8;
+export function shapeRelated(rel = {}, term = '') {
+  const seen = new Set([String(term).toLowerCase()]);
+  const keep = (q) => { const k = clip(q, 80).toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; };
+  const rising = (Array.isArray(rel?.rising) ? rel.rising : []).filter(x => keep(x?.query)).slice(0, RELATED_MAX)
+    .map(x => ({ query: clip(x.query, 80), growth: /breakout/i.test(String(x.value || '')) || Number(x.extracted_value) >= 5000 ? 'Breakout' : `+${Math.round(Number(x.extracted_value) || 0)}%` }));
+  const top = (Array.isArray(rel?.top) ? rel.top : []).filter(x => keep(x?.query)).slice(0, RELATED_MAX)
+    .map(x => ({ query: clip(x.query, 80), interest: Math.round(Number(x.extracted_value) || 0) }));
+  return { term: clip(term, 60), top, rising };
+}
+// One short phrase a buyer would type to find companies like the brand.
+export const categoryTermPrompt = (brand, url) => `What 2 to 4 word phrase would a buyer type into Google to find companies like ${brand} (${url}), without naming any company? Answer with the phrase only, lower case, no quotes.`;
+export const cleanCategoryTerm = (raw) => {
+  const t = clip(String(raw || '').split('\n')[0].replace(/["'.]/g, ''), 60).toLowerCase();
+  return t.split(' ').length >= 1 && t.split(' ').length <= 5 && t.length >= 3 ? t : '';
+};
+export function relatedLines(rel) {
+  if (!rel) return [];
+  const out = [];
+  [rel.brand, rel.category].filter(Boolean).forEach((r, i) => {
+    const what = i === 0 && rel.brand ? `with "${r.term}"` : `around "${r.term}"`;
+    if (r.rising.length) out.push(`Rising searches ${what}: ${r.rising.map(x => `${x.query} (${x.growth})`).join('; ')}.`);
+    if (r.top.length) out.push(`Top searches ${what}: ${r.top.map(x => x.query).join('; ')}.`);
+    if (!r.rising.length && !r.top.length) out.push(`Too little search ${what} for Google Trends to list related searches.`);
+  });
+  return out;
+}
 export const TREND_WORDS = { rising: 'Rising', falling: 'Falling', steady: 'Steady', flat: 'Too little to measure' };
 export function trendsText(t, { ranAt = null } = {}) {
   if (!t) return '';
@@ -75,12 +106,16 @@ export function trendsText(t, { ranAt = null } = {}) {
     const rank = [...t.brands].sort((a, b) => b.share - a.share).findIndex(b => b.term === b0.term) + 1;
     lines.push(`${b0.term} ranks ${rank} of ${t.brands.length} for share of search.`);
   }
+  const rel = relatedLines(t.related);
+  if (rel.length) lines.push('', ...rel);
   return lines.join('\n');
 }
 export function trendsPromptBlock(t) {
   if (!t) return '';
   return `SHARE OF SEARCH (Google Trends, twelve months, ${t.geo || 'worldwide'}): ${t.brands.map(b => `${b.term} ${b.share}% (${TREND_WORDS[b.direction].toLowerCase()})`).join('; ')}.${t.measurable ? '' : ' Interest was too low to measure for every name; treat that as low awareness, not as no evidence.'}
-Use it for AWARE and AWAKE (is the brand known and sought out, and gaining or losing ground against its category?) and for relevance. Share of search tracks awareness and demand, not quality; a small brand in a niche category can be strong with a small share. Count it once.`;
+Use it for AWARE and AWAKE (is the brand known and sought out, and gaining or losing ground against its category?) and for relevance. Share of search tracks awareness and demand, not quality; a small brand in a niche category can be strong with a small share. Count it once.${relatedLines(t.related).length ? `
+WHAT PEOPLE SEARCH (Google Trends related searches, twelve months): ${relatedLines(t.related).join(' ')}
+Use these for relevance and SENTIENT: does the brand's own story answer what people are searching for now, especially the rising searches? Searches paired with the brand name show what people want to know about it (price, reviews, jobs, a controversy). Say which rising searches the brand speaks to and which it misses.` : ''}`;
 }
 
 // ── Paid media ──
@@ -218,9 +253,14 @@ Use it for REFLECTIVE (are the claims honest and qualified?), INTENTIONAL (is th
 }
 
 // What the client report may show for all three.
-export function clientMarketSignals({ trends = null, paid = null, greenClaims = null } = {}) {
+export function clientMarketSignals({ trends = null, paid = null, greenClaims = null, accuracy = null } = {}) {
   const out = {};
-  if (trends?.brands?.length) out.shareOfSearch = { brands: trends.brands.map(b => ({ term: b.term, share: b.share, direction: b.direction, change: b.change, spark: b.spark })), geo: trends.geo, from: trends.from, to: trends.to, measurable: trends.measurable };
+  // v5.6.0: the AI accuracy check rides along with these.
+  const acc = clientAiAccuracy(accuracy);
+  if (acc) out.aiAccuracy = acc;
+  if (trends?.brands?.length) out.shareOfSearch = { brands: trends.brands.map(b => ({ term: b.term, share: b.share, direction: b.direction, change: b.change, spark: b.spark })), geo: trends.geo, from: trends.from, to: trends.to, measurable: trends.measurable,
+    // v5.6.0: queries only, no internal numbers beyond growth labels.
+    related: trends.related ? Object.fromEntries(['brand', 'category'].filter(k => trends.related[k]).map(k => [k, { term: trends.related[k].term, rising: trends.related[k].rising.slice(0, 6), top: trends.related[k].top.slice(0, 6).map(x => ({ query: x.query })) }])) : null };
   if (paid?.google || paid?.social) out.paid = {
     google: paid.google ? { total: paid.google.total, active: paid.google.active, formats: paid.google.formats, first: paid.google.first, last: paid.google.last, messages: (paid.google.messages || []).slice(0, 3) } : null,
     social: paid.social ? { platforms: paid.social.platforms.map(p => ({ platform: p.platform, status: p.status, adsSeen: p.adsSeen, messages: p.messages.slice(0, 2) })), purposeInPaid: paid.social.purposeInPaid, messageFit: paid.social.messageFit, fitNote: paid.social.fitNote } : null,

@@ -4,13 +4,14 @@ import { useQualityTracker } from './lib/qualityTracker.js';
 import { usePerplexityAudit } from './lib/usePerplexityAudit.js';
 import { useGrokAudit } from './lib/useGrokAudit.js';
 import { readinessText, readinessPromptBlock, timelineText, timelinePromptBlock, proofPromptBlock, normalizeProof, categoryText, categoryPromptBlock, clientOutsideIn, CV_SOURCES, STABILITY_WORDS, PROOF_STATUS_WORDS, CHALLENGE_WORDS, proofCounts } from './lib/outsideIn.js';
+import { runAccuracy, teaserAccuracy, accuracyText, accuracyPromptBlock, KIND_WORDS, SEVERITY_WORDS, engineList } from './lib/aiAccuracy.js';
 import { teaserChatGPT } from './lib/chatgptView.js';
 import { runReadiness, runTimeline, suggestQuestions, runCategory, teaserCategory, teaserReadiness, teaserTimeline } from './lib/outsideInClient.js';
 import { useProofAudit } from './lib/useProofAudit.js';
 import { channelsPromptBlock, clientChannels, normalizeChannelsAudit, normalizeLeadersX, STATUS_WORDS as CHANNEL_STATUS_WORDS, PURPOSE_WORDS } from './lib/channels.js';
 import { useChannels, teaserChannels } from './lib/useChannels.js';
 import { trendsText, trendsPromptBlock, paidPromptBlock, normalizePaid, greenClaimsText, greenClaimsPromptBlock, clientMarketSignals, TREND_WORDS, PAID_STATUS_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS, RISK_WORDS } from './lib/marketSignals.js';
-import { runShareOfSearch, runGoogleAds, runGreenClaims, teaserShareOfSearch, teaserGreenClaims } from './lib/marketSignalsClient.js';
+import { runShareOfSearch, categoryTerm, runGoogleAds, runGreenClaims, teaserShareOfSearch, teaserGreenClaims } from './lib/marketSignalsClient.js';
 import { useBackgroundAudit } from './lib/useBackgroundAudit.js';
 import { fetchYouTubeDeep, computeYouTubeMetrics, youtubeReadPrompt, normalizeYouTubeRead, youtubeText, youtubePromptBlock, youtubeFigures } from './lib/youtubeInsights.js';
 import { GROK_KINDS, grokPromptBlock, coverageForGrok, teaserXPulse, X_LEVEL_WORDS, X_REPLY_WORDS } from './lib/grokAudits.js';
@@ -27,7 +28,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.5.0';
+const APP_VERSION = '5.6.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -3142,6 +3143,7 @@ function OutsideInSection({ data, compact = false }) {
   return (
     <div className="dc-oi-stack">
       {data.category && <CategoryPanel cv={data.category} compact={compact} />}
+      {data.aiAccuracy && <AccuracyPanel a={data.aiAccuracy} compact={compact} />}
       {data.timeline && <TimelinePanel t={data.timeline} />}
       {data.readiness && <ReadinessPanel r={data.readiness} compact={compact} />}
       {data.proof && <ProofPanel p={data.proof} />}
@@ -3177,6 +3179,28 @@ function ShareOfSearchPanel({ t }) {
           </li>
         ))}
       </ul>
+      {t.related && (t.related.brand || t.related.category) && <RelatedSearches related={t.related} />}
+    </div>
+  );
+}
+// What people search with the brand and around its category (v5.6.0).
+function RelatedSearches({ related }) {
+  const cols = [['brand', (r) => `Searched with "${r.term}"`], ['category', (r) => `Searched around "${r.term}"`]]
+    .map(([k, title]) => related[k] && { k, title: title(related[k]), r: related[k] }).filter(Boolean);
+  return (
+    <div className="dc-ms-related" data-field="ms-related">
+      {cols.map(({ k, title, r }) => (
+        <div key={k}>
+          <span className="dc-kicker">{title}</span>
+          {r.rising.length + r.top.length === 0 ? <p className="dc-meta">Too little search for Google Trends to list related searches.</p> : (
+            <ul>
+              {r.rising.map(x => <li key={`r-${x.query}`}><span>{x.query}</span><b className="dc-ms-growth">{x.growth === 'Breakout' ? 'Breakout' : x.growth}</b></li>)}
+              {r.top.filter(x => !r.rising.some(y => y.query === x.query)).slice(0, Math.max(0, 6 - r.rising.length)).map(x => <li key={`t-${x.query}`}><span>{x.query}</span><b className="dc-ms-top">Top</b></li>)}
+            </ul>
+          )}
+        </div>
+      ))}
+      <p className="dc-meta">Google Trends related searches over twelve months. Rising: the fastest-growing, with their growth; Breakout means growth above 5,000%. Top: the most searched.</p>
     </div>
   );
 }
@@ -3206,6 +3230,42 @@ function PaidPanel({ p, compact = false }) {
     </div>
   );
 }
+// AI accuracy (v5.6.0): what the engines get wrong against the website.
+function AccuracyPanel({ a, compact = false }) {
+  const shown = compact ? a.errors.filter(e => e.severity !== 'low').slice(0, 4) : a.errors;
+  const total = a.errors.length;
+  return (
+    <div className="dc-oi" data-field="ai-accuracy">
+      <div className="dc-oi-head">
+        <div className="dc-oi-figures">
+          {['high', 'medium', 'low'].map(k => <div key={k} className={`is-sev-${k}`}><strong>{a.counts[k]}</strong><span>{SEVERITY_WORDS[k].toLowerCase()}</span></div>)}
+        </div>
+        <p className="dc-oi-lede">{total ? `${total} thing${total === 1 ? '' : 's'} the AI engines get wrong or out of date about the brand, checked against its own website.` : 'The AI engines describe the brand the way its own website does: no errors found.'} Answers from {engineList(a.checked)} were checked.</p>
+      </div>
+      {shown.length > 0 && (
+        <ul className="dc-ms-claims dc-acc">
+          {shown.map((e, i) => (
+            <li key={i} className={`is-sev-${e.severity}`}>
+              <span className="dc-oi-mark">{KIND_WORDS[e.kind]}</span>
+              <div>
+                <p className="dc-acc-claim"><b>{engineList(e.engines)}:</b> {e.claim}</p>
+                {!compact && <p className="dc-acc-quotes"><q>{e.engineQuote}</q>{e.siteQuote ? <> The website: <q>{e.siteQuote}</q></> : null}</p>}
+                {!compact && e.fix && <p><b>Fix:</b> {e.fix}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {a.omissions?.length > 0 && !compact && (
+        <div className="dc-acc-omit"><span className="dc-kicker">What every engine leaves out</span>
+          <ul>{a.omissions.map((o, i) => <li key={i}>{o.fact}</li>)}</ul>
+        </div>
+      )}
+      {a.summary && !compact && <p className="dc-oi-note">{a.summary}</p>}
+    </div>
+  );
+}
+
 function GreenClaimsPanel({ g, compact = false }) {
   const shown = compact ? g.claims.filter(c => c.risk !== 'low').slice(0, 4) : g.claims;
   return (
@@ -6040,7 +6100,7 @@ ${(images.length + instagramImages.length) > 0 ? `MANDATORY: Begin your response
 }
 
 // AI Reputation Page
-function AIReputationPage({ assessmentData, setAssessmentData, apiKey, project, onPrev, onNext, onClearScores, onSaveExit = null, savingExit = false, search = null, searchStatus = null, searchStale = false, onRefreshSearch = null, wikipediaCheck = null }) {
+function AIReputationPage({ assessmentData, setAssessmentData, websiteText = '', apiKey, project, onPrev, onNext, onClearScores, onSaveExit = null, savingExit = false, search = null, searchStatus = null, searchStale = false, onRefreshSearch = null, wikipediaCheck = null }) {
   const [manualInput, setManualInput] = useState({
     claude: assessmentData.claudeManual || '',
     gemini: assessmentData.geminiManual || '',
@@ -6206,6 +6266,17 @@ ${reputationFlags}` : ''}`;
     setAssessmentData({ categoryVisibility: out, categoryVisibilityContent: categoryText(out) });
     if (out.failed) setCvError(`${out.failed} of ${questions.length * out.sources.length} answers failed and are left out of the shares.`);
   };
+  // AI accuracy check (v5.6.0): the answers against the website text.
+  const [accBusy, setAccBusy] = useState(false);
+  const [accError, setAccError] = useState(null);
+  const runAcc = async () => {
+    setAccBusy(true); setAccError(null);
+    const answers = Object.fromEntries(engines.map(e => [e.key, manualInput[e.key]]));
+    const out = await runAccuracy({ brand: project.brandName, url: project.websiteUrl, answers, siteText: websiteText, context: project.assessorContext || '' }, { callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 6000) });
+    setAccBusy(false);
+    if (out.error) { setAccError(out.error); return; }
+    setAssessmentData({ aiAccuracy: out, aiAccuracyContent: accuracyText(out, { ranAt: out.checkedAt }) });
+  };
   const canSynthesize = filledCount >= 3;
   const isComplete = assessmentData.status === 'complete';
 
@@ -6294,7 +6365,7 @@ ${reputationFlags}` : ''}`;
 AI ENGINE RESPONSES:
 
 ${engineSections}
-${assessmentData.categoryVisibility ? `\n${categoryPromptBlock(assessmentData.categoryVisibility)}\n` : ''}
+${assessmentData.categoryVisibility ? `\n${categoryPromptBlock(assessmentData.categoryVisibility)}\n` : ''}${assessmentData.aiAccuracy ? `\n${accuracyPromptBlock(assessmentData.aiAccuracy)}\n` : ''}
 ${reputationFlags ? `REPUTATION FLAGS — CRITICAL CONTEXT:\nThe following issues were identified before running AI queries. These flags must be addressed directly in your analysis — do not omit or minimize them:\n${reputationFlags}\n` : ''}
 ${wikipediaContent ? (isVerifiedText(wikipediaContent) && wikipediaCheck?.status === 'ok' ? `${wikipediaPromptLine(wikipediaCheck)}\n` : `WIKIPEDIA PRESENCE:\n${wikipediaContent}\n`) : ''}
 ${redditContent ? `REDDIT COMMUNITY PERCEPTION:\n${redditContent}\n` : ''}
@@ -6463,6 +6534,14 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
         {assessmentData.categoryVisibility && <CategoryPanel cv={assessmentData.categoryVisibility} />}
       </AssessBlock>
 
+      <AssessBlock title="Accuracy check" status={assessmentData.aiAccuracy ? 'Complete' : undefined}
+        desc={`Claude compares each engine's answer above with ${project.brandName}'s own website text and lists what the engines get wrong or out of date, and what they all leave out. Needs at least one answer and the website text from the Website step.${assessmentData.aiAccuracy && filledCount > assessmentData.aiAccuracy.checked.length ? ` ${filledCount - assessmentData.aiAccuracy.checked.length} answer${filledCount - assessmentData.aiAccuracy.checked.length === 1 ? ' has' : 's have'} come in since the last check.` : ''}`}
+        actions={<button type="button" className="btn-secondary btn-sm" onClick={runAcc} disabled={accBusy || !filledCount} aria-busy={accBusy || undefined} data-field="acc-run">{accBusy ? 'Checking...' : assessmentData.aiAccuracy ? 'Check again' : 'Check the answers'}</button>}>
+        {!websiteText.trim() && <p className="dc-meta">There is no website text yet. Read the site in the Website step first.</p>}
+        {accError && <p className="dc-note is-warn">{accError}</p>}
+        {assessmentData.aiAccuracy && <AccuracyPanel a={assessmentData.aiAccuracy} />}
+      </AssessBlock>
+
       <AssessBlock title="AI training sources" desc="Wikipedia and Reddit shape how AI models understand and describe a brand. Check both and record what you find.">
         <div className="dc-field">
           <div className="dc-field-row">
@@ -6563,7 +6642,9 @@ function EarnedMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
   const [msError, setMsError] = useState({});
   const runSearchShare = async () => {
     setMsBusy(b => ({ ...b, trends: true })); setMsError(e => ({ ...e, trends: null }));
-    const out = await runShareOfSearch({ brand: project.brandName, competitors: peersFromContext(project.assessorContext).slice(0, 4), markets: contextLine(project.assessorContext, CONTEXT_LINES[3]) });
+    // v5.6.0: the category phrase for related searches, from Claude once and kept.
+    const category = assessmentData.shareOfSearch?.related?.category?.term || await categoryTerm({ brand: project.brandName, url: project.websiteUrl }, (prompt) => callClaude(prompt, apiKey, null, [], 0, false, 60));
+    const out = await runShareOfSearch({ brand: project.brandName, competitors: peersFromContext(project.assessorContext).slice(0, 4), markets: contextLine(project.assessorContext, CONTEXT_LINES[3]), category });
     setMsBusy(b => ({ ...b, trends: false }));
     if (out.error) setMsError(e => ({ ...e, trends: out.error }));
     else setAssessmentData({ shareOfSearch: out, shareOfSearchContent: trendsText(out, { ranAt: out.checkedAt }) });
@@ -6848,7 +6929,7 @@ Write in flowing prose with specific examples. End with priority recommendations
           </button>
         </div>
         <div className="dc-action-foot">
-          <p><strong>Share of search, through Google Trends.</strong> <span className="dc-row-tag is-optional">Optional</span> How much of the search interest in the brand and up to four competitors from Setup goes to the brand over the last year, and who is rising or falling. Seconds.</p>
+          <p><strong>Share of search, through Google Trends.</strong> <span className="dc-row-tag is-optional">Optional</span> How much of the search interest in the brand and up to four competitors from Setup goes to the brand over the last year, who is rising or falling, and the rising searches around the brand and its category. Seconds.</p>
           <button type="button" onClick={runSearchShare} disabled={msBusy.trends} aria-busy={msBusy.trends || undefined} className="btn-primary is-on-dark" data-field="ms-run-trends">
             {msBusy.trends ? 'Reading Trends...' : assessmentData.shareOfSearch ? 'Read again' : 'Read share of search'}
           </button>
@@ -6864,7 +6945,7 @@ Write in flowing prose with specific examples. End with priority recommendations
       {msError.trends && <div className="dc-alert is-error" role="alert">{msError.trends}</div>}
       {msError.ads && <div className="dc-alert is-error" role="alert">{msError.ads}</div>}
       {paidSocial.error && <div className="dc-alert is-error" role="alert">{paidSocial.error}</div>}
-      {assessmentData.shareOfSearch && <AssessBlock title="Share of search" status="Complete" desc="Google Trends search interest over the last twelve months. Competitors come from Key competitors in Setup."><ShareOfSearchPanel t={assessmentData.shareOfSearch} /></AssessBlock>}
+      {assessmentData.shareOfSearch && <AssessBlock title="Share of search" status="Complete" desc="Google Trends search interest over the last twelve months, and the searches people pair with the brand and with its category. Competitors come from Key competitors in Setup."><ShareOfSearchPanel t={assessmentData.shareOfSearch} /></AssessBlock>}
       {(paidNow.google || paidNow.social) && <AssessBlock title="Paid media" status={paidSocial.running ? null : 'Complete'} desc="Google from its ads library; Meta and LinkedIn from Perplexity's read of their ad libraries, which is lighter evidence. Open the library links to check."><PaidPanel p={clientMarketSignals({ paid: paidNow })?.paid} /></AssessBlock>}
       {proof.audit && <AssessBlock title="Third-party proof" status="Complete" desc="Found by Perplexity on the registries' own pages. Open the links to check anything that matters."><ProofPanel p={proof.audit} /></AssessBlock>}
       {auditRunning && <p className="dc-meta" role="status">Researching coverage: {elapsedLabel} so far.</p>}
@@ -7697,6 +7778,7 @@ ${(() => {
   ].filter(([, v]) => v);
   const parts = [];
   if (ai?.categoryVisibility) parts.push(categoryPromptBlock(ai.categoryVisibility));
+  if (ai?.aiAccuracy) parts.push(accuracyPromptBlock(ai.aiAccuracy));
   if (ai?.reputationFlags) parts.push(`FLAGS (known reputation risks — must be weighted against REFLECTIVE (conduct against claims) and AWARE (trust); against INTENTIONAL only where a flag undermines a credential): ${cap(ai.reputationFlags, 400)}`);
   if (engines.length) parts.push(engines.map(([name, val]) => `[${name}] ${cap(val, 700)}`).join('\n\n'));
   // Every engine, question by question, and where they agree (framework 2.18).
@@ -13032,8 +13114,10 @@ const outsideInFrom = (a = {}) => ({
   trends: a.earnedMedia?.shareOfSearch || null,
   paid: (a.earnedMedia?.googleAds || a.earnedMedia?.paidAudit) ? { google: a.earnedMedia.googleAds || null, social: normalizePaid(a.earnedMedia.paidAudit?.audit) } : null,
   greenClaims: a.website?.greenClaims || null,
+  // v5.6.0
+  accuracy: a.aiReputation?.aiAccuracy || null,
 });
-const hasOutsideIn = (a = {}) => { const o = outsideInFrom(a); return !!(o.readiness || o.timeline || o.proof || o.category?.results || o.trends || o.paid || o.greenClaims); };
+const hasOutsideIn = (a = {}) => { const o = outsideInFrom(a); return !!(o.readiness || o.timeline || o.proof || o.category?.results || o.trends || o.paid || o.greenClaims || o.accuracy); };
 // Channels beyond the main four, from the social step (v4.28.0).
 const channelsFrom = (a = {}) => {
   const s = a.social || {};
@@ -15846,6 +15930,8 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
       runGreenClaims: (inp) => teaserGreenClaims(inp, { gatherWebsite, callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 5000) }),
       // What ChatGPT tells a buyer (v5.5.0, method 2.15). Optional.
       runChatGPT: (inp) => teaserChatGPT(inp),
+      // What the engines get wrong against the site (v5.6.0, method 2.16).
+      runAccuracy: (inp, args) => teaserAccuracy(inp, { ...args, callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 6000) }),
       onProgress: (id, st) => setStatuses(prev => ({ ...prev, [id]: st })),
     });
   };
@@ -17548,7 +17634,7 @@ function AppContent() {
           <div data-quality-step={qualityStepId || undefined}>
           {currentStep === 2 && <WebsiteAssessment {...stepSearch} onSaveExit={handleSaveExit} savingExit={savingExit} assessmentData={assessments.website} setAssessmentData={(d) => updateAssessment('website', d)} apiKey={apiKey} project={project} onPrev={() => setCurrentStep(1)} onNext={() => setCurrentStep(3)} onClearScores={() => setScores(null)} />}
           {currentStep === 3 && <SocialMediaAssessment websiteData={assessments.website} wikipediaCheck={assessments.wikipediaCheck || null} onSaveExit={handleSaveExit} savingExit={savingExit} assessmentData={assessments.social} setAssessmentData={(d) => updateAssessment('social', d)} apiKey={apiKey} project={project} onPrev={() => setCurrentStep(2)} onNext={() => setCurrentStep(4)} onClearScores={() => setScores(null)} />}
-          {currentStep === 4 && <AIReputationPage {...stepSearch} onSaveExit={handleSaveExit} savingExit={savingExit} assessmentData={assessments.aiReputation} setAssessmentData={(d) => updateAssessment('aiReputation', d)} apiKey={apiKey} project={project} onPrev={() => setCurrentStep(3)} onNext={() => setCurrentStep(5)} onClearScores={() => setScores(null)} />}
+          {currentStep === 4 && <AIReputationPage {...stepSearch} onSaveExit={handleSaveExit} savingExit={savingExit} assessmentData={assessments.aiReputation} setAssessmentData={(d) => updateAssessment('aiReputation', d)} websiteText={assessments.website?.websiteContent || ''} apiKey={apiKey} project={project} onPrev={() => setCurrentStep(3)} onNext={() => setCurrentStep(5)} onClearScores={() => setScores(null)} />}
           {currentStep === 5 && <EarnedMediaAssessment {...stepSearch} onSaveExit={handleSaveExit} savingExit={savingExit} assessmentData={assessments.earnedMedia} setAssessmentData={(d) => updateAssessment('earnedMedia', d)} apiKey={apiKey} project={project} onPrev={() => setCurrentStep(4)} onNext={() => setCurrentStep(6)} onClearScores={() => setScores(null)} />}
           </div>
           </QualityContext.Provider>

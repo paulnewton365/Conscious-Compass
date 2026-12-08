@@ -1,5 +1,6 @@
 // Client runners for share of search, paid media and green claims (v5.4.0).
-import { geoFor, trendsTerms, shapeTrends, shapeGoogleAds, adWords, greenClaimsPrompt, normalizeGreenClaims } from './marketSignals.js';
+import { readJsonLoose } from './outsideIn.js';
+import { geoFor, trendsTerms, shapeTrends, shapeRelated, categoryTermPrompt, cleanCategoryTerm, shapeGoogleAds, adWords, greenClaimsPrompt, normalizeGreenClaims } from './marketSignals.js';
 
 const post = async (body, fetchImpl = fetch) => {
   try {
@@ -9,14 +10,25 @@ const post = async (body, fetchImpl = fetch) => {
   } catch (e) { return { error: e.message || 'unreachable' }; }
 };
 
-export async function runShareOfSearch({ brand, competitors = [], markets = '' }, fetchImpl = fetch) {
+export async function runShareOfSearch({ brand, competitors = [], markets = '', category = '' }, fetchImpl = fetch) {
   const terms = trendsTerms(brand, competitors);
   if (!terms.length) return { error: 'No brand name.' };
   const geo = geoFor(markets);
-  const d = await post({ check: 'trends', terms, geo }, fetchImpl);
+  // v5.6.0: what people search with the brand and around its category, in
+  // the same run. Optional: if it fails, share of search still stands.
+  const relTerms = [terms[0], String(category || '').trim()].filter(Boolean);
+  const [d, rel] = await Promise.all([post({ check: 'trends', terms, geo }, fetchImpl), post({ check: 'trendsRelated', terms: relTerms, geo }, fetchImpl)]);
   if (d.error) return { error: d.error };
   const t = shapeTrends(d.body, terms, { geo });
-  return t ? { ...t, checkedAt: new Date().toISOString() } : { error: 'Google Trends returned no data for these names.' };
+  if (!t) return { error: 'Google Trends returned no data for these names.' };
+  const got = Array.isArray(rel?.results) ? rel.results : [];
+  const pick = (term) => { const x = got.find(r => r.term === term && !r.error && r.related); return x ? shapeRelated(x.related, term) : null; };
+  const related = { brand: pick(relTerms[0]), category: relTerms[1] ? pick(relTerms[1]) : null };
+  return { ...t, ...(related.brand || related.category ? { related } : {}), checkedAt: new Date().toISOString() };
+}
+// The category phrase for related searches, from Claude, when none is given.
+export async function categoryTerm({ brand, url }, callClaude) {
+  try { return cleanCategoryTerm(await callClaude(categoryTermPrompt(brand, url))); } catch { return ''; }
 }
 
 export async function runGoogleAds({ url }, fetchImpl = fetch) {
@@ -38,17 +50,22 @@ export async function runGreenClaims({ brand, url, businessModel = '', markets =
   } catch (e) { return { error: e.message || 'The screen failed.' }; }
 }
 
-// The teaser's versions (method 2.14). Share of search uses the competitors in
+// The teaser's versions (method 2.14, related searches 2.16). Share of search uses the competitors in
 // the teaser's context, or three Claude names; green claims reads the site.
-const competitorsPrompt = (brand, url) => `Name the 3 companies ${brand} (${url}) most directly competes with. Answer with one JSON array of names only, for example ["A","B","C"].`;
+const competitorsPrompt = (brand, url) => `Name the 3 companies ${brand} (${url}) most directly competes with, then the 2 to 4 word phrase a buyer would type into Google to find companies like it. Answer with one JSON object only, for example {"competitors":["A","B","C"],"category":"industrial heat pumps"}.`;
 export async function teaserShareOfSearch({ brandName, websiteUrl, context = '' }, { callClaude, peersFromContext, fetchImpl = fetch } = {}) {
   try {
     let peers = peersFromContext ? peersFromContext(context).slice(0, 4) : [];
-    if (!peers.length && callClaude) {
+    let category = '';
+    // v5.6.0: one Claude call gives the competitors (when the context has
+    // none) and the category phrase for related searches.
+    if (callClaude) {
       const raw = String(await callClaude(competitorsPrompt(brandName, websiteUrl)) || '');
-      try { peers = JSON.parse(raw.slice(raw.indexOf('['), raw.lastIndexOf(']') + 1)).map(x => String(x).slice(0, 60)).slice(0, 3); } catch { peers = []; }
+      const j = readJsonLoose(raw);
+      if (!peers.length) peers = (Array.isArray(j?.competitors) ? j.competitors : Array.isArray(j) ? j : []).map(x => String(x).slice(0, 60)).filter(Boolean).slice(0, 3);
+      category = cleanCategoryTerm(j?.category);
     }
-    const t = await runShareOfSearch({ brand: brandName, competitors: peers }, fetchImpl);
+    const t = await runShareOfSearch({ brand: brandName, competitors: peers, category }, fetchImpl);
     return t.error ? { status: 'failed', error: t.error } : { status: 'ok', ...t };
   } catch (e) { return { status: 'failed', error: e.message }; }
 }

@@ -36,6 +36,7 @@ import { searchPromptBlock } from './searchEvidence.js';
 import { fetchWikipediaCheck, wikipediaPromptLine } from './wikipediaCheck.js';
 import { grokPromptBlock, clientXPulse } from './grokAudits.js';
 import { chatgptPromptBlock, clientChatGPTView } from './chatgptView.js';
+import { accuracyPromptBlock } from './aiAccuracy.js';
 import { categoryPromptBlock, readinessPromptBlock, timelinePromptBlock, clientOutsideIn } from './outsideIn.js';
 import { channelsPromptBlock, clientChannels } from './channels.js';
 import { trendsPromptBlock, greenClaimsPromptBlock, clientMarketSignals } from './marketSignals.js';
@@ -70,7 +71,9 @@ import { trendsPromptBlock, greenClaimsPromptBlock, clientMarketSignals } from '
 // optional, like the X pulse.
 // 2.15 (v5.5.0): what ChatGPT tells a buyer, through the OpenAI API with web
 // search, and ChatGPT among the category visibility sources. Optional.
-export const TEASER_VERSION = '2.15';
+// 2.16 (v5.6.0): the AI accuracy check (Claude's read and ChatGPT's answer
+// against the site) and the searches around the brand and its category.
+export const TEASER_VERSION = '2.16';
 export const isCurrentMethod = (result) => !!result && result.teaserVersion === TEASER_VERSION;
 
 // Sources in the order they are shown while a teaser runs. `required` sources
@@ -315,15 +318,20 @@ export async function gatherKnowledgeGraph(input, fetchImpl) {
 // brand search page and autocomplete, in the markets the audience run named.
 // It never counts toward the sources needed to score; the scoring prompt
 // reads it when it succeeded.
-export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness = null, runCategory = null, runTimeline = null, runChannels = null, runShareOfSearch = null, runGreenClaims = null, runChatGPT = null, onProgress = () => {} }) {
+export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness = null, runCategory = null, runTimeline = null, runChannels = null, runShareOfSearch = null, runGreenClaims = null, runChatGPT = null, runAccuracy = null, onProgress = () => {} }) {
   const website = gatherWebsite(input, fetchImpl);
   website.catch(() => {});
   const audience = runAudience ? website.then(w => siteTextOf(w), () => '').then(text => runAudience(text)) : null;
   if (audience) audience.catch(() => {});
+  // Started here so the accuracy check (v5.6.0) can read them once done.
+  const aiPerception = callSearch(buildAiPerceptionPrompt(input), { searchUses: 6, maxTokens: 3000 }).then(text => ({ text }));
+  aiPerception.catch(() => {});
+  const chatgpt = runChatGPT ? runChatGPT(input) : null;
+  if (chatgpt) chatgpt.catch(() => {});
   const tasks = {
     website:      () => website,
     social:       () => callSearch(buildSocialPrompt(input), { searchUses: 6, maxTokens: 3000 }).then(text => ({ text })),
-    aiPerception: () => callSearch(buildAiPerceptionPrompt(input), { searchUses: 6, maxTokens: 3000 }).then(text => ({ text })),
+    aiPerception: () => aiPerception,
     thirdParty:   () => callSearch(buildThirdPartyPrompt(input), { searchUses: 7, maxTokens: 3000 }).then(text => ({ text })),
     earned:       () => callSearch(buildEarnedPrompt(input), { searchUses: 8, maxTokens: 4000 }).then(text => ({ text })),
     ...(isCso(input) ? { sustainability: () => callSearch(buildSustainabilityPrompt(input), { searchUses: 7, maxTokens: 3500 }).then(text => ({ text })) } : {}),
@@ -346,7 +354,10 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
     ...(runShareOfSearch ? { shareOfSearch: () => runShareOfSearch(input) } : {}),
     ...(runGreenClaims ? { greenClaims: () => runGreenClaims(input) } : {}),
     // What ChatGPT tells a buyer (v5.5.0, method 2.15).
-    ...(runChatGPT ? { chatgptView: () => runChatGPT(input) } : {}),
+    ...(chatgpt ? { chatgptView: () => chatgpt } : {}),
+    // What the engines get wrong against the site (v5.6.0, method 2.16).
+    ...(runAccuracy ? { aiAccuracy: () => Promise.all([website.catch(() => null), aiPerception.catch(() => null), chatgpt ? chatgpt.catch(() => null) : null])
+      .then(([w, p, c]) => runAccuracy(input, { siteText: w ? siteTextOf(w) : '', answers: { claude: p?.text || '', chatgpt: c?.status === 'ok' ? c.text : '' } })) } : {}),
   };
 
   const sources = {};
@@ -375,7 +386,7 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
 }
 
 // Sources that report their own status and are kept whole.
-const KEPT_WHOLE = ['audienceQuestions', 'searchSignals', 'wikipedia', 'xPulse', 'coverageSnapshot', 'aiReadiness', 'categoryVisibility', 'purposeTimeline', 'channels', 'shareOfSearch', 'greenClaims', 'chatgptView'];
+const KEPT_WHOLE = ['audienceQuestions', 'searchSignals', 'wikipedia', 'xPulse', 'coverageSnapshot', 'aiReadiness', 'categoryVisibility', 'purposeTimeline', 'channels', 'shareOfSearch', 'greenClaims', 'chatgptView', 'aiAccuracy'];
 export const EXTRA_TEASER_SOURCES = [
   { id: 'xPulse', label: 'X conversation (Grok)' },
   { id: 'coverageSnapshot', label: 'Coverage snapshot (Perplexity)' },
@@ -386,6 +397,7 @@ export const EXTRA_TEASER_SOURCES = [
   { id: 'shareOfSearch', label: 'Share of search (Google Trends)' },
   { id: 'greenClaims', label: 'Green claims risk' },
   { id: 'chatgptView', label: 'What ChatGPT tells a buyer' },
+  { id: 'aiAccuracy', label: 'AI accuracy check' },
 ];
 
 // The website pages as one block of text, for the audience questions pass.
@@ -483,6 +495,8 @@ COVERAGE AND REPUTATION SNAPSHOT (Perplexity search with citations, last six mon
 ${trimTo(s.coverageSnapshot.text, 4000)}
 ` : ''}${s.chatgptView?.status === 'ok' ? `
 ${chatgptPromptBlock(s.chatgptView)}
+` : ''}${s.aiAccuracy?.status === 'ok' ? `
+${accuracyPromptBlock(s.aiAccuracy)}
 ` : ''}${s.xPulse?.status === 'ok' && s.xPulse.audit ? `
 ${grokPromptBlock(s.xPulse.audit, 'pulse')}
 ` : ''}${s.categoryVisibility?.status === 'ok' ? `
@@ -785,7 +799,7 @@ export function makeTeaserClientPayload(record) {
     outsideIn: (() => {
       const src = record.evidence?.sources || {};
       const ok = (x) => (x?.status === 'ok' ? x : null);
-      const o = { ...(clientOutsideIn({ readiness: ok(src.aiReadiness), timeline: ok(src.purposeTimeline), category: ok(src.categoryVisibility) }) || {}), ...(clientMarketSignals({ trends: ok(src.shareOfSearch), greenClaims: ok(src.greenClaims) }) || {}) };
+      const o = { ...(clientOutsideIn({ readiness: ok(src.aiReadiness), timeline: ok(src.purposeTimeline), category: ok(src.categoryVisibility) }) || {}), ...(clientMarketSignals({ trends: ok(src.shareOfSearch), greenClaims: ok(src.greenClaims), accuracy: ok(src.aiAccuracy) }) || {}) };
       return Object.keys(o).length ? o : null;
     })(),
     // Channels beyond the main four (v4.28.0), whitelisted in its own module.

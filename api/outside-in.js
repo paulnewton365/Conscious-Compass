@@ -248,6 +248,19 @@ export async function trends(terms, { geo = '', key = process.env.SERPAPI_API_KE
   if (!r.ok || body.error) return { error: body.error || `SerpApi said HTTP ${r.status}` };
   return { body };
 }
+// What people search around a term (v5.6.0): Google Trends related queries,
+// the top ones and the rising ones, over twelve months. One term per call.
+export async function relatedQueries(term, { geo = '', key = process.env.SERPAPI_API_KEY, fetchImpl = fetch } = {}) {
+  if (!key) return { error: 'SERPAPI_API_KEY is not set.', notConfigured: true };
+  const qs = new URLSearchParams({ engine: 'google_trends', q: term, data_type: 'RELATED_QUERIES', date: 'today 12-m', api_key: key });
+  if (geo) qs.set('geo', geo);
+  const r = await withTimeout(fetchImpl, `https://serpapi.com/search.json?${qs}`, {}, 45000);
+  const body = await r.json().catch(() => ({}));
+  // Too little search for Trends to list anything is an empty answer, not an error.
+  if (body.error && /hasn.t returned any results|no results/i.test(body.error)) return { related: { top: [], rising: [] } };
+  if (!r.ok || body.error) return { error: body.error || `SerpApi said HTTP ${r.status}` };
+  return { related: body.related_queries || { top: [], rising: [] } };
+}
 export async function googleAds(domain, { key = process.env.SERPAPI_API_KEY, fetchImpl = fetch, region = '' } = {}) {
   if (!key) return { error: 'SERPAPI_API_KEY is not set.', notConfigured: true };
   const qs = new URLSearchParams({ engine: 'google_ads_transparency_center', text: domain, num: '60', api_key: key });
@@ -291,6 +304,14 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
       if (!terms.length) return res.status(400).json({ error: 'No search terms.' });
       const out = await trends(terms, { geo: /^[A-Z]{2}$/.test(String(b.geo || '')) ? b.geo : '', fetchImpl });
       return res.status(out.error ? (out.notConfigured ? 503 : 502) : 200).json(out);
+    }
+    if (check === 'trendsRelated') {
+      const terms = (Array.isArray(b.terms) ? b.terms : []).map(t => clip(t, 60)).filter(Boolean).slice(0, 2);
+      if (!terms.length) return res.status(400).json({ error: 'No search terms.' });
+      const geo = /^[A-Z]{2}$/.test(String(b.geo || '')) ? b.geo : '';
+      const results = await Promise.all(terms.map(async term => ({ term, ...(await relatedQueries(term, { geo, fetchImpl })) })));
+      if (results.every(x => x.notConfigured)) return res.status(503).json({ notConfigured: true, error: 'SERPAPI_API_KEY is not set.' });
+      return res.status(200).json({ results });
     }
     if (check === 'ads') {
       const domain = clip(String(b.domain || '').replace(/^https?:\/\/(www\.)?/i, '').split('/')[0], 120);

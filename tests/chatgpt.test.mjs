@@ -80,7 +80,7 @@ test('category visibility: ChatGPT is a source, counted and named in the prompt'
 });
 
 test('the teaser asks ChatGPT the way a buyer would, and keeps what fails out', async () => {
-  assert.equal(TEASER_VERSION, '2.15');
+  assert.equal(TEASER_VERSION, '2.16');
   assert.ok(EXTRA_TEASER_SOURCES.some(s => s.id === 'chatgptView'));
   assert.match(chatgptBuyerPrompt({ brand: 'Acme', url: 'https://acme.com' }), /^I'm considering working with Acme \(https:\/\/acme\.com\)\. Search the web/);
   let sent = null;

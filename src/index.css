@@ -2224,3 +2224,29 @@ button { font: inherit; color: inherit; }
 .dc-gptview { margin: 0; }
 .dc-gptview blockquote { margin: 0 0 10px; padding-left: 18px; border-left: 2px solid var(--cc-ink, #15171A); font-size: 17px; line-height: 1.6; color: var(--cc-ink, #15171A); }
 .dc-gptview figcaption { max-width: 62ch; }
+
+/* v5.6.0: AI accuracy. Ink for what matters to buyers, amber for worth
+   fixing, gray outline for minor. */
+.dc-oi-figures .is-sev-high strong { color: var(--cc-ink); }
+.dc-oi-figures .is-sev-medium strong { color: var(--cc-warn); }
+.dc-oi-figures .is-sev-low strong { color: var(--cc-muted); }
+.dc-acc .is-sev-high > .dc-oi-mark { background: var(--cc-ink); border-color: var(--cc-ink); color: #fff; }
+.dc-acc .is-sev-medium > .dc-oi-mark { border-color: var(--cc-warn); color: var(--cc-warn); }
+.dc-acc .is-sev-low > .dc-oi-mark { border-color: var(--cc-sep); color: var(--cc-muted); }
+.dc-acc p { margin: 0 0 4px; }
+.dc-acc .dc-acc-quotes { color: var(--cc-muted); }
+.dc-acc-omit { margin-top: 14px; }
+.dc-acc-omit ul { margin: 6px 0 0; padding-left: 18px; }
+.dc-acc li .dc-acc-claim { font-size: 15px; color: var(--cc-ink); }
+.dc-acc li q { font-size: 15px; }
+.dc-oi-stack > [data-field="ai-accuracy"] { grid-column: 1 / -1; }
+
+/* v5.6.0: related searches under share of search. */
+.dc-ms-related { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cc-s-4) var(--cc-s-6); margin-top: var(--cc-s-5); padding-top: var(--cc-s-4); border-top: var(--cc-border); }
+.dc-ms-related ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.dc-ms-related li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: var(--cc-border); font-size: var(--cc-fs-meta); color: var(--cc-body); }
+.dc-ms-related li span { min-width: 0; overflow-wrap: anywhere; }
+.dc-ms-related li b { flex: none; font-weight: var(--cc-w-semi); }
+.dc-ms-growth { color: var(--cc-pos); }
+.dc-ms-top { color: var(--cc-muted); }
+.dc-ms-related > .dc-meta { grid-column: 1 / -1; margin: 0; }

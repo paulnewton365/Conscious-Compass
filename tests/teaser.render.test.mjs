@@ -1311,3 +1311,20 @@ test('v5.5.0: what ChatGPT tells buyers shows as a quoted excerpt, only when it 
   assert.match(sec.querySelector('blockquote').textContent, /^Acme makes industrial heat pumps/);
   assert.match(sec.querySelector('figcaption').textContent, /on December 7, 2026, citing 1 source\./);
 });
+
+test('v5.6.0: the accuracy check and related searches show in the view from outside', async () => {
+  const rec = await makeRecord();
+  rec.evidence.sources.aiAccuracy = { status: 'ok', checked: ['claude', 'chatgpt'], counts: { high: 1, medium: 0, low: 0 }, summary: 'One mix-up.', omissions: [{ fact: 'It is a B Corp.', siteQuote: 'We are a certified B Corp' }],
+    errors: [{ engines: ['chatgpt'], kind: 'wrong', severity: 'high', claim: 'Says it installs home solar.', engineQuote: 'a residential solar installer', siteQuote: 'builds industrial heat pumps', fix: 'Lead with heat pumps.' }] };
+  rec.evidence.sources.shareOfSearch = { status: 'ok', geo: '', from: '2025-12-01', to: '2026-12-01', measurable: true,
+    brands: [{ term: 'Acme', share: 40, direction: 'rising', change: 20, spark: [1, 2, 3] }, { term: 'Rival', share: 60, direction: 'steady', change: 0, spark: [3, 3, 3] }],
+    related: { brand: { term: 'Acme', rising: [{ query: 'acme price', growth: '+120%' }], top: [] }, category: { term: 'heat pumps', rising: [], top: [{ query: 'heat pump grants', interest: 100 }] } } };
+  const doc = new JSDOM(server.renderToStaticMarkup(h(App.TeaserClientView, { payload: logic.makeTeaserClientPayload(rec) }))).window.document;
+  const acc = doc.querySelector('[data-field="ai-accuracy"]');
+  assert.ok(acc, 'accuracy panel shown');
+  assert.match(acc.textContent, /ChatGPT: Says it installs home solar\./);
+  assert.match(acc.textContent, /Answers from Claude and ChatGPT were checked\./);
+  const rel = doc.querySelector('[data-field="ms-related"]');
+  assert.match(rel.textContent, /Searched with "Acme"acme price\+120%/);
+  assert.match(rel.textContent, /Searched around "heat pumps"heat pump grantsTop/);
+});
