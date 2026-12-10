@@ -102525,6 +102525,7 @@ function tagSections(root, observer, win = window) {
   });
   return n3;
 }
+var REVEAL_OPTIONS = { threshold: 0, rootMargin: "0px 0px -12% 0px" };
 function startScrollMotion(root, win = typeof window !== "undefined" ? window : null) {
   if (!root || !win) return () => {
   };
@@ -102541,7 +102542,7 @@ function startScrollMotion(root, win = typeof window !== "undefined" ? window : 
         observer.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.15, rootMargin: "0px 0px -5% 0px" });
+  }, REVEAL_OPTIONS);
   root.classList.add("dc-motion", "dc-motion-init");
   tagSections(root, observer, win);
   root.__ccMotion = observer;
@@ -104463,7 +104464,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.6.0";
+var APP_VERSION = "5.6.1";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));

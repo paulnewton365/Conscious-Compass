@@ -109,6 +109,8 @@ export function tagSections(root, observer, win = window) {
   return n;
 }
 
+export const REVEAL_OPTIONS = { threshold: 0, rootMargin: '0px 0px -12% 0px' };
+
 // Start motion on a report root. Returns a cleanup function.
 export function startScrollMotion(root, win = typeof window !== 'undefined' ? window : null) {
   if (!root || !win) return () => {};
@@ -116,11 +118,15 @@ export function startScrollMotion(root, win = typeof window !== 'undefined' ? wi
     root.querySelectorAll('[data-reveal]').forEach(el => el.classList.add('is-revealed', 'is-drawn'));
     return () => {};
   }
+  // v5.6.1: a section shows once its top edge is a little way into the
+  // screen, however tall it is. It used to wait until 15% of the section was
+  // on screen, which a section more than about six screens tall (a full view
+  // from outside) can never reach, so it stayed invisible.
   const observer = new win.IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) { entry.target.classList.add('is-revealed'); draw(entry.target, win); observer.unobserve(entry.target); }
     });
-  }, { threshold: 0.15, rootMargin: '0px 0px -5% 0px' });
+  }, REVEAL_OPTIONS);
   // Motion on before anything is measured, with transitions held off while
   // sections are set up: measuring first fixed the markers' starting point at
   // their final place, so they jolted back to 0 and out again (v3.111.0).
