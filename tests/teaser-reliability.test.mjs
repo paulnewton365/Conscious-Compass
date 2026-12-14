@@ -74,3 +74,11 @@ test('accuracy: one retry after an unreadable answer or a failed call, then a cl
   const t = await teaserAccuracy({ brandName: 'A', websiteUrl: 'u' }, { answers: {}, siteText: SITE, callClaude: async () => good });
   assert.equal(t.error, "Neither Claude's read nor ChatGPT's answer came back, so there was nothing to check.");
 });
+
+test('v5.6.3: a quote that carries a line break into the JSON is still read', async () => {
+  const { readJsonLoose } = await import('../src/lib/outsideIn.js');
+  const raw = '{"errors":[{"engines":["claude"],"kind":"wrong","severity":"high","claim":"c","engineQuote":"is a residential\nsolar installer","siteQuote":"builds industrial\theat pumps","fix":"f"}],"omissions":[],"summary":"s"}';
+  assert.throws(() => JSON.parse(raw));
+  assert.equal(readJsonLoose(raw).errors.length, 1);
+  assert.equal(normalizeAccuracy(raw, { answers: ANSWERS, siteText: SITE }).errors.length, 1);
+});

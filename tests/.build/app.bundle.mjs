@@ -768,8 +768,13 @@ function readJsonLoose(raw) {
   const t = String(raw || "").replace(/```(?:json)?/gi, "");
   const a = t.indexOf("{");
   const b = t.lastIndexOf("}");
+  const body = a >= 0 && b > a ? t.slice(a, b + 1) : t;
   try {
-    return JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
+    return JSON.parse(body);
+  } catch {
+  }
+  try {
+    return JSON.parse(body.replace(/[\r\n\t]+/g, " "));
   } catch {
     return null;
   }
@@ -104471,7 +104476,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.6.2";
+var APP_VERSION = "5.6.3";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));

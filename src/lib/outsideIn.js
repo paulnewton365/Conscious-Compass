@@ -271,7 +271,12 @@ export function readJsonLoose(raw) {
   if (raw && typeof raw === 'object') return raw;
   const t = String(raw || '').replace(/```(?:json)?/gi, '');
   const a = t.indexOf('{'); const b = t.lastIndexOf('}');
-  try { return JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t); } catch { return null; }
+  const body = a >= 0 && b > a ? t.slice(a, b + 1) : t;
+  try { return JSON.parse(body); } catch { /* repaired below */ }
+  // v5.6.3: a quote copied from a web page can carry a line break or tab into
+  // a JSON string, which JSON does not allow. Between values they are only
+  // spacing, so turning them all into spaces is safe.
+  try { return JSON.parse(body.replace(/[\r\n\t]+/g, ' ')); } catch { return null; }
 }
 export function normalizeTimeline(raw, points = []) {
   const r = readJsonLoose(raw);
