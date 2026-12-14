@@ -63,6 +63,20 @@ export async function readiness(url, { fetchImpl = fetch, now = Date.now() } = {
 }
 
 // ── Purpose over time ──
+// v5.6.2: the Wayback availability API often answers with no snapshot even
+// when the site is archived, so the CDX index is asked as well: the last
+// capture at or before the date, or failing that the first one after it.
+// When the live site will not open to a server (bot protection), "today"
+// falls back to the newest archived copy.
+export async function closestCapture(target, stamp, { fetchImpl = fetch } = {}) {
+  const r = await getText(`https://archive.org/wayback/available?${new URLSearchParams({ url: target, timestamp: stamp })}`, { fetchImpl, timeoutMs: 15000, accept: 'application/json' });
+  try { const c = JSON.parse(r.text)?.archived_snapshots?.closest; if (c?.available && c.timestamp) return c.timestamp; } catch { /* try the index */ }
+  const cdx = async (range) => {
+    const q = await getText(`https://web.archive.org/cdx/search/cdx?${new URLSearchParams({ url: target, output: 'json', fl: 'timestamp', filter: 'statuscode:200', ...range })}`, { fetchImpl, timeoutMs: 20000, accept: 'application/json' });
+    try { const rows = JSON.parse(q.text); return Array.isArray(rows) && rows.length > 1 ? String(rows[rows.length - 1][0] || rows[1][0]) : null; } catch { return null; }
+  };
+  return (await cdx({ to: stamp, limit: '-1' })) || (await cdx({ from: stamp, limit: '1' }));
+}
 export async function wayback(url, { years = [3, 2, 1, 0], fetchImpl = fetch, now = new Date() } = {}) {
   const origin = originOf(url);
   if (!origin) throw new Error('A website address is required.');
@@ -70,33 +84,39 @@ export async function wayback(url, { years = [3, 2, 1, 0], fetchImpl = fetch, no
     const r = await getText(`https://web.archive.org/web/${stamp}id_/${target}`, { fetchImpl, timeoutMs: 20000, accept: 'text/html' });
     return r.ok && r.text.length > 500 ? r.text : null;
   };
-  const closest = async (target, stamp) => {
-    const r = await getText(`https://archive.org/wayback/available?${new URLSearchParams({ url: target, timestamp: stamp })}`, { fetchImpl, timeoutMs: 15000, accept: 'application/json' });
-    try { const c = JSON.parse(r.text)?.archived_snapshots?.closest; return c?.available ? c.timestamp : null; } catch { return null; }
-  };
+  const notes = [];
   const points = await Promise.all(years.map(async (y) => {
     const label = y === 0 ? 'Today' : `${y} year${y === 1 ? '' : 's'} ago`;
     const at = new Date(now.getTime() - y * 365.25 * 86400000);
-    let html = null; let stamp = null;
+    let html = null; let stamp = null; let archivedToday = false;
     if (y === 0) {
       const live = await getText(origin, { fetchImpl, accept: 'text/html' });
-      html = live.ok ? live.text : null;
+      html = live.ok && live.text.length > 500 ? live.text : null;
       stamp = html ? waybackStamp(now) : null;
+      if (!html) {
+        stamp = await closestCapture(origin, waybackStamp(now), { fetchImpl });
+        html = stamp ? await pageAt(origin, stamp) : null;
+        archivedToday = !!html;
+        notes.push(html ? `The live site did not open (${live.status || live.error || 'no answer'}), so today is its newest archived copy.` : `The live site did not open (${live.status || live.error || 'no answer'}) and has no recent archived copy.`);
+      }
     } else {
-      stamp = await closest(origin, waybackStamp(at));
+      stamp = await closestCapture(origin, waybackStamp(at), { fetchImpl });
       html = stamp ? await pageAt(origin, stamp) : null;
+      if (!stamp) notes.push(`No archived copy from ${label}.`);
+      else if (!html) notes.push(`The archived copy from ${label} would not open.`);
     }
     if (!html) return { label, date: null, text: '', archived: null };
+    const fromArchive = y !== 0 || archivedToday;
     const about = pickAboutLinks(htmlLinks(html, origin), origin, { max: 1 })[0];
     let aboutText = '';
     if (about?.url) {
-      const aboutHtml = y === 0 ? (await getText(about.url, { fetchImpl, accept: 'text/html' })).text : await pageAt(about.url, stamp);
+      const aboutHtml = fromArchive ? await pageAt(about.url, stamp) : (await getText(about.url, { fetchImpl, accept: 'text/html' })).text;
       aboutText = aboutHtml ? htmlToReadable(aboutHtml, 3000) : '';
     }
     const date = `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`;
-    return { label, date, archived: y === 0 ? origin : `https://web.archive.org/web/${stamp}/${origin}`, text: `HOMEPAGE\n${htmlToReadable(html, 2500)}${aboutText ? `\n\nABOUT PAGE\n${aboutText}` : ''}` };
+    return { label, date, archived: fromArchive ? `https://web.archive.org/web/${stamp}/${origin}` : origin, text: `HOMEPAGE\n${htmlToReadable(html, 2500)}${aboutText ? `\n\nABOUT PAGE\n${aboutText}` : ''}` };
   }));
-  return { points, url: origin };
+  return { points, url: origin, notes };
 }
 
 // ── Google page one and the AI Overview, per question ──

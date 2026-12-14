@@ -28,7 +28,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.6.1';
+const APP_VERSION = '5.6.2';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -15922,7 +15922,7 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
       // The view from outside (v4.27.0, teaser method 2.11). Optional.
       runReadiness: (inp) => teaserReadiness(inp),
       runCategory: (inp) => teaserCategory(inp, { callClaude: (prompt, opts) => callClaude(prompt, apiKey, null, [], 0, false, 2500, opts?.webSearch ? { webSearch: true, searchUses: 3 } : null) }),
-      runTimeline: (inp) => teaserTimeline(inp, { callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 2000) }),
+      runTimeline: (inp) => teaserTimeline(inp, { callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 3000) }),
       // Bluesky, podcasts, the feed and Hacker News (v4.28.0, method 2.12). Optional.
       runChannels: (inp) => teaserChannels(inp),
       // Share of search and green claims risk (v5.4.0, method 2.14). Optional.

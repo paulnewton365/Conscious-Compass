@@ -1017,7 +1017,7 @@ ${context ? `
 What the assessor knows about the brand:
 ${clip4(context, 800)}
 ` : ""}
-Return JSON only: {"errors":[{"engines":["chatgpt"],"kind":"","severity":"","claim":"","engineQuote":"","siteQuote":"","fix":""}],"omissions":[{"fact":"","siteQuote":""}],"summary":""}
+Return JSON only, with no text before or after it. Inside a string value, write any quotation marks as single quotes (') so the JSON stays valid: {"errors":[{"engines":["chatgpt"],"kind":"","severity":"","claim":"","engineQuote":"","siteQuote":"","fix":""}],"omissions":[{"fact":"","siteQuote":""}],"summary":""}
 Use these engine ids: ${list2.map(([k]) => k).join(", ")}. "claim" is a short plain statement of what the engine got wrong, in your words.
 
 ${list2.map(([k, t]) => `=== ${ENGINE_NAMES[k] || k} (id: ${k}) ===
@@ -1076,17 +1076,24 @@ async function runAccuracy({ brand, url, answers = {}, siteText = "", context = 
   const usable = Object.fromEntries(Object.entries(answers).filter(([, t]) => String(answerBody(t)).trim().length >= 80));
   if (!Object.keys(usable).length) return { error: "There are no AI engine answers to check yet." };
   if (String(siteText || "").trim().length < 200) return { error: "There is no website text to check against. Read the site in the Website step first." };
-  try {
-    const raw = await callClaude2(accuracyPrompt({ brand, url, answers: usable, siteText, context }));
-    const a = normalizeAccuracy(raw, { answers: usable, siteText });
-    return a ? { ...a, checkedAt: (/* @__PURE__ */ new Date()).toISOString() } : { error: "The check ran, but its answer could not be read. Try again." };
-  } catch (e) {
-    return { error: e.message || "The check failed." };
+  const prompt2 = accuracyPrompt({ brand, url, answers: usable, siteText, context });
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const a = normalizeAccuracy(await callClaude2(prompt2), { answers: usable, siteText });
+      if (a) return { ...a, checkedAt: (/* @__PURE__ */ new Date()).toISOString() };
+      lastError = "its answer could not be read";
+    } catch (e) {
+      lastError = e.message || "the request failed";
+    }
   }
+  return { error: `Claude could not complete the check: ${lastError}. Try again.` };
 }
 async function teaserAccuracy({ brandName, websiteUrl, context = "" }, { answers = {}, siteText = "", callClaude: callClaude2 }) {
   const out = await runAccuracy({ brand: brandName, url: websiteUrl, answers, siteText, context }, { callClaude: callClaude2 });
-  return out.error ? { status: "failed", error: out.error } : { status: "ok", ...out };
+  if (!out.error) return { status: "ok", ...out };
+  const error = /no AI engine answers/.test(out.error) ? "Neither Claude's read nor ChatGPT's answer came back, so there was nothing to check." : /no website text/.test(out.error) ? "The site was not read, so there was nothing to check the answers against." : out.error;
+  return { status: "failed", error };
 }
 var clip4, tidy4, norm, ENGINE_NAMES, ERROR_KINDS, KIND_WORDS, SEVERITIES, SEVERITY_WORDS, answerBody, engineList;
 var init_aiAccuracy = __esm({
@@ -1094,7 +1101,7 @@ var init_aiAccuracy = __esm({
     init_outsideIn();
     clip4 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
     tidy4 = (s5, n3) => clip4(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
-    norm = (t) => String(t || "").toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^a-z0-9%'" ]+/g, " ").replace(/\s+/g, " ").trim();
+    norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9% ]+/g, " ").replace(/\s+/g, " ").trim();
     ENGINE_NAMES = { claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini", perplexity: "Perplexity", copilot: "Copilot", grok: "Grok" };
     ERROR_KINDS = ["wrong", "outdated", "confused"];
     KIND_WORDS = { wrong: "Wrong", outdated: "Out of date", confused: "Mix-up" };
@@ -99861,9 +99868,9 @@ async function runTimeline({ brand, url, years }, { callClaude: callClaude2, fet
   try {
     const wb = await post({ check: "wayback", url, years }, fetchImpl);
     if (wb.error) return { error: wb.error };
-    if (!wb.points?.some((p) => p.text)) return { error: "No archived copies of the site were found." };
-    const raw = await callClaude2(timelinePrompt({ brand, points: wb.points }));
-    const t = normalizeTimeline(raw, wb.points);
+    if (!wb.points?.some((p) => p.text)) return { error: `Nothing to compare. ${(wb.notes || []).join(" ") || "No archived copies of the site were found."}` };
+    let t = normalizeTimeline(await callClaude2(timelinePrompt({ brand, points: wb.points })), wb.points);
+    if (!t) t = normalizeTimeline(await callClaude2(timelinePrompt({ brand, points: wb.points })), wb.points);
     return t ? { ...t, url: wb.url, checkedAt: (/* @__PURE__ */ new Date()).toISOString() } : { error: "The archived pages were found, but the reading could not be used." };
   } catch (e) {
     return { error: e.message };
@@ -104464,7 +104471,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.6.1";
+var APP_VERSION = "5.6.2";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -120239,7 +120246,7 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
       // The view from outside (v4.27.0, teaser method 2.11). Optional.
       runReadiness: (inp) => teaserReadiness(inp),
       runCategory: (inp) => teaserCategory(inp, { callClaude: (prompt2, opts) => callClaude(prompt2, apiKey, null, [], 0, false, 2500, opts?.webSearch ? { webSearch: true, searchUses: 3 } : null) }),
-      runTimeline: (inp) => teaserTimeline(inp, { callClaude: (prompt2) => callClaude(prompt2, apiKey, null, [], 0, true, 2e3) }),
+      runTimeline: (inp) => teaserTimeline(inp, { callClaude: (prompt2) => callClaude(prompt2, apiKey, null, [], 0, true, 3e3) }),
       // Bluesky, podcasts, the feed and Hacker News (v4.28.0, method 2.12). Optional.
       runChannels: (inp) => teaserChannels(inp),
       // Share of search and green claims risk (v5.4.0, method 2.14). Optional.

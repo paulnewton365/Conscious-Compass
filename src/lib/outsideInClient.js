@@ -22,9 +22,12 @@ export async function runTimeline({ brand, url, years }, { callClaude, fetchImpl
   try {
     const wb = await post({ check: 'wayback', url, years }, fetchImpl);
     if (wb.error) return { error: wb.error };
-    if (!wb.points?.some(p => p.text)) return { error: 'No archived copies of the site were found.' };
-    const raw = await callClaude(timelinePrompt({ brand, points: wb.points }));
-    const t = normalizeTimeline(raw, wb.points);
+    // v5.6.2: the reason, not just the outcome. Two moments are needed to
+    // compare; one is still read, as where the brand stands now.
+    if (!wb.points?.some(p => p.text)) return { error: `Nothing to compare. ${(wb.notes || []).join(' ') || 'No archived copies of the site were found.'}` };
+    let t = normalizeTimeline(await callClaude(timelinePrompt({ brand, points: wb.points })), wb.points);
+    // One retry when the reading comes back unusable (v5.6.2).
+    if (!t) t = normalizeTimeline(await callClaude(timelinePrompt({ brand, points: wb.points })), wb.points);
     return t ? { ...t, url: wb.url, checkedAt: new Date().toISOString() } : { error: 'The archived pages were found, but the reading could not be used.' };
   } catch (e) { return { error: e.message }; }
 }

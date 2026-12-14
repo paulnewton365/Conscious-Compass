@@ -13,7 +13,9 @@ import { readJsonLoose } from './outsideIn.js';
 
 const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const tidy = (s, n) => clip(String(s ?? '').replace(/[—–]/g, '-'), n);
-const norm = (t) => String(t || '').toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^a-z0-9%'" ]+/g, ' ').replace(/\s+/g, ' ').trim();
+// Quotation marks and punctuation are ignored when matching quotes, so a
+// quote written with single quotes still matches the source (v5.6.2).
+const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9% ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 export const ENGINE_NAMES = { claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', perplexity: 'Perplexity', copilot: 'Copilot', grok: 'Grok' };
 export const ERROR_KINDS = ['wrong', 'outdated', 'confused'];
@@ -43,7 +45,7 @@ Rules:
 Then list up to 5 omissions: central facts the website leads with that none of the engines mention (fact, and siteQuote copied exactly).
 Then summary: two sentences on how accurately the engines describe the brand overall.
 ${context ? `\nWhat the assessor knows about the brand:\n${clip(context, 800)}\n` : ''}
-Return JSON only: {"errors":[{"engines":["chatgpt"],"kind":"","severity":"","claim":"","engineQuote":"","siteQuote":"","fix":""}],"omissions":[{"fact":"","siteQuote":""}],"summary":""}
+Return JSON only, with no text before or after it. Inside a string value, write any quotation marks as single quotes (') so the JSON stays valid: {"errors":[{"engines":["chatgpt"],"kind":"","severity":"","claim":"","engineQuote":"","siteQuote":"","fix":""}],"omissions":[{"fact":"","siteQuote":""}],"summary":""}
 Use these engine ids: ${list.map(([k]) => k).join(', ')}. "claim" is a short plain statement of what the engine got wrong, in your words.
 
 ${list.map(([k, t]) => `=== ${ENGINE_NAMES[k] || k} (id: ${k}) ===\n${clip(answerBody(t), 7000)}`).join('\n\n')}
@@ -117,16 +119,27 @@ export async function runAccuracy({ brand, url, answers = {}, siteText = '', con
   const usable = Object.fromEntries(Object.entries(answers).filter(([, t]) => String(answerBody(t)).trim().length >= 80));
   if (!Object.keys(usable).length) return { error: 'There are no AI engine answers to check yet.' };
   if (String(siteText || '').trim().length < 200) return { error: 'There is no website text to check against. Read the site in the Website step first.' };
-  try {
-    const raw = await callClaude(accuracyPrompt({ brand, url, answers: usable, siteText, context }));
-    const a = normalizeAccuracy(raw, { answers: usable, siteText });
-    return a ? { ...a, checkedAt: new Date().toISOString() } : { error: 'The check ran, but its answer could not be read. Try again.' };
-  } catch (e) { return { error: e.message || 'The check failed.' }; }
+  // v5.6.2: an unreadable answer (usually a stray quotation mark breaking the
+  // JSON) or a failed call (Claude busy) is tried once more.
+  const prompt = accuracyPrompt({ brand, url, answers: usable, siteText, context });
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const a = normalizeAccuracy(await callClaude(prompt), { answers: usable, siteText });
+      if (a) return { ...a, checkedAt: new Date().toISOString() };
+      lastError = 'its answer could not be read';
+    } catch (e) { lastError = e.message || 'the request failed'; }
+  }
+  return { error: `Claude could not complete the check: ${lastError}. Try again.` };
 }
 
 // The teaser's version (method 2.16): Claude's web read and ChatGPT's buyer
 // answer, checked against the pages the teaser read.
 export async function teaserAccuracy({ brandName, websiteUrl, context = '' }, { answers = {}, siteText = '', callClaude }) {
   const out = await runAccuracy({ brand: brandName, url: websiteUrl, answers, siteText, context }, { callClaude });
-  return out.error ? { status: 'failed', error: out.error } : { status: 'ok', ...out };
+  if (!out.error) return { status: 'ok', ...out };
+  // The full assessment's wording points at its steps; the teaser's at its sources.
+  const error = /no AI engine answers/.test(out.error) ? "Neither Claude's read nor ChatGPT's answer came back, so there was nothing to check."
+    : /no website text/.test(out.error) ? 'The site was not read, so there was nothing to check the answers against.' : out.error;
+  return { status: 'failed', error };
 }
