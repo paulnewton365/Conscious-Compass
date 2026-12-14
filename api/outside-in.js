@@ -13,6 +13,7 @@
 // stay on the server.
 
 import { requireUser } from './_auth.js';
+import { readerHeaders } from './scrape.js';
 import { readinessChecks, originOf, htmlLinks, htmlToReadable, waybackStamp, AI_ANSWER_PROMPT } from '../src/lib/outsideIn.js';
 import { pickAboutLinks } from '../src/lib/aboutContent.js';
 import { pickAiOverview } from './audience-questions.js';
@@ -25,6 +26,16 @@ const withTimeout = async (fetchImpl, url, opts, ms) => {
   try { return await fetchImpl(url, { ...opts, signal: c.signal }); } finally { clearTimeout(t); }
 };
 
+async function getTextWith(url, { fetchImpl, timeoutMs = 12000, headers = {} }) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), timeoutMs);
+  try {
+    const r = await fetchImpl(url, { headers, signal: c.signal });
+    return { status: r.status, ok: r.ok, text: await r.text().catch(() => '') };
+  } catch (e) {
+    return { status: 0, ok: false, text: '', error: e.name === 'AbortError' ? 'timed out' : e.message };
+  } finally { clearTimeout(t); }
+}
 async function getText(url, { fetchImpl, timeoutMs = 12000, accept = '*/*' }) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), timeoutMs);
@@ -77,12 +88,20 @@ export async function closestCapture(target, stamp, { fetchImpl = fetch } = {}) 
   };
   return (await cdx({ to: stamp, limit: '-1' })) || (await cdx({ from: stamp, limit: '1' }));
 }
-export async function wayback(url, { years = [3, 2, 1, 0], fetchImpl = fetch, now = new Date() } = {}) {
+export async function wayback(url, { years = [3, 2, 1, 0], fetchImpl = fetch, now = new Date(), jinaKey = process.env.JINA_API_KEY } = {}) {
   const origin = originOf(url);
   if (!origin) throw new Error('A website address is required.');
   const pageAt = async (target, stamp) => {
     const r = await getText(`https://web.archive.org/web/${stamp}id_/${target}`, { fetchImpl, timeoutMs: 20000, accept: 'text/html' });
     return r.ok && r.text.length > 500 ? r.text : null;
+  };
+  // v5.6.4: when the archive or the site refuses our server, Jina reads the
+  // page for us. It returns text, not HTML, so the about page is skipped.
+  const viaReader = async (target) => {
+    if (!jinaKey) return null;
+    const r = await getTextWith(`https://r.jina.ai/${target}`, { fetchImpl, timeoutMs: 40000, headers: readerHeaders({ key: jinaKey }) });
+    const t = String(r.text || '').replace(/^(Title|URL Source|Published Time|Markdown Content):.*$/gim, '').trim();
+    return r.ok && t.length > 300 && !/^(Wayback Machine|Hrm\.|Got an HTTP 30\d)/i.test(t) ? t : null;
   };
   const notes = [];
   const points = await Promise.all(years.map(async (y) => {
@@ -94,16 +113,31 @@ export async function wayback(url, { years = [3, 2, 1, 0], fetchImpl = fetch, no
       html = live.ok && live.text.length > 500 ? live.text : null;
       stamp = html ? waybackStamp(now) : null;
       if (!html) {
+        const why = live.status || live.error || 'no answer';
+        const read = await viaReader(origin);
+        if (read) {
+          notes.push(`The live site did not open to our server (${why}), so Jina read it.`);
+          return { label, date: `${now.toISOString().slice(0, 10)}`, archived: origin, text: `HOMEPAGE\n${read.slice(0, 4000)}` };
+        }
         stamp = await closestCapture(origin, waybackStamp(now), { fetchImpl });
         html = stamp ? await pageAt(origin, stamp) : null;
         archivedToday = !!html;
-        notes.push(html ? `The live site did not open (${live.status || live.error || 'no answer'}), so today is its newest archived copy.` : `The live site did not open (${live.status || live.error || 'no answer'}) and has no recent archived copy.`);
+        notes.push(html ? `The live site did not open (${why}), so today is its newest archived copy.` : `The live site did not open (${why}) and has no recent archived copy.`);
       }
     } else {
       stamp = await closestCapture(origin, waybackStamp(at), { fetchImpl });
       html = stamp ? await pageAt(origin, stamp) : null;
-      if (!stamp) notes.push(`No archived copy from ${label}.`);
-      else if (!html) notes.push(`The archived copy from ${label} would not open.`);
+      if (!html) {
+        // The archive's own address redirects to the nearest copy, so Jina
+        // can fetch it even when the archive refuses our server.
+        const read = await viaReader(`https://web.archive.org/web/${stamp || waybackStamp(at)}/${origin}`);
+        if (read) {
+          const st = stamp || waybackStamp(at);
+          notes.push(`The archive did not answer our server for ${label}, so Jina read the copy${stamp ? '' : ' nearest that date'}.`);
+          return { label, date: `${st.slice(0, 4)}-${st.slice(4, 6)}-${st.slice(6, 8)}`, approximate: !stamp, archived: `https://web.archive.org/web/${st}/${origin}`, text: `HOMEPAGE\n${read.slice(0, 4000)}` };
+        }
+        notes.push(!stamp ? `No archived copy from ${label} was found.` : `The archived copy from ${label} would not open.`);
+      }
     }
     if (!html) return { label, date: null, text: '', archived: null };
     const fromArchive = y !== 0 || archivedToday;

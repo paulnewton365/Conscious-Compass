@@ -82,3 +82,23 @@ test('v5.6.3: a quote that carries a line break into the JSON is still read', as
   assert.equal(readJsonLoose(raw).errors.length, 1);
   assert.equal(normalizeAccuracy(raw, { answers: ANSWERS, siteText: SITE }).errors.length, 1);
 });
+
+test('v5.6.4: when the archive and the site refuse our server, Jina reads both', async () => {
+  const seen = [];
+  const f = async (u, o) => {
+    seen.push({ u, auth: o?.headers?.Authorization });
+    if (u.startsWith('https://r.jina.ai/https://web.archive.org/web/')) return res(200, `Title: Acme\nURL Source: x\n\n${'Then we made boilers for homes. '.repeat(20)}`);
+    if (u.startsWith('https://r.jina.ai/')) return res(200, `${'Now we make industrial heat pumps. '.repeat(20)}`);
+    return res(403, 'Forbidden');
+  };
+  const wb = await wayback('https://acme.com', { years: [3, 0], fetchImpl: f, now: new Date('2026-12-14T00:00:00Z'), jinaKey: 'jk' });
+  const [then, today] = wb.points;
+  assert.match(then.text, /^HOMEPAGE\nThen we made boilers/);
+  assert.ok(!/URL Source/.test(then.text));
+  assert.equal(then.date, '2023-12-14');
+  assert.match(today.text, /industrial heat pumps/);
+  assert.ok(seen.filter(x => x.u.startsWith('https://r.jina.ai/')).every(x => x.auth === 'Bearer jk'));
+  assert.match(wb.notes.join(' '), /so Jina read it/);
+  const none = await wayback('https://acme.com', { years: [3, 0], fetchImpl: async () => res(403, ''), now: new Date('2026-12-14T00:00:00Z'), jinaKey: '' });
+  assert.ok(none.points.every(p => !p.text));
+});
