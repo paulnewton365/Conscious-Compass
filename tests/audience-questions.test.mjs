@@ -411,20 +411,20 @@ test('the teaser PDF adds a page for the ideas before the services page, and onl
   };
   const fonts = Object.fromEntries(REPORT_FONTS.map(f => [f.file, readFileSync(new URL(`../public/report/${f.file}`, import.meta.url)).toString('base64')]));
   const { pdf } = await exportTeaserReportPdf(payload, { jsPDF, save: false, fonts: {} });
-  assert.equal(pdf.internal.getNumberOfPages(), 6, 'five teaser ideas fit on one added page');
+  assert.equal(pdf.internal.getNumberOfPages(), 7, 'five teaser ideas fit on one added page (and v5.7.0 adds earned creative)');
   const withFonts = await exportTeaserReportPdf(payload, { jsPDF, save: false, fonts });
-  assert.equal(withFonts.pdf.internal.getNumberOfPages(), 6, 'and with the real fonts');
+  assert.equal(withFonts.pdf.internal.getNumberOfPages(), 7, 'and with the real fonts');
   const raw = pdf.output();
-  for (const s of ["What this brand's audience is asking", 'Idea number 5 for the read', '05 / 06', '06 / 06', 'Where marketing would move this score']) assert.ok(raw.includes(s), s);
+  for (const s of ["What this brand's audience is asking", 'Idea number 5 for the read', '05 / 07', '07 / 07', 'How earned creative could help', 'Where marketing would move this score']) assert.ok(raw.includes(s), s);
   assert.ok(raw.indexOf("What this brand's audience is asking") < raw.indexOf('Where marketing would move this score'), 'ideas come before the services page');
   assert.ok(!raw.includes('SNIPPET_SECRET') && !raw.includes('energy.gov'), 'nothing beyond the payload');
   assert.ok(reportData(payload).method.includes("People also ask"));
   const none = await exportTeaserReportPdf({ ...payload, audienceQuestions: null }, { jsPDF, save: false, fonts: {} });
-  assert.equal(none.pdf.internal.getNumberOfPages(), 5, 'no ideas, the original five pages');
-  assert.ok(none.pdf.output().includes('05 / 05'));
+  assert.equal(none.pdf.internal.getNumberOfPages(), 6, 'no ideas: the original five pages and earned creative');
+  assert.ok(none.pdf.output().includes('06 / 06'));
   const long = { ...five, ideas: five.ideas.map(i => ({ ...i, why: 'A much longer reason that runs on across several lines of the page. '.repeat(4) })) };
   const tall = await exportTeaserReportPdf({ ...payload, audienceQuestions: aq.clientAudienceQuestions(long) }, { jsPDF, save: false, fonts: {} });
-  assert.equal(tall.pdf.internal.getNumberOfPages(), 7, 'long copy breaks between ideas onto a second page');
+  assert.equal(tall.pdf.internal.getNumberOfPages(), 8, 'long copy breaks between ideas onto a second page');
   assert.ok(tall.pdf.output().includes("WHAT THIS BRAND'S AUDIENCE IS ASKING, CONTINUED"));
 });
 

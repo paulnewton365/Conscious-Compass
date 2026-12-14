@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────────────
-// INDICATIVE READ, THE FIVE-PAGE REPORT (v3.58), SIX OR SEVEN WITH AUDIENCE QUESTIONS (v4.15.1)
+// INDICATIVE READ: FIVE PAGES (v3.58), AUDIENCE QUESTIONS (v4.15.1), AND
+// FROM v5.7.0 EVERY SECTION OF THE WEB READ ON PAGES OF ITS OWN
 //
 // Built to the "Compass Read v2" design handoff: US Letter, 816 x 1056 CSS px
 // at 96dpi, drawn as vector straight into the PDF. Page 1 summary, pages 2 and
@@ -10,8 +11,12 @@
 // a px is a px; font sizes convert to points (px * 0.75).
 // ─────────────────────────────────────────────────────────────
 
-import { chatgptViewLine } from './chatgptView.js';
 import { ATTRIBUTES, lensListFor, lensHeadingFor } from '../data/rubric.js';
+import { CV_SOURCES, STABILITY_WORDS } from './outsideIn.js';
+import { TREND_WORDS } from './marketSignals.js';
+import { STATUS_WORDS as CHANNEL_STATUS_WORDS, PURPOSE_WORDS } from './channels.js';
+import { THESIS_TENETS, levelLabel } from '../data/thesis.js';
+import { buildTeaserEco } from './eco.js';
 
 // Visible space between an evidence item and the rule after it, and the rule
 // and the next item, on page 4.
@@ -372,33 +377,8 @@ function pageEvidence(d, data) {
   }
   const oppTop = data.opportunity ? a.bottom - h - 44 : a.bottom;
 
-  // The X pulse (v4.24.0), in the space between the evidence and the
-  // opportunity. Left out when the evidence fills the page: the web read
-  // always carries it.
-  if (data.xPulse) {
-    const body = xPulseLine(data.xPulse);
-    const bh = d.paragraphHeight(body, a.width, { family: 'ui', size: 13.5, lineHeight: 1.5 });
-    const top = y + 36;
-    if (top + 22 + bh < oppTop - 20) {
-      d.rule(a.left, top - 14, a.width);
-      d.text('On X, last 90 days'.toUpperCase(), a.left, top + 6, { family: 'ui-bold', size: 11, color: C.muted, spacing: 1.5 });
-      d.paragraph(body, a.left, top + 28, a.width, { family: 'ui', size: 13.5, color: C.body, lineHeight: 1.5 });
-      y = top + 28 + bh;
-    }
-  }
-
-  // What ChatGPT tells buyers (v5.5.0), under the same rule: only when it fits.
-  if (data.chatgptView) {
-    const body = chatgptViewLine(data.chatgptView);
-    const bh = d.paragraphHeight(body, a.width, { family: 'ui', size: 13.5, lineHeight: 1.5 });
-    const top = y + 36;
-    if (top + 22 + bh < oppTop - 20) {
-      d.rule(a.left, top - 14, a.width);
-      d.text('What ChatGPT tells buyers'.toUpperCase(), a.left, top + 6, { family: 'ui-bold', size: 11, color: C.muted, spacing: 1.5 });
-      d.paragraph(body, a.left, top + 28, a.width, { family: 'ui', size: 13.5, color: C.body, lineHeight: 1.5 });
-      y = top + 28 + bh;
-    }
-  }
+  // The X pulse and What ChatGPT tells buyers moved to their own page in
+  // v5.7.0, so they are never left out for lack of room.
 
   if (data.opportunity) {
     const oppY = Math.max(y + 24, oppTop);
@@ -578,13 +558,344 @@ function pageAudience(d, data, pageNo, ideaIdx, first) {
   });
 }
 
+// ── The further pages (v5.7.0) ────────────────────────────────
+// Everything the web read shows beyond the original five pages: what the
+// lenses rest on, the sustainability narrative, the view from outside, the
+// channels with ChatGPT and X, and earned creative. Each section starts a
+// page; its blocks are measured with the same function that draws them, so
+// breaks fall between blocks and every footer shows the real page count.
+// Marks use ink, green and amber only.
+
+const AMBER = '#9A6A12';
+const TONE = {
+  good: { line: C.positive, text: C.positive, fill: false },
+  mid: { line: AMBER, text: AMBER, fill: false },
+  strong: { line: C.ink, text: C.paper, fill: true },
+  plain: { line: C.separator, text: C.ink, fill: false },
+};
+const FLOW_TOP = PAGE.padTop + 24;
+const FLOW_BOTTOM = PAGE.h - PAGE.padBottom - 6 - 26;
+const MARK_W = 136;
+
+// A block is (d, x, y, w, draw) => height. Measuring is drawing with draw off.
+// A head is kept with the block after it, so it never ends a page alone.
+const keep = (b) => Object.assign(b, { keep: true });
+const para = (str, opts, gap = 0) => (d, x, y, w, draw) => {
+  if (!str) return 0;
+  const o = { family: 'ui', size: 13.5, color: C.body, lineHeight: 1.5, ...opts };
+  if (draw) d.paragraph(str, x, y + o.size, w, o);
+  return d.paragraphHeight(str, w, o) + gap;
+};
+
+// A sub-section head: a rule, a kicker, then a big figure beside its lede.
+const subhead = ({ kicker, figure = null, suffix = '', lede = '' }) => keep((d, x, y, w, draw) => {
+  if (draw) { d.rule(x, y, w, C.ink); d.text(String(kicker).toUpperCase(), x, y + 26, { family: 'ui-bold', size: 11, color: C.muted, spacing: 1.5 }); }
+  let h = 40;
+  const ledeOpts = { family: 'ui', size: 13.5, color: C.body, lineHeight: 1.5 };
+  if (figure != null) {
+    const fw = 150;
+    if (draw) {
+      const nw = d.text(String(figure), x, y + h + 40, { family: 'display', size: String(figure).length > 6 ? 30 : 44, color: C.ink });
+      if (suffix) d.text(suffix, x + nw + 6, y + h + 40, { family: 'ui', size: 14, color: C.muted });
+    }
+    const lh = lede ? d.paragraphHeight(lede, w - fw, ledeOpts) : 0;
+    if (draw && lede) d.paragraph(lede, x + fw, y + h + 13.5, w - fw, ledeOpts);
+    h += Math.max(52, lh) + 14;
+  } else if (lede) {
+    if (draw) d.paragraph(lede, x, y + h + 13.5, w, ledeOpts);
+    h += d.paragraphHeight(lede, w, ledeOpts) + 14;
+  }
+  return h;
+});
+
+// Up to three counts side by side, as on the web panels.
+const figures = (cells, lede = '') => (d, x, y, w, draw) => {
+  const cw = Math.min(150, (w - 20) / Math.max(1, cells.length));
+  if (draw) cells.forEach((c, i) => {
+    const cx = x + i * cw;
+    d.text(String(c.n), cx, y + 40, { family: 'display', size: 40, color: c.color || C.ink });
+    d.paragraph(c.label, cx, y + 60, cw - 14, { family: 'ui', size: 11, color: C.muted, lineHeight: 1.35 });
+  });
+  const labelH = Math.max(...cells.map(c => d.paragraphHeight(c.label, cw - 14, { family: 'ui', size: 11, lineHeight: 1.35 })));
+  let h = 60 + labelH;
+  if (lede) h += 8 + para(lede, {}, 0)(d, x, y + h, w, draw);
+  return h + 14;
+};
+
+// One row: a status mark on the left, a title and copy beside it.
+const row = ({ mark, tone = 'plain', title = '', body = '', meta = '', quote = '' }) => (d, x, y, w, draw) => {
+  const cx = x + MARK_W;
+  const cw = w - MARK_W;
+  let cy = y + 14;
+  if (draw && mark) {
+    const t = TONE[tone] || TONE.plain;
+    const label = String(mark).toUpperCase();
+    // Long marks step down in size so they always fit their column.
+    let size = 9.5;
+    while (size > 7.5 && d.width(label, { family: 'ui-semi', size, spacing: 0.8 }) + 14 > MARK_W - 14) size -= 0.5;
+    const mw = d.width(label, { family: 'ui-semi', size, spacing: 0.8 }) + 14;
+    d.pdf.setDrawColor(t.line); d.pdf.setLineWidth(1);
+    if (t.fill) { d.pdf.setFillColor(t.line); d.pdf.roundedRect(x, cy, mw, 18, 2, 2, 'FD'); } else d.pdf.roundedRect(x, cy, mw, 18, 2, 2, 'S');
+    d.text(label, x + 7, cy + 12.5, { family: 'ui-semi', size, color: t.text, spacing: 0.8 });
+  }
+  const tOpts = { family: 'ui-bold', size: 13.5, color: C.ink, lineHeight: 1.4 };
+  const qOpts = { family: 'display-italic', size: 14, color: C.ink, lineHeight: 1.4 };
+  const bOpts = { family: 'ui', size: 13, color: C.body, lineHeight: 1.45 };
+  const mOpts = { family: 'ui', size: 11, color: C.muted, lineHeight: 1.4 };
+  let h = 0;
+  [[title, tOpts], [quote ? `“${quote}”` : '', qOpts], [body, bOpts], [meta, mOpts]].forEach(([s, o]) => {
+    if (!s) return;
+    if (draw) d.paragraph(s, cx, cy + h + o.size * 0.9, cw, o);
+    h += d.paragraphHeight(s, cw, o) + 3;
+  });
+  return Math.max(30, h + 8) + 14;
+};
+
+// A bar: label, a share of the track, and the figure at the end.
+const barRow = ({ label, pct, value, strong = false, note = '' }) => (d, x, y, w, draw) => {
+  const lw = 190; const vw = 130; const bw = w - lw - vw - 16;
+  if (draw) {
+    d.text(label, x, y + 15, { family: strong ? 'ui-bold' : 'ui', size: 13, color: C.ink });
+    d.box(x + lw, y + 8, bw, 6, C.track, 3);
+    const p = Math.max(0, Math.min(100, Number(pct) || 0));
+    if (p > 0) d.box(x + lw, y + 8, Math.max(3, bw * p / 100), 6, strong ? C.ink : C.separator, 3);
+    d.text(value, x + lw + bw + 14, y + 15, { family: 'ui-semi', size: 12.5, color: C.ink });
+    if (note) d.text(note, x + w, y + 15, { family: 'ui', size: 11, color: C.muted, align: 'right' });
+  }
+  return 26;
+};
+
+const spacer = (n) => () => n;
+
+// A quote set against an ink rule, for ChatGPT's own words.
+const pull = (text, caption) => (d, x, y, w, draw) => {
+  const q = { family: 'display-italic', size: 16, color: C.ink, lineHeight: 1.45 };
+  const c = { family: 'ui', size: 11, color: C.muted, lineHeight: 1.4 };
+  const qh = d.paragraphHeight(text, w - 18, q);
+  const ch = caption ? d.paragraphHeight(caption, w - 18, c) : 0;
+  if (draw) {
+    d.box(x, y + 4, 2, qh + 2, C.ink);
+    d.paragraph(text, x + 18, y + 4 + 16, w - 18, q);
+    if (caption) d.paragraph(caption, x + 18, y + qh + 22, w - 18, c);
+  }
+  return qh + (caption ? ch + 12 : 0) + 22;
+};
+
+// The dark verdict panel of the sustainability narrative.
+const verdictPanel = (v, progress, voice) => (d, x, y, w, draw) => {
+  const body = { family: 'ui', size: 13, color: C.paper, lineHeight: 1.5 };
+  const bh = d.paragraphHeight(v.meaning || '', w - 48, body);
+  const h = 74 + bh + (progress || voice ? 34 : 0);
+  if (draw) {
+    d.box(x, y, w, h, C.ink, 2);
+    d.text('VERDICT', x + 24, y + 28, { family: 'ui-semi', size: 11, color: C.panelLabel, spacing: 1.5 });
+    d.text(v.label || '', x + 24, y + 56, { family: 'display', size: 24, color: C.paper });
+    d.paragraph(v.meaning || '', x + 24, y + 80, w - 48, body);
+    if (progress || voice) d.text(`PROGRESS  ${String(progress || '').toUpperCase()}     VOICE  ${String(voice || '').toUpperCase()}`, x + 24, y + h - 20, { family: 'ui-semi', size: 10.5, color: C.panelLabel, spacing: 1.2 });
+  }
+  return h + 18;
+};
+
+const lensTone = (n) => (n > 0 ? 'mid' : 'good');
+const levelTone = (id) => (id === 'breaking' ? 'good' : id === 'surfacing' ? 'mid' : id === 'buried' ? 'strong' : 'plain');
+const sevTone = { high: 'strong', medium: 'mid', low: 'good' };
+const statusTone = { pass: 'good', warn: 'mid', fail: 'strong', active: 'good', discussed: 'good', quiet: 'mid', dormant: 'strong', absent: 'plain', unknown: 'plain', unheard: 'plain' };
+const READY_WORDS = { pass: 'Pass', warn: 'Check', fail: 'Fail' };
+const CRAWL_WORDS = { allowed: 'allowed', blocked: 'blocked', limited: 'partly blocked', unknown: 'not confirmed' };
+const ACC_KIND = { wrong: 'Wrong', outdated: 'Out of date', confused: 'Mix-up' };
+const ACC_SEV = { high: 'matter to buyers', medium: 'worth fixing', low: 'minor' };
+const ENGINE = { claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', perplexity: 'Perplexity', copilot: 'Copilot', grok: 'Grok' };
+const listOf = (xs) => (xs.length <= 2 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+const fmtK = (n) => (n == null ? '' : n >= 10000 ? `${Math.round(n / 1000)}K` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K` : String(n));
+
+// ── The sections, as lists of blocks ──
+export function flowSections(data) {
+  const out = [];
+
+  // What the four lenses rest on, and the reputation flags.
+  if (data.lensEvidence || data.negativeTriggers?.length) {
+    const blocks = [];
+    if (data.lensEvidence) {
+      blocks.push(subhead({ kicker: 'What the four lenses rest on', lede: 'The issues the read observed under each lens, and where a lens was scored down for what could not be verified rather than for anything found.' }));
+      (data.pillars || []).forEach(p => {
+        const e = data.lensEvidence[p.id] || {};
+        const notes = [e.gaps > 0 ? `${e.gaps} gap${e.gaps === 1 ? '' : 's'} in the public record` : null, e.lowOnAbsenceAlone ? 'Scored down for what could not be verified, not for anything found' : null].filter(Boolean).join(' · ');
+        blocks.push(row({ mark: e.issues > 0 ? `${e.issues} issue${e.issues === 1 ? '' : 's'}` : 'No issues', tone: lensTone(e.issues), title: `${p.name}${p.score != null ? `  ${p.score}` : ''}`, body: e.issues > 0 && e.worst ? `Worst: ${e.worst}.` : '', meta: notes }));
+      });
+    }
+    if (data.negativeTriggers?.length) {
+      blocks.push(spacer(10), subhead({ kicker: 'Weighing against the brand', lede: 'What the read observed that counts against it, with the lens each bears on.' }));
+      data.negativeTriggers.forEach(t => blocks.push(row({ mark: 'Against', tone: 'strong', title: t.text, meta: [t.lens ? `${t.lens[0].toUpperCase()}${t.lens.slice(1)}` : '', t.source].filter(Boolean).join(' · ') })));
+    }
+    out.push({ title: 'Behind the four lenses', eyebrow: data.lensHeading || 'Trust lenses', blocks });
+  }
+
+  // The sustainability narrative.
+  if (data.thesis) {
+    const t = data.thesis;
+    const blocks = [para(t.summary, { family: 'display', size: 19, color: C.ink, lineHeight: 1.45 }, 18)];
+    if (t.verdict) blocks.push(verdictPanel(t.verdict, t.progress, t.voice));
+    if (t.present === false) blocks.push(para('No sustainability narrative is observable for this brand.', { color: C.muted }));
+    else if (t.tenets?.length) {
+      // Unrated counts as buried, as on the web read.
+      const n = (id) => t.tenets.filter(x => (x.levelId || 'buried') === id).length;
+      blocks.push(subhead({ kicker: 'Six principles', lede: `${n('breaking')} breaking through, ${n('surfacing')} surfacing, ${n('buried')} buried.` }));
+      t.tenets.forEach(x => blocks.push(row({ mark: x.level, tone: levelTone(x.levelId), title: x.name, body: x.reason })));
+    }
+    out.push({ title: 'Sustainability narrative', eyebrow: 'How the brand tells its sustainability story', blocks });
+  }
+
+  // The view from outside.
+  const o = data.outsideIn;
+  if (o) {
+    const blocks = [];
+    if (o.category?.share) {
+      const cv = o.category;
+      const used = (data.cvSources || []).filter(s => cv.bySource?.[s.id]?.answered > 0).map(s => s.label);
+      blocks.push(subhead({ kicker: 'Category visibility', figure: `${cv.share.brand?.pct ?? 0}%`, lede: `How often the brand is named when people ask ${cv.rows?.length || cv.questions?.length || 0} questions about its market without naming any company${used.length ? `, across ${listOf(used)}` : ''}.` }));
+      const ents = [...cv.entities].sort((a, b) => (cv.share[b.id]?.pct || 0) - (cv.share[a.id]?.pct || 0));
+      const max = Math.max(1, ...ents.map(e => cv.share[e.id]?.pct || 0));
+      ents.forEach(e => blocks.push(barRow({ label: e.name, pct: ((cv.share[e.id]?.pct || 0) / max) * 100, value: `${cv.share[e.id]?.pct || 0}%`, strong: e.id === 'brand' })));
+      blocks.push(spacer(18));
+    }
+    if (o.aiAccuracy) {
+      const a = o.aiAccuracy;
+      const n = a.errors.length;
+      blocks.push(subhead({ kicker: 'AI accuracy', lede: `${n ? `${n} thing${n === 1 ? '' : 's'} the AI engines get wrong or out of date about the brand, checked against its own website.` : 'The AI engines describe the brand the way its own website does: no errors found.'} Answers from ${listOf(a.checked.map(k => ENGINE[k] || k))} were checked.` }));
+      if (n) blocks.push(figures(['high', 'medium', 'low'].map(k => ({ n: a.counts[k], label: ACC_SEV[k], color: k === 'medium' ? AMBER : k === 'low' ? C.muted : C.ink }))));
+      a.errors.forEach(e => blocks.push(row({ mark: ACC_KIND[e.kind] || 'Wrong', tone: sevTone[e.severity], title: `${listOf(e.engines.map(k => ENGINE[k] || k))}: ${e.claim}`, quote: e.engineQuote, body: e.siteQuote ? `The website: “${e.siteQuote}”` : '', meta: e.fix ? `Fix: ${e.fix}` : '' })));
+      if (a.omissions?.length) blocks.push(row({ mark: 'Left out', tone: 'plain', title: 'What every engine leaves out', body: a.omissions.map(x => x.fact).join(' ') }));
+      if (a.summary) blocks.push(para(a.summary, { color: C.muted, size: 12.5 }, 18));
+    }
+    if (o.timeline) {
+      const t = o.timeline;
+      blocks.push(subhead({ kicker: 'Purpose over three years', figure: STABILITY_WORDS[t.stability] || 'Unclear', lede: t.summary }));
+      t.points.forEach(p => blocks.push(row({ mark: `${p.label}${p.date ? ` · ${p.date.slice(0, 4)}` : ''}`, tone: p.found ? 'plain' : 'plain', title: p.found ? p.purpose : 'No archived copy', meta: (p.themes || []).join(' · ') })));
+    }
+    if (o.readiness) {
+      const r = o.readiness;
+      const search = r.crawlers.filter(c => c.use === 'search');
+      blocks.push(subhead({ kicker: 'AI readiness', figure: r.score, suffix: '/100', lede: `Whether the site lets AI engines read it and tells them clearly who the brand is.${search.length ? ` AI search crawlers: ${search.map(c => `${c.engine} ${CRAWL_WORDS[c.status] || c.status}`).join(', ')}.` : ''}` }));
+      r.items.forEach(i => blocks.push(row({ mark: READY_WORDS[i.status] || i.status, tone: statusTone[i.status], title: i.label, body: i.detail })));
+    }
+    if (o.shareOfSearch?.brands?.length) {
+      const t = o.shareOfSearch; const b0 = t.brands[0];
+      blocks.push(subhead({ kicker: 'Share of search', figure: t.measurable ? `${b0.share}%` : '-', lede: t.measurable ? `${b0.term}'s share of Google search interest against ${t.brands.length > 1 ? `${t.brands.length - 1} competitor${t.brands.length > 2 ? 's' : ''}` : 'no competitors'}, ${t.geo || 'worldwide'}, over the last twelve months.` : 'Search interest in every name was too low for Google Trends to measure, which is itself a sign of low awareness.' }));
+      t.brands.forEach((b, i) => blocks.push(barRow({ label: b.term, pct: b.share, value: `${b.share}%`, strong: i === 0, note: TREND_WORDS[b.direction] || '' })));
+      const rel = t.related || {};
+      [['brand', 'Searched with'], ['category', 'Searched around']].forEach(([k, lead]) => {
+        const r = rel[k];
+        if (!r) return;
+        const rising = r.rising.map(x => `${x.query} (${x.growth})`);
+        const top = r.top.filter(x => !r.rising.some(y => y.query === x.query)).map(x => x.query);
+        blocks.push(row({ mark: k === 'brand' ? 'With the brand' : 'The category', title: `${lead} “${r.term}”`, body: rising.length ? `Rising: ${rising.join(', ')}.` : '', meta: top.length ? `Top: ${top.join(', ')}.` : (!rising.length ? 'Too little search for Google Trends to list related searches.' : '') }));
+      });
+      blocks.push(spacer(12));
+    }
+    if (o.greenClaims) {
+      const g = o.greenClaims;
+      blocks.push(subhead({ kicker: 'Green claims risk', lede: g.claims.length ? 'Environmental claims on the website, screened against the FTC Green Guides, the EU rules in force since September 2026 and the UK Green Claims Code. A risk screen, not legal advice.' : 'No environmental claims were found on the pages read.' }));
+      if (g.claims.length) blocks.push(figures(['high', 'medium', 'low'].map(k => ({ n: g.counts[k], label: `${k} risk`, color: k === 'medium' ? AMBER : k === 'low' ? C.positive : C.ink }))));
+      g.claims.forEach(c => blocks.push(row({ mark: `${c.risk} risk`, tone: sevTone[c.risk], quote: c.quote, body: c.why, meta: c.fix ? `Fix: ${c.fix}` : '' })));
+      if (g.summary) blocks.push(para(g.summary, { color: C.muted, size: 12.5 }, 12));
+    }
+    if (blocks.length) out.push({ title: 'The view from outside', eyebrow: 'How the brand shows up beyond its own channels', blocks });
+  }
+
+  // Channels, then what ChatGPT and X say.
+  const ch = data.channels;
+  if (ch || data.chatgptView || data.xPulse) {
+    const blocks = [];
+    if (ch?.rows?.length) {
+      const live = ch.rows.filter(r => r.status === 'active' || r.status === 'discussed').length;
+      blocks.push(subhead({ kicker: 'Other channels', figure: live, suffix: `/${ch.rows.length}`, lede: 'Where the brand shows up beyond LinkedIn, X, Instagram and YouTube, and where people talk about it. Active: posted within a month. Quiet: within four months. Dormant: longer ago.' }));
+      ch.rows.forEach(r => blocks.push(row({ mark: CHANNEL_STATUS_WORDS[r.status] || r.status, tone: statusTone[r.status], title: r.label, body: [r.figure != null ? `${fmtK(r.figure)} ${r.figureLabel || ''}`.trim() : '', r.last ? `Last ${r.last}` : '', r.note ? `${r.note[0].toUpperCase()}${r.note.slice(1)}` : ''].filter(Boolean).join('. '), meta: r.source || '' })));
+    }
+    if (ch?.leaders?.length) {
+      blocks.push(spacer(10), subhead({ kicker: "Leaders' own voices", lede: 'Whether the people who lead the brand carry its purpose in their own channels, not only its products.' }));
+      ch.leaders.forEach(l => blocks.push(row({ mark: PURPOSE_WORDS[l.purposeTalk] || 'Not confirmed', tone: l.purposeTalk === 'often' ? 'good' : l.purposeTalk === 'sometimes' ? 'mid' : 'plain', title: `${l.name}${l.role ? `, ${l.role}` : ''}`, body: `Talks about the purpose: ${(PURPOSE_WORDS[l.purposeTalk] || 'not confirmed').toLowerCase()}.${l.read ? ` ${l.read}` : ''}`, meta: (l.platforms || []).map(p => [p.platform, p.followers, p.cadence].filter(Boolean).join(' ')).join(' · ') })));
+    }
+    if (ch?.reviews?.length) {
+      blocks.push(spacer(10), subhead({ kicker: 'Review ratings', lede: 'Out of 5, on the review sites that matter for this category.' }));
+      ch.reviews.forEach(r => blocks.push(barRow({ label: r.site, pct: (r.rating / 5) * 100, value: r.rating.toFixed(1), strong: true, note: r.count != null ? `${r.count.toLocaleString('en-US')} reviews` : '' })));
+      blocks.push(spacer(12));
+    }
+    if (data.chatgptView) {
+      const v = data.chatgptView;
+      blocks.push(subhead({ kicker: 'What ChatGPT tells buyers' }));
+      blocks.push(pull(v.excerpt, `Asked the way a prospective customer would ask it, through the OpenAI API with web search${v.askedAt ? ` on ${new Date(v.askedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : ''}${v.sources ? `, citing ${v.sources} source${v.sources === 1 ? '' : 's'}` : ''}. The ChatGPT app can answer a little differently.`));
+    }
+    if (data.xPulse) {
+      blocks.push(subhead({ kicker: 'On X, last 90 days' }));
+      blocks.push(para(xPulseLine(data.xPulse), {}, 18));
+    }
+    out.push({ title: 'Beyond the main channels', eyebrow: 'Other channels, ChatGPT and X', blocks });
+  }
+
+  // How earned creative could help, then HOWL.
+  if (data.eco) {
+    const e = data.eco;
+    const blocks = [para(e.opening, { family: 'display', size: 19, color: C.ink, lineHeight: 1.45 }, 18)];
+    (e.opportunities || []).forEach(x => blocks.push(row({ mark: `Lifts ${x.name}`, tone: 'plain', title: Number.isFinite(Number(x.score)) ? `Now ${x.score}` : '', body: x.change })));
+    if (e.howl) {
+      blocks.push(spacer(8), subhead({ kicker: 'HOWL by Antenna' }));
+      blocks.push(para(e.howl.opener, { family: 'display-italic', size: 18, color: C.ink, lineHeight: 1.4 }, 10));
+      blocks.push(para(e.howl.body, {}, 10));
+    }
+    out.push({ title: 'How earned creative could help', eyebrow: 'Earned creative', blocks });
+  }
+  return out;
+}
+
+const flowHeaderHeight = (first) => (first ? 104 : 56);
+
+// Splits each section's blocks into pages.
+export function flowPages(d, sections) {
+  const w = PAGE.w - PAGE.padX * 2;
+  const pages = [];
+  sections.forEach(sec => {
+    let y = FLOW_TOP + flowHeaderHeight(true);
+    let current = { sec, first: true, items: [] };
+    sec.blocks.forEach((b, i) => {
+      const h = b(d, PAGE.padX, y, w, false);
+      const next = b.keep && sec.blocks[i + 1] ? sec.blocks[i + 1](d, PAGE.padX, y + h, w, false) : 0;
+      if (current.items.length && y + h + next > FLOW_BOTTOM) {
+        pages.push(current);
+        current = { sec, first: false, items: [] };
+        y = FLOW_TOP + flowHeaderHeight(false);
+      }
+      current.items.push({ i, y });
+      y += h;
+    });
+    pages.push(current);
+  });
+  return pages;
+}
+
+function pageFlow(d, data, pageNo, page) {
+  const a = pageShell(d, data, pageNo, data.totalPages);
+  const { sec, first } = page;
+  if (first) {
+    eyebrow(d, sec.eyebrow, a.left, a.top + 38);
+    d.text(sec.title, a.left, a.top + 80, { family: 'display', size: 40, color: C.ink });
+  } else {
+    eyebrow(d, `${sec.title}, continued`, a.left, a.top + 38);
+  }
+  page.items.forEach(({ i, y }) => sec.blocks[i](d, a.left, y, a.width, true));
+}
+
 // ── Entry point ───────────────────────────────────────────────
 
 export function drawTeaserReport(pdf, data, { fontsReady = false } = {}) {
   const d = makeDraw(pdf, fontsReady);
-  // Audience pages are measured first so every footer shows the real total.
+  // Audience and further pages are measured first so every footer shows the
+  // real total. The further pages (v5.7.0) follow the evidence, then the
+  // audience questions, with earned creative last before the levers.
   const aqPages = audiencePages(d, data);
-  const total = 5 + aqPages.length;
+  const sections = flowSections(data);
+  const lead = flowPages(d, sections.filter(s => s.title !== 'How earned creative could help'));
+  const tail = flowPages(d, sections.filter(s => s.title === 'How earned creative could help'));
+  const total = 5 + aqPages.length + lead.length + tail.length;
   data = { ...data, totalPages: total };
   pageSummary(d, data);
   pdf.addPage([PAGE.w, PAGE.h], 'portrait');
@@ -593,13 +904,34 @@ export function drawTeaserReport(pdf, data, { fontsReady = false } = {}) {
   pageAttributes(d, data, 3, 4, 8);
   pdf.addPage([PAGE.w, PAGE.h], 'portrait');
   pageEvidence(d, data);
+  let n = 5;
+  lead.forEach(pg => { pdf.addPage([PAGE.w, PAGE.h], 'portrait'); pageFlow(d, data, n++, pg); });
   aqPages.forEach((ideas, i) => {
     pdf.addPage([PAGE.w, PAGE.h], 'portrait');
-    pageAudience(d, data, 5 + i, ideas, i === 0);
+    pageAudience(d, data, n++, ideas, i === 0);
   });
+  tail.forEach(pg => { pdf.addPage([PAGE.w, PAGE.h], 'portrait'); pageFlow(d, data, n++, pg); });
   pdf.addPage([PAGE.w, PAGE.h], 'portrait');
   pageLevers(d, data, total);
   return pdf;
+}
+
+// What this read gathered, named, so the method says what the teaser
+// actually did (v5.7.0).
+export function methodNote(payload) {
+  const o = payload.outsideIn || {};
+  const reads = ["the brand's website", 'a social scan', 'an AI perception read with web search', 'review and search signals', 'an earned media scan'];
+  if (payload.chatgptView) reads.push("ChatGPT's answer to a buyer's question");
+  if (payload.xPulse) reads.push('a read of the conversation on X');
+  if (o.category) reads.push('category visibility across search and AI engines');
+  if (o.aiAccuracy) reads.push("an accuracy check of the AI engines' answers against the website");
+  if (o.timeline) reads.push("the site's purpose over time from the Internet Archive");
+  if (o.readiness) reads.push('an AI readiness check of the site');
+  if (o.shareOfSearch) reads.push('share of search and related searches from Google Trends');
+  if (o.greenClaims) reads.push('a green claims risk screen');
+  if (payload.channels) reads.push('other channels, leaders and review ratings');
+  const list = `${reads.slice(0, -1).join(', ')} and ${reads.at(-1)}`;
+  return `An indicative read against the Conscious Compass framework v${payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: ${list}. Scores use the Compass rubric, judged on the evidence this read can reach. The full assessment adds answers from all six AI engines, verified channel and analytics data, technical, paid media and third-party proof audits, and expert review.${payload.audienceQuestions?.ideas?.length ? " Audience questions come from the \u201cPeople also ask\u201d questions in Google search, for the niche named from the brand's homepage. Answers were looked for on the homepage and about page only." : ''}`;
 }
 
 // The client payload, shaped for the template.
@@ -618,7 +950,7 @@ export function reportData(payload) {
     framework: `Conscious Compass v${payload.frameworkVersion}`,
     overall: { score: payload.overall, band: payload.stage },
     // The four in the set the teaser was scored with (2.19).
-    pillars: lensListFor(payload.lensScores).map(([id, name]) => ({ name, score: payload.lensScores?.[id] })),
+    pillars: lensListFor(payload.lensScores).map(([id, name]) => ({ id, name, score: payload.lensScores?.[id] })),
     lensHeading: lensHeadingFor(payload.lensScores),
     limitedEvidence: !!payload.thinRecord,
     headline: payload.headline,
@@ -631,12 +963,28 @@ export function reportData(payload) {
       tags: f.tags || [],
     })),
     opportunity: payload.opportunity || '',
-    levers: (payload.services || []).map(s => ({ title: s.title, attributes: s.attributes || [], gap: s.why, why: s.impact })),
+    // "Beyond the catalog" marks a service this read argued for specifically (v5.7.0).
+    levers: (payload.services || []).map(s => ({ title: s.title, attributes: [...(s.attributes || []), ...(s.beyondCatalogue ? ['Beyond the catalog'] : [])], gap: s.why, why: s.impact })),
     questions: payload.fullAssessmentWouldResolve || [],
     // Already whitelisted by clientAudienceQuestions; null without ideas.
     audience: payload.audienceQuestions?.ideas?.length ? payload.audienceQuestions : null,
     xPulse: payload.xPulse || null,
     chatgptView: payload.chatgptView || null,
-    method: `An indicative read against the Conscious Compass framework v${payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: the brand's website, a social scan, an AI perception read, review and search signals, ${payload.xPulse ? 'an earned media scan and a read of the conversation on X' : 'and an earned media scan'}. Scores use the Compass rubric, judged on the evidence this read can reach. The full assessment adds six AI engines, verified channel data, technical and paid media audits, and expert review.${payload.audienceQuestions?.ideas?.length ?  " Audience questions come from the \u201cPeople also ask\u201d questions in Google search, for the niche named from the brand's homepage. Answers were looked for on the homepage and about page only." : ''}`,
+    // The further pages (v5.7.0): everything the web read shows.
+    lensEvidence: payload.lensEvidence || null,
+    negativeTriggers: payload.negativeTriggers || [],
+    thesis: payload.thesis ? {
+      present: payload.thesis.present !== false,
+      summary: payload.thesis.summary || '',
+      verdict: payload.thesis.verdict || null,
+      progress: payload.thesis.progress || null,
+      voice: payload.thesis.voice || null,
+      tenets: THESIS_TENETS.map(t => ({ name: t.name, levelId: payload.thesis.tenets?.[t.id]?.level || null, level: levelLabel(payload.thesis.tenets?.[t.id]?.level), reason: payload.thesis.tenets?.[t.id]?.reason || '' })),
+    } : null,
+    outsideIn: payload.outsideIn || null,
+    cvSources: CV_SOURCES,
+    channels: payload.channels || null,
+    eco: buildTeaserEco(Object.fromEntries(ATTRIBUTES.map(a => [a.id, payload.scores?.[a.id]?.score])), payload.brandName),
+    method: methodNote(payload),
   };
 }

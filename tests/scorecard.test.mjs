@@ -424,7 +424,7 @@ test('the radar starts at twelve o clock and runs clockwise', () => {
 test('the read exports as five Letter pages and never fails for want of a font', async () => {
   const fonts = Object.fromEntries(REPORT_FONTS.map(f => [f.file, readFileSync(new URL(`../public/report/${f.file}`, import.meta.url)).toString('base64')]));
   const { pdf, filename, fontsReady } = await exportTeaserReportPdf(readPayload(), { jsPDF, save: false, fonts });
-  assert.equal(pdf.internal.getNumberOfPages(), 5);
+  assert.equal(pdf.internal.getNumberOfPages(), 6, 'v5.7.0: five pages plus how earned creative could help');
   // The document is in px units, so it reports 816 x 1056; that is US Letter
   // at 96dpi, and the file itself measures 612 x 792pt.
   assert.equal(Math.round(pdf.internal.pageSize.getWidth()), REPORT_PAGE.w);
@@ -438,7 +438,7 @@ test('the read exports as five Letter pages and never fails for want of a font',
   // With no fonts available it still produces the report.
   const fallback = await exportTeaserReportPdf(readPayload(), { jsPDF, save: false, fonts: {} });
   assert.equal(fallback.fontsReady, false);
-  assert.equal(fallback.pdf.internal.getNumberOfPages(), 5);
+  assert.equal(fallback.pdf.internal.getNumberOfPages(), 6);
 });
 
 test('the report carries only what the prospect payload holds', async () => {

@@ -568,11 +568,11 @@ function coverageForGrok(mediaAudit) {
   return [...items].sort((a, b) => rank(a) - rank(b)).slice(0, 12).map((it) => ({ title: it.title, outlet: it.outlet, url: it.url }));
 }
 function mergeEarnedParts(pickup, share2) {
-  const row = (raw, name) => (Array.isArray(raw?.scorecard) ? raw.scorecard : []).find((r) => String(r?.dimension || "").toLowerCase().startsWith(name.toLowerCase().split(" ")[0])) || { dimension: name, score: 0, justification: "Not measured: that run did not finish.", example: "" };
+  const row2 = (raw, name) => (Array.isArray(raw?.scorecard) ? raw.scorecard : []).find((r) => String(r?.dimension || "").toLowerCase().startsWith(name.toLowerCase().split(" ")[0])) || { dimension: name, score: 0, justification: "Not measured: that run did not finish.", example: "" };
   const list2 = (k) => [...Array.isArray(pickup?.[k]) ? pickup[k] : [], ...Array.isArray(share2?.[k]) ? share2[k] : []];
   return {
     summary: list2("summary").slice(0, 5),
-    scorecard: [row(pickup, "Coverage pickup on X"), row(pickup, "Quality of amplifiers"), row(share2, "Share of X conversation")],
+    scorecard: [row2(pickup, "Coverage pickup on X"), row2(pickup, "Quality of amplifiers"), row2(share2, "Share of X conversation")],
     volume: pickup?.volume || share2?.volume || { level: "none", postsRead: 0, note: "" },
     sentiment: pickup?.sentiment || share2?.sentiment || { positive: 0, neutral: 0, negative: 0, mixed: 0 },
     voices: Array.isArray(pickup?.voices) ? pickup.voices : [],
@@ -928,8 +928,8 @@ function categoryText(cv) {
     ...CV_SOURCES.map((s5) => `- ${s5.label}: the brand appears in ${r.bySource[s5.id].brand} of ${r.bySource[s5.id].answered} answered.`),
     "",
     "QUESTIONS",
-    ...r.rows.map((row) => `- ${row.question}: ${CV_SOURCES.map((s5) => {
-      const c = row.sources[s5.id];
+    ...r.rows.map((row2) => `- ${row2.question}: ${CV_SOURCES.map((s5) => {
+      const c = row2.sources[s5.id];
       return `${s5.label} ${!c.ok ? "n/a" : c.found.length ? c.found.map((f) => name(f.id)).join(", ") : "none"}`;
     }).join("; ")}`)
   ].join("\n");
@@ -1144,7 +1144,7 @@ function clientChatGPTView(v) {
   const excerpt = excerptOf(v.text);
   return excerpt.length > 40 ? { excerpt, askedAt: v.askedAt || null, sources: (v.links || []).length } : null;
 }
-var chatgptBuyerPrompt, plainText, chatgptPromptBlock, chatgptViewLine;
+var chatgptBuyerPrompt, plainText, chatgptPromptBlock;
 var init_chatgptView = __esm({
   "src/lib/chatgptView.js"() {
     chatgptBuyerPrompt = ({ brand, url, industry = "" }) => `I'm considering working with ${brand} (${url})${industry ? `, in ${industry}` : ""}. Search the web, then tell me: what do they do, how well regarded are they, can I trust what they say about themselves (including any purpose or sustainability claims), and how do they compare with the alternatives I should look at? About 250 words, plain prose, no headings.`;
@@ -1152,7 +1152,6 @@ var init_chatgptView = __esm({
     chatgptPromptBlock = (v) => v?.status === "ok" ? `WHAT CHATGPT TELLS A BUYER (asked as a prospective customer would ask it, through the OpenAI API with web search; this is close to what someone researching the brand in ChatGPT reads):
 ${plainText(v.text).slice(0, 3500)}
 Use it for AWARE and AWAKE (is the brand described the way it describes itself, and as current?) and for the trust and reputation reads (does ChatGPT vouch for its claims, hedge them or not know them?). It overlaps the AI reputation read, so count each point once.` : "";
-    chatgptViewLine = (c) => `${c.excerpt}${c.askedAt ? ` (ChatGPT, asked ${String(c.askedAt).slice(0, 10)}${c.sources ? `, citing ${c.sources} source${c.sources === 1 ? "" : "s"}` : ""}.)` : ""}`;
   }
 });
 
@@ -1442,14 +1441,14 @@ function shapeTrends(body = {}, terms = [], { geo = "" } = {}) {
 }
 function shapeRelated(rel = {}, term = "") {
   const seen = /* @__PURE__ */ new Set([String(term).toLowerCase()]);
-  const keep = (q) => {
+  const keep2 = (q) => {
     const k = clip6(q, 80).toLowerCase();
     if (!k || seen.has(k)) return false;
     seen.add(k);
     return true;
   };
-  const rising = (Array.isArray(rel?.rising) ? rel.rising : []).filter((x) => keep(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip6(x.query, 80), growth: /breakout/i.test(String(x.value || "")) || Number(x.extracted_value) >= 5e3 ? "Breakout" : `+${Math.round(Number(x.extracted_value) || 0)}%` }));
-  const top = (Array.isArray(rel?.top) ? rel.top : []).filter((x) => keep(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip6(x.query, 80), interest: Math.round(Number(x.extracted_value) || 0) }));
+  const rising = (Array.isArray(rel?.rising) ? rel.rising : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip6(x.query, 80), growth: /breakout/i.test(String(x.value || "")) || Number(x.extracted_value) >= 5e3 ? "Breakout" : `+${Math.round(Number(x.extracted_value) || 0)}%` }));
+  const top = (Array.isArray(rel?.top) ? rel.top : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip6(x.query, 80), interest: Math.round(Number(x.extracted_value) || 0) }));
   return { term: clip6(term, 60), top, rising };
 }
 function relatedLines(rel) {
@@ -36728,14 +36727,14 @@ function scoresSheet(campaignName, rows, exportedAt, cols = EXPORT_COLUMNS) {
   xml2.push(`<row r="1" ht="24" customHeight="1">${cell("A1", `${campaignName}: teaser scores`, S.title)}</row>`);
   xml2.push(`<row r="2">${cell("A2", `Exported ${date}. ${sum.brands} brand${sum.brands === 1 ? "" : "s"}, ${sum.scored} scored${sum.averageOverall !== null ? `, average overall ${sum.averageOverall}` : ""}. Sector baselines calculated from full assessments on this date.${sum.outdated ? ` ${sum.outdated} brand${sum.outdated === 1 ? " was" : "s were"} scored with the earlier method; rescore before comparing.` : ""} Indicative reads; see Notes.`, S.sub)}</row>`);
   xml2.push(`<row r="${HEADER_ROW}" ht="42" customHeight="1">${cols.map((c, i) => cell(`${colName(i)}${HEADER_ROW}`, c.label, S.header)).join("")}</row>`);
-  rows.forEach((row, ri) => {
+  rows.forEach((row2, ri) => {
     const r = HEADER_ROW + 1 + ri;
     const cells = cols.map((c, ci) => {
       const ref2 = `${colName(ci)}${r}`;
-      const v = row[c.key];
+      const v = row2[c.key];
       if (c.score) return cell(ref2, v, bandStyle(v));
       if (c.signed) return cell(ref2, v, S.signed);
-      if (c.key === "maturity" && row.overall === null) return cell(ref2, v, S.muted);
+      if (c.key === "maturity" && row2.overall === null) return cell(ref2, v, S.muted);
       return cell(ref2, v, c.wrap ? S.wrap : S.text);
     });
     xml2.push(`<row r="${r}">${cells.join("")}</row>`);
@@ -37175,7 +37174,7 @@ async function buildIdeasWorkbook(brand, record, exportedAt = /* @__PURE__ */ ne
     `<row r="1" ht="24" customHeight="1">${cell2("A1", `What ${brand}'s audience is asking`, S2.title)}</row>`,
     `<row r="2">${cell2("A2", `Exported ${date}. Questions about ${nicheText(record) || "this niche"}. ${rows.length} content idea${rows.length === 1 ? "" : "s"} from ${(record?.questions || []).length} questions in Google search\u2019s \u201CPeople also ask\u201D (${record?.location || AQ_LOCATION.label}), gathered ${record?.gatheredAt ? new Date(record.gatheredAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : "on an unknown date"}.${record?.mode === "teaser" ? " A teaser checks the homepage and about page only for answers." : ""}`, S2.sub)}</row>`,
     `<row r="${HEADER}" ht="30" customHeight="1">${IDEA_COLUMNS.map((c, i) => cell2(`${colName2(i)}${HEADER}`, c.label, S2.header)).join("")}</row>`,
-    ...rows.map((row, ri) => `<row r="${HEADER + 1 + ri}">${IDEA_COLUMNS.map((c, ci) => cell2(`${colName2(ci)}${HEADER + 1 + ri}`, row[c.key], c.wrap ? S2.wrap : S2.text)).join("")}</row>`)
+    ...rows.map((row2, ri) => `<row r="${HEADER + 1 + ri}">${IDEA_COLUMNS.map((c, ci) => cell2(`${colName2(ci)}${HEADER + 1 + ri}`, row2[c.key], c.wrap ? S2.wrap : S2.text)).join("")}</row>`)
   ].join("");
   const qCols = [{ label: "Question", width: 70 }, { label: "Subtopic", width: 28 }, { label: "Answered in Google by", width: 34 }];
   const qXml = [
@@ -56196,7 +56195,7 @@ var init_dist = __esm({
         rows,
         width,
         // eslint-disable-next-line functional/immutable-data
-        columnWidths = Array(Math.max(...rows.map((row) => row.CellCount))).fill(100),
+        columnWidths = Array(Math.max(...rows.map((row2) => row2.CellCount))).fill(100),
         margins,
         indent,
         float,
@@ -56223,15 +56222,15 @@ var init_dist = __esm({
           })
         );
         this.root.push(new TableGrid(columnWidths));
-        for (const row of rows) {
-          this.root.push(row);
+        for (const row2 of rows) {
+          this.root.push(row2);
         }
-        rows.forEach((row, rowIndex) => {
+        rows.forEach((row2, rowIndex) => {
           if (rowIndex === rows.length - 1) {
             return;
           }
           let columnIndex = 0;
-          row.cells.forEach((cell2) => {
+          row2.cells.forEach((cell2) => {
             if (cell2.options.rowSpan && cell2.options.rowSpan > 1) {
               const continueCell = new TableCell({
                 // the inserted CONTINUE cell has rowSpan, and will be handled when process the next row
@@ -75809,9 +75808,9 @@ var require_PngDecoder = __commonJS({
           case internalTypes_1.DisposeOpType.NONE:
             break;
           case internalTypes_1.DisposeOpType.BACKGROUND:
-            for (let row = 0; row < this._png.height; row++) {
+            for (let row2 = 0; row2 < this._png.height; row2++) {
               for (let col = 0; col < this._png.width; col++) {
-                const index = (row * frame.width + col) * this._png.channels;
+                const index = (row2 * frame.width + col) * this._png.channels;
                 for (let channel = 0; channel < this._png.channels; channel++) {
                   imageFrame.data[index + channel] = 0;
                 }
@@ -75827,16 +75826,16 @@ var require_PngDecoder = __commonJS({
       }
       addFrameDataToCanvas(imageFrame, frame) {
         const maxValue = 1 << this._png.depth;
-        const calculatePixelIndices = (row, col) => {
-          const index = ((row + frame.yOffset) * this._png.width + frame.xOffset + col) * this._png.channels;
-          const frameIndex = (row * frame.width + col) * this._png.channels;
+        const calculatePixelIndices = (row2, col) => {
+          const index = ((row2 + frame.yOffset) * this._png.width + frame.xOffset + col) * this._png.channels;
+          const frameIndex = (row2 * frame.width + col) * this._png.channels;
           return { index, frameIndex };
         };
         switch (frame.blendOp) {
           case internalTypes_1.BlendOpType.SOURCE:
-            for (let row = 0; row < frame.height; row++) {
+            for (let row2 = 0; row2 < frame.height; row2++) {
               for (let col = 0; col < frame.width; col++) {
-                const { index, frameIndex } = calculatePixelIndices(row, col);
+                const { index, frameIndex } = calculatePixelIndices(row2, col);
                 for (let channel = 0; channel < this._png.channels; channel++) {
                   imageFrame.data[index + channel] = frame.data[frameIndex + channel];
                 }
@@ -75845,9 +75844,9 @@ var require_PngDecoder = __commonJS({
             break;
           // https://www.w3.org/TR/png-3/#13Alpha-channel-processing
           case internalTypes_1.BlendOpType.OVER:
-            for (let row = 0; row < frame.height; row++) {
+            for (let row2 = 0; row2 < frame.height; row2++) {
               for (let col = 0; col < frame.width; col++) {
-                const { index, frameIndex } = calculatePixelIndices(row, col);
+                const { index, frameIndex } = calculatePixelIndices(row2, col);
                 for (let channel = 0; channel < this._png.channels; channel++) {
                   const sourceAlpha = frame.data[frameIndex + this._png.channels - 1] / maxValue;
                   const foregroundValue = channel % (this._png.channels - 1) === 0 ? 1 : frame.data[frameIndex + channel];
@@ -99716,7 +99715,7 @@ function usePerplexityAudit({ kind, data = {}, setData, input, onDone = null }) 
     setRef.current = setData;
     doneRef.current = onDone;
   });
-  const keep = (res) => {
+  const keep2 = (res) => {
     const ranAt = (/* @__PURE__ */ new Date()).toISOString();
     const t = webAuditText(res.audit, kind, { ranAt });
     setTextState(t);
@@ -99729,7 +99728,7 @@ function usePerplexityAudit({ kind, data = {}, setData, input, onDone = null }) 
     const res = await waitForMediaAudit(id, { startedAt, shouldStop: () => stop.current, onTick: (ms) => setElapsed(ms), normalize: (raw) => normalizeWebAudit(raw, kind) });
     if (res.status === "stopped") return;
     setRunning(false);
-    if (res.status === "completed" && res.audit) keep(res);
+    if (res.status === "completed" && res.audit) keep2(res);
     else {
       setError(res.error || "The audit did not finish.");
       setRef.current({ perplexityRun: null });
@@ -99744,7 +99743,7 @@ function usePerplexityAudit({ kind, data = {}, setData, input, onDone = null }) 
     if (start.status === "completed" && start.audit) {
       setRunning(false);
       const audit = normalizeWebAudit(start.audit, kind);
-      if (audit) keep({ ...start, audit });
+      if (audit) keep2({ ...start, audit });
       else setError("The audit finished but could not be read.");
       return;
     }
@@ -99986,7 +99985,7 @@ function useProofAudit({ data = {}, setData, input }) {
     inputRef.current = input;
     setRef.current = setData;
   });
-  const keep = (audit) => {
+  const keep2 = (audit) => {
     const ranAt = (/* @__PURE__ */ new Date()).toISOString();
     setRef.current({ proofAudit: { audit, ranAt }, proofContent: proofText(audit, { ranAt }), proofRun: null });
   };
@@ -99995,7 +99994,7 @@ function useProofAudit({ data = {}, setData, input }) {
     const res = await waitForMediaAudit(id, { startedAt, shouldStop: () => stop.current, onTick: (ms) => setElapsed(ms), normalize: normalizeProof });
     if (res.status === "stopped") return;
     setRunning(false);
-    if (res.status === "completed" && res.audit) keep(res.audit);
+    if (res.status === "completed" && res.audit) keep2(res.audit);
     else {
       setError(res.error || "The proof check did not finish.");
       setRef.current({ proofRun: null });
@@ -100009,7 +100008,7 @@ function useProofAudit({ data = {}, setData, input }) {
     if (start.status === "completed" && start.audit) {
       setRunning(false);
       const a = normalizeProof(start.audit);
-      if (a) keep(a);
+      if (a) keep2(a);
       else setError("The check finished but could not be read.");
       return;
     }
@@ -100282,13 +100281,13 @@ function useBackgroundAudit({ kind, prefix, normalize, label, data = {}, setData
     inputRef.current = input;
     setRef.current = setData;
   });
-  const keep = (audit) => setRef.current({ [`${prefix}Audit`]: { audit, ranAt: (/* @__PURE__ */ new Date()).toISOString() }, [`${prefix}Run`]: null });
+  const keep2 = (audit) => setRef.current({ [`${prefix}Audit`]: { audit, ranAt: (/* @__PURE__ */ new Date()).toISOString() }, [`${prefix}Run`]: null });
   const follow = async (id, startedAt) => {
     setRunning(true);
     const res = await waitForMediaAudit(id, { startedAt, shouldStop: () => stop.current, onTick: (ms) => setElapsed(ms), normalize });
     if (res.status === "stopped") return;
     setRunning(false);
-    if (res.status === "completed" && res.audit) keep(res.audit);
+    if (res.status === "completed" && res.audit) keep2(res.audit);
     else {
       setError(res.error || `The ${label} did not finish.`);
       setRef.current({ [`${prefix}Run`]: null });
@@ -100302,7 +100301,7 @@ function useBackgroundAudit({ kind, prefix, normalize, label, data = {}, setData
     if (start.status === "completed" && start.audit) {
       setRunning(false);
       const a = normalize(start.audit);
-      if (a) keep(a);
+      if (a) keep2(a);
       else setError(`The ${label} finished but could not be read.`);
       return;
     }
@@ -102444,8 +102443,8 @@ function evidenceRecap(assessments = {}, project = {}) {
   const aiSources = [["wikipediaContent", "Wikipedia"], ["redditAnswersContent", "Reddit"], ["googleNewsContent", "Google News"], ["trustpilotContent", "Trustpilot"], ["searchSnapshotContent", "search results"]].filter(([k]) => has(ai[k])).map(([, n3]) => n3);
   const aiParts = [engines ? `${engines} of 6 AI engines` : null, ...aiSources, !engines && !aiSources.length && has(ai.content) ? "Synthesis" : null].filter(Boolean);
   const earned = has(e.content) ? ["Coverage readout"] : [];
-  const row = (name, parts) => ({ name, detail: parts.length ? parts.join(" \xB7 ") : "Not completed", missing: !parts.length });
-  return [row("Website", website), row("Social", social), row("AI reputation", aiParts), row("Earned media", earned)];
+  const row2 = (name, parts) => ({ name, detail: parts.length ? parts.join(" \xB7 ") : "Not completed", missing: !parts.length });
+  return [row2("Website", website), row2("Social", social), row2("AI reputation", aiParts), row2("Earned media", earned)];
 }
 
 // src/lib/scrollMotion.js
@@ -102983,20 +102982,20 @@ function trustLensView(scores, findings = [], overall) {
     state: a.count === a.total ? "is-full" : a.count === 0 ? "is-zero" : "",
     label: `${a.name}: feeds ${a.count} of ${a.total} lenses`
   }));
-  const lens = (row) => ({
-    id: row.id,
-    name: row.name,
-    def: row.def,
-    score: row.score,
-    lead: `Led by ${row.leadName}, ${row.leadPct}%`,
+  const lens = (row2) => ({
+    id: row2.id,
+    name: row2.name,
+    def: row2.def,
+    score: row2.score,
+    lead: `Led by ${row2.leadName}, ${row2.leadPct}%`,
     scale: {
-      label: `${row.name} ${row.score} on a ${win.lo} to ${win.hi} scale${hasOverall ? `; Compass overall ${overall}` : ""}`,
+      label: `${row2.name} ${row2.score} on a ${win.lo} to ${win.hi} scale${hasOverall ? `; Compass overall ${overall}` : ""}`,
       overallLeft: hasOverall ? pct4(at(overall)) : null,
-      scoreLeft: pct4(at(row.score)),
+      scoreLeft: pct4(at(row2.score)),
       ticks: [win.lo, win.mid, win.hi],
       meta: `${win.lo} to ${win.hi} scale${hasOverall ? ` \xB7 tick = Compass overall ${overall}` : ""}`
     },
-    columns: row.contributions.map((c) => ({
+    columns: row2.contributions.map((c) => ({
       id: c.id,
       code: c.code,
       height: pct4(c.weight / WEIGHT_CEILING * 100),
@@ -103319,11 +103318,11 @@ var picture = (name, rId, x, y, w, h, ratio) => {
   const frame = w / h;
   let l = 0, t = 0;
   if (ratio > frame) {
-    const keep = frame / ratio;
-    l = (1 - keep) / 2;
+    const keep2 = frame / ratio;
+    l = (1 - keep2) / 2;
   } else if (ratio < frame) {
-    const keep = ratio / frame;
-    t = (1 - keep) / 2;
+    const keep2 = ratio / frame;
+    t = (1 - keep2) / 2;
   }
   const pct5 = (v) => Math.round(v * 1e5);
   return `<p:pic><p:nvPicPr><p:cNvPr id="${++uid}" name="${esc4(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:srcRect l="${pct5(l)}" r="${pct5(l)}" t="${pct5(t)}" b="${pct5(t)}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
@@ -103532,8 +103531,11 @@ ${buildSlideShapes(d, rels)}
 }
 
 // src/lib/teaserReport.js
-init_chatgptView();
 init_rubric();
+init_outsideIn();
+init_marketSignals();
+init_channels();
+init_thesis();
 var EVIDENCE_GAP = 12;
 var PAGE = { w: 816, h: 1056, padX: 60, padTop: 52, padBottom: 40 };
 var C4 = {
@@ -103840,28 +103842,6 @@ function pageEvidence(d, data) {
     h = d.paragraphHeight(data.opportunity, oppW, { family: "display", size, lineHeight: 1.5 });
   }
   const oppTop = data.opportunity ? a.bottom - h - 44 : a.bottom;
-  if (data.xPulse) {
-    const body = xPulseLine(data.xPulse);
-    const bh = d.paragraphHeight(body, a.width, { family: "ui", size: 13.5, lineHeight: 1.5 });
-    const top = y + 36;
-    if (top + 22 + bh < oppTop - 20) {
-      d.rule(a.left, top - 14, a.width);
-      d.text("On X, last 90 days".toUpperCase(), a.left, top + 6, { family: "ui-bold", size: 11, color: C4.muted, spacing: 1.5 });
-      d.paragraph(body, a.left, top + 28, a.width, { family: "ui", size: 13.5, color: C4.body, lineHeight: 1.5 });
-      y = top + 28 + bh;
-    }
-  }
-  if (data.chatgptView) {
-    const body = chatgptViewLine(data.chatgptView);
-    const bh = d.paragraphHeight(body, a.width, { family: "ui", size: 13.5, lineHeight: 1.5 });
-    const top = y + 36;
-    if (top + 22 + bh < oppTop - 20) {
-      d.rule(a.left, top - 14, a.width);
-      d.text("What ChatGPT tells buyers".toUpperCase(), a.left, top + 6, { family: "ui-bold", size: 11, color: C4.muted, spacing: 1.5 });
-      d.paragraph(body, a.left, top + 28, a.width, { family: "ui", size: 13.5, color: C4.body, lineHeight: 1.5 });
-      y = top + 28 + bh;
-    }
-  }
   if (data.opportunity) {
     const oppY = Math.max(y + 24, oppTop);
     d.rule(a.left, oppY, a.width, C4.ink);
@@ -104026,10 +104006,305 @@ function pageAudience(d, data, pageNo, ideaIdx, first) {
     y += aqIdea(d, aq.ideas[i], i + 1, a.left, y, a.width, true) + 12;
   });
 }
+var AMBER = "#9A6A12";
+var TONE = {
+  good: { line: C4.positive, text: C4.positive, fill: false },
+  mid: { line: AMBER, text: AMBER, fill: false },
+  strong: { line: C4.ink, text: C4.paper, fill: true },
+  plain: { line: C4.separator, text: C4.ink, fill: false }
+};
+var FLOW_TOP = PAGE.padTop + 24;
+var FLOW_BOTTOM = PAGE.h - PAGE.padBottom - 6 - 26;
+var MARK_W = 136;
+var keep = (b) => Object.assign(b, { keep: true });
+var para2 = (str3, opts, gap = 0) => (d, x, y, w, draw2) => {
+  if (!str3) return 0;
+  const o = { family: "ui", size: 13.5, color: C4.body, lineHeight: 1.5, ...opts };
+  if (draw2) d.paragraph(str3, x, y + o.size, w, o);
+  return d.paragraphHeight(str3, w, o) + gap;
+};
+var subhead = ({ kicker, figure = null, suffix = "", lede = "" }) => keep((d, x, y, w, draw2) => {
+  if (draw2) {
+    d.rule(x, y, w, C4.ink);
+    d.text(String(kicker).toUpperCase(), x, y + 26, { family: "ui-bold", size: 11, color: C4.muted, spacing: 1.5 });
+  }
+  let h = 40;
+  const ledeOpts = { family: "ui", size: 13.5, color: C4.body, lineHeight: 1.5 };
+  if (figure != null) {
+    const fw = 150;
+    if (draw2) {
+      const nw = d.text(String(figure), x, y + h + 40, { family: "display", size: String(figure).length > 6 ? 30 : 44, color: C4.ink });
+      if (suffix) d.text(suffix, x + nw + 6, y + h + 40, { family: "ui", size: 14, color: C4.muted });
+    }
+    const lh = lede ? d.paragraphHeight(lede, w - fw, ledeOpts) : 0;
+    if (draw2 && lede) d.paragraph(lede, x + fw, y + h + 13.5, w - fw, ledeOpts);
+    h += Math.max(52, lh) + 14;
+  } else if (lede) {
+    if (draw2) d.paragraph(lede, x, y + h + 13.5, w, ledeOpts);
+    h += d.paragraphHeight(lede, w, ledeOpts) + 14;
+  }
+  return h;
+});
+var figures = (cells, lede = "") => (d, x, y, w, draw2) => {
+  const cw = Math.min(150, (w - 20) / Math.max(1, cells.length));
+  if (draw2) cells.forEach((c, i) => {
+    const cx = x + i * cw;
+    d.text(String(c.n), cx, y + 40, { family: "display", size: 40, color: c.color || C4.ink });
+    d.paragraph(c.label, cx, y + 60, cw - 14, { family: "ui", size: 11, color: C4.muted, lineHeight: 1.35 });
+  });
+  const labelH = Math.max(...cells.map((c) => d.paragraphHeight(c.label, cw - 14, { family: "ui", size: 11, lineHeight: 1.35 })));
+  let h = 60 + labelH;
+  if (lede) h += 8 + para2(lede, {}, 0)(d, x, y + h, w, draw2);
+  return h + 14;
+};
+var row = ({ mark, tone = "plain", title = "", body = "", meta = "", quote = "" }) => (d, x, y, w, draw2) => {
+  const cx = x + MARK_W;
+  const cw = w - MARK_W;
+  let cy = y + 14;
+  if (draw2 && mark) {
+    const t = TONE[tone] || TONE.plain;
+    const label = String(mark).toUpperCase();
+    let size = 9.5;
+    while (size > 7.5 && d.width(label, { family: "ui-semi", size, spacing: 0.8 }) + 14 > MARK_W - 14) size -= 0.5;
+    const mw = d.width(label, { family: "ui-semi", size, spacing: 0.8 }) + 14;
+    d.pdf.setDrawColor(t.line);
+    d.pdf.setLineWidth(1);
+    if (t.fill) {
+      d.pdf.setFillColor(t.line);
+      d.pdf.roundedRect(x, cy, mw, 18, 2, 2, "FD");
+    } else d.pdf.roundedRect(x, cy, mw, 18, 2, 2, "S");
+    d.text(label, x + 7, cy + 12.5, { family: "ui-semi", size, color: t.text, spacing: 0.8 });
+  }
+  const tOpts = { family: "ui-bold", size: 13.5, color: C4.ink, lineHeight: 1.4 };
+  const qOpts = { family: "display-italic", size: 14, color: C4.ink, lineHeight: 1.4 };
+  const bOpts = { family: "ui", size: 13, color: C4.body, lineHeight: 1.45 };
+  const mOpts = { family: "ui", size: 11, color: C4.muted, lineHeight: 1.4 };
+  let h = 0;
+  [[title, tOpts], [quote ? `\u201C${quote}\u201D` : "", qOpts], [body, bOpts], [meta, mOpts]].forEach(([s5, o]) => {
+    if (!s5) return;
+    if (draw2) d.paragraph(s5, cx, cy + h + o.size * 0.9, cw, o);
+    h += d.paragraphHeight(s5, cw, o) + 3;
+  });
+  return Math.max(30, h + 8) + 14;
+};
+var barRow = ({ label, pct: pct5, value, strong = false, note = "" }) => (d, x, y, w, draw2) => {
+  const lw = 190;
+  const vw = 130;
+  const bw = w - lw - vw - 16;
+  if (draw2) {
+    d.text(label, x, y + 15, { family: strong ? "ui-bold" : "ui", size: 13, color: C4.ink });
+    d.box(x + lw, y + 8, bw, 6, C4.track, 3);
+    const p = Math.max(0, Math.min(100, Number(pct5) || 0));
+    if (p > 0) d.box(x + lw, y + 8, Math.max(3, bw * p / 100), 6, strong ? C4.ink : C4.separator, 3);
+    d.text(value, x + lw + bw + 14, y + 15, { family: "ui-semi", size: 12.5, color: C4.ink });
+    if (note) d.text(note, x + w, y + 15, { family: "ui", size: 11, color: C4.muted, align: "right" });
+  }
+  return 26;
+};
+var spacer = (n3) => () => n3;
+var pull = (text, caption) => (d, x, y, w, draw2) => {
+  const q = { family: "display-italic", size: 16, color: C4.ink, lineHeight: 1.45 };
+  const c = { family: "ui", size: 11, color: C4.muted, lineHeight: 1.4 };
+  const qh = d.paragraphHeight(text, w - 18, q);
+  const ch = caption ? d.paragraphHeight(caption, w - 18, c) : 0;
+  if (draw2) {
+    d.box(x, y + 4, 2, qh + 2, C4.ink);
+    d.paragraph(text, x + 18, y + 4 + 16, w - 18, q);
+    if (caption) d.paragraph(caption, x + 18, y + qh + 22, w - 18, c);
+  }
+  return qh + (caption ? ch + 12 : 0) + 22;
+};
+var verdictPanel = (v, progress, voice) => (d, x, y, w, draw2) => {
+  const body = { family: "ui", size: 13, color: C4.paper, lineHeight: 1.5 };
+  const bh = d.paragraphHeight(v.meaning || "", w - 48, body);
+  const h = 74 + bh + (progress || voice ? 34 : 0);
+  if (draw2) {
+    d.box(x, y, w, h, C4.ink, 2);
+    d.text("VERDICT", x + 24, y + 28, { family: "ui-semi", size: 11, color: C4.panelLabel, spacing: 1.5 });
+    d.text(v.label || "", x + 24, y + 56, { family: "display", size: 24, color: C4.paper });
+    d.paragraph(v.meaning || "", x + 24, y + 80, w - 48, body);
+    if (progress || voice) d.text(`PROGRESS  ${String(progress || "").toUpperCase()}     VOICE  ${String(voice || "").toUpperCase()}`, x + 24, y + h - 20, { family: "ui-semi", size: 10.5, color: C4.panelLabel, spacing: 1.2 });
+  }
+  return h + 18;
+};
+var lensTone = (n3) => n3 > 0 ? "mid" : "good";
+var levelTone = (id) => id === "breaking" ? "good" : id === "surfacing" ? "mid" : id === "buried" ? "strong" : "plain";
+var sevTone = { high: "strong", medium: "mid", low: "good" };
+var statusTone = { pass: "good", warn: "mid", fail: "strong", active: "good", discussed: "good", quiet: "mid", dormant: "strong", absent: "plain", unknown: "plain", unheard: "plain" };
+var READY_WORDS = { pass: "Pass", warn: "Check", fail: "Fail" };
+var CRAWL_WORDS = { allowed: "allowed", blocked: "blocked", limited: "partly blocked", unknown: "not confirmed" };
+var ACC_KIND = { wrong: "Wrong", outdated: "Out of date", confused: "Mix-up" };
+var ACC_SEV = { high: "matter to buyers", medium: "worth fixing", low: "minor" };
+var ENGINE = { claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini", perplexity: "Perplexity", copilot: "Copilot", grok: "Grok" };
+var listOf2 = (xs) => xs.length <= 2 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
+var fmtK = (n3) => n3 == null ? "" : n3 >= 1e4 ? `${Math.round(n3 / 1e3)}K` : n3 >= 1e3 ? `${(n3 / 1e3).toFixed(1).replace(/\.0$/, "")}K` : String(n3);
+function flowSections(data) {
+  const out = [];
+  if (data.lensEvidence || data.negativeTriggers?.length) {
+    const blocks = [];
+    if (data.lensEvidence) {
+      blocks.push(subhead({ kicker: "What the four lenses rest on", lede: "The issues the read observed under each lens, and where a lens was scored down for what could not be verified rather than for anything found." }));
+      (data.pillars || []).forEach((p) => {
+        const e = data.lensEvidence[p.id] || {};
+        const notes = [e.gaps > 0 ? `${e.gaps} gap${e.gaps === 1 ? "" : "s"} in the public record` : null, e.lowOnAbsenceAlone ? "Scored down for what could not be verified, not for anything found" : null].filter(Boolean).join(" \xB7 ");
+        blocks.push(row({ mark: e.issues > 0 ? `${e.issues} issue${e.issues === 1 ? "" : "s"}` : "No issues", tone: lensTone(e.issues), title: `${p.name}${p.score != null ? `  ${p.score}` : ""}`, body: e.issues > 0 && e.worst ? `Worst: ${e.worst}.` : "", meta: notes }));
+      });
+    }
+    if (data.negativeTriggers?.length) {
+      blocks.push(spacer(10), subhead({ kicker: "Weighing against the brand", lede: "What the read observed that counts against it, with the lens each bears on." }));
+      data.negativeTriggers.forEach((t) => blocks.push(row({ mark: "Against", tone: "strong", title: t.text, meta: [t.lens ? `${t.lens[0].toUpperCase()}${t.lens.slice(1)}` : "", t.source].filter(Boolean).join(" \xB7 ") })));
+    }
+    out.push({ title: "Behind the four lenses", eyebrow: data.lensHeading || "Trust lenses", blocks });
+  }
+  if (data.thesis) {
+    const t = data.thesis;
+    const blocks = [para2(t.summary, { family: "display", size: 19, color: C4.ink, lineHeight: 1.45 }, 18)];
+    if (t.verdict) blocks.push(verdictPanel(t.verdict, t.progress, t.voice));
+    if (t.present === false) blocks.push(para2("No sustainability narrative is observable for this brand.", { color: C4.muted }));
+    else if (t.tenets?.length) {
+      const n3 = (id) => t.tenets.filter((x) => (x.levelId || "buried") === id).length;
+      blocks.push(subhead({ kicker: "Six principles", lede: `${n3("breaking")} breaking through, ${n3("surfacing")} surfacing, ${n3("buried")} buried.` }));
+      t.tenets.forEach((x) => blocks.push(row({ mark: x.level, tone: levelTone(x.levelId), title: x.name, body: x.reason })));
+    }
+    out.push({ title: "Sustainability narrative", eyebrow: "How the brand tells its sustainability story", blocks });
+  }
+  const o = data.outsideIn;
+  if (o) {
+    const blocks = [];
+    if (o.category?.share) {
+      const cv = o.category;
+      const used = (data.cvSources || []).filter((s5) => cv.bySource?.[s5.id]?.answered > 0).map((s5) => s5.label);
+      blocks.push(subhead({ kicker: "Category visibility", figure: `${cv.share.brand?.pct ?? 0}%`, lede: `How often the brand is named when people ask ${cv.rows?.length || cv.questions?.length || 0} questions about its market without naming any company${used.length ? `, across ${listOf2(used)}` : ""}.` }));
+      const ents = [...cv.entities].sort((a, b) => (cv.share[b.id]?.pct || 0) - (cv.share[a.id]?.pct || 0));
+      const max2 = Math.max(1, ...ents.map((e) => cv.share[e.id]?.pct || 0));
+      ents.forEach((e) => blocks.push(barRow({ label: e.name, pct: (cv.share[e.id]?.pct || 0) / max2 * 100, value: `${cv.share[e.id]?.pct || 0}%`, strong: e.id === "brand" })));
+      blocks.push(spacer(18));
+    }
+    if (o.aiAccuracy) {
+      const a = o.aiAccuracy;
+      const n3 = a.errors.length;
+      blocks.push(subhead({ kicker: "AI accuracy", lede: `${n3 ? `${n3} thing${n3 === 1 ? "" : "s"} the AI engines get wrong or out of date about the brand, checked against its own website.` : "The AI engines describe the brand the way its own website does: no errors found."} Answers from ${listOf2(a.checked.map((k) => ENGINE[k] || k))} were checked.` }));
+      if (n3) blocks.push(figures(["high", "medium", "low"].map((k) => ({ n: a.counts[k], label: ACC_SEV[k], color: k === "medium" ? AMBER : k === "low" ? C4.muted : C4.ink }))));
+      a.errors.forEach((e) => blocks.push(row({ mark: ACC_KIND[e.kind] || "Wrong", tone: sevTone[e.severity], title: `${listOf2(e.engines.map((k) => ENGINE[k] || k))}: ${e.claim}`, quote: e.engineQuote, body: e.siteQuote ? `The website: \u201C${e.siteQuote}\u201D` : "", meta: e.fix ? `Fix: ${e.fix}` : "" })));
+      if (a.omissions?.length) blocks.push(row({ mark: "Left out", tone: "plain", title: "What every engine leaves out", body: a.omissions.map((x) => x.fact).join(" ") }));
+      if (a.summary) blocks.push(para2(a.summary, { color: C4.muted, size: 12.5 }, 18));
+    }
+    if (o.timeline) {
+      const t = o.timeline;
+      blocks.push(subhead({ kicker: "Purpose over three years", figure: STABILITY_WORDS[t.stability] || "Unclear", lede: t.summary }));
+      t.points.forEach((p) => blocks.push(row({ mark: `${p.label}${p.date ? ` \xB7 ${p.date.slice(0, 4)}` : ""}`, tone: p.found ? "plain" : "plain", title: p.found ? p.purpose : "No archived copy", meta: (p.themes || []).join(" \xB7 ") })));
+    }
+    if (o.readiness) {
+      const r = o.readiness;
+      const search = r.crawlers.filter((c) => c.use === "search");
+      blocks.push(subhead({ kicker: "AI readiness", figure: r.score, suffix: "/100", lede: `Whether the site lets AI engines read it and tells them clearly who the brand is.${search.length ? ` AI search crawlers: ${search.map((c) => `${c.engine} ${CRAWL_WORDS[c.status] || c.status}`).join(", ")}.` : ""}` }));
+      r.items.forEach((i) => blocks.push(row({ mark: READY_WORDS[i.status] || i.status, tone: statusTone[i.status], title: i.label, body: i.detail })));
+    }
+    if (o.shareOfSearch?.brands?.length) {
+      const t = o.shareOfSearch;
+      const b0 = t.brands[0];
+      blocks.push(subhead({ kicker: "Share of search", figure: t.measurable ? `${b0.share}%` : "-", lede: t.measurable ? `${b0.term}'s share of Google search interest against ${t.brands.length > 1 ? `${t.brands.length - 1} competitor${t.brands.length > 2 ? "s" : ""}` : "no competitors"}, ${t.geo || "worldwide"}, over the last twelve months.` : "Search interest in every name was too low for Google Trends to measure, which is itself a sign of low awareness." }));
+      t.brands.forEach((b, i) => blocks.push(barRow({ label: b.term, pct: b.share, value: `${b.share}%`, strong: i === 0, note: TREND_WORDS[b.direction] || "" })));
+      const rel = t.related || {};
+      [["brand", "Searched with"], ["category", "Searched around"]].forEach(([k, lead]) => {
+        const r = rel[k];
+        if (!r) return;
+        const rising = r.rising.map((x) => `${x.query} (${x.growth})`);
+        const top = r.top.filter((x) => !r.rising.some((y) => y.query === x.query)).map((x) => x.query);
+        blocks.push(row({ mark: k === "brand" ? "With the brand" : "The category", title: `${lead} \u201C${r.term}\u201D`, body: rising.length ? `Rising: ${rising.join(", ")}.` : "", meta: top.length ? `Top: ${top.join(", ")}.` : !rising.length ? "Too little search for Google Trends to list related searches." : "" }));
+      });
+      blocks.push(spacer(12));
+    }
+    if (o.greenClaims) {
+      const g = o.greenClaims;
+      blocks.push(subhead({ kicker: "Green claims risk", lede: g.claims.length ? "Environmental claims on the website, screened against the FTC Green Guides, the EU rules in force since September 2026 and the UK Green Claims Code. A risk screen, not legal advice." : "No environmental claims were found on the pages read." }));
+      if (g.claims.length) blocks.push(figures(["high", "medium", "low"].map((k) => ({ n: g.counts[k], label: `${k} risk`, color: k === "medium" ? AMBER : k === "low" ? C4.positive : C4.ink }))));
+      g.claims.forEach((c) => blocks.push(row({ mark: `${c.risk} risk`, tone: sevTone[c.risk], quote: c.quote, body: c.why, meta: c.fix ? `Fix: ${c.fix}` : "" })));
+      if (g.summary) blocks.push(para2(g.summary, { color: C4.muted, size: 12.5 }, 12));
+    }
+    if (blocks.length) out.push({ title: "The view from outside", eyebrow: "How the brand shows up beyond its own channels", blocks });
+  }
+  const ch = data.channels;
+  if (ch || data.chatgptView || data.xPulse) {
+    const blocks = [];
+    if (ch?.rows?.length) {
+      const live = ch.rows.filter((r) => r.status === "active" || r.status === "discussed").length;
+      blocks.push(subhead({ kicker: "Other channels", figure: live, suffix: `/${ch.rows.length}`, lede: "Where the brand shows up beyond LinkedIn, X, Instagram and YouTube, and where people talk about it. Active: posted within a month. Quiet: within four months. Dormant: longer ago." }));
+      ch.rows.forEach((r) => blocks.push(row({ mark: STATUS_WORDS[r.status] || r.status, tone: statusTone[r.status], title: r.label, body: [r.figure != null ? `${fmtK(r.figure)} ${r.figureLabel || ""}`.trim() : "", r.last ? `Last ${r.last}` : "", r.note ? `${r.note[0].toUpperCase()}${r.note.slice(1)}` : ""].filter(Boolean).join(". "), meta: r.source || "" })));
+    }
+    if (ch?.leaders?.length) {
+      blocks.push(spacer(10), subhead({ kicker: "Leaders' own voices", lede: "Whether the people who lead the brand carry its purpose in their own channels, not only its products." }));
+      ch.leaders.forEach((l) => blocks.push(row({ mark: PURPOSE_WORDS[l.purposeTalk] || "Not confirmed", tone: l.purposeTalk === "often" ? "good" : l.purposeTalk === "sometimes" ? "mid" : "plain", title: `${l.name}${l.role ? `, ${l.role}` : ""}`, body: `Talks about the purpose: ${(PURPOSE_WORDS[l.purposeTalk] || "not confirmed").toLowerCase()}.${l.read ? ` ${l.read}` : ""}`, meta: (l.platforms || []).map((p) => [p.platform, p.followers, p.cadence].filter(Boolean).join(" ")).join(" \xB7 ") })));
+    }
+    if (ch?.reviews?.length) {
+      blocks.push(spacer(10), subhead({ kicker: "Review ratings", lede: "Out of 5, on the review sites that matter for this category." }));
+      ch.reviews.forEach((r) => blocks.push(barRow({ label: r.site, pct: r.rating / 5 * 100, value: r.rating.toFixed(1), strong: true, note: r.count != null ? `${r.count.toLocaleString("en-US")} reviews` : "" })));
+      blocks.push(spacer(12));
+    }
+    if (data.chatgptView) {
+      const v = data.chatgptView;
+      blocks.push(subhead({ kicker: "What ChatGPT tells buyers" }));
+      blocks.push(pull(v.excerpt, `Asked the way a prospective customer would ask it, through the OpenAI API with web search${v.askedAt ? ` on ${new Date(v.askedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : ""}${v.sources ? `, citing ${v.sources} source${v.sources === 1 ? "" : "s"}` : ""}. The ChatGPT app can answer a little differently.`));
+    }
+    if (data.xPulse) {
+      blocks.push(subhead({ kicker: "On X, last 90 days" }));
+      blocks.push(para2(xPulseLine(data.xPulse), {}, 18));
+    }
+    out.push({ title: "Beyond the main channels", eyebrow: "Other channels, ChatGPT and X", blocks });
+  }
+  if (data.eco) {
+    const e = data.eco;
+    const blocks = [para2(e.opening, { family: "display", size: 19, color: C4.ink, lineHeight: 1.45 }, 18)];
+    (e.opportunities || []).forEach((x) => blocks.push(row({ mark: `Lifts ${x.name}`, tone: "plain", title: Number.isFinite(Number(x.score)) ? `Now ${x.score}` : "", body: x.change })));
+    if (e.howl) {
+      blocks.push(spacer(8), subhead({ kicker: "HOWL by Antenna" }));
+      blocks.push(para2(e.howl.opener, { family: "display-italic", size: 18, color: C4.ink, lineHeight: 1.4 }, 10));
+      blocks.push(para2(e.howl.body, {}, 10));
+    }
+    out.push({ title: "How earned creative could help", eyebrow: "Earned creative", blocks });
+  }
+  return out;
+}
+var flowHeaderHeight = (first) => first ? 104 : 56;
+function flowPages(d, sections) {
+  const w = PAGE.w - PAGE.padX * 2;
+  const pages = [];
+  sections.forEach((sec) => {
+    let y = FLOW_TOP + flowHeaderHeight(true);
+    let current = { sec, first: true, items: [] };
+    sec.blocks.forEach((b, i) => {
+      const h = b(d, PAGE.padX, y, w, false);
+      const next = b.keep && sec.blocks[i + 1] ? sec.blocks[i + 1](d, PAGE.padX, y + h, w, false) : 0;
+      if (current.items.length && y + h + next > FLOW_BOTTOM) {
+        pages.push(current);
+        current = { sec, first: false, items: [] };
+        y = FLOW_TOP + flowHeaderHeight(false);
+      }
+      current.items.push({ i, y });
+      y += h;
+    });
+    pages.push(current);
+  });
+  return pages;
+}
+function pageFlow(d, data, pageNo, page) {
+  const a = pageShell(d, data, pageNo, data.totalPages);
+  const { sec, first } = page;
+  if (first) {
+    eyebrow2(d, sec.eyebrow, a.left, a.top + 38);
+    d.text(sec.title, a.left, a.top + 80, { family: "display", size: 40, color: C4.ink });
+  } else {
+    eyebrow2(d, `${sec.title}, continued`, a.left, a.top + 38);
+  }
+  page.items.forEach(({ i, y }) => sec.blocks[i](d, a.left, y, a.width, true));
+}
 function drawTeaserReport(pdf, data, { fontsReady = false } = {}) {
   const d = makeDraw(pdf, fontsReady);
   const aqPages = audiencePages(d, data);
-  const total = 5 + aqPages.length;
+  const sections = flowSections(data);
+  const lead = flowPages(d, sections.filter((s5) => s5.title !== "How earned creative could help"));
+  const tail = flowPages(d, sections.filter((s5) => s5.title === "How earned creative could help"));
+  const total = 5 + aqPages.length + lead.length + tail.length;
   data = { ...data, totalPages: total };
   pageSummary(d, data);
   pdf.addPage([PAGE.w, PAGE.h], "portrait");
@@ -104038,13 +104313,37 @@ function drawTeaserReport(pdf, data, { fontsReady = false } = {}) {
   pageAttributes(d, data, 3, 4, 8);
   pdf.addPage([PAGE.w, PAGE.h], "portrait");
   pageEvidence(d, data);
+  let n3 = 5;
+  lead.forEach((pg) => {
+    pdf.addPage([PAGE.w, PAGE.h], "portrait");
+    pageFlow(d, data, n3++, pg);
+  });
   aqPages.forEach((ideas, i) => {
     pdf.addPage([PAGE.w, PAGE.h], "portrait");
-    pageAudience(d, data, 5 + i, ideas, i === 0);
+    pageAudience(d, data, n3++, ideas, i === 0);
+  });
+  tail.forEach((pg) => {
+    pdf.addPage([PAGE.w, PAGE.h], "portrait");
+    pageFlow(d, data, n3++, pg);
   });
   pdf.addPage([PAGE.w, PAGE.h], "portrait");
   pageLevers(d, data, total);
   return pdf;
+}
+function methodNote(payload) {
+  const o = payload.outsideIn || {};
+  const reads = ["the brand's website", "a social scan", "an AI perception read with web search", "review and search signals", "an earned media scan"];
+  if (payload.chatgptView) reads.push("ChatGPT's answer to a buyer's question");
+  if (payload.xPulse) reads.push("a read of the conversation on X");
+  if (o.category) reads.push("category visibility across search and AI engines");
+  if (o.aiAccuracy) reads.push("an accuracy check of the AI engines' answers against the website");
+  if (o.timeline) reads.push("the site's purpose over time from the Internet Archive");
+  if (o.readiness) reads.push("an AI readiness check of the site");
+  if (o.shareOfSearch) reads.push("share of search and related searches from Google Trends");
+  if (o.greenClaims) reads.push("a green claims risk screen");
+  if (payload.channels) reads.push("other channels, leaders and review ratings");
+  const list2 = `${reads.slice(0, -1).join(", ")} and ${reads.at(-1)}`;
+  return `An indicative read against the Conscious Compass framework v${payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: ${list2}. Scores use the Compass rubric, judged on the evidence this read can reach. The full assessment adds answers from all six AI engines, verified channel and analytics data, technical, paid media and third-party proof audits, and expert review.${payload.audienceQuestions?.ideas?.length ? " Audience questions come from the \u201CPeople also ask\u201D questions in Google search, for the niche named from the brand's homepage. Answers were looked for on the homepage and about page only." : ""}`;
 }
 function reportData(payload) {
   const attrs = ATTRIBUTES.map((a) => ({
@@ -104061,7 +104360,7 @@ function reportData(payload) {
     framework: `Conscious Compass v${payload.frameworkVersion}`,
     overall: { score: payload.overall, band: payload.stage },
     // The four in the set the teaser was scored with (2.19).
-    pillars: lensListFor(payload.lensScores).map(([id, name]) => ({ name, score: payload.lensScores?.[id] })),
+    pillars: lensListFor(payload.lensScores).map(([id, name]) => ({ id, name, score: payload.lensScores?.[id] })),
     lensHeading: lensHeadingFor(payload.lensScores),
     limitedEvidence: !!payload.thinRecord,
     headline: payload.headline,
@@ -104074,13 +104373,29 @@ function reportData(payload) {
       tags: f.tags || []
     })),
     opportunity: payload.opportunity || "",
-    levers: (payload.services || []).map((s5) => ({ title: s5.title, attributes: s5.attributes || [], gap: s5.why, why: s5.impact })),
+    // "Beyond the catalog" marks a service this read argued for specifically (v5.7.0).
+    levers: (payload.services || []).map((s5) => ({ title: s5.title, attributes: [...s5.attributes || [], ...s5.beyondCatalogue ? ["Beyond the catalog"] : []], gap: s5.why, why: s5.impact })),
     questions: payload.fullAssessmentWouldResolve || [],
     // Already whitelisted by clientAudienceQuestions; null without ideas.
     audience: payload.audienceQuestions?.ideas?.length ? payload.audienceQuestions : null,
     xPulse: payload.xPulse || null,
     chatgptView: payload.chatgptView || null,
-    method: `An indicative read against the Conscious Compass framework v${payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: the brand's website, a social scan, an AI perception read, review and search signals, ${payload.xPulse ? "an earned media scan and a read of the conversation on X" : "and an earned media scan"}. Scores use the Compass rubric, judged on the evidence this read can reach. The full assessment adds six AI engines, verified channel data, technical and paid media audits, and expert review.${payload.audienceQuestions?.ideas?.length ? " Audience questions come from the \u201CPeople also ask\u201D questions in Google search, for the niche named from the brand's homepage. Answers were looked for on the homepage and about page only." : ""}`
+    // The further pages (v5.7.0): everything the web read shows.
+    lensEvidence: payload.lensEvidence || null,
+    negativeTriggers: payload.negativeTriggers || [],
+    thesis: payload.thesis ? {
+      present: payload.thesis.present !== false,
+      summary: payload.thesis.summary || "",
+      verdict: payload.thesis.verdict || null,
+      progress: payload.thesis.progress || null,
+      voice: payload.thesis.voice || null,
+      tenets: THESIS_TENETS.map((t) => ({ name: t.name, levelId: payload.thesis.tenets?.[t.id]?.level || null, level: levelLabel(payload.thesis.tenets?.[t.id]?.level), reason: payload.thesis.tenets?.[t.id]?.reason || "" }))
+    } : null,
+    outsideIn: payload.outsideIn || null,
+    cvSources: CV_SOURCES,
+    channels: payload.channels || null,
+    eco: buildTeaserEco(Object.fromEntries(ATTRIBUTES.map((a) => [a.id, payload.scores?.[a.id]?.score])), payload.brandName),
+    method: methodNote(payload)
   };
 }
 
@@ -104476,7 +104791,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.6.4";
+var APP_VERSION = "5.7.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -104488,7 +104803,7 @@ var CHECK_OUTCOME = { kept: "Kept", rewritten: "Rewritten", dropped: "Left out",
 function FactCheckReport({ check }) {
   const stories = Array.isArray(check?.stories) ? check.stories : [];
   const examples = Array.isArray(check?.earnedCreative) ? check.earnedCreative : [];
-  const figures = Array.isArray(check?.figures) ? check.figures : [];
+  const figures2 = Array.isArray(check?.figures) ? check.figures : [];
   const removed = [...stories, ...examples].reduce((n3, r) => n3 + (r.outcome === "kept" ? r.removed?.length || 0 : 0), 0);
   const plural6 = (n3, one, many) => `${n3} ${n3 === 1 ? one : many}`;
   const Removed = ({ list: list2 }) => list2?.length ? /* @__PURE__ */ jsx("ul", { className: "dc-np-check-rm", children: list2.map((x, k) => /* @__PURE__ */ jsxs("li", { children: [
@@ -104544,8 +104859,8 @@ function FactCheckReport({ check }) {
       e.reason ? `. ${e.reason.charAt(0).toUpperCase()}${e.reason.slice(1)}.` : "",
       e.outcome === "kept" && /* @__PURE__ */ jsx(Removed, { list: e.removed })
     ] }, k)) }),
-    figures.length > 0 && /* @__PURE__ */ jsx("h4", { className: "dc-np-check-h", children: "Figures" }),
-    /* @__PURE__ */ jsx("ul", { className: "dc-np-check-list", children: figures.map((f, k) => /* @__PURE__ */ jsxs("li", { "data-outcome": f.outcome, children: [
+    figures2.length > 0 && /* @__PURE__ */ jsx("h4", { className: "dc-np-check-h", children: "Figures" }),
+    /* @__PURE__ */ jsx("ul", { className: "dc-np-check-list", children: figures2.map((f, k) => /* @__PURE__ */ jsxs("li", { "data-outcome": f.outcome, children: [
       /* @__PURE__ */ jsx("strong", { children: f.section }),
       ": ",
       CHECK_OUTCOME[f.outcome] || f.outcome,
@@ -107781,9 +108096,9 @@ function AssessmentQualityAdmin({ currentUser, adminName }) {
       live = false;
     };
   }, []);
-  const resolve = async (row) => {
-    setBusy(row.id);
-    const { error: err } = await setAssessmentReview(row.id, { by: adminName || currentUser?.email || "admin", at: (/* @__PURE__ */ new Date()).toISOString(), note: (notes[row.id] || "").trim() });
+  const resolve = async (row2) => {
+    setBusy(row2.id);
+    const { error: err } = await setAssessmentReview(row2.id, { by: adminName || currentUser?.email || "admin", at: (/* @__PURE__ */ new Date()).toISOString(), note: (notes[row2.id] || "").trim() });
     setBusy(null);
     if (err) {
       alert(`Could not resolve: ${err.message || "unknown error"}`);
@@ -111024,29 +111339,29 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
             )
           ] })
         ] }),
-        /* @__PURE__ */ jsx(AssessBlock, { title: "Third-party & search signals", desc: "News, reviews, and what search surfaces. These feed the reputation analysis but do not count as AI engines. Auto-fetch each, then edit if needed.", children: sources.map((row) => /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
+        /* @__PURE__ */ jsx(AssessBlock, { title: "Third-party & search signals", desc: "News, reviews, and what search surfaces. These feed the reputation analysis but do not count as AI engines. Auto-fetch each, then edit if needed.", children: sources.map((row2) => /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
           /* @__PURE__ */ jsxs("div", { className: "dc-field-row", children: [
-            /* @__PURE__ */ jsxs("label", { htmlFor: `ai-${row.key}`, children: [
-              row.display || row.label,
+            /* @__PURE__ */ jsxs("label", { htmlFor: `ai-${row2.key}`, children: [
+              row2.display || row2.label,
               " ",
-              row.sub && /* @__PURE__ */ jsx("span", { className: "dc-opt", children: row.sub })
+              row2.sub && /* @__PURE__ */ jsx("span", { className: "dc-opt", children: row2.sub })
             ] }),
-            /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: row.run, disabled: !!fetching[row.label], "aria-busy": !!fetching[row.label] || void 0, children: fetching[row.label] ? "Fetching..." : "Auto-fetch" })
+            /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: row2.run, disabled: !!fetching[row2.label], "aria-busy": !!fetching[row2.label] || void 0, children: fetching[row2.label] ? "Fetching..." : "Auto-fetch" })
           ] }),
           /* @__PURE__ */ jsx(
             "textarea",
             {
               className: "dc-textarea",
-              id: `ai-${row.key}`,
-              value: row.value,
+              id: `ai-${row2.key}`,
+              value: row2.value,
               onChange: (e) => {
-                row.setter(e.target.value);
-                setAssessmentData({ [row.field]: e.target.value });
+                row2.setter(e.target.value);
+                setAssessmentData({ [row2.field]: e.target.value });
               },
-              placeholder: row.placeholder
+              placeholder: row2.placeholder
             }
           )
-        ] }, row.key)) }),
+        ] }, row2.key)) }),
         /* @__PURE__ */ jsx(AssessBlock, { title: "Assessor observations", labelFor: "ai-obs", desc: "Your observations will be included in the synthesis.", children: /* @__PURE__ */ jsx(
           "textarea",
           {
@@ -113461,7 +113776,7 @@ ${content.slice(0, 8e3)}`;
               const imp = clean5(scores[attr.id]?.impact || "").replace(/^What'?s driving it:?\s*/i, "");
               const act = clean5(scores[attr.id]?.actions || "").replace(/^To improve( the score)?:?\s*/i, "");
               const opp = clean5(scores[attr.id]?.opportunity || "");
-              const para2 = (label, text, after = 100) => new Paragraph2({ spacing: { after, ...LINE_SPACING }, children: [
+              const para3 = (label, text, after = 100) => new Paragraph2({ spacing: { after, ...LINE_SPACING }, children: [
                 ...label ? [new TextRun2({ text: `${label} `, bold: true, size: 20, font: SANS })] : [],
                 new TextRun2({ text, size: 20, font: SANS })
               ] });
@@ -113490,8 +113805,8 @@ ${content.slice(0, 8e3)}`;
                       ] }),
                       bar(sc, CW - 1440, INK, 40),
                       new Paragraph2({ spacing: { before: 120, after: 0 }, children: [] }),
-                      para2(null, findings),
-                      ...imp ? [para2("What's driving it:", imp)] : [],
+                      para3(null, findings),
+                      ...imp ? [para3("What's driving it:", imp)] : [],
                       ...act ? [new Paragraph2({ spacing: { after: 100, ...LINE_SPACING }, indent: { left: 200 }, border: { left: { style: BorderStyle2.SINGLE, size: 18, color: "D9442A", space: 8 } }, children: [
                         new TextRun2({ text: "To improve: ", bold: true, size: 20, font: SANS }),
                         new TextRun2({ text: act, size: 20, font: SANS })
@@ -114752,7 +115067,7 @@ function CompassResultsPage({ results: allResults, onUpdateResults, profile, use
       r.scores?.challenge?.count ? r.scores.challenge.netDelta ?? 0 : "",
       r.scores?.campaignLevel ?? ""
     ]);
-    const csv = [headers, ...rows].map((row) => row.map((cell2) => `"${cell2}"`).join(",")).join("\n");
+    const csv = [headers, ...rows].map((row2) => row2.map((cell2) => `"${cell2}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -116086,7 +116401,7 @@ function ComparisonPage({ results, profile, initialTab = "brands", copyDeepLink,
     ]);
     rows.unshift(["Overall Score", ...selectedBrands.map((b) => b.totalScore)]);
     rows.push(["Maturity Level", ...selectedBrands.map((b) => b.maturityLevel)]);
-    const csv = [headers, ...rows].map((row) => row.map((cell2) => `"${cell2}"`).join(",")).join("\n");
+    const csv = [headers, ...rows].map((row2) => row2.map((cell2) => `"${cell2}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -117911,7 +118226,7 @@ function ClientReportView({ payload }) {
   );
 }
 function ClientReportGate({ token }) {
-  const [row, setRow] = useState6(null);
+  const [row2, setRow] = useState6(null);
   const [status, setStatus] = useState6("loading");
   const [password, setPassword] = useState6("");
   const [payload, setPayload] = useState6(null);
@@ -117933,7 +118248,7 @@ function ClientReportGate({ token }) {
     setChecking(true);
     setError(null);
     try {
-      const p = await decryptPayload({ cipher: row.cipher, salt: row.salt, iv: row.iv }, password);
+      const p = await decryptPayload({ cipher: row2.cipher, salt: row2.salt, iv: row2.iv }, password);
       setPayload(p);
       setStatus("open");
     } catch {
@@ -117972,8 +118287,8 @@ function ClientReportGate({ token }) {
         /* @__PURE__ */ jsx("h1", { className: "text-lg font-bold text-[#15171A]", children: "Report not found" }),
         /* @__PURE__ */ jsx("p", { className: "text-sm text-[#5B6068] mt-2", children: "This link is no longer active. Contact the person who shared it with you." })
       ] }),
-      status === "locked" && row && /* @__PURE__ */ jsxs(Fragment, { children: [
-        /* @__PURE__ */ jsx("h1", { style: { fontSize: 22, fontWeight: 700, letterSpacing: "-.02em", lineHeight: 1.1 }, children: row.brand_name }),
+      status === "locked" && row2 && /* @__PURE__ */ jsxs(Fragment, { children: [
+        /* @__PURE__ */ jsx("h1", { style: { fontSize: 22, fontWeight: 700, letterSpacing: "-.02em", lineHeight: 1.1 }, children: row2.brand_name }),
         /* @__PURE__ */ jsx("p", { className: "text-[13px] text-[#5B6068] mt-2 mb-6", style: { lineHeight: 1.5 }, children: "Conscious Compass assessment. Enter the password you were given to view this report." }),
         /* @__PURE__ */ jsx(
           "input",
