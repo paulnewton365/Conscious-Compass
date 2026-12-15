@@ -48,7 +48,7 @@ test('the document: ten Letter pages, escaped, editable, no red, its assets ship
   assert.match(html, /@page\{size:8\.5in 11in;margin:0\}/);
   assert.ok((html.match(/contenteditable="true"/g) || []).length > 20);
   assert.ok(html.includes('READY_ITEM'), 'outside tiles drawn from the data');
-  assert.ok(html.includes('We can work right across the marketing mix.'));
+  assert.ok(html.includes('We can work right across the marketing mix'));
   assert.ok(html.includes('How you show up means something.'));
   assert.ok(html.includes('Prepared for Acme &lt;Heat&gt; by An Assessor'));
   assert.ok(!/C23B22|D9442A|#E53935|#FF0000/i.test(html), 'no red');
@@ -121,7 +121,7 @@ test('v5.9.2: client voice, near/mid/longer term, story ideas, coherence and the
   assert.equal(ok.starters[0].idea, 'ECO_IDEA');
   const html = m.draftHtml({ input, draft: ok });
   assert.equal((html.match(/<section class="pg"/g) || []).length, 10);
-  ['Stories worth telling.', 'IDEA_A', '“A real question?”', 'ECO_IDEA', 'ECO_TRUTH', 'COHERENCE_VERDICT', 'COHERENCE_NEXT', 'How joined-up your marketing is', 'Our eight attributes inform these four foundations', 'Your</span><span>team', 'Iterative, modular and scalable', 'Near, mid and longer term'].forEach(x => assert.ok(html.includes(x), x));
+  ['Stories worth telling.', 'IDEA_A', '“A real question?”', 'ECO_IDEA', 'ECO_TRUTH', 'COHERENCE_VERDICT', 'COHERENCE_NEXT', 'How joined-up your marketing is', 'Our eight attributes inform these four foundations', 'Your<br>team', 'Iterative, modular and scalable', 'We usually start here, but we plug in wherever you need us', 'texture-ember.jpg', 'Brand identity &amp; messaging', 'One plan that orchestrates every channel', 'Near, mid and longer term'].forEach(x => assert.ok(html.includes(x), x));
   assert.equal(m.HOW_WE_WORK.length, 6);
   assert.ok(!html.includes('bdi.style.zoom'), 'pages scale with a transform, never zoom');
   assert.ok(!/\d+\s*(days|weeks|months)/i.test(html.replace(/twelve months/g, '')), 'no implementation timings');

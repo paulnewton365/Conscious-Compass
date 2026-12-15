@@ -193,35 +193,61 @@ export const CAPABILITIES = [
   ['Content production', 'Long-form content, reports and thought leadership written in-house and atomized across channels, plus case studies, video and webinars.'],
   ['Web and digital', 'Websites from prototype to build, with SEO and AI search optimization so buyers and AI assistants find the right company.'],
   ['Social media', 'Brand and executive channels on one calendar, with community management and paid.'],
-  ['Demand generation', 'Account-based marketing, paid social and search, and CRM nurture.'],
-  ['Measurement', 'One monthly dashboard covering share of voice, message pull-through, engagement, qualified traffic and pipeline.'],
+  ['Demand generation and measurement', 'Account-based marketing, paid social and search, and CRM nurture, with one dashboard for share of voice, engagement, qualified traffic and pipeline.'],
 ];
-// How we work: six modules around your team (after the approach slide in
-// Antenna's proposals). Discovery is where this assessment already sits.
+// How we work, drawn like the approach slide in Antenna's proposals: six
+// modules in a hexagon around your team, dashed arrows between them and to
+// the centre, on the warm ember texture. Discovery is where this assessment
+// already sits.
+const ICONS = {
+  search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5.6 1.1.6 1.7V16h6v-.5c0-.6 0-1.2.6-1.7A6 6 0 0 0 12 3z"/>',
+  pencil: '<path d="M4 20l4.2-1L19 8.2 15.8 5 5 15.8z"/><path d="M13.8 7l3.2 3.2"/>',
+  layers: '<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/>',
+  broadcast: '<circle cx="9" cy="12" r="1.6" fill="currentColor"/><path d="M13 8.6a5 5 0 0 1 0 6.8M16 6a8.6 8.6 0 0 1 0 12"/>',
+};
 export const HOW_WE_WORK = [
-  ['Discovery', 'This assessment, plus interviews and research to fill any gaps.'],
-  ['Strategy', 'A clear strategy for a differentiated, inspiring and understood brand.'],
-  ['Identity and messaging', 'Visual and verbal identity, and the messaging framework.'],
-  ['Build', 'Website, campaigns, content and brand collateral.'],
-  ['Launch', 'Internal and external launch, with an integrated campaign.'],
-  ['Measure', 'What moved, reported against the goals we set together.'],
+  ['Discovery', 'This assessment, plus interviews and desk research to fill any gaps', 'search'],
+  ['Strategy', 'A clear strategy for a differentiated, inspiring and understood brand.', 'target'],
+  ['Naming', 'A naming brief and a name, if the chosen brand model needs one', 'bulb'],
+  ['Brand identity & messaging', 'Visual and verbal identity, and the messaging framework.', 'pencil'],
+  ['Build', 'Website, campaigns, brand collateral and asset migration', 'layers'],
+  ['Launch', 'Internal and external brand launch with an associated campaign', 'broadcast'],
 ];
 export const WHAT_YOU_GET = [
-  'One integrated plan that orchestrates every channel',
-  'One point of contact and a shared approvals calendar',
-  'A review at the end of every module',
-  'Measurement that shows what moved, and why',
+  'A brand strategy leadership can sign off',
+  'Positioning and a narrative built for your audiences',
+  'A name, only if the chosen model needs one',
+  'A visual and verbal identity, with guidelines',
+  'A refreshed website and core collateral',
+  'Asset migration, if the brand changes',
+  'An internal launch for employees and partners',
+  'An external launch with an integrated campaign',
+  'One plan that orchestrates every channel',
 ];
-const cycle = () => {
-  const W = 430, H = 300, cx = 215, cy = 150, R = 96;
-  const nodes = HOW_WE_WORK.map(([t, d], i) => {
-    const ang = -Math.PI / 2 + i * Math.PI / 3;
-    const x = cx + Math.cos(ang) * R, y = cy + Math.sin(ang) * R;
-    const side = Math.abs(Math.cos(ang)) < 0.1 ? (y < cy ? 'top' : 'bottom') : Math.cos(ang) > 0 ? 'right' : 'left';
-    const box = { top: `left:${x - 75}px;bottom:${H - y + 14}px;width:150px;text-align:center`, bottom: `left:${x - 75}px;top:${y + 14}px;width:150px;text-align:center`, right: `left:${x + 16}px;top:${y - 16}px;width:112px`, left: `left:${x - 128}px;top:${y - 16}px;width:112px;text-align:right` }[side];
-    return `<span class="cy-dot${i === 0 ? ' on' : ''}" style="left:${x - 8}px;top:${y - 8}px"></span><div class="cy-l" style="${box}"><span class="cy-t">${esc(t)}</span><span class="cy-d">${esc(d)}</span></div>`;
+const modular = () => {
+  const W = 486, H = 392, cx = 250, cy = 222, dx = 98, dy = 76, S = 36;
+  const pos = [[cx, cy - 2 * dy + 4], [cx + dx, cy - dy + 4], [cx + dx, cy + dy - 4], [cx, cy + 2 * dy - 4], [cx - dx, cy + dy - 4], [cx - dx, cy - dy + 4]];
+  // A dashed line with a small lime arrowhead at fraction t, pointing from a to b.
+  const arrow = ([x1, y1], [x2, y2], t) => { const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI; return `<path d="M -4 -3.5 L 4 0 L -4 3.5 z" fill="${LIME}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})"/>`; };
+  const trim = ([x1, y1], [x2, y2], d1, d2) => { const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L; return [[x1 + ux * d1, y1 + uy * d1], [x2 - ux * d2, y2 - uy * d2]]; };
+  const lines = [];
+  pos.forEach((p, i) => {
+    const [a, b] = trim(p, pos[(i + 1) % 6], 26, 26);
+    lines.push(`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`, arrow(a, b, 0.5));
+    const [c, d] = trim([cx, cy], p, 42, 26);
+    lines.push(`<line x1="${c[0].toFixed(1)}" y1="${c[1].toFixed(1)}" x2="${d[0].toFixed(1)}" y2="${d[1].toFixed(1)}"/>`, arrow(c, d, 0.78), arrow(d, c, 0.78));
+  });
+  const nodes = HOW_WE_WORK.map(([t, d, ic], i) => {
+    const [x, y] = pos[i];
+    const left = i === 4 || i === 5;
+    const box = left ? `right:${W - x + S / 2 + 10}px;top:${y - S / 2 - 2}px;width:116px;text-align:right` : `left:${x + S / 2 + 10}px;top:${y - S / 2 - 2}px;width:${i === 0 || i === 3 ? 196 : 112}px`;
+    return `<span class="mo-sq" style="left:${x - S / 2}px;top:${y - S / 2}px;width:${S}px;height:${S}px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[ic]}</svg></span><div class="mo-l" style="${box}"><span class="mo-t">${esc(t)}</span><span class="mo-d">${esc(d)}</span></div>`;
   }).join('');
-  return `<div class="cy" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" aria-hidden="true" style="position:absolute;left:0;top:0"><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"/>${[-Math.PI / 3, Math.PI / 3 * 2].map(t => { const px = cx + Math.cos(t) * R, py = cy + Math.sin(t) * R, tx = -Math.sin(t), ty = Math.cos(t); const wing = (sg) => { const c = Math.cos(sg * 2.5), sn = Math.sin(sg * 2.5); return `${(px + 8 * (tx * c - ty * sn)).toFixed(1)},${(py + 8 * (tx * sn + ty * c)).toFixed(1)}`; }; return `<polyline points="${wing(1)} ${px.toFixed(1)},${py.toFixed(1)} ${wing(-1)}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`; }).join('')}</svg><div class="cy-c"><span>Your</span><span>team</span></div>${nodes}</div>`;
+  const [dxp, dyp] = pos[0];
+  const callout = `<div class="mo-call" style="left:${dxp + 8}px;top:0">We usually start here, but we plug in wherever you need us</div><svg width="${W}" height="${H}" aria-hidden="true" style="position:absolute;left:0;top:0;overflow:visible"><path d="M ${dxp + 4} 12 C ${dxp - 6} 12, ${dxp - 6} 22, ${dxp - 6} ${dyp - S / 2 - 18}" fill="none" stroke="${LIME}" stroke-width="1.5"/><path d="M ${dxp - 10.5} ${dyp - S / 2 - 20} L ${dxp - 6} ${dyp - S / 2 - 12} L ${dxp - 1.5} ${dyp - S / 2 - 20}" fill="none" stroke="${LIME}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  return `<div class="mo" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" aria-hidden="true" style="position:absolute;left:0;top:0"><g stroke="rgba(255,255,255,0.55)" stroke-width="1.2" stroke-dasharray="4 4" fill="none">${lines.filter(l => l.startsWith('<line')).join('')}</g>${lines.filter(l => !l.startsWith('<line')).join('')}<circle cx="${cx}" cy="${cy}" r="38" fill="rgba(255,255,255,0.16)"/></svg><div class="mo-c" style="left:${cx - 38}px;top:${cy - 38}px">Your<br>team</div>${nodes}${callout}</div>`;
 };
 export const FOUNDATIONS = [
   ['Relevance', 'You speak to what your audiences need now.'],
@@ -427,20 +453,16 @@ ${draft.starters.length ? `<div style="display:grid;grid-template-columns:repeat
 </div>`);
 
   const caps = page(9, 'About Antenna Group', `
-<div class="ph"><span class="lbl" style="color:${SLATE}">Antenna capabilities</span>
-<h1 class="h1">We can work right across the marketing mix.</h1>
-<p class="lede">One integrated strategy informs the whole mix: brand sets the story, earned media builds credibility, creative and content extend reach, and measurement ties the work to results.</p>
-<p style="font-size:11px;color:${SLATE}"><b style="color:${INK}">Where we work:</b> ${SECTORS.map(esc).join(' · ')}</p></div>
-<div class="sec"><span class="sec-t">How we work</span><span class="sec-m">Built around your team</span></div>
-<div style="display:grid;grid-template-columns:250px 1fr;gap:20px;align-items:center">
-<div style="display:flex;flex-direction:column;gap:12px">
-<p style="font-size:13px;line-height:1.45">We usually start with discovery, and this assessment has already begun it. From there we plug in wherever you need us.</p>
-<div style="display:flex;flex-direction:column;gap:0">${WHAT_YOU_GET.map(x => `<p style="font-size:11px;line-height:1.35;border-top:1px solid ${HAIR};padding:6px 0">${esc(x)}</p>`).join('')}</div>
-<div style="background:${SAND};padding:10px 12px;display:flex;flex-direction:column;gap:3px"><span style="font-size:12px;font-weight:600">Iterative, modular and scalable</span><span style="font-size:10.5px;line-height:1.4">Every module ends in a review. We loop back when what we learn changes the answer.</span></div>
+<div class="tx-ember" style="background-color:#2A2622;color:#FFFFFF;padding:20px 22px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600;color:${LIME}">Our approach</span><span style="font-size:27px;font-weight:600;letter-spacing:-0.02em;line-height:1.1">Built around your team</span></div>
+<div style="display:grid;grid-template-columns:176px 1fr;gap:14px">
+<div style="display:flex;flex-direction:column"><span class="lbl" style="font-size:8.5px;color:${LIME};margin-bottom:6px">What you get</span>${WHAT_YOU_GET.map((x, i) => `<p style="font-size:10.5px;line-height:1.3;padding:6px 0;${i ? 'border-top:1px solid rgba(255,255,255,0.18)' : ''}">${esc(x)}</p>`).join('')}</div>
+<div style="display:flex;flex-direction:column;gap:0"><span class="lbl" style="font-size:8.5px;color:${LIME}">This is how we get there</span>${modular()}</div>
 </div>
-<div style="display:flex;justify-content:center">${cycle()}</div>
+<div style="border-left:3px solid ${LIME};background:rgba(255,255,255,0.07);padding:7px 12px;display:flex;flex-direction:column;gap:1px"><span style="font-size:13px;font-weight:600;color:${LIME}">Iterative, modular and scalable</span><span style="font-size:10px;color:rgba(255,255,255,0.85)">Every module ends in a review. We loop back when learning changes the answer.</span></div>
 </div>
-<div class="sec"><span class="sec-t">Capabilities</span><span class="sec-m">Right across the marketing mix</span></div>
+<div class="sec"><span class="sec-t">We can work right across the marketing mix</span><span class="sec-m">Antenna capabilities</span></div>
+<p style="font-size:11px;color:${SLATE}"><b style="color:${INK}">Where we work:</b> ${SECTORS.map(esc).join(' · ')}</p>
 <div class="capg">${CAPABILITIES.map(([t, d]) => `<div><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div>`);
 
   const back = `<section class="pg" style="background:${LIME}">
@@ -475,6 +497,7 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .lbl{font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase}
 .tx-sky{background-image:url('${A('texture-sky.jpg')}');background-size:cover;background-position:center}
 .tx-teal{background-image:url('${A('texture-teal.jpg')}');background-size:cover;background-position:center}
+.tx-ember{background-image:url('${A('texture-ember.jpg')}');background-size:cover;background-position:center}
 .hd{height:64px;flex-shrink:0;margin:0 48px;border-bottom:1px solid ${HAIR};display:flex;align-items:center;justify-content:space-between}
 .hd-r{display:flex;align-items:center;gap:10px}.vr{width:1px;height:14px;background:${HAIR}}
 .bd{flex:1;min-height:0;overflow:hidden;padding:20px 48px 0}.bdi{display:flex;flex-direction:column;gap:12px}
@@ -502,8 +525,8 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .rec{display:flex;flex-direction:column;gap:6px;border-top:1px solid ${HAIR};padding-top:10px}.rec-n{font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:1}.rec-t{font-size:15px;font-weight:600}.rec-d{font-size:11.5px;line-height:1.45}.tag{align-self:flex-start;background:${LIME};padding:1px 6px;font-size:8.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase}
 .cap{display:flex;flex-direction:column;font-size:10.5px;line-height:1.4;margin-top:4px}.cap-r{display:grid;grid-template-columns:200px minmax(0,1fr);border-bottom:1px solid ${HAIR}}.cap-r>div{padding:7px 14px}.cap-r>div:first-child{background:${SAND}}.cap-h{border-bottom:2px solid ${INK}}.cap-h .lbl{color:${SLATE}}
 .coh{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.coh-s{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-top:3px solid ${HAIR};font-size:10px;line-height:1.2;color:${SLATE}}.coh-s span:first-child{font-size:15px;font-weight:600}.coh-s.done{border-top-color:${INK};color:${INK}}.coh-s.on{background:${LIME};border-top-color:${INK};color:${INK};font-weight:600}
-.cy{position:relative;flex:none}.cy-dot{position:absolute;width:16px;height:16px;border-radius:50%;background:#FFFFFF;border:2px solid ${INK}}.cy-dot.on{background:${LIME}}.cy-l{position:absolute;display:flex;flex-direction:column;gap:2px}.cy-t{font-size:12px;font-weight:600;line-height:1.2}.cy-d{font-size:9.5px;line-height:1.35;color:${SLATE}}.cy-c{position:absolute;left:165px;top:100px;width:100px;height:100px;border-radius:50%;background:${INK};color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;font-weight:600;line-height:1.1}
-.capg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}.capg>div{display:flex;flex-direction:column;gap:2px;border-top:1px solid ${HAIR};padding:7px 0;font-size:10.5px;line-height:1.38}.capg b{font-size:12px;font-weight:600}
+.mo{position:relative;flex:none;margin-top:4px}.mo-sq{position:absolute;background:${LIME};color:${INK};display:flex;align-items:center;justify-content:center}.mo-l{position:absolute;display:flex;flex-direction:column;gap:2px}.mo-t{font-size:13px;font-weight:600;line-height:1.15}.mo-d{font-size:9.5px;line-height:1.35;color:rgba(255,255,255,0.88)}.mo-c{position:absolute;width:76px;height:76px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;font-weight:600;line-height:1.15}.mo-call{position:absolute;width:250px;font-size:11px;font-style:italic;font-weight:600;line-height:1.3;color:${LIME}}
+.capg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px}.capg>div{display:flex;flex-direction:column;gap:2px;border-top:1px solid ${HAIR};padding:7px 0;font-size:10px;line-height:1.36}.capg b{font-size:12px;font-weight:600}
 [contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
 .bar-top{position:sticky;top:0;z-index:5;background:${INK};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK};border:0;padding:8px 14px;cursor:pointer}
 @media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
