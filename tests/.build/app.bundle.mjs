@@ -36943,9 +36943,9 @@ Return valid JSON only, no prose, no fences:
 }
 function parseSubtopics(raw, brandName = "", max2 = 5) {
   const parsed = jsonFrom(raw);
-  const brand = normQ2(brandName);
+  const brand = normQ(brandName);
   const seen = /* @__PURE__ */ new Set();
-  const subtopics = (Array.isArray(parsed.subtopics) ? parsed.subtopics : []).map((s5) => ({ name: clean5(s5?.name, 60), query: clean5(s5?.query, 120) })).filter((s5) => s5.query && s5.name).filter((s5) => !brand || !normQ2(s5.query).includes(brand)).filter((s5) => !seen.has(normQ2(s5.query)) && seen.add(normQ2(s5.query))).slice(0, max2);
+  const subtopics = (Array.isArray(parsed.subtopics) ? parsed.subtopics : []).map((s5) => ({ name: clean5(s5?.name, 60), query: clean5(s5?.query, 120) })).filter((s5) => s5.query && s5.name).filter((s5) => !brand || !normQ(s5.query).includes(brand)).filter((s5) => !seen.has(normQ(s5.query)) && seen.add(normQ(s5.query))).slice(0, max2);
   if (!subtopics.length) throw new Error("No usable subtopics came back.");
   return { niche: clean5(parsed.niche || parsed.category, 90).replace(/[.\s]+$/, ""), subtopics, markets: Array.isArray(parsed.markets) ? parsed.markets : [] };
 }
@@ -36965,7 +36965,7 @@ async function harvestQuestions(subtopics, { fetchImpl, mode = "full" } = {}) {
   let searches = 0;
   const add = (q, subtopic, depth) => {
     const text = clean5(q?.question, 200);
-    const key = normQ2(text);
+    const key = normQ(text);
     if (!text || seen.has(key) || questions.length >= m.maxQuestions) return null;
     seen.add(key);
     const entry = { id: `q${questions.length + 1}`, question: text, subtopic, depth, snippet: clean5(q?.snippet, 280), source: clean5(q?.source, 80), link: String(q?.link || "").slice(0, 300) };
@@ -37217,7 +37217,7 @@ async function buildIdeasWorkbook(brand, record, exportedAt = /* @__PURE__ */ ne
   zip.file("xl/worksheets/sheet2.xml", sheet(qCols, qXml, 1));
   return { zip, rows, filename: ideasFilename(brand, exportedAt) };
 }
-var AQ_VERSION, AQ_LOCATION, AQ_MODES, searchBudget, GAPS, GAP_LABEL, aqSource, FORMATS, AQ_COPY, clean5, normQ2, ATTR_IDS, attrName, jsonFrom, brandLine, pagesBlock, MULTI_MARKET_STAGES, GL_CODES, isMultiMarket, NotConfiguredError, GAP_ORDER, introFor, IDEA_COLUMNS, ideasFilename;
+var AQ_VERSION, AQ_LOCATION, AQ_MODES, searchBudget, GAPS, GAP_LABEL, aqSource, FORMATS, AQ_COPY, clean5, normQ, ATTR_IDS, attrName, jsonFrom, brandLine, pagesBlock, MULTI_MARKET_STAGES, GL_CODES, isMultiMarket, NotConfiguredError, GAP_ORDER, introFor, IDEA_COLUMNS, ideasFilename;
 var init_audienceQuestions = __esm({
   "src/lib/audienceQuestions.js"() {
     init_rubric();
@@ -37249,7 +37249,7 @@ var init_audienceQuestions = __esm({
       none: "Google returned too few questions about this niche to build ideas on. Nothing has been invented to fill the gap."
     };
     clean5 = (v, n3 = 300) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
-    normQ2 = (q) => String(q || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    normQ = (q) => String(q || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
     ATTR_IDS = ATTRIBUTES.map((a) => a.id);
     attrName = (id) => ATTRIBUTES.find((a) => a.id === id)?.name || id;
     jsonFrom = (raw) => {
@@ -100524,7 +100524,7 @@ function draftPrompt(input) {
     const s5 = a.scores?.[x.id] || {};
     return `${x.id} (${x.name}, ${x.fullName}) ${s5.score ?? "-"}/100. Findings: ${clip6(s5.findings || s5.summary, 500)} Driving it: ${clip6(s5.impact, 250)} To improve: ${clip6(s5.actions, 250)}`;
   }).join("\n");
-  return `You are a senior brand strategist at Antenna Group writing a short report from a finished Conscious Compass assessment of ${a.brandName} (${a.websiteUrl}). It goes to the client's leadership team and has to be useful on its own: what we found, why it matters to their business, and what to do about it. Write as a trusted partner speaking to senior clients: respectful, confident and generous about what is working, candid and constructive about what is not, never scolding or alarmist. Write to them as "you" and about Antenna as "we". It will be laid out as a designed ten-page report, so every field has a strict word limit. Plain, specific language: name the actual channel, claim, competitor or finding rather than speaking in generalities. US English. No em dashes or en dashes. No exclamation marks. No jargon such as "leverage", "synergy" or "holistic", and none of our internal terms: do not say "read", "teaser", "assessor", "signals", "lever", "lift" or "rescore"; say "this assessment" or "we found". Do not state or imply any timing, duration, date or deadline for the work (no days, weeks, months or quarters); describe sequence only as near term, mid term and longer term. No figures, names or facts that are not in the material below. Do not mention scores the material does not give. Avoid absolute judgements: do not describe how a brand or a competitor performs as "zero", "none", "never" or "nobody"; lean into less absolute words such as "few", "little", "rarely" or "barely". A figure from the material may still be quoted as a figure.
+  return `You are a senior brand strategist at Antenna Group writing a short report from a finished Conscious Compass assessment of ${a.brandName} (${a.websiteUrl}). It goes to the client's leadership team and has to be useful on its own: what we found, why it matters to their business, and what to do about it. Write as a trusted partner speaking to senior clients: respectful, confident and generous about what is working, candid and constructive about what is not, never scolding or alarmist. Write to them as "you" and about Antenna as "we". It will be laid out as a designed report of nine to thirteen pages, so every field has a strict word limit. Plain, specific language: name the actual channel, claim, competitor or finding rather than speaking in generalities. US English. No em dashes or en dashes. No exclamation marks. No jargon such as "leverage", "synergy" or "holistic", and none of our internal terms: do not say "read", "teaser", "assessor", "signals", "lever", "lift" or "rescore"; say "this assessment" or "we found". Do not state or imply any timing, duration, date or deadline for the work (no days, weeks, months or quarters); describe sequence only as near term, mid term and longer term. No figures, names or facts that are not in the material below. Do not mention scores the material does not give. Avoid absolute judgements: do not describe how a brand or a competitor performs as "zero", "none", "never" or "nobody"; lean into less absolute words such as "few", "little", "rarely" or "barely". A figure from the material may still be quoted as a figure.
 
 THE ASSESSMENT
 Overall ${a.overall}/100, ${a.stage}.${a.benchmark ? ` Sector average ${a.benchmark.avg} (${a.benchmark.label}).` : ""}
@@ -100538,7 +100538,8 @@ ${attrs}
 STEP READOUTS
 Website: ${clip6(a.readouts?.website, 900)}
 Social: ${clip6(a.readouts?.social, 700)}
-AI reputation: ${clip6(a.readouts?.ai, 700)}
+AI reputation: ${clip6(a.readouts?.ai, 1500)}
+Reddit: ${clip6(a.reddit, 1200) || "Not gathered."}
 Earned media: ${clip6(a.readouts?.earned, 700)}
 
 THE VIEW FROM OUTSIDE
@@ -100558,8 +100559,8 @@ RECOMMENDATIONS IN THE REPORT
 ${(a.recommendations || []).slice(0, 6).map((r, i) => `${i + 1}. ${r.title}: ${clip6(r.description, 260)} Benefit: ${clip6(r.impact, 160)}`).join("\n") || "None."}
 
 Return JSON only:
-{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 16 words on what drives this score","move":"at most 12 words on the one thing that would raise it"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","implications":["3 items, each at most 22 words: what the outside view means for you and what to do about it"],"recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"Near term | Mid term | Longer term","title":"at most 5 words","text":"at most 24 words, with no timings"}],"stories":[{"title":"at most 9 words: a story or content idea","format":"at most 3 words, such as Explainer, Case study or Op-ed","channel":"at most 3 words","text":"at most 30 words: the angle and why the audience cares"}],"starters":[{"idea":"at most 28 words: an earned creative thought starter, an early idea to explore together, not a finished campaign","builtOn":"at most 16 words: the brand truth it builds on","change":"at most 14 words: what it would change for you"}],"aiLede":"how the AI engines describe you and what that means when buyers ask them, at most 40 words; empty if no engine answers are given","aiViews":[{"engine":"the engine's name as given above","says":"at most 18 words: how it describes you","quote":"at most 25 words copied exactly, word for word, from that engine's answer above"}],"aiIdeal":"at most 30 words: what you would want the engines to say about you, in your own voice","webLede":"at most 45 words: what your website and messaging do well and where they fall short; empty if no copy audit is given","sustainLede":"at most 45 words on how you tell your sustainability story; empty if not gathered","compareLede":"at most 40 words: how you compare with the competitors named in the material; empty if none are named","nextSteps":"how we would start working together, at most 40 words, with no timings"}
-Exactly 3 strengths, 3 priorities, 3 implications, 4 recommendations, 3 roadmap phases (near term, mid term, longer term, in that order), 4 stories and 3 starters. The recommendations come from the report's recommendations, in your words, most valuable first. Stories come from the story material where it is given, otherwise from the findings; each must be something this brand can credibly tell. Starters come from the earned creative starters where given. aiViews: one per engine whose answer is given above, at most 6; a quote must appear word for word in that engine's answer, or leave it empty.`;
+{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 40 words: what drives this score, citing the evidence we found","move":"at most 22 words: the one thing that would raise it, and why it would work"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"Near term | Mid term | Longer term","title":"at most 5 words","text":"at most 24 words, with no timings"}],"stories":[{"title":"at most 9 words: a story or content idea","format":"at most 3 words, such as Explainer, Case study or Op-ed","channel":"at most 3 words","text":"at most 30 words: the angle and why the audience cares"}],"starters":[{"idea":"at most 28 words: an earned creative thought starter, an early idea to explore together, not a finished campaign","builtOn":"at most 16 words: the brand truth it builds on","change":"at most 14 words: what it would change for you"}],"aiLede":"how the AI engines describe you and what that means when buyers ask them, at most 40 words; empty if no engine answers are given","aiSynthesis":"at most 70 words: the synthesis of what the engines conclude, where they agree, where they differ and what that means when buyers ask them","aiViews":[{"engine":"the engine's name as given above","concludes":"at most 28 words: the conclusion this engine reaches about you"}],"reddit":{"summary":"at most 50 words: what people on Reddit say about you, or that there is little discussion","tone":"positive | mixed | negative | quiet"},"aiIdeal":"at most 30 words: what you would want the engines to say about you, in your own voice","webLede":"at most 45 words: what your website and messaging do well and where they fall short; empty if no copy audit is given","sustainLede":"at most 45 words on how you tell your sustainability story; empty if not gathered","nextSteps":"how we would start working together, at most 40 words, with no timings"}
+Exactly 3 strengths, 3 priorities, 4 recommendations, 3 roadmap phases (near term, mid term, longer term, in that order), 4 stories and 3 starters. The recommendations come from the report's recommendations, in your words, most valuable first. Stories come from the story material where it is given, otherwise from the findings; each must be something this brand can credibly tell. Starters come from the earned creative starters where given. aiViews: one per engine whose answer is given above, at most 6. reddit: empty summary if Reddit was not gathered.`;
 }
 var HORIZONS = ["Near term", "Mid term", "Longer term"];
 var TIMING = /\b(\d+\s*(?:-|to)?\s*\d*\s*(?:days?|weeks?|months?|quarters?|years?)|first (?:30|60|90)|Q[1-4])\b/i;
@@ -100578,11 +100579,6 @@ var CLIENT_WORDS = [
 ];
 var clientVoice = (t) => CLIENT_WORDS.reduce((x, [re, to]) => x.replace(re, to), String(t ?? ""));
 var voiced = (v) => typeof v === "string" ? clientVoice(v) : Array.isArray(v) ? v.map(voiced) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, voiced(x)])) : v;
-var normQ = (t) => String(t ?? "").toLowerCase().replace(/[“”"‘’'`]/g, "").replace(/[—–-]/g, " ").replace(/[.…]+$/g, "").replace(/\s+/g, " ").trim();
-var quoteIn = (quote, answer) => {
-  const q = normQ(quote);
-  return q.length >= 12 && normQ(answer).includes(q);
-};
 var firstJson = (raw) => {
   if (raw && typeof raw === "object") return raw;
   const t = String(raw || "").replace(/```(?:json)?/gi, "");
@@ -100621,8 +100617,8 @@ function normalizeDraft(raw, input) {
     summary: clip6(j.summary, 480) || clip6(input.conclusion, 480),
     attributes: Object.fromEntries(ATTRIBUTES.map((a) => {
       const v = j.attributes?.[a.id];
-      const drives = clip6(typeof v === "string" ? v : v?.drives, 120) || clip6(s5[a.id]?.findings || s5[a.id]?.summary || a.description, 120);
-      const move = clip6(typeof v === "object" ? v?.move : "", 90) || clip6(String(s5[a.id]?.actions || "").replace(/^To improve( the score)?:?\s*/i, ""), 90);
+      const drives = clip6(typeof v === "string" ? v : v?.drives, 280) || clip6(s5[a.id]?.findings || s5[a.id]?.summary || a.description, 280);
+      const move = clip6(typeof v === "object" ? v?.move : "", 170) || clip6(String(s5[a.id]?.actions || "").replace(/^To improve( the score)?:?\s*/i, ""), 170);
       return [a.id, { drives, move }];
     })),
     strengths: list2(j.strengths, 3, byScore.slice(0, 3).map(({ a }) => ({ title: a.name, text: clip6(s5[a.id]?.findings || a.description, 200) }))),
@@ -100655,10 +100651,11 @@ function normalizeDraft(raw, input) {
         const eng = AI_ENGINES.find((e) => e.name.toLowerCase() === name || e.key === name);
         if (!eng || !input.aiAnswers?.[eng.key] || seen.has(eng.key)) return null;
         seen.add(eng.key);
-        const q = String(x?.quote || "").trim();
-        return { key: eng.key, engine: eng.name, says: clip6(clientVoice(x?.says), 140), quote: q && q.length <= 220 && quoteIn(q, input.aiAnswers[eng.key]) ? q : "" };
-      }).filter((x) => x && (x.says || x.quote)).slice(0, 6);
+        return { key: eng.key, engine: eng.name, concludes: clip6(clientVoice(x?.concludes || x?.says), 200) };
+      }).filter((x) => x && x.concludes).slice(0, 6);
     })(),
+    aiSynthesis: clip6(j.aiSynthesis, 480),
+    reddit: input.reddit && clip6(j.reddit?.summary, 360) ? { summary: clip6(j.reddit.summary, 360), tone: ["positive", "mixed", "negative", "quiet"].includes(j.reddit?.tone) ? j.reddit.tone : "mixed" } : null,
     aiIdeal: clip6(j.aiIdeal, 220),
     webLede: clip6(j.webLede, 340),
     sustainLede: clip6(j.sustainLede, 340),
@@ -100832,6 +100829,7 @@ function outsideTiles(o = {}, conv = null, audit = null) {
   }
   return tiles.slice(0, 6);
 }
+var SHOW_OUTSIDE = false;
 function compareRows(input) {
   const o = input.outsideIn || {};
   const audit = input.copyAudit;
@@ -100892,15 +100890,16 @@ function draftHtml({ input, draft, origin = "", assessor = null, contact = null,
   const thesis = input.sustainability?.present ? input.sustainability : null;
   const green = o.greenClaims?.claims?.length ? o.greenClaims : null;
   const cmp = compareRows(input);
-  const has = { ai: !!(draft.aiViews?.length || conv || o.aiAccuracy), web: !!audit, sus: !!(thesis || green) };
+  const has = { outside: SHOW_OUTSIDE, ai: !!(draft.aiViews?.length || draft.aiSynthesis || conv || o.aiAccuracy || draft.reddit), web: !!audit, web2: !!(audit?.recommendations?.length || audit?.copy?.length), sus: !!(thesis || green) };
   const plan = [
     ["compass", "The Compass"],
     ["score", "Your score"],
     ["attrs", "Eight attributes"],
     ["found", "What we found"],
-    ["outside", "From outside"],
+    ...has.outside ? [["outside", "From outside"]] : [],
     ...has.ai ? [["ai", "What AI says"]] : [],
     ...has.web ? [["web", "Your website"]] : [],
+    ...has.web2 ? [["web2", "Sharpen it"]] : [],
     ...has.sus ? [["sus", "Sustainability"]] : [],
     ["recs", "What to do"],
     ["stories", "Story ideas"],
@@ -100992,8 +100991,7 @@ ${maturityStrip(input.overall)}
     const sc = Number(input.scores?.[a.id]?.score) || 0;
     return `<div class="att"><div class="att-h"><span class="att-t">${esc2(a.name)}</span><span class="att-n"${topTwo.has(a.id) ? ` style="background:${LIME};padding:1px 5px"` : ""}>${sc}</span></div><span class="att-s">${esc2(a.fullName)} \xB7 ${esc2(getMaturityStage(sc).name)}</span><span class="att-b"><span style="width:${sc}%"></span></span>${ed("p", draft.attributes[a.id].drives, 'class="att-d"')}${draft.attributes[a.id].move ? `<p class="att-m"><b>To raise it:</b> <span contenteditable="true">${esc2(draft.attributes[a.id].move)}</span></p>` : ""}</div>`;
   }).join("")}</div>
-<div class="sec"><span class="sec-t">From strongest to weakest</span></div>
-${bars(sorted.map(({ a, sc }) => ({ label: a.name, value: sc, strong: topTwo.has(a.id) })), { w: 470 })}`);
+`);
   const found = page(num7.found, "What we found", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">What we found</span>
 <h1 class="h1">What is working, and what holds you back.</h1></div>
@@ -101012,7 +101010,7 @@ ${(() => {
 </div>` : `<div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Out of 100</span></div>
 <div class="g4">${(input.lenses || []).map((l) => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc2(l.name)}</span><span class="lens-n">${l.score}</span></div><span class="att-b"><span style="width:${l.score}%"></span></span><span class="lens-d">${esc2((FOUNDATIONS.find((f) => f[0] === l.name) || [])[1] || "")}</span></div>`).join("")}</div>`}
 ${draft.opportunity ? `<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start"><span class="lbl" style="color:${LIME};padding-top:4px">The biggest opportunity</span>${ed("p", draft.opportunity, 'style="font-size:17px;line-height:1.4;font-weight:500"')}</div>` : ""}`);
-  const outside = page(num7.outside, "The view from outside", `
+  const outside = !has.outside ? "" : page(num7.outside, "The view from outside", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">The view from outside</span>
 <h1 class="h1">How you show up beyond your own channels.</h1>
 ${draft.outside ? ed("p", draft.outside, 'class="lede"') : '<p class="lede">What buyers, search engines and AI engines see when they look for you or your category.</p>'}</div>
@@ -101031,8 +101029,10 @@ ${draft.implications.length ? `<div style="background:${SAND2};padding:16px 20px
 <div class="ph"><span class="lbl" style="color:${SLATE}">What AI tells your buyers</span>
 <h1 class="h1">What AI says about you.</h1>
 ${ed("p", draft.aiLede || "More buyers now ask AI assistants before they ask a supplier. This is what the main engines say when they are asked about you.", 'class="lede"')}</div>
-${draft.aiViews.length ? `<div class="sec"><span class="sec-t">In their words</span><span class="sec-m">${draft.aiViews.length} AI engines</span></div>
-<div class="${draft.aiViews.length > 4 ? "g3" : "g2"}" style="gap:14px 20px">${draft.aiViews.map((v) => `<div class="aiv"><span class="lbl" style="color:${SLATE}">${esc2(v.engine)}</span>${v.says ? ed("p", v.says, 'class="aiv-s"') : ""}${v.quote ? `<p class="aiv-q">\u201C${esc2(v.quote)}\u201D</p>` : ""}</div>`).join("")}</div>` : ""}
+${draft.aiSynthesis || draft.aiViews.length ? `<div class="sec"><span class="sec-t">What the engines conclude</span><span class="sec-m">${draft.aiViews.length ? `${draft.aiViews.length} AI engines` : ""}</span></div>
+${draft.aiSynthesis ? ed("p", draft.aiSynthesis, 'style="font-size:13.5px;line-height:1.5;font-weight:500;max-width:720px"') : ""}
+${draft.aiViews.length ? `<div class="aic">${draft.aiViews.map((v) => `<span class="aic-e">${esc2(v.engine)}</span>${ed("p", v.concludes, 'class="aic-t"')}`).join("")}</div>` : ""}` : ""}
+${draft.reddit ? `<div style="background:${SAND2};padding:14px 18px;display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:start"><div style="display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${SLATE}">What Reddit says</span><span class="tag" style="background:${draft.reddit.tone === "positive" ? LIME : draft.reddit.tone === "negative" ? INK2 : "#FFFFFF"};color:${draft.reddit.tone === "negative" ? "#FFFFFF" : INK2};border:1px solid ${INK2}">${esc2({ positive: "Positive", mixed: "Mixed", negative: "Critical", quiet: "Little discussion" }[draft.reddit.tone])}</span></div>${ed("p", draft.reddit.summary, 'style="font-size:12.5px;line-height:1.5"')}</div>` : ""}
 ${conv ? (() => {
     const pts2 = conv.points.filter((p) => p.n > 0).slice(0, 9);
     const names = Object.fromEntries(AI_ENGINES.map((e) => [e.key, e.name]));
@@ -101044,20 +101044,34 @@ ${pts2.map((p) => `<span class="heat-l">${esc2(p.label)}</span>${conv.engineKeys
     }).join("")}<span class="heat-a">${p.agreement === "diverge" ? "Split" : p.agreement === "mixed" ? "Mixed" : p.agreement ? "Agree" : "-"}</span>`).join("")}</div>`;
   })() : ""}
 ${o.aiAccuracy?.errors?.length ? `<div class="sec"><span class="sec-t">What they get wrong</span><span class="sec-m">Checked against your own website</span></div>
-${o.aiAccuracy.errors.slice(0, 3).map((e) => `<div class="acc"><span class="tag" style="background:${e.severity === "high" ? INK2 : LIME};color:${e.severity === "high" ? "#FFFFFF" : INK2}">${esc2({ wrong: "Wrong", outdated: "Out of date", confused: "Mix-up" }[e.kind] || "Wrong")}</span><div style="display:flex;flex-direction:column;gap:3px"><p style="font-size:12.5px;font-weight:600;line-height:1.35">${esc2(clip6(clientVoice(e.claim), 160))}</p>${e.engineQuote ? `<p style="font-size:11px;line-height:1.4"><b>AI says:</b> \u201C${esc2(clip6(e.engineQuote, 170))}\u201D</p>` : ""}${e.siteQuote ? `<p style="font-size:11px;line-height:1.4;color:${SLATE}"><b style="color:${INK2}">Your website says:</b> \u201C${esc2(clip6(e.siteQuote, 170))}\u201D</p>` : ""}</div></div>`).join("")}` : ""}
+${o.aiAccuracy.errors.slice(0, 2).map((e) => `<div class="acc"><span class="tag" style="background:${e.severity === "high" ? INK2 : LIME};color:${e.severity === "high" ? "#FFFFFF" : INK2}">${esc2({ wrong: "Wrong", outdated: "Out of date", confused: "Mix-up" }[e.kind] || "Wrong")}</span><div style="display:flex;flex-direction:column;gap:3px"><p style="font-size:12.5px;font-weight:600;line-height:1.35">${esc2(clip6(clientVoice(e.claim), 160))}</p>${e.engineQuote ? `<p style="font-size:11px;line-height:1.4"><b>AI says:</b> \u201C${esc2(clip6(e.engineQuote, 170))}\u201D</p>` : ""}${e.siteQuote ? `<p style="font-size:11px;line-height:1.4;color:${SLATE}"><b style="color:${INK2}">Your website says:</b> \u201C${esc2(clip6(e.siteQuote, 170))}\u201D</p>` : ""}</div></div>`).join("")}` : ""}
 ${draft.aiIdeal || audit?.centralProposition ? `<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start"><span class="lbl" style="color:${LIME};padding-top:4px">What you would want them to say</span>${ed("p", draft.aiIdeal || clientVoice(audit.centralProposition), 'style="font-size:17px;line-height:1.4;font-weight:500"')}</div>` : ""}`);
+  const P = audit?.positioning || {};
+  const IMPACT = { high: 3, medium: 2, low: 1 };
+  const recsSorted = [...audit?.recommendations || []].sort((x, y) => (IMPACT[y.impact] || 0) - (IMPACT[x.impact] || 0));
   const webPage = !has.web ? "" : page(num7.web, "Your website and messaging", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Your website and messaging</span>
 <h1 class="h1">What your website says about you.</h1>
 ${ed("p", draft.webLede || clip6(clientVoice(audit.summary), 340), 'class="lede"')}</div>
-${audit.centralProposition ? `<div style="background:${SAND2};padding:18px 22px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start"><span class="lbl" style="color:${SLATE};padding-top:4px">Your central proposition today</span><div style="display:flex;flex-direction:column;gap:6px"><p style="font-size:17px;line-height:1.35;font-weight:600">\u201C${esc2(clip6(clientVoice(audit.centralProposition), 200))}\u201D</p>${audit.propositionVerdict ? ed("p", clip6(clientVoice(audit.propositionVerdict), 220), 'style="font-size:11.5px;line-height:1.45;color:#353E48"') : ""}</div></div>` : ""}
-<div class="sec"><span class="sec-t">Twelve measures of your copy</span><span class="sec-m">Out of 10 \xB7 overall ${audit.overall}</span></div>
-<div class="g2 wide" style="gap:4px 28px">${[audit.scores.slice(0, 6), audit.scores.slice(6, 12)].map((col) => `<div class="bars">${barRows(col.map((x) => ({ label: x.label, value: x.score ?? 0, strong: (audit.strongest || []).includes(x.id) })), { max: 10, w: null })}</div>`).join("")}</div>
-<p style="font-size:10.5px;color:${SLATE}">Strongest in dark. Scored by the same twelve measures for every brand, so results can be compared.</p>
-${(audit.copy || []).length ? `<div class="sec"><span class="sec-t">How it could read</span><span class="sec-m">Illustrative rewrites</span></div>
-<div class="g2">${audit.copy.slice(0, 2).map((c) => `<div class="rw"><span class="lbl" style="color:${SLATE}">${esc2(COPY_KIND_WORDS[c.kind] || "Rewrite")}</span>${c.original ? `<p class="rw-o"><b>Today:</b> ${esc2(clip6(c.original, 170))}</p>` : ""}<p class="rw-p">${esc2(clip6(c.proposed, 200))}</p>${c.why ? `<p class="rw-w">${esc2(clip6(clientVoice(c.why), 150))}</p>` : ""}</div>`).join("")}</div>` : ""}
-${(audit.recommendations || []).length ? `<div class="sec"><span class="sec-t">Where to start</span><span class="sec-m">From the copy audit</span></div>
-<div class="g3">${audit.recommendations.slice(0, 3).map((r, i) => `<div style="border-top:3px solid ${i === 0 ? LIME : INK2};padding-top:8px;display:flex;flex-direction:column;gap:4px"><p style="font-size:13px;font-weight:600;line-height:1.25">${esc2(clip6(clientVoice(r.title), 70))}</p><p style="font-size:10.5px;line-height:1.42">${esc2(clip6(clientVoice(r.detail), 170))}</p></div>`).join("")}</div>` : ""}`);
+<div class="g2c" style="gap:16px">
+<div style="background:${SAND2};padding:16px 18px;display:flex;flex-direction:column;gap:7px"><span class="lbl" style="color:${SLATE}">Your proposition today</span><p style="font-size:15px;line-height:1.35;font-weight:600">\u201C${esc2(clip6(clientVoice(audit.centralProposition), 200))}\u201D</p>${audit.propositionVerdict ? `<p style="font-size:11px;line-height:1.45;color:#353E48">${esc2(clip6(clientVoice(audit.propositionVerdict), 240))}</p>` : ""}</div>
+<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:16px 18px;display:flex;flex-direction:column;gap:7px"><span class="lbl" style="color:${LIME}">A sharper proposition</span>${ed("p", clip6(clientVoice(P.valueProposition || P.territory), 220), 'style="font-size:15px;line-height:1.35;font-weight:600"')}${P.territory && P.valueProposition ? `<p style="font-size:11px;line-height:1.45;color:rgba(255,255,255,0.82)"><b style="color:#FFFFFF">The territory to own:</b> ${esc2(clip6(clientVoice(P.territory), 200))}</p>` : ""}</div>
+</div>
+${(P.messages || []).length || (P.proofPoints || []).length ? `<div class="g2c" style="gap:24px">
+${(P.messages || []).length ? `<div style="display:flex;flex-direction:column;gap:0"><div class="sec"><span class="sec-t">Key messages</span></div>${P.messages.slice(0, 4).map((x, i) => `<p class="ls"><b>${i + 1}</b><span>${esc2(clip6(clientVoice(x), 150))}</span></p>`).join("")}</div>` : "<div></div>"}
+${(P.proofPoints || []).length ? `<div style="display:flex;flex-direction:column;gap:0"><div class="sec"><span class="sec-t">The proof to lead with</span></div>${P.proofPoints.slice(0, 4).map((x) => `<p class="ls"><b>+</b><span>${esc2(clip6(clientVoice(x), 150))}</span></p>`).join("")}</div>` : "<div></div>"}
+</div>` : ""}
+<div class="sec"><span class="sec-t">Twelve measures of your copy</span><span class="sec-m">Out of 10 \xB7 overall ${audit.overall} \xB7 strongest in dark</span></div>
+<div class="g2 wide" style="gap:4px 28px">${[audit.scores.slice(0, 6), audit.scores.slice(6, 12)].map((col) => `<div class="bars">${barRows(col.map((x) => ({ label: x.label, value: x.score ?? 0, strong: (audit.strongest || []).includes(x.id) })), { max: 10, w: null })}</div>`).join("")}</div>`);
+  const web2Page = !has.web2 ? "" : page(num7.web2, "Sharpening your website", `
+<div class="ph"><span class="lbl" style="color:${SLATE}">Sharpening your website and messaging</span>
+<h1 class="h1">How to make your website work harder.</h1>
+<p class="lede">What we recommend, most valuable first: the strategic moves that sharpen what you stand for, and the copy changes that make it land.</p></div>
+${recsSorted.length ? `<div class="sec"><span class="sec-t">What we recommend</span><span class="sec-m">Strategic and copy \xB7 by impact</span></div>
+<div class="g2" style="gap:14px 26px">${recsSorted.slice(0, 6).map((r, i) => `<div class="rec"><div style="display:flex;align-items:baseline;gap:10px"><span class="rec-n" style="font-size:20px">${String(i + 1).padStart(2, "0")}</span>${ed("p", clip6(clientVoice(r.title), 90), 'class="rec-t" style="font-size:14px;line-height:1.25"')}</div><div style="display:flex;gap:6px"><span class="tag">${r.type === "copy" ? "Copy" : "Strategic"}</span>${r.impact ? `<span class="tag" style="background:${r.impact === "high" ? INK2 : "#FFFFFF"};color:${r.impact === "high" ? "#FFFFFF" : INK2};border:1px solid ${INK2}">${esc2(r.impact)} impact</span>` : ""}</div>${ed("p", clip6(clientVoice(r.detail), 300), 'class="rec-d"')}</div>`).join("")}</div>` : ""}
+${(audit?.copy || []).length ? `<div class="sec"><span class="sec-t">How it could read</span><span class="sec-m">Illustrative rewrites</span></div>
+<div class="g2">${audit.copy.slice(0, 2).map((c) => `<div class="rw"><span class="lbl" style="color:${SLATE}">${esc2(COPY_KIND_WORDS[c.kind] || "Rewrite")}</span>${c.original ? `<p class="rw-o"><b>Today:</b> ${esc2(clip6(c.original, 170))}</p>` : ""}${ed("p", clip6(c.proposed, 220), 'class="rw-p"')}${c.why ? `<p class="rw-w">${esc2(clip6(clientVoice(c.why), 160))}</p>` : ""}</div>`).join("")}</div>` : ""}
+${(audit?.gaps || []).length ? `<div style="background:${SAND2};padding:14px 18px;display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${SLATE}">What your website does not yet say</span>${audit.gaps.slice(0, 3).map((g) => `<p style="font-size:11.5px;line-height:1.42">${esc2(clip6(clientVoice(g), 170))}</p>`).join("")}</div>` : ""}`);
   const susPage = !has.sus ? "" : page(num7.sus, "Your sustainability story", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Your sustainability story</span>
 <h1 class="h1">How you tell your sustainability story.</h1>
@@ -101169,12 +101183,14 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .acc{display:grid;grid-template-columns:86px 1fr;gap:12px;align-items:start;border-top:1px solid ${HAIR};padding-top:9px}.acc .tag{text-align:center}
 .rw{display:flex;flex-direction:column;gap:6px;border-top:2px solid ${INK2};padding-top:9px}.rw-o{font-size:11px;line-height:1.42;color:${SLATE}}.rw-o b{color:${INK2}}.rw-p{font-size:14px;line-height:1.35;font-weight:600;border-left:3px solid ${LIME};padding-left:10px}.rw-w{font-size:10.5px;line-height:1.4;color:${SLATE}}
 .ten{display:flex;flex-direction:column;gap:5px;border-top:1px solid ${HAIR};padding-top:8px}.ten-t{font-size:13px;font-weight:600;line-height:1.25}.ten-d{font-size:10.5px;line-height:1.4}
+.aic{display:grid;grid-template-columns:110px 1fr;column-gap:16px}.aic>*{border-top:1px solid ${HAIR};padding:7px 0}.aic-e{font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${SLATE}}.aic-t{font-size:12px;line-height:1.45}
+.ls{display:grid;grid-template-columns:18px 1fr;gap:8px;font-size:11.5px;line-height:1.42;padding:6px 0;border-bottom:1px solid ${HAIR}}.ls b{font-weight:700}
 [contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
 .bar-top{position:sticky;top:0;z-index:5;background:${INK2};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK2};border:0;padding:8px 14px;cursor:pointer}
 @media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
 </style></head><body>
 <div class="bar-top"><span>Report draft for ${brand}: ${plan.length + 2} pages. Click any text to edit it, then save as PDF.</span><button type="button" onclick="window.print()">Save as PDF</button></div>
-${cover}${compass}${score}${attrs}${found}${outside}${aiPage}${webPage}${susPage}${recs}${stories}${caps}${back}
+${cover}${compass}${score}${attrs}${found}${has.outside ? outside : ""}${aiPage}${webPage}${web2Page}${susPage}${recs}${stories}${caps}${back}
 <script>
 // Balance each page: spare space is shared between its sections, up to a
 // limit, rather than left at the foot; a page that runs over (after an edit)
@@ -101213,42 +101229,54 @@ var WAIT_STEPS = [
   [0, "Reading the full report"],
   [8, "Weighing the scores and the evidence"],
   [20, "Writing the summary and the attribute pages"],
-  [38, "Writing the view from outside and the recommendations"],
+  [38, "Writing the AI, website and recommendation pages"],
   [55, "Laying out the pages"],
   [80, "Taking a little longer than usual. Still working"],
   [150, "Still working. Long reports can take up to three minutes"]
 ];
-function draftWaitingHtml() {
+function draftWaitingHtml(origin = "") {
+  const F = (file) => `${origin}/fonts/${file}`;
   return `<!doctype html><html><head><meta charset="utf-8"><title>Writing the report draft</title>
 <style>
-  html,body{margin:0;height:100%;background:#0E161D;color:#EDEFF0;font-family:Inter,system-ui,sans-serif}
-  .w{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:40px;box-sizing:border-box}
-  .ring{width:56px;height:56px;border-radius:50%;border:3px solid rgba(237,239,240,.15);border-top-color:#5FD1C4;animation:spin 1s linear infinite}
-  h1{font-size:22px;font-weight:600;margin:0}
-  #step{font-size:15px;color:#B9C2C8;min-height:1.4em;transition:opacity .3s}
-  .bar{width:280px;height:4px;border-radius:2px;background:rgba(237,239,240,.12);overflow:hidden}
-  #fill{height:100%;width:0;background:#5FD1C4;border-radius:2px;transition:width 1s linear}
-  #clock{font-variant-numeric:tabular-nums;font-size:13px;color:#8A959C}
-  .note{font-size:12px;color:#8A959C;max-width:340px;line-height:1.5}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  @media (prefers-reduced-motion:reduce){.ring{animation-duration:3s}}
-</style></head><body><div class="w" id="wait">
-  <div class="ring" aria-hidden="true"></div>
+  @font-face{font-family:'Newsreader';src:url('${F("newsreader-400.woff2")}') format('woff2');font-weight:400}
+  @font-face{font-family:'Hanken Grotesk';src:url('${F("hanken-400.woff2")}') format('woff2');font-weight:400}
+  @font-face{font-family:'Hanken Grotesk';src:url('${F("hanken-600.woff2")}') format('woff2');font-weight:600}
+  html,body{margin:0;height:100%;background:#FBFAF7;color:#15171A;font-family:'Hanken Grotesk',system-ui,sans-serif}
+  .w{min-height:100%;display:flex;align-items:center;justify-content:center;padding:48px;box-sizing:border-box}
+  .c{width:100%;max-width:520px;display:flex;flex-direction:column;gap:18px}
+  .k{font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#5B6068}
+  h1{font-family:'Newsreader',Georgia,serif;font-weight:400;font-size:44px;line-height:1.08;margin:0;letter-spacing:-.01em}
+  .bar{height:3px;background:#E7E3DB;border-radius:2px;overflow:hidden}
+  #fill{display:block;height:100%;width:0;background:#15171A;transition:width 1s linear}
+  .row{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:#5B6068}
+  #clock{font-variant-numeric:tabular-nums}
+  ol{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid #DEDAD2}
+  li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #DEDAD2;font-size:15px;color:#8A8E95}
+  li i{flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid #C9C4BA;box-sizing:border-box}
+  li.done{color:#2E3238}li.done i{background:#15171A;border-color:#15171A}
+  li.on{color:#15171A;font-weight:600}li.on i{border-color:#15171A;animation:p 1.2s ease-in-out infinite}
+  @keyframes p{50%{background:#15171A}}
+  .n{font-size:12.5px;line-height:1.55;color:#5B6068}
+  @media (prefers-reduced-motion:reduce){li.on i{animation:none;background:#15171A}}
+</style></head><body><div class="w"><div class="c">
+  <span class="k">Report draft</span>
   <h1>Writing the report draft</h1>
-  <div id="step" role="status" aria-live="polite">${WAIT_STEPS[0][1]}</div>
-  <div class="bar"><div id="fill"></div></div>
-  <div id="clock">0:00</div>
-  <div class="note">This usually takes about a minute. Keep this tab open; the draft appears here by itself.</div>
-</div>
+  <div class="bar"><span id="fill"></span></div>
+  <div class="row"><span id="step" role="status" aria-live="polite">${WAIT_STEPS[0][1]}</span><span id="clock">0:00</span></div>
+  <ol id="list">${WAIT_STEPS.slice(0, 5).map(([, t], i) => `<li${i === 0 ? ' class="on"' : ""}><i></i>${t}</li>`).join("")}</ol>
+  <p class="n">This usually takes about a minute. Keep this tab open; the draft appears here by itself.</p>
+</div></div>
 <script>
   (function(){
-    var steps=${JSON.stringify(WAIT_STEPS)}, t0=Date.now(), last='';
+    var steps=${JSON.stringify(WAIT_STEPS)}, t0=Date.now();
     var id=setInterval(function(){
-      var step=document.getElementById('step'), fill=document.getElementById('fill'), clock=document.getElementById('clock');
-      if(!step||!fill||!clock){clearInterval(id);return;}
-      var s=Math.floor((Date.now()-t0)/1000), line=steps[0][1];
-      for(var i=0;i<steps.length;i++){if(s>=steps[i][0])line=steps[i][1];}
-      if(line!==last){step.textContent=line+(s>=80?'.':'\\u2026');last=line;}
+      var step=document.getElementById('step'), fill=document.getElementById('fill'), clock=document.getElementById('clock'), list=document.getElementById('list');
+      if(!step||!fill||!clock||!list){clearInterval(id);return;}
+      var s=Math.floor((Date.now()-t0)/1000), cur=0;
+      for(var i=0;i<steps.length;i++){if(s>=steps[i][0])cur=i;}
+      step.textContent=steps[cur][1]+(cur>=5?'.':'\u2026');
+      var lis=list.children;
+      for(var j=0;j<lis.length;j++){lis[j].className=j<Math.min(cur,5)?'done':(j===Math.min(cur,4)&&cur<5?'on':(cur>=5&&j===4?'on':''));}
       clock.textContent=Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);
       fill.style.width=Math.min(95,100*(1-Math.exp(-s/45)))+'%';
     },1000);
@@ -106058,7 +106086,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.9.6";
+var APP_VERSION = "5.10.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -114816,7 +114844,7 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
       alert("Your browser blocked the new tab. Allow pop-ups for this site and try again.");
       return;
     }
-    win.document.write(draftWaitingHtml());
+    win.document.write(draftWaitingHtml(window.location.origin));
     win.document.close();
     setDrafting(true);
     try {
@@ -114851,6 +114879,7 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
         audienceIdeas: clientAudienceQuestions(scores?.audienceQuestions)?.ideas || [],
         aiAnswers: Object.fromEntries(AI_ENGINES.map((e) => [e.key, assessments.aiReputation?.[`${e.key}Manual`] || ""])),
         sustainability: scores?.sustainabilityNarrative || null,
+        reddit: assessments.aiReputation?.redditAnswersContent || "",
         eco: scores?.earnedCreativeOpportunity || null,
         convergence: assessments.aiReputation?.engineScores ? convergenceFrom(assessments.aiReputation.engineScores) : null,
         recommendations: recommendations.slice(0, 6).map((r) => ({ title: r.title, description: r.description, impact: r.impact })),

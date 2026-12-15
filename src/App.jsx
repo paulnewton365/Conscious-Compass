@@ -33,7 +33,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.10.0';
+const APP_VERSION = '5.10.1';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -8675,7 +8675,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
     // The tab opens on the click itself, so a popup blocker lets it through.
     const win = window.open('', '_blank');
     if (!win) { alert('Your browser blocked the new tab. Allow pop-ups for this site and try again.'); return; }
-    win.document.write(draftWaitingHtml());
+    win.document.write(draftWaitingHtml(window.location.origin));
     win.document.close();
     setDrafting(true);
     try {
@@ -8695,6 +8695,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
         audienceIdeas: clientAudienceQuestions(scores?.audienceQuestions)?.ideas || [],
         aiAnswers: Object.fromEntries(AI_ENGINES.map(e => [e.key, assessments.aiReputation?.[`${e.key}Manual`] || ''])),
         sustainability: scores?.sustainabilityNarrative || null,
+        reddit: assessments.aiReputation?.redditAnswersContent || '',
         eco: scores?.earnedCreativeOpportunity || null,
         convergence: assessments.aiReputation?.engineScores ? convergenceFrom(assessments.aiReputation.engineScores) : null,
         recommendations: recommendations.slice(0, 6).map(r => ({ title: r.title, description: r.description, impact: r.impact })),
