@@ -305,6 +305,11 @@ export const STAGE_LINES = {
   Leading: 'Shapes the narratives and standards of its category.',
   Transforming: 'Redefines what audiences expect of every brand in the space.',
 };
+// Recognition shown on the cover, under the one-team line.
+export const AWARDS = [
+  ['Winner: RGD Social Good Branding Awards', 'award-rgd.png', 'RGD Branding Awards 2026 winner'],
+  ['Recognized by the World Brand Design Society', 'award-wbds.png', 'World Brand Design Society Awards'],
+];
 export const SECTORS = ['Climate and clean energy', 'Real estate and placemaking', 'Health and wellness', 'B2B technology', 'Consumer and impact brands'];
 export const ATTRIBUTE_LINES = { AWAKE: 'leads the conversation', AWARE: 'knows its audiences', REFLECTIVE: 'lives what it claims', ATTENTIVE: 'excellent at every touchpoint', COGENT: 'smart, insight-led marketing', SENTIENT: 'moves people to act', VISIONARY: 'stands for a better future', INTENTIONAL: 'has the substance to be taken seriously' };
 
@@ -429,7 +434,8 @@ export function draftHtml({ input, draft, origin = '', assessor = null, contact 
 <img src="${A('tile-portrait.jpg')}" alt="" style="position:absolute;left:168px;top:472px;width:120px;height:120px">
 <img src="${A('tile-crossing.jpg')}" alt="" style="position:absolute;left:528px;top:472px;width:120px;height:120px">
 <span style="position:absolute;left:648px;top:472px;width:120px;height:120px;background:${LIME}"></span>
-<div style="position:absolute;left:48px;top:112px;width:330px;display:flex;flex-direction:column;gap:10px"><span class="lbl" style="color:${SLATE}">Integrated marketing and communications</span><span style="font-size:13px;line-height:1.5;color:#353E48">Strategy, brand, creative, web, earned media and performance marketing, from one team.</span></div>
+<div style="position:absolute;left:48px;top:112px;width:330px;display:flex;flex-direction:column;gap:10px"><span class="lbl" style="color:${SLATE}">Integrated marketing and communications</span><span style="font-size:13px;line-height:1.5;color:#353E48">Strategy, brand, creative, web, earned media and performance marketing, from one team.</span>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px">${AWARDS.map(([cap, img, alt]) => `<div style="display:flex;flex-direction:column;gap:7px"><span style="font-size:10.5px;font-weight:600;line-height:1.3">${esc(cap)}</span><img src="${A(img)}" alt="${esc(alt)}" style="width:100%;height:auto;object-fit:contain"></div>`).join('')}</div></div>
 <div style="position:absolute;left:48px;top:${contents.length > 8 ? 600 : 660}px;width:720px;display:flex;flex-direction:column;gap:14px">
 <div style="display:flex;align-items:center;gap:12px"><span style="background:${LIME};padding:5px 10px;font-size:13px;font-weight:600">Conscious Compass</span><span class="lbl" style="color:${SLATE}">Brand assessment</span></div>
 <h1 style="font-size:54px;line-height:1.02;font-weight:600;letter-spacing:-0.025em">${brand}</h1>

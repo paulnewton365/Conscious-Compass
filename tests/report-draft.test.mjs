@@ -187,3 +187,14 @@ test('v5.10.0: AI, website and sustainability pages appear with their data, and 
   const tile = (k) => html.includes(`${k}</span><div style="display:flex;align-items:baseline`);
   assert.ok(!tile('Website copy audit') && !tile('Green claims risk') && !tile('Share of search') && !tile('Category visibility'));
 });
+
+test('v5.10.3: the cover carries the two award recognitions; the engine grid is a teal heatmap', async () => {
+  const m = await import('../src/lib/reportDraft.js');
+  const { ATTRIBUTES } = await import('../src/data/rubric.js');
+  const { convergenceFrom, QUERY_POINTS } = await import('../src/lib/aiConvergence.js');
+  const sc = (b) => Object.fromEntries(QUERY_POINTS.map(p => [p.id, b]));
+  const input = { brandName: 'Acme', overall: 57, scores: Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 50 }])), convergence: convergenceFrom({ engines: { claude: { scores: sc(7) }, chatgpt: { scores: sc(3) } } }) };
+  const html = m.draftHtml({ input, draft: m.normalizeDraft('{}', input), origin: 'https://compass.test' });
+  ['Winner: RGD Social Good Branding Awards', 'Recognized by the World Brand Design Society', 'award-rgd.png', 'award-wbds.png', 'class="hm"', 'Overall', 'fonts.googleapis.com/css2?family=Inter'].forEach(x => assert.ok(html.includes(x), x));
+  m.AWARDS.forEach(([, f]) => assert.ok(existsSync(new URL(`../public/report-draft/${f}`, import.meta.url)), f));
+});
