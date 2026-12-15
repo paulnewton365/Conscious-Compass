@@ -136,3 +136,20 @@ test('v5.9.5: the back page invites a conversation, and its QR code opens the co
   assert.ok(!html.includes('qr-compass.png'));
   assert.ok(existsSync(new URL('../public/report-draft/qr-lets-chat.png', import.meta.url)));
 });
+
+test('v5.9.6: nothing absolute, a contact email on the back page, HOWL ideas as thought starters', async () => {
+  const m = await import('../src/lib/reportDraft.js');
+  const { ATTRIBUTES } = await import('../src/data/rubric.js');
+  const input = { brandName: 'Acme', overall: 57, scores: Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 50 }])), eco: { opportunities: [{ idea: 'ECO', truth: 't', change: 'c' }] } };
+  assert.match(m.draftPrompt(input), /Avoid absolute judgements/);
+  assert.equal(m.clientVoice('Rival A and Rival B register zero.'), 'Rival A and Rival B barely register.');
+  assert.equal(m.clientVoice('It gets zero mentions.'), 'It gets few mentions.');
+  assert.equal(m.clientVoice('Share is zero percent.'), 'Share is zero percent.', 'a figure stays a figure');
+  const d = m.normalizeDraft(JSON.stringify({ outside: 'Two rivals register zero in AI answers.' }), input);
+  assert.equal(d.outside, 'Two rivals barely register in AI answers.');
+  const html = m.draftHtml({ input, draft: d });
+  assert.ok(html.includes(`mailto:${m.DEFAULT_CONTACT}`) && !html.includes('Add contact details here'));
+  assert.ok(m.draftHtml({ input, draft: d, contact: 'someone@example.com' }).includes('mailto:someone@example.com'));
+  ['HOWL by Antenna · Thought starters', 'Thought starters: early ideas to explore together, not finished campaigns.'].forEach(x => assert.ok(html.includes(x), x));
+  assert.ok(!html.includes('HOWL by Antenna · Earned creative'));
+});

@@ -33,7 +33,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.9.5';
+const APP_VERSION = '5.9.6';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -8702,7 +8702,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
       try { raw = await callClaude(draftPrompt(input), apiKey, null, [], 0, true, 4000); } catch { raw = null; }
       const draft = normalizeDraft(raw, input);
       win.document.open();
-      win.document.write(draftHtml({ input, draft, origin: window.location.origin, assessor: profile?.full_name || null }));
+      win.document.write(draftHtml({ input, draft, origin: window.location.origin, assessor: profile?.full_name || null, contact: profile?.email || null }));
       win.document.close();
     } catch (e) {
       win.document.body.innerHTML = '<div style="font-family:Inter,system-ui,sans-serif;padding:60px 40px;max-width:520px;margin:0 auto;color:#EDEFF0"><h1 style="font-size:20px">The report draft could not be made</h1><p id="err" style="color:#B9C2C8;line-height:1.5"></p><p style="color:#8A959C;font-size:13px">Close this tab and try Report draft again.</p></div>';

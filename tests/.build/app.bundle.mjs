@@ -100347,7 +100347,7 @@ function draftPrompt(input) {
     const s5 = a.scores?.[x.id] || {};
     return `${x.id} (${x.name}, ${x.fullName}) ${s5.score ?? "-"}/100. Findings: ${clip6(s5.findings || s5.summary, 500)} Driving it: ${clip6(s5.impact, 250)} To improve: ${clip6(s5.actions, 250)}`;
   }).join("\n");
-  return `You are a senior brand strategist at Antenna Group writing a short report from a finished Conscious Compass assessment of ${a.brandName} (${a.websiteUrl}). It goes to the client's leadership team and has to be useful on its own: what we found, why it matters to their business, and what to do about it. Write as a trusted partner speaking to senior clients: respectful, confident and generous about what is working, candid and constructive about what is not, never scolding or alarmist. Write to them as "you" and about Antenna as "we". It will be laid out as a designed ten-page report, so every field has a strict word limit. Plain, specific language: name the actual channel, claim, competitor or finding rather than speaking in generalities. US English. No em dashes or en dashes. No exclamation marks. No jargon such as "leverage", "synergy" or "holistic", and none of our internal terms: do not say "read", "teaser", "assessor", "signals", "lever", "lift" or "rescore"; say "this assessment" or "we found". Do not state or imply any timing, duration, date or deadline for the work (no days, weeks, months or quarters); describe sequence only as near term, mid term and longer term. No figures, names or facts that are not in the material below. Do not mention scores the material does not give.
+  return `You are a senior brand strategist at Antenna Group writing a short report from a finished Conscious Compass assessment of ${a.brandName} (${a.websiteUrl}). It goes to the client's leadership team and has to be useful on its own: what we found, why it matters to their business, and what to do about it. Write as a trusted partner speaking to senior clients: respectful, confident and generous about what is working, candid and constructive about what is not, never scolding or alarmist. Write to them as "you" and about Antenna as "we". It will be laid out as a designed ten-page report, so every field has a strict word limit. Plain, specific language: name the actual channel, claim, competitor or finding rather than speaking in generalities. US English. No em dashes or en dashes. No exclamation marks. No jargon such as "leverage", "synergy" or "holistic", and none of our internal terms: do not say "read", "teaser", "assessor", "signals", "lever", "lift" or "rescore"; say "this assessment" or "we found". Do not state or imply any timing, duration, date or deadline for the work (no days, weeks, months or quarters); describe sequence only as near term, mid term and longer term. No figures, names or facts that are not in the material below. Do not mention scores the material does not give. Avoid absolute judgements: do not describe how a brand or a competitor performs as "zero", "none", "never" or "nobody"; lean into less absolute words such as "few", "little", "rarely" or "barely". A figure from the material may still be quoted as a figure.
 
 THE ASSESSMENT
 Overall ${a.overall}/100, ${a.stage}.${a.benchmark ? ` Sector average ${a.benchmark.avg} (${a.benchmark.label}).` : ""}
@@ -100375,7 +100375,7 @@ RECOMMENDATIONS IN THE REPORT
 ${(a.recommendations || []).slice(0, 6).map((r, i) => `${i + 1}. ${r.title}: ${clip6(r.description, 260)} Benefit: ${clip6(r.impact, 160)}`).join("\n") || "None."}
 
 Return JSON only:
-{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 16 words on what drives this score","move":"at most 12 words on the one thing that would raise it"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","implications":["3 items, each at most 22 words: what the outside view means for you and what to do about it"],"recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"Near term | Mid term | Longer term","title":"at most 5 words","text":"at most 24 words, with no timings"}],"stories":[{"title":"at most 9 words: a story or content idea","format":"at most 3 words, such as Explainer, Case study or Op-ed","channel":"at most 3 words","text":"at most 30 words: the angle and why the audience cares"}],"starters":[{"idea":"at most 28 words: an earned creative idea starter, not a finished campaign","builtOn":"at most 16 words: the brand truth it builds on","change":"at most 14 words: what it would change for you"}],"nextSteps":"how we would start working together, at most 40 words, with no timings"}
+{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 16 words on what drives this score","move":"at most 12 words on the one thing that would raise it"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","implications":["3 items, each at most 22 words: what the outside view means for you and what to do about it"],"recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"Near term | Mid term | Longer term","title":"at most 5 words","text":"at most 24 words, with no timings"}],"stories":[{"title":"at most 9 words: a story or content idea","format":"at most 3 words, such as Explainer, Case study or Op-ed","channel":"at most 3 words","text":"at most 30 words: the angle and why the audience cares"}],"starters":[{"idea":"at most 28 words: an earned creative thought starter, an early idea to explore together, not a finished campaign","builtOn":"at most 16 words: the brand truth it builds on","change":"at most 14 words: what it would change for you"}],"nextSteps":"how we would start working together, at most 40 words, with no timings"}
 Exactly 3 strengths, 3 priorities, 3 implications, 4 recommendations, 3 roadmap phases (near term, mid term, longer term, in that order), 4 stories and 3 starters. The recommendations come from the report's recommendations, in your words, most valuable first. Stories come from the story material where it is given, otherwise from the findings; each must be something this brand can credibly tell. Starters come from the earned creative starters where given.`;
 }
 var HORIZONS = ["Near term", "Mid term", "Longer term"];
@@ -100387,7 +100387,11 @@ var CLIENT_WORDS = [
   [/\brescore the Compass\b/gi, "reassess with the Compass"],
   [/\brescore\b/gi, "reassess"],
   [/\bteaser\b/gi, "assessment"],
-  [/\bassessor\b/gi, "Antenna team"]
+  [/\bassessor\b/gi, "Antenna team"],
+  // Nothing absolute: "zero" as a judgement becomes "few" (a figure stays).
+  [/\bregister zero\b/gi, "barely register"],
+  [/\bregisters zero\b/gi, "barely registers"],
+  [/\bzero\b(?!\s*(?:percent|%|out of|\/))/gi, "few"]
 ];
 var clientVoice = (t) => CLIENT_WORDS.reduce((x, [re, to]) => x.replace(re, to), String(t ?? ""));
 var voiced = (v) => typeof v === "string" ? clientVoice(v) : Array.isArray(v) ? v.map(voiced) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, voiced(x)])) : v;
@@ -100623,7 +100627,8 @@ function outsideTiles(o = {}, conv = null, audit = null) {
   }
   return tiles.slice(0, 6);
 }
-function draftHtml({ input, draft, origin = "", assessor = null, date = /* @__PURE__ */ new Date() }) {
+var DEFAULT_CONTACT = "paul.newton@antennagroup.com";
+function draftHtml({ input, draft, origin = "", assessor = null, contact = null, date = /* @__PURE__ */ new Date() }) {
   const A2 = (f) => `${origin}/report-draft/${f}`;
   const month = date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
   const brand = esc2(input.brandName);
@@ -100756,12 +100761,12 @@ ${draft.stories.length ? `<div class="sec"><span class="sec-t">Stories your audi
 <div class="g2">${draft.stories.map((x, i) => `<div class="rec"><div style="display:flex;align-items:baseline;gap:10px"><span class="rec-n" style="font-size:20px">${String(i + 1).padStart(2, "0")}</span>${ed("p", x.title, 'class="rec-t" style="font-size:14px;line-height:1.25"')}</div>${[x.format, x.channel].filter(Boolean).length ? `<span class="tag">${esc2([x.format, x.channel].filter(Boolean).join(" \xB7 "))}</span>` : ""}${ed("p", x.text, 'class="rec-d"')}</div>`).join("")}</div>` : ""}
 ${questions.length ? `<div style="background:${SAND2};padding:16px 20px;display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${SLATE}">What people are asking, in their words</span><div class="g2" style="gap:8px 24px">${questions.map((q) => `<p style="font-size:12.5px;line-height:1.4;font-style:italic;border-left:3px solid ${LIME};padding-left:10px">\u201C${esc2(clip6(q, 140))}\u201D</p>`).join("")}</div></div>` : ""}
 <div class="tx-teal" style="background-color:#24474A;color:#FFFFFF;padding:22px 24px;display:flex;flex-direction:column;gap:14px">
-<div style="display:grid;grid-template-columns:1fr 1.25fr;gap:24px;align-items:end"><div style="display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${LIME}">HOWL by Antenna \xB7 Earned creative</span><p style="font-size:18px;line-height:1.3;font-weight:600">Most brands have more to say than the world has heard.</p></div><p style="font-size:11px;line-height:1.5;color:rgba(255,255,255,0.85)">HOWL is Antenna Group's sub-brand for bold earned creative: ideas built on what you actually do, designed to make journalists, creators and communities want to talk about you.</p></div>
-${draft.starters.length ? `<div style="display:grid;grid-template-columns:repeat(${draft.starters.length},minmax(0,1fr));gap:18px">${draft.starters.map((x) => `<div style="border-top:3px solid ${LIME};padding-top:9px;display:flex;flex-direction:column;gap:6px">${ed("p", x.idea, 'style="font-size:12.5px;line-height:1.4;font-weight:600"')}${x.builtOn ? `<p style="font-size:10.5px;line-height:1.4;color:rgba(255,255,255,0.8)"><b style="color:#FFFFFF">Built on:</b> <span contenteditable="true">${esc2(x.builtOn)}</span></p>` : ""}${x.change ? `<p style="font-size:10.5px;line-height:1.4;color:rgba(255,255,255,0.8)"><b style="color:#FFFFFF">What it changes:</b> <span contenteditable="true">${esc2(x.change)}</span></p>` : ""}</div>`).join("")}</div>` : ""}
+<div style="display:grid;grid-template-columns:1fr 1.25fr;gap:24px;align-items:end"><div style="display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${LIME}">HOWL by Antenna \xB7 Thought starters</span><p style="font-size:18px;line-height:1.3;font-weight:600">Most brands have more to say than the world has heard.</p></div><p style="font-size:11px;line-height:1.5;color:rgba(255,255,255,0.85)">HOWL is Antenna Group's sub-brand for bold earned creative: ideas built on what you actually do, designed to make journalists, creators and communities want to talk about you.</p></div>
+${draft.starters.length ? `<p style="font-size:11px;line-height:1.4;font-style:italic;color:${LIME}">Thought starters: early ideas to explore together, not finished campaigns.</p><div style="display:grid;grid-template-columns:repeat(${draft.starters.length},minmax(0,1fr));gap:18px">${draft.starters.map((x) => `<div style="border-top:3px solid ${LIME};padding-top:9px;display:flex;flex-direction:column;gap:6px">${ed("p", x.idea, 'style="font-size:12.5px;line-height:1.4;font-weight:600"')}${x.builtOn ? `<p style="font-size:10.5px;line-height:1.4;color:rgba(255,255,255,0.8)"><b style="color:#FFFFFF">Built on:</b> <span contenteditable="true">${esc2(x.builtOn)}</span></p>` : ""}${x.change ? `<p style="font-size:10.5px;line-height:1.4;color:rgba(255,255,255,0.8)"><b style="color:#FFFFFF">What it changes:</b> <span contenteditable="true">${esc2(x.change)}</span></p>` : ""}</div>`).join("")}</div>` : ""}
 </div>`);
   const caps = page(9, "About Antenna Group", `
 <div class="tx-ember" style="background-color:#2A2622;color:#FFFFFF;padding:20px 22px 16px;display:flex;flex-direction:column;gap:10px">
-<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600;color:${LIME}">Our approach</span><span style="font-size:27px;font-weight:600;letter-spacing:-0.02em;line-height:1.1">Built around your team</span></div>
+<div style="display:flex;flex-direction:column;gap:2px"><span class="lbl" style="color:${LIME}">Our approach</span><span style="font-size:27px;font-weight:600;letter-spacing:-0.02em;line-height:1.1">Built around your team</span></div>
 <div style="display:grid;grid-template-columns:160px 1fr;gap:14px">
 <div style="display:flex;flex-direction:column"><span class="lbl" style="font-size:8.5px;color:${LIME};margin-bottom:6px">What you get</span>${WHAT_YOU_GET.map((x, i) => `<p style="font-size:10.5px;line-height:1.3;padding:6px 0;${i ? "border-top:1px solid rgba(255,255,255,0.18)" : ""}">${esc2(x)}</p>`).join("")}</div>
 <div style="display:flex;flex-direction:column;gap:0"><span class="lbl" style="font-size:8.5px;color:${LIME}">This is how we get there</span>${modular()}</div>
@@ -100776,7 +100781,7 @@ ${draft.starters.length ? `<div style="display:grid;grid-template-columns:repeat
 <div style="position:absolute;left:48px;right:48px;top:100px;border-top:1px solid rgba(14,22,29,0.25);padding-top:16px;display:flex;flex-direction:column;gap:6px">
 <span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Thank you for reading.</span>
 ${assessor ? `<span style="font-size:13px"><b>${esc2(assessor)}</b>, Antenna Group</span>` : ""}
-${ed("span", "Add contact details here.", 'style="font-size:12px"')}
+<a href="mailto:${esc2(contact || DEFAULT_CONTACT)}" contenteditable="true" style="font-size:12px;color:${INK2};text-decoration:none">${esc2(contact || DEFAULT_CONTACT)}</a>
 </div>
 <div style="position:absolute;left:48px;right:48px;top:236px;border-top:2px solid ${INK2}"></div>
 <div style="position:absolute;left:48px;top:262px;width:720px;display:flex;flex-direction:column;gap:20px">
@@ -105893,7 +105898,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.9.4";
+var APP_VERSION = "5.9.5";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -114697,7 +114702,7 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
       }
       const draft = normalizeDraft(raw, input);
       win.document.open();
-      win.document.write(draftHtml({ input, draft, origin: window.location.origin, assessor: profile?.full_name || null }));
+      win.document.write(draftHtml({ input, draft, origin: window.location.origin, assessor: profile?.full_name || null, contact: profile?.email || null }));
       win.document.close();
     } catch (e) {
       win.document.body.innerHTML = '<div style="font-family:Inter,system-ui,sans-serif;padding:60px 40px;max-width:520px;margin:0 auto;color:#EDEFF0"><h1 style="font-size:20px">The report draft could not be made</h1><p id="err" style="color:#B9C2C8;line-height:1.5"></p><p style="color:#8A959C;font-size:13px">Close this tab and try Report draft again.</p></div>';
