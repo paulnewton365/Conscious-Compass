@@ -20,8 +20,9 @@ test('the prompt carries the whole assessment and asks for a fixed shape', () =>
   const p = draftPrompt(input);
   ['REPORT_HEADLINE', 'REPORT_CONCLUSION', 'FINDING_AWAKE', 'ACTION_COGENT', 'WEBSITE_READOUT', 'OUTSIDE_TEXT', 'REC_TITLE', 'Sector average 48'].forEach(x => assert.ok(p.includes(x), x));
   assert.match(p, /No em dashes or en dashes/);
-  assert.match(p, /Exactly 3 strengths, 3 priorities, 3 implications, 4 recommendations and 3 roadmap phases/);
-  assert.match(p, /may be a prospect or a client/);
+  assert.match(p, /Exactly 3 strengths, 3 priorities, 3 implications, 4 recommendations, 3 roadmap phases \(near term, mid term, longer term, in that order\), 4 stories and 3 starters/);
+  assert.match(p, /the client's leadership team/);
+  assert.match(p, /Do not state or imply any timing/);
 });
 
 test('the draft is clipped to its slots, and falls back to the report when Claude gives nothing', () => {
@@ -39,10 +40,10 @@ test('the draft is clipped to its slots, and falls back to the report when Claud
   assert.equal(empty.recommendations[0].title, 'REC_TITLE');
 });
 
-test('the document: nine Letter pages, escaped, editable, no red, its assets shipped', () => {
+test('the document: ten Letter pages, escaped, editable, no red, its assets shipped', () => {
   const html = draftHtml({ input, draft: normalizeDraft('{}', input), origin: 'https://compass.test', assessor: 'An Assessor', date: new Date('2026-12-15') });
   assert.equal((html.match(/<section class="pg"/g) || []).length, DRAFT_PAGES);
-  assert.equal(DRAFT_PAGES, 9);
+  assert.equal(DRAFT_PAGES, 10);
   assert.ok(html.includes('Acme &lt;Heat&gt;') && !html.includes('Acme <Heat>'));
   assert.match(html, /@page\{size:8\.5in 11in;margin:0\}/);
   assert.ok((html.match(/contenteditable="true"/g) || []).length > 20);
@@ -99,4 +100,29 @@ test('v5.9.1: the waiting tab shows live progress so it never looks frozen', asy
   assert.ok(!/[—–]/.test(html));
   const app = (await import('node:fs')).readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.ok(app.includes('win.document.write(draftWaitingHtml());'));
+});
+
+test('v5.9.2: client voice, near/mid/longer term, story ideas, coherence and the how-we-work cycle', async () => {
+  const m = await import('../src/lib/reportDraft.js');
+  const { ATTRIBUTES } = await import('../src/data/rubric.js');
+  const input = { brandName: 'Acme', websiteUrl: 'https://acme.com', overall: 57, lenses: [{ name: 'Trust', score: 60 }], scores: Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 50 }])),
+    audienceIdeas: [{ title: 'IDEA_A', format: 'Guide', channel: 'Web', why: 'WHY_A', questions: ['A real question?'] }, { title: 'IDEA_B', why: 'WHY_B', questions: [] }],
+    eco: { opportunities: [{ idea: 'ECO_IDEA', truth: 'ECO_TRUTH', change: 'ECO_CHANGE' }] } };
+  input.scores.campaignCoherence = { level: 2, verdict: 'COHERENCE_VERDICT', toNextLevel: 'COHERENCE_NEXT' };
+  // Timings are never kept: the horizons replace them, and a timed roadmap falls back.
+  const timed = m.normalizeDraft(JSON.stringify({ roadmap: [{ when: 'First 30 days', title: 'A', text: 'Within 30 days, fix it' }, { when: 'x', title: 'B', text: 'b' }, { when: 'y', title: 'C', text: 'c' }], nextSteps: 'In the first 90 days we validate this read.' }), input);
+  assert.deepEqual(timed.roadmap.map(r => r.when), m.HORIZONS);
+  assert.ok(!/\d+\s*days/i.test(JSON.stringify(timed.roadmap)) && !/90 days/.test(timed.nextSteps));
+  const ok = m.normalizeDraft(JSON.stringify({ roadmap: [{ when: 'Soon', title: 'A', text: 'Validate this read and rescore the Compass' }, { title: 'B', text: 'b' }, { title: 'C', text: 'c' }] }), input);
+  assert.deepEqual(ok.roadmap.map(r => r.when), ['Near term', 'Mid term', 'Longer term']);
+  assert.equal(ok.roadmap[0].text, 'Validate this assessment and reassess with the Compass');
+  // Story ideas fall back to the audience ideas and the earned creative starters.
+  assert.deepEqual(ok.stories.map(x => x.title), ['IDEA_A', 'IDEA_B']);
+  assert.equal(ok.starters[0].idea, 'ECO_IDEA');
+  const html = m.draftHtml({ input, draft: ok });
+  assert.equal((html.match(/<section class="pg"/g) || []).length, 10);
+  ['Stories worth telling.', 'IDEA_A', '“A real question?”', 'ECO_IDEA', 'ECO_TRUTH', 'COHERENCE_VERDICT', 'COHERENCE_NEXT', 'How joined-up your marketing is', 'Our eight attributes inform these four foundations', 'Your</span><span>team', 'Iterative, modular and scalable', 'Near, mid and longer term'].forEach(x => assert.ok(html.includes(x), x));
+  assert.equal(m.HOW_WE_WORK.length, 6);
+  assert.ok(!html.includes('bdi.style.zoom'), 'pages scale with a transform, never zoom');
+  assert.ok(!/\d+\s*(days|weeks|months)/i.test(html.replace(/twelve months/g, '')), 'no implementation timings');
 });

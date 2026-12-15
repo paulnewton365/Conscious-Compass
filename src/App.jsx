@@ -33,7 +33,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.9.1';
+const APP_VERSION = '5.9.2';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -8692,6 +8692,8 @@ Return the complete revised readout as prose. No preamble, no notes about what y
         readouts: { website: `${assessments.website?.copyAudit ? `${auditText(assessments.website.copyAudit)}\n\n` : ''}${assessments.website?.content || ''}`, social: assessments.social?.content || '', ai: assessments.aiReputation?.content || '', earned: assessments.earnedMedia?.content || '' },
         outsideText, outsideIn: Object.keys(outsideIn).length ? outsideIn : null,
         copyAudit: assessments.website?.copyAudit || null,
+        audienceIdeas: clientAudienceQuestions(scores?.audienceQuestions)?.ideas || [],
+        eco: scores?.earnedCreativeOpportunity || null,
         convergence: assessments.aiReputation?.engineScores ? convergenceFrom(assessments.aiReputation.engineScores) : null,
         recommendations: recommendations.slice(0, 6).map(r => ({ title: r.title, description: r.description, impact: r.impact })),
         counts: { signals: ATTRIBUTES.reduce((n, a) => n + Object.values(a.signals || {}).flat().length, 0) },

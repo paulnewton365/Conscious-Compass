@@ -1944,7 +1944,7 @@ function normalizeGreenClaims(raw, sourceText = "") {
 function greenClaimsText(g, { ranAt = null } = {}) {
   if (!g) return "";
   const lines = [`[Green claims risk (Claude's screen of the website text against the FTC Green Guides, the EU rules from 27 September 2026 and the UK Green Claims Code${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ""}). A risk screen, not legal advice.]`, ""];
-  lines.push(g.claims.length ? `${plural2(g.claims.length, "claim")} found: ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk.` : "No environmental claims found on the pages read.");
+  lines.push(g.claims.length ? `${plural3(g.claims.length, "claim")} found: ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk.` : "No environmental claims found on the pages read.");
   g.claims.forEach((c) => lines.push(`- ${c.risk.toUpperCase()} (${c.type}): "${c.quote}". ${c.why} Support: ${c.support}. Fix: ${c.fix}`));
   if (g.summary) lines.push("", `READ: ${g.summary}`);
   return lines.join("\n");
@@ -1975,7 +1975,7 @@ function clientMarketSignals({ trends = null, paid = null, greenClaims = null, a
   if (greenClaims) out.greenClaims = { counts: greenClaims.counts, overall: greenClaims.overall, summary: greenClaims.summary, claims: greenClaims.claims.map((c) => ({ quote: c.quote, type: c.type, risk: c.risk, why: c.why, fix: c.fix })) };
   return Object.keys(out).length ? out : null;
 }
-var clip7, tidy5, link3, DAY, isoDay, plural2, TRENDS_MAX_TERMS, GEOS, RELATED_MAX, categoryTermPrompt, cleanCategoryTerm, TREND_WORDS, s3, ob2, arr, PAID_STATUS, MESSAGE_FIT, PAID_SCHEMA, PAID_STATUS_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS, CLAIM_TYPES, RISK_LEVELS, normQuote, RISK_WORDS;
+var clip7, tidy5, link3, DAY, isoDay, plural3, TRENDS_MAX_TERMS, GEOS, RELATED_MAX, categoryTermPrompt, cleanCategoryTerm, TREND_WORDS, s3, ob2, arr, PAID_STATUS, MESSAGE_FIT, PAID_SCHEMA, PAID_STATUS_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS, CLAIM_TYPES, RISK_LEVELS, normQuote, RISK_WORDS;
 var init_marketSignals = __esm({
   "src/lib/marketSignals.js"() {
     init_outsideIn();
@@ -1985,7 +1985,7 @@ var init_marketSignals = __esm({
     link3 = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim()) ? String(u).trim().slice(0, 400) : "";
     DAY = 864e5;
     isoDay = (ms) => ms ? new Date(ms).toISOString().slice(0, 10) : null;
-    plural2 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
+    plural3 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
     TRENDS_MAX_TERMS = 5;
     GEOS = { "united states": "US", usa: "US", us: "US", america: "US", "united kingdom": "GB", uk: "GB", britain: "GB", england: "GB", canada: "CA", australia: "AU", germany: "DE", france: "FR", spain: "ES", italy: "IT", netherlands: "NL", ireland: "IE", india: "IN", japan: "JP", singapore: "SG", brazil: "BR", mexico: "MX", sweden: "SE", norway: "NO", denmark: "DK" };
     RELATED_MAX = 8;
@@ -2077,7 +2077,7 @@ function channelRows({ scan = null, audit = null } = {}) {
   const rows = [];
   const b = scan?.bluesky;
   if (b) {
-    if (b.account) rows.push({ id: "bluesky", label: "Bluesky", kind: "owned", status: b.own?.lastDays != null ? activity(Date.now() - b.own.lastDays * DAY2) : "unknown", figure: b.account.followers, figureLabel: "followers", last: b.own?.last || null, note: b.own?.postsInWindow ? `${plural3(b.own.postsInWindow, "post")} in 90 days` : "No posts in 90 days", url: b.account.url, source: "Bluesky API" });
+    if (b.account) rows.push({ id: "bluesky", label: "Bluesky", kind: "owned", status: b.own?.lastDays != null ? activity(Date.now() - b.own.lastDays * DAY2) : "unknown", figure: b.account.followers, figureLabel: "followers", last: b.own?.last || null, note: b.own?.postsInWindow ? `${plural4(b.own.postsInWindow, "post")} in 90 days` : "No posts in 90 days", url: b.account.url, source: "Bluesky API" });
     else rows.push({ id: "bluesky", label: "Bluesky", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No account on the brand's domain or name", url: "", source: "Bluesky API" });
   }
   for (const p of audit?.platforms || []) {
@@ -2097,10 +2097,10 @@ function channelRows({ scan = null, audit = null } = {}) {
   } else if (nl || nla) {
     rows.push({ id: "newsletter", label: "Newsletter", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No newsletter or blog feed found", url: "", source: nl ? "RSS feed" : "Perplexity" });
   }
-  if (b?.mentions) rows.push({ id: "bluesky-talk", label: "Bluesky conversation", kind: "conversation", status: b.mentions.count ? "discussed" : "unheard", figure: b.mentions.count, figureLabel: "posts in 90 days", last: b.mentions.top?.[0]?.date || null, note: b.mentions.count ? `${plural3(b.mentions.authors, "author")}` : "", url: "", source: "Bluesky API" });
+  if (b?.mentions) rows.push({ id: "bluesky-talk", label: "Bluesky conversation", kind: "conversation", status: b.mentions.count ? "discussed" : "unheard", figure: b.mentions.count, figureLabel: "posts in 90 days", last: b.mentions.top?.[0]?.date || null, note: b.mentions.count ? `${plural4(b.mentions.authors, "author")}` : "", url: "", source: "Bluesky API" });
   if (pod?.appearances) rows.push({ id: "podcast-talk", label: "Podcast mentions", kind: "conversation", status: pod.appearances.length ? "discussed" : "unheard", figure: pod.appearances.length, figureLabel: "episodes in 2 years", last: pod.appearances[0]?.date || null, note: pod.appearances[0]?.show || "", url: "", source: "Podcast Index" });
   const hn = scan?.hackerNews;
-  if (hn) rows.push({ id: "hackernews", label: "Hacker News", kind: "conversation", status: hn.stories + hn.comments ? "discussed" : "unheard", figure: hn.stories + hn.comments, figureLabel: "stories and comments in 2 years", last: hn.top?.[0]?.date || null, note: hn.stories ? `${plural3(hn.stories, "story", "stories")}, ${hn.points} points` : "", url: "", source: "Hacker News" });
+  if (hn) rows.push({ id: "hackernews", label: "Hacker News", kind: "conversation", status: hn.stories + hn.comments ? "discussed" : "unheard", figure: hn.stories + hn.comments, figureLabel: "stories and comments in 2 years", last: hn.top?.[0]?.date || null, note: hn.stories ? `${plural4(hn.stories, "story", "stories")}, ${hn.points} points` : "", url: "", source: "Hacker News" });
   return rows;
 }
 function reviewRows({ scan = null, audit = null } = {}) {
@@ -2187,7 +2187,7 @@ function channelsPromptBlock({ scan = null, audit = null, leadersX = null } = {}
   if (!rows.length && !leaders.length && !reviews.length) return "";
   const out = ["CHANNELS BEYOND THE MAIN FOUR (Bluesky, Podcast Index, RSS, Hacker News and SerpApi reads, a Perplexity audit and a Grok read of leaders on X, checked by the assessor):"];
   if (rows.length) out.push(rows.map(describeRow).join("; ") + ".");
-  if (leaders.length) out.push(`Leaders: ${leaders.map((l) => `${l.name}${l.role ? ` (${l.role})` : ""} talks about the purpose ${l.purposeTalk === "unknown" ? "(not confirmed)" : l.purposeTalk}${l.x ? `, on X as ${l.x.handle}` : ""}${l.appearances.length ? `, ${plural3(l.appearances.length, "appearance")} found` : ""}`).join("; ")}.`);
+  if (leaders.length) out.push(`Leaders: ${leaders.map((l) => `${l.name}${l.role ? ` (${l.role})` : ""} talks about the purpose ${l.purposeTalk === "unknown" ? "(not confirmed)" : l.purposeTalk}${l.x ? `, on X as ${l.x.handle}` : ""}${l.appearances.length ? `, ${plural4(l.appearances.length, "appearance")} found` : ""}`).join("; ")}.`);
   if (reviews.length) out.push(`Reviews: ${reviews.map((r) => `${r.site} ${r.rating}/5${r.count != null ? ` (${r.count})` : ""}`).join("; ")}.`);
   if (editedText && !editedText.startsWith(AUTO_PREFIX)) out.push(`The assessor corrected the read: ${clip8(editedText, 1500)}`);
   out.push("Use it for ATTENTIVE (does the brand show up and listen where its audiences are?), COGENT (one story across every channel?), VISIONARY and INTENTIONAL (do the leaders carry the purpose in their own voice?), AWARE (what customers, engineers and investors say in reviews and on Hacker News) and AWAKE (is the brand part of its category's conversation?). An absent channel is a gap only where the brand's audience is there; TikTok, Facebook and Threads come from search and are lighter evidence. Count each finding once with the social analysis.");
@@ -2206,7 +2206,7 @@ function clientChannels({ scan = null, audit = null, leadersX = null } = {}) {
   const reviews = reviewRows({ scan, audit }).map((r) => ({ site: r.site, rating: r.rating, count: r.count }));
   return rows.length || leaders.length || reviews.length ? { rows, leaders, reviews } : null;
 }
-var clip8, tidy6, link4, DAY2, norm3, num2, plural3, AUTO_PREFIX, STATUS_WORDS, s4, ob3, arr2, PURPOSE_TALK, PLATFORM_STATUS, CHANNELS_SCHEMA, PLATFORM_ORDER, LEADERS_X_SCHEMA, surname, describeRow, PURPOSE_WORDS;
+var clip8, tidy6, link4, DAY2, norm3, num2, plural4, AUTO_PREFIX, STATUS_WORDS, s4, ob3, arr2, PURPOSE_TALK, PLATFORM_STATUS, CHANNELS_SCHEMA, PLATFORM_ORDER, LEADERS_X_SCHEMA, surname, describeRow, PURPOSE_WORDS;
 var init_channels = __esm({
   "src/lib/channels.js"() {
     init_outsideIn();
@@ -2221,7 +2221,7 @@ var init_channels = __esm({
       if (!m) return null;
       return Math.round(Number(m[1]) * (m[2] ? /k/i.test(m[2]) ? 1e3 : 1e6 : 1) * 100) / 100;
     };
-    plural3 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
+    plural4 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
     AUTO_PREFIX = "[Channels beyond the main four:";
     STATUS_WORDS = { active: "Active", quiet: "Quiet", dormant: "Dormant", absent: "Not found", unknown: "Not confirmed", discussed: "Discussed", unheard: "Not discussed" };
     s4 = { type: "string" };
@@ -100268,7 +100268,66 @@ function copyAuditDocument(docx, a, { brand, url, date = /* @__PURE__ */ new Dat
 
 // src/lib/reportDraft.js
 init_rubric();
-var DRAFT_PAGES = 9;
+
+// src/lib/campaignCoherence.js
+init_rubric();
+var TOP = 5;
+var plural2 = (n3, one, many) => `${n3} ${n3 === 1 ? one : many}`;
+var clean2 = (v) => typeof v === "string" ? v.trim() : "";
+function normaliseCampaigns(list2) {
+  if (!Array.isArray(list2)) return [];
+  return list2.filter((c) => c && typeof c === "object").map((c) => ({
+    title: clean2(c.name) || "Unnamed campaign",
+    channels: Array.isArray(c.channels) ? c.channels.map(clean2).filter(Boolean) : [],
+    idea: clean2(c.idea),
+    evidence: clean2(c.evidence)
+  }));
+}
+function confidenceText(confidence, campaigns) {
+  const c = clean2(confidence).toLowerCase();
+  if (!c) return "";
+  const label = c.charAt(0).toUpperCase() + c.slice(1);
+  const n3 = campaigns.length;
+  if (n3 === 0) return `${label}. No campaigns found in the sources reviewed.`;
+  const channels = /* @__PURE__ */ new Set();
+  campaigns.forEach((x) => x.channels.forEach((ch) => channels.add(ch.toLowerCase())));
+  const m = channels.size;
+  return m ? `${label}. Based on ${plural2(n3, "campaign", "campaigns")} found across ${plural2(m, "channel", "channels")}.` : `${label}. Based on ${plural2(n3, "campaign", "campaigns")} found.`;
+}
+function campaignCoherenceView(coherence, { showCampaigns = true, showConfidence = true } = {}) {
+  if (!coherence || typeof coherence !== "object") return null;
+  const raw = coherence.level;
+  if (raw === null || raw === void 0 || raw === "" || !Number.isFinite(Number(raw))) return null;
+  const level = Math.max(0, Math.min(TOP, Math.round(Number(raw))));
+  const rung = getCampaignLevel(level);
+  const campaigns = normaliseCampaigns(coherence.campaigns);
+  const notes = [];
+  const rationale = clean2(coherence.rationale);
+  if (rationale) notes.push({ label: "Why this level", text: rationale });
+  const next = clean2(coherence.toNextLevel);
+  if (level < TOP && next) notes.push({ label: `To reach level ${level + 1}`, text: next });
+  const conf = showConfidence ? confidenceText(coherence.confidence, campaigns) : "";
+  if (conf) notes.push({ label: "Confidence", text: conf });
+  return {
+    level,
+    kicker: level === 0 ? "Below level 1" : `Level ${level} of ${TOP}`,
+    name: rung.name,
+    definition: rung.summary,
+    verdict: clean2(coherence.verdict),
+    scaleLabel: level === 0 ? `Campaign coherence: below level 1, ${rung.name}` : `Campaign coherence: level ${level} of ${TOP}, ${rung.name}`,
+    scale: CAMPAIGN_LADDER.filter((l) => l.level > 0).map((l) => ({
+      n: l.level,
+      name: l.name,
+      state: l.level < level ? "reached" : l.level === level ? "current" : null
+    })),
+    notes,
+    campaigns: showCampaigns ? campaigns : null,
+    countLabel: plural2(campaigns.length, "campaign", "campaigns")
+  };
+}
+
+// src/lib/reportDraft.js
+var DRAFT_PAGES = 10;
 var INK2 = "#0E161D";
 var LIME = "#DDE22F";
 var SLATE = "#475B64";
@@ -100288,7 +100347,7 @@ function draftPrompt(input) {
     const s5 = a.scores?.[x.id] || {};
     return `${x.id} (${x.name}, ${x.fullName}) ${s5.score ?? "-"}/100. Findings: ${clip6(s5.findings || s5.summary, 500)} Driving it: ${clip6(s5.impact, 250)} To improve: ${clip6(s5.actions, 250)}`;
   }).join("\n");
-  return `You are a senior brand strategist at Antenna Group writing a short report from a finished Conscious Compass assessment of ${a.brandName} (${a.websiteUrl}). It goes to the brand's leadership, who may be a prospect or a client, and it has to be useful on its own: what we found, why it matters to their business, and what to do first. It will be laid out as a designed nine-page report, so every field has a strict word limit. Write to them as "you". Plain, confident, specific language: name the actual channel, claim, competitor or finding rather than speaking in generalities. Constructive, never scolding. US English. No em dashes or en dashes. No exclamation marks. No jargon such as "leverage", "synergy" or "holistic". No figures, names or facts that are not in the material below. Do not mention scores the material does not give.
+  return `You are a senior brand strategist at Antenna Group writing a short report from a finished Conscious Compass assessment of ${a.brandName} (${a.websiteUrl}). It goes to the client's leadership team and has to be useful on its own: what we found, why it matters to their business, and what to do about it. Write as a trusted partner speaking to senior clients: respectful, confident and generous about what is working, candid and constructive about what is not, never scolding or alarmist. Write to them as "you" and about Antenna as "we". It will be laid out as a designed ten-page report, so every field has a strict word limit. Plain, specific language: name the actual channel, claim, competitor or finding rather than speaking in generalities. US English. No em dashes or en dashes. No exclamation marks. No jargon such as "leverage", "synergy" or "holistic", and none of our internal terms: do not say "read", "teaser", "assessor", "signals", "lever", "lift" or "rescore"; say "this assessment" or "we found". Do not state or imply any timing, duration, date or deadline for the work (no days, weeks, months or quarters); describe sequence only as near term, mid term and longer term. No figures, names or facts that are not in the material below. Do not mention scores the material does not give.
 
 THE ASSESSMENT
 Overall ${a.overall}/100, ${a.stage}.${a.benchmark ? ` Sector average ${a.benchmark.avg} (${a.benchmark.label}).` : ""}
@@ -100308,13 +100367,30 @@ Earned media: ${clip6(a.readouts?.earned, 700)}
 THE VIEW FROM OUTSIDE
 ${clip6(a.outsideText, 2600) || "Not gathered."}
 
+STORY MATERIAL
+Ideas from what the brand's audiences are asking: ${(a.audienceIdeas || []).slice(0, 6).map((x) => `${x.title} (${[x.format, x.channel].filter(Boolean).join(", ")}). Questions: ${(x.questions || []).slice(0, 2).join(" / ")}. Why: ${clip6(x.why, 160)}`).join(" | ") || "Not gathered."}
+Earned creative starters: ${(a.eco?.opportunities || []).map((o) => `Idea: ${clip6(o.idea, 200)} Built on: ${clip6(o.truth, 160)} Changes: ${clip6(o.change, 140)}`).join(" | ") || "Not gathered."}
+
 RECOMMENDATIONS IN THE REPORT
 ${(a.recommendations || []).slice(0, 6).map((r, i) => `${i + 1}. ${r.title}: ${clip6(r.description, 260)} Benefit: ${clip6(r.impact, 160)}`).join("\n") || "None."}
 
 Return JSON only:
-{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 16 words on what drives this score","move":"at most 12 words on the one thing that would raise it"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","implications":["3 items, each at most 22 words: what the outside view means for you and what to do about it"],"recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"First 30 days | 30 to 90 days | 90 days and beyond","title":"at most 5 words","text":"at most 24 words"}],"nextSteps":"what a first phase of work with Antenna would do, at most 40 words"}
-Exactly 3 strengths, 3 priorities, 3 implications, 4 recommendations and 3 roadmap phases in that order of time. The recommendations come from the report's recommendations, in your words, most valuable first.`;
+{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 16 words on what drives this score","move":"at most 12 words on the one thing that would raise it"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","implications":["3 items, each at most 22 words: what the outside view means for you and what to do about it"],"recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"Near term | Mid term | Longer term","title":"at most 5 words","text":"at most 24 words, with no timings"}],"stories":[{"title":"at most 9 words: a story or content idea","format":"at most 3 words, such as Explainer, Case study or Op-ed","channel":"at most 3 words","text":"at most 30 words: the angle and why the audience cares"}],"starters":[{"idea":"at most 28 words: an earned creative idea starter, not a finished campaign","builtOn":"at most 16 words: the brand truth it builds on","change":"at most 14 words: what it would change for you"}],"nextSteps":"how we would start working together, at most 40 words, with no timings"}
+Exactly 3 strengths, 3 priorities, 3 implications, 4 recommendations, 3 roadmap phases (near term, mid term, longer term, in that order), 4 stories and 3 starters. The recommendations come from the report's recommendations, in your words, most valuable first. Stories come from the story material where it is given, otherwise from the findings; each must be something this brand can credibly tell. Starters come from the earned creative starters where given.`;
 }
+var HORIZONS = ["Near term", "Mid term", "Longer term"];
+var TIMING = /\b(\d+\s*(?:-|to)?\s*\d*\s*(?:days?|weeks?|months?|quarters?|years?)|first (?:30|60|90)|Q[1-4])\b/i;
+var CLIENT_WORDS = [
+  [/\bthis read\b/gi, "this assessment"],
+  [/\bthe read\b/gi, "the assessment"],
+  [/\bour read\b/gi, "our assessment"],
+  [/\brescore the Compass\b/gi, "reassess with the Compass"],
+  [/\brescore\b/gi, "reassess"],
+  [/\bteaser\b/gi, "assessment"],
+  [/\bassessor\b/gi, "Antenna team"]
+];
+var clientVoice = (t) => CLIENT_WORDS.reduce((x, [re, to]) => x.replace(re, to), String(t ?? ""));
+var voiced = (v) => typeof v === "string" ? clientVoice(v) : Array.isArray(v) ? v.map(voiced) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, voiced(x)])) : v;
 var firstJson = (raw) => {
   if (raw && typeof raw === "object") return raw;
   const t = String(raw || "").replace(/```(?:json)?/gi, "");
@@ -100332,7 +100408,7 @@ var firstJson = (raw) => {
   }
 };
 function normalizeDraft(raw, input) {
-  const j = firstJson(raw) || {};
+  const j = voiced(firstJson(raw) || {});
   const s5 = input.scores || {};
   const names = Object.fromEntries(ATTRIBUTES.map((a) => [a.name.toLowerCase(), a.name]));
   const list2 = (xs, n3, fb) => {
@@ -100362,15 +100438,23 @@ function normalizeDraft(raw, input) {
     opportunity: clip6(j.opportunity, 320) || clip6(input.opportunity, 320),
     implications: (Array.isArray(j.implications) ? j.implications : []).map((x) => clip6(x, 160)).filter(Boolean).slice(0, 3),
     roadmap: (() => {
-      const r = (Array.isArray(j.roadmap) ? j.roadmap : []).map((x) => ({ when: clip6(x?.when, 30), title: clip6(x?.title, 40), text: clip6(x?.text, 170) })).filter((x) => x.title && x.text).slice(0, 3);
-      return r.length === 3 ? r : [
-        { when: "First 30 days", title: "Validate and baseline", text: "Validate this read with your team and add your channel, analytics and audience data to set the baseline." },
-        { when: "30 to 90 days", title: "Fix the fundamentals", text: "Act on the priorities that hold the score back most, starting with the quickest to change." },
-        { when: "90 days and beyond", title: "Build and measure", text: "Build the story into every channel and rescore the Compass to show what moved." }
+      const r = (Array.isArray(j.roadmap) ? j.roadmap : []).map((x, i) => ({ when: HORIZONS[i], title: clip6(x?.title, 40), text: clip6(x?.text, 170) })).filter((x) => x.title && x.text).slice(0, 3);
+      return r.length === 3 && r.every((x) => !TIMING.test(`${x.title} ${x.text}`)) ? r : [
+        { when: HORIZONS[0], title: "Confirm and baseline", text: "Confirm these findings with your team and add your channel, analytics and audience data to set the baseline." },
+        { when: HORIZONS[1], title: "Fix the fundamentals", text: "Act on the priorities that hold you back most, starting with those quickest to change." },
+        { when: HORIZONS[2], title: "Build and measure", text: "Carry the story into every channel, then measure what moved with a follow-up Compass assessment." }
       ];
     })(),
+    stories: (() => {
+      const r = (Array.isArray(j.stories) ? j.stories : []).map((x) => ({ title: clip6(x?.title, 70), format: clip6(x?.format, 24), channel: clip6(x?.channel, 24), text: clip6(x?.text, 210) })).filter((x) => x.title && x.text).slice(0, 4);
+      return r.length >= 2 ? r : (input.audienceIdeas || []).slice(0, 4).map((x) => ({ title: clip6(x.title, 70), format: clip6(x.format, 24), channel: clip6(x.channel, 24), text: clip6(x.why, 210) })).filter((x) => x.title);
+    })(),
+    starters: (() => {
+      const r = (Array.isArray(j.starters) ? j.starters : []).map((x) => ({ idea: clip6(x?.idea, 200), builtOn: clip6(x?.builtOn, 110), change: clip6(x?.change, 100) })).filter((x) => x.idea).slice(0, 3);
+      return r.length ? r : (input.eco?.opportunities || []).slice(0, 3).map((o) => ({ idea: clip6(o.idea, 200), builtOn: clip6(o.truth, 110), change: clip6(o.change, 100) }));
+    })(),
     recommendations: recs.length ? recs : (input.recommendations || []).slice(0, 4).map((r) => ({ title: clip6(r.title, 40), text: clip6(r.description, 200), firstStep: "", attributes: [] })),
-    nextSteps: clip6(j.nextSteps, 300) || "In a first phase we validate this read with your team, set the baseline with your channel and analytics data, and agree the priorities that move the score."
+    nextSteps: !TIMING.test(String(j.nextSteps || "")) && clip6(j.nextSteps, 300) || "We would start by confirming these findings with your team, setting the baseline with your channel and analytics data, and agreeing the priorities that matter most to your business."
   };
 }
 function radarSvg(scores, { size = 300, dark = true, avg = null } = {}) {
@@ -100407,7 +100491,7 @@ function radarSvg(scores, { size = 300, dark = true, avg = null } = {}) {
 var bars = (rows, opts) => `<div class="bars">${barRows(rows, opts)}</div>`;
 var barRows = (rows, { max: max2 = 100, unit = "", w = 300 } = {}) => rows.map((r) => {
   const pct5 = Math.max(0, Math.min(100, (Number(r.value) || 0) / (max2 || 1) * 100));
-  return `<div class="bar"><span class="bar-l${r.strong ? " b" : ""}">${esc2(r.label)}</span><span class="bar-t" style="width:${w}px"><span style="width:${pct5.toFixed(1)}%;background:${r.strong ? INK2 : "#A9AEB3"}"></span></span><span class="bar-v">${esc2(`${r.value}${unit}`)}</span>${r.note ? `<span class="bar-n">${esc2(r.note)}</span>` : ""}</div>`;
+  return `<div class="bar"><span class="bar-l${r.strong ? " b" : ""}" title="${esc2(r.label)}">${esc2(r.label)}</span><span class="bar-t${w ? "" : " fx"}"${w ? ` style="width:${w}px"` : ""}><span style="width:${pct5.toFixed(1)}%;background:${r.strong ? INK2 : "#A9AEB3"}"></span></span><span class="bar-v">${esc2(`${r.value}${unit}`)}</span>${r.note ? `<span class="bar-n">${esc2(r.note)}</span>` : ""}</div>`;
 }).join("");
 var maturityStrip = (overall, dark = false) => {
   return `<div class="mat">${MATURITY_STAGES.map((st) => {
@@ -100430,11 +100514,37 @@ var CAPABILITIES = [
   ["Measurement", "One monthly dashboard covering share of voice, message pull-through, engagement, qualified traffic and pipeline."]
 ];
 var HOW_WE_WORK = [
-  ["Assess", "Stakeholder interviews, audience and competitor research, a channel audit and a full Conscious Compass assessment set the baseline."],
-  ["Prioritize", "For each audience: the desired outcome, the message, the proof points and the channel mix."],
-  ["Atomize", "One core idea, adapted across channels, from an executive point of view to a media pitch, a LinkedIn series and a paid asset."],
-  ["Measure", "KPIs set by initiative and reviewed monthly. Budget and resources flex to what performs."]
+  ["Discovery", "This assessment, plus interviews and research to fill any gaps."],
+  ["Strategy", "A clear strategy for a differentiated, inspiring and understood brand."],
+  ["Identity and messaging", "Visual and verbal identity, and the messaging framework."],
+  ["Build", "Website, campaigns, content and brand collateral."],
+  ["Launch", "Internal and external launch, with an integrated campaign."],
+  ["Measure", "What moved, reported against the goals we set together."]
 ];
+var WHAT_YOU_GET = [
+  "One integrated plan that orchestrates every channel",
+  "One point of contact and a shared approvals calendar",
+  "A review at the end of every module",
+  "Measurement that shows what moved, and why"
+];
+var cycle = () => {
+  const W = 430, H = 300, cx = 215, cy = 150, R3 = 96;
+  const nodes = HOW_WE_WORK.map(([t, d], i) => {
+    const ang = -Math.PI / 2 + i * Math.PI / 3;
+    const x = cx + Math.cos(ang) * R3, y = cy + Math.sin(ang) * R3;
+    const side = Math.abs(Math.cos(ang)) < 0.1 ? y < cy ? "top" : "bottom" : Math.cos(ang) > 0 ? "right" : "left";
+    const box = { top: `left:${x - 75}px;bottom:${H - y + 14}px;width:150px;text-align:center`, bottom: `left:${x - 75}px;top:${y + 14}px;width:150px;text-align:center`, right: `left:${x + 16}px;top:${y - 16}px;width:112px`, left: `left:${x - 128}px;top:${y - 16}px;width:112px;text-align:right` }[side];
+    return `<span class="cy-dot${i === 0 ? " on" : ""}" style="left:${x - 8}px;top:${y - 8}px"></span><div class="cy-l" style="${box}"><span class="cy-t">${esc2(t)}</span><span class="cy-d">${esc2(d)}</span></div>`;
+  }).join("");
+  return `<div class="cy" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" aria-hidden="true" style="position:absolute;left:0;top:0"><circle cx="${cx}" cy="${cy}" r="${R3}" fill="none" stroke="${INK2}" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"/>${[-Math.PI / 3, Math.PI / 3 * 2].map((t) => {
+    const px = cx + Math.cos(t) * R3, py = cy + Math.sin(t) * R3, tx = -Math.sin(t), ty = Math.cos(t);
+    const wing = (sg) => {
+      const c = Math.cos(sg * 2.5), sn = Math.sin(sg * 2.5);
+      return `${(px + 8 * (tx * c - ty * sn)).toFixed(1)},${(py + 8 * (tx * sn + ty * c)).toFixed(1)}`;
+    };
+    return `<polyline points="${wing(1)} ${px.toFixed(1)},${py.toFixed(1)} ${wing(-1)}" fill="none" stroke="${INK2}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }).join("")}</svg><div class="cy-c"><span>Your</span><span>team</span></div>${nodes}</div>`;
+};
 var FOUNDATIONS = [
   ["Relevance", "You speak to what your audiences need now."],
   ["Authenticity", "What you say matches what you do."],
@@ -100455,19 +100565,19 @@ function outsideTiles(o = {}, conv = null, audit = null) {
   const tiles = [];
   if (audit?.scores) {
     const weakest = audit.weakest.map((id) => audit.scores.find((x) => x.id === id)).filter(Boolean);
-    tiles.push({ k: "Website copy audit", fig: `${audit.overall}`, suffix: "/10", lede: "How well your website explains who you are, why you matter, why you are different and why to believe you.", body: barRows(weakest.map((x) => ({ label: x.label, value: x.score, strong: false })), { max: 10, w: 110 }) });
+    tiles.push({ k: "Website copy audit", fig: `${audit.overall}`, suffix: "/10", lede: "How well your website explains who you are, why you matter, why you are different and why to believe you.", body: barRows(weakest.map((x) => ({ label: x.label, value: x.score, strong: false })), { max: 10, w: null }) });
   }
   if (o.category?.share) {
     const cv = o.category;
     const ents = [...cv.entities].sort((x, y) => (cv.share[y.id]?.pct || 0) - (cv.share[x.id]?.pct || 0)).slice(0, 5);
-    tiles.push({ k: "Category visibility", fig: `${cv.share.brand?.pct ?? 0}%`, lede: "How often you are named when buyers ask about your market without naming a company.", body: bars(ents.map((e) => ({ label: e.name, value: cv.share[e.id]?.pct || 0, strong: e.id === "brand" })), { unit: "%", max: Math.max(1, ...ents.map((e) => cv.share[e.id]?.pct || 0)), w: 150 }) });
+    tiles.push({ k: "Category visibility", fig: `${cv.share.brand?.pct ?? 0}%`, lede: "How often you are named when buyers ask about your market without naming a company.", body: bars(ents.map((e) => ({ label: e.name, value: cv.share[e.id]?.pct || 0, strong: e.id === "brand" })), { unit: "%", max: Math.max(1, ...ents.map((e) => cv.share[e.id]?.pct || 0)), w: null }) });
   }
   if (o.shareOfSearch?.brands?.length) {
     const t = o.shareOfSearch;
-    tiles.push({ k: "Share of search", fig: t.measurable ? `${t.brands[0].share}%` : "-", lede: `Your share of Google search interest against named competitors, ${t.geo || "worldwide"}, over twelve months.`, body: bars(t.brands.slice(0, 5).map((b, i) => ({ label: b.term, value: b.share, strong: i === 0 })), { unit: "%", w: 150 }) });
+    tiles.push({ k: "Share of search", fig: t.measurable ? `${t.brands[0].share}%` : "-", lede: `Your share of Google search interest against named competitors, ${t.geo || "worldwide"}, over twelve months.`, body: bars(t.brands.slice(0, 5).map((b, i) => ({ label: b.term, value: b.share, strong: i === 0 })), { unit: "%", w: null }) });
   }
   if (conv?.index != null) {
-    tiles.push({ k: "AI engines agree", fig: `${conv.index}`, suffix: "/100", lede: `How closely ${conv.engineKeys.length} AI engines agree when they describe you. 100 means they say the same thing.`, body: bars(conv.points.filter((p) => p.mean != null).slice(0, 5).map((p) => ({ label: p.label, value: Math.round(p.mean * 10), note: p.agreement === "diverge" ? "Split" : p.agreement === "mixed" ? "Mixed" : "Agree" })), { w: 110 }) });
+    tiles.push({ k: "AI engines agree", fig: `${conv.index}`, suffix: "/100", lede: `How closely ${conv.engineKeys.length} AI engines agree when they describe you. 100 means they say the same thing.`, body: bars(conv.points.filter((p) => p.mean != null).slice(0, 5).map((p) => ({ label: p.label, value: Math.round(p.mean * 10), note: p.agreement === "diverge" ? "Split" : p.agreement === "mixed" ? "Mixed" : "Agree" })), { w: null }) });
   }
   if (o.aiAccuracy) {
     const a = o.aiAccuracy;
@@ -100503,7 +100613,8 @@ function draftHtml({ input, draft, origin = "", assessor = null, date = /* @__PU
   const sorted = ATTRIBUTES.map((a) => ({ a, sc: Number(input.scores?.[a.id]?.score) || 0 })).sort((x, y) => y.sc - x.sc);
   const topTwo = new Set(sorted.slice(0, 2).map((x) => x.a.id));
   const tiles = outsideTiles(input.outsideIn || {}, input.convergence, input.copyAudit);
-  const contents = [["The Compass", 2], ["Your score", 3], ["Eight attributes", 4], ["What we found", 5], ["From outside", 6], ["What to do", 7], ["About Antenna", 8]];
+  const contents = [["The Compass", 2], ["Your score", 3], ["Eight attributes", 4], ["What we found", 5], ["From outside", 6], ["What to do", 7], ["Story ideas", 8], ["About Antenna", 9]];
+  const coherence = campaignCoherenceView(input.scores?.campaignCoherence, { showCampaigns: false, showConfidence: false });
   const cover = `<section class="pg" style="background:${SAND2}">
 <div style="position:absolute;left:48px;right:48px;top:44px;display:flex;justify-content:space-between;align-items:center">${LOGO(37)}<span class="lbl" style="color:${SLATE}">${esc2(month)}</span></div>
 <img src="${A2("tile-hand.jpg")}" alt="" style="position:absolute;left:528px;top:112px;width:120px;height:120px">
@@ -100524,13 +100635,13 @@ ${ed("p", draft.coverLine, 'style="font-size:20px;line-height:1.35;font-weight:3
 <p style="font-size:13px;color:${SLATE}">Prepared for ${brand}${assessor ? ` by ${esc2(assessor)}` : ""} \xB7 ${esc2(month)}</p>
 </div>
 <div style="position:absolute;left:48px;right:48px;bottom:48px;display:flex;flex-direction:column;gap:12px"><span class="lbl" style="color:${SLATE}">In this report</span>
-<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px">${contents.map(([t, n3]) => `<div style="display:flex;flex-direction:column;gap:6px;border-top:2px solid ${INK2};padding-top:10px"><span style="font-size:13.5px;font-weight:600;line-height:1.2;min-height:34px">${esc2(t)}</span><span style="font-size:10.5px;color:${SLATE}">Page ${n3}</span></div>`).join("")}</div></div>
+<div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px">${contents.map(([t, n3]) => `<div style="display:flex;flex-direction:column;gap:6px;border-top:2px solid ${INK2};padding-top:10px"><span style="font-size:13.5px;font-weight:600;line-height:1.2;min-height:34px">${esc2(t)}</span><span style="font-size:10.5px;color:${SLATE}">Page ${n3}</span></div>`).join("")}</div></div>
 </section>`;
   const compass = page(2, "The Conscious Compass", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">What the Compass is</span>
 <h1 class="h1">How you show up means something.</h1>
 <p class="lede">The Conscious Compass is Antenna Group's proprietary brand diagnostic. It measures the four foundations of an effective brand through eight conscious attributes, and shows where to act to grow your impact.</p></div>
-<div class="sec"><span class="sec-t">Four foundations</span><span class="sec-m">Scored from the attributes beneath them</span></div>
+<div class="sec"><span class="sec-t">Four foundations</span><span class="sec-m">The benefits a brand can target, informed by the eight attributes</span></div>
 <div class="g4">${FOUNDATIONS.map(([t, d]) => `<div class="fnd"><span class="fnd-t">${esc2(t)}</span><span class="fnd-d">${esc2(d)}</span></div>`).join("")}</div>
 <div class="sec"><span class="sec-t">Judged by eight conscious attributes</span><span class="sec-m">Each scored out of 100</span></div>
 <div class="g4">${ATTRIBUTES.map((a) => `<div class="att0"><span class="att0-t">${esc2(a.name)}</span><span class="att0-d">${esc2(ATTRIBUTE_LINES[a.id] || a.fullName)}</span></div>`).join("")}</div>
@@ -100556,11 +100667,13 @@ ${avg != null ? `<div style="position:absolute;left:${avg}%;top:-5px;bottom:-5px
 <span style="position:absolute;left:${Math.min(target, 88)}%;top:-21px;transform:translateX(-50%);white-space:nowrap;font-size:9px;font-weight:700;letter-spacing:0.08em;color:${LIME}">NEXT STAGE ${target}</span>
 </div>
 <span style="font-size:9.5px;color:rgba(255,255,255,0.75)">${next ? `${esc2(next.name)} begins at ${target} (yellow).` : "The top stage."}${avg != null ? ` ${esc2(input.benchmark.label)} ${avg} (white).` : ""}</span>
-<div style="display:grid;grid-template-columns:repeat(${Math.max(1, (input.lenses || []).length)},minmax(0,1fr));gap:8px;margin-top:4px">${lensTiles}</div>
+${lensTiles ? `<span class="lbl" style="color:${LIME};margin-top:6px">The four foundations</span>
+<div style="display:grid;grid-template-columns:repeat(${Math.max(1, (input.lenses || []).length)},minmax(0,1fr));gap:8px">${lensTiles}</div>
+<span style="font-size:9.5px;line-height:1.45;color:rgba(255,255,255,0.8)">Our eight attributes inform these four foundations: the benefits we can target and strive towards to enhance the impact and potential of your brand.</span>` : ""}
 </div>
 <div style="display:flex;justify-content:center">${radarSvg(input.scores, { size: 330, dark: true, avg })}</div>
 </div>
-<div class="sec"><span class="sec-t">What this read found</span></div>
+<div class="sec"><span class="sec-t">In summary</span></div>
 ${ed("p", draft.summary, 'style="font-size:14px;line-height:1.5;font-weight:300;max-width:720px"')}
 <div class="glance">
 <div><span class="lbl" style="color:${SLATE}">Strongest attribute</span><span class="gl-f">${esc2(sorted[0].a.name)} <b>${sorted[0].sc}</b></span><span class="gl-d">${esc2(sorted[0].a.fullName)}</span></div>
@@ -100587,34 +100700,58 @@ ${bars(sorted.map(({ a, sc }) => ({ label: a.name, value: sc, strong: topTwo.has
 <div><div class="sec"><span class="sec-t">Strengths to build on</span></div>${draft.strengths.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${LIME}">${i + 1}</span><div>${ed("p", x.title, 'class="pt-t"')}${ed("p", x.text, 'class="pt-d"')}${x.soWhat ? ed("p", x.soWhat, 'class="pt-w"') : ""}</div></div>`).join("")}</div>
 <div><div class="sec"><span class="sec-t">Priorities to address</span></div>${draft.priorities.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${INK2};color:#FFFFFF">${i + 1}</span><div>${ed("p", x.title, 'class="pt-t"')}${ed("p", x.text, 'class="pt-d"')}${x.soWhat ? ed("p", x.soWhat, 'class="pt-w"') : ""}</div></div>`).join("")}</div>
 </div>
-<div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Out of 100</span></div>
-<div class="g4">${(input.lenses || []).map((l) => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc2(l.name)}</span><span class="lens-n">${l.score}</span></div><span class="att-b"><span style="width:${l.score}%"></span></span><span class="lens-d">${esc2((FOUNDATIONS.find((f) => f[0] === l.name) || [])[1] || "")}</span></div>`).join("")}</div>
+${coherence ? `<div class="sec"><span class="sec-t">How joined-up your marketing is</span><span class="sec-m">Campaign coherence \xB7 ${esc2(coherence.kicker)}</span></div>
+<div class="coh">${coherence.scale.map((st) => `<div class="coh-s${st.state === "current" ? " on" : st.state === "reached" ? " done" : ""}"><span>${st.n}</span><span>${esc2(st.name)}</span></div>`).join("")}</div>
+<div class="g2c" style="gap:24px">
+<div style="display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${SLATE}">${esc2(coherence.name)}: ${esc2(coherence.definition)}</span>${ed("p", coherence.verdict, 'style="font-size:13px;line-height:1.45;font-weight:500"')}</div>
+${(() => {
+    const nx = coherence.notes.find((n3) => /^To reach/.test(n3.label));
+    return nx ? `<div style="display:flex;flex-direction:column;gap:4px;border-left:3px solid ${LIME};padding-left:12px"><span class="lbl" style="color:${SLATE}">${esc2(nx.label)}</span>${ed("p", nx.text, 'style="font-size:11.5px;line-height:1.45"')}</div>` : "<div></div>";
+  })()}
+</div>` : `<div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Out of 100</span></div>
+<div class="g4">${(input.lenses || []).map((l) => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc2(l.name)}</span><span class="lens-n">${l.score}</span></div><span class="att-b"><span style="width:${l.score}%"></span></span><span class="lens-d">${esc2((FOUNDATIONS.find((f) => f[0] === l.name) || [])[1] || "")}</span></div>`).join("")}</div>`}
 ${draft.opportunity ? `<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start"><span class="lbl" style="color:${LIME};padding-top:4px">The biggest opportunity</span>${ed("p", draft.opportunity, 'style="font-size:17px;line-height:1.4;font-weight:500"')}</div>` : ""}`);
   const outside = page(6, "The view from outside", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">The view from outside</span>
 <h1 class="h1">How you show up beyond your own channels.</h1>
 ${draft.outside ? ed("p", draft.outside, 'class="lede"') : '<p class="lede">What buyers, search engines and AI engines see when they look for you or your category.</p>'}</div>
-${tiles.length ? `<div class="tiles">${tiles.map((t) => `<div class="tile"><span class="lbl" style="color:${SLATE}">${esc2(t.k)}</span><div style="display:flex;align-items:baseline;gap:6px"><span class="tile-f">${esc2(t.fig)}</span>${t.suffix ? `<span style="font-size:13px;color:${SLATE}">${esc2(t.suffix)}</span>` : ""}</div><p class="tile-l">${esc2(t.lede)}</p>${t.body}</div>`).join("")}</div>` : `<div class="tile" style="margin-top:8px"><p class="tile-l">The outside-in reads were not run for this assessment.</p></div>`}
+${tiles.length ? `<div class="tiles">${tiles.map((t) => `<div class="tile"><span class="lbl" style="color:${SLATE}">${esc2(t.k)}</span><div style="display:flex;align-items:baseline;gap:6px"><span class="tile-f">${esc2(t.fig)}</span>${t.suffix ? `<span style="font-size:13px;color:${SLATE}">${esc2(t.suffix)}</span>` : ""}</div><p class="tile-l">${esc2(t.lede)}</p>${t.body}</div>`).join("")}</div>` : `<div class="tile" style="margin-top:8px"><p class="tile-l">This assessment did not include the view from outside.</p></div>`}
 ${draft.implications.length ? `<div style="background:${SAND2};padding:16px 20px;display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${SLATE}">What this means for you</span>${draft.implications.map((x, i) => `<div style="display:flex;gap:12px;align-items:baseline"><span style="font-size:15px;font-weight:600">${i + 1}</span>${ed("p", x, 'style="font-size:12.5px;line-height:1.45"')}</div>`).join("")}</div>` : ""}`);
   const recs = page(7, "What to do next", `
-<div class="ph"><span class="lbl" style="color:${SLATE}">Where marketing would move the score</span>
+<div class="ph"><span class="lbl" style="color:${SLATE}">Where to focus</span>
 <h1 class="h1">What to do next.</h1></div>
 <div class="g2">${draft.recommendations.map((r, i) => `<div class="rec"><span class="rec-n">${String(i + 1).padStart(2, "0")}</span>${ed("p", r.title, 'class="rec-t"')}${r.attributes.length ? `<span class="tag">${esc2(r.attributes.join(" \xB7 "))}</span>` : ""}${ed("p", r.text, 'class="rec-d"')}${r.firstStep ? `<p class="rec-f"><b>First step:</b> <span contenteditable="true">${esc2(r.firstStep)}</span></p>` : ""}</div>`).join("")}</div>
-<div class="sec"><span class="sec-t">A roadmap</span><span class="sec-m">How the work would unfold</span></div>
+<div class="sec"><span class="sec-t">A roadmap</span><span class="sec-m">Near, mid and longer term</span></div>
 <div class="g3">${draft.roadmap.map((x, i) => `<div style="border-top:4px solid ${i === 0 ? LIME : INK2};padding-top:9px;display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${SLATE}">${esc2(x.when)}</span>${ed("p", x.title, 'style="font-size:14px;font-weight:600"')}${ed("p", x.text, 'style="font-size:11px;line-height:1.42"')}</div>`).join("")}</div>
-<div class="tx-teal" style="background-color:#24474A;color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:6px">
-<div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${LIME}">HOWL by Antenna</span><p style="font-size:18px;line-height:1.3;font-weight:600">Most brands have more to say than the world has heard.</p><p style="font-size:11.5px;line-height:1.5;color:rgba(255,255,255,0.85)">HOWL is Antenna Group's sub-brand for bold earned creative: ideas built on what you actually do, designed to make journalists, creators and communities want to talk about you.</p></div>
-<div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${LIME}">Next: we go deeper</span>${ed("p", draft.nextSteps, 'style="font-size:13px;line-height:1.5"')}</div>
+<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start;margin-top:6px"><span class="lbl" style="color:${LIME};padding-top:3px">How we would start</span>${ed("p", draft.nextSteps, 'style="font-size:15px;line-height:1.45;font-weight:500"')}</div>`);
+  const questions = (input.audienceIdeas || []).flatMap((x) => (x.questions || []).slice(0, 1)).filter(Boolean).slice(0, 4);
+  const stories = page(8, "Story ideas", `
+<div class="ph"><span class="lbl" style="color:${SLATE}">Story ideas</span>
+<h1 class="h1">Stories worth telling.</h1>
+<p class="lede">Ideas drawn from what your audiences are asking and what we found you already do. Each is a starting point for content, media and social, not a finished campaign.</p></div>
+${draft.stories.length ? `<div class="sec"><span class="sec-t">Stories your audiences are looking for</span><span class="sec-m">Format \xB7 channel</span></div>
+<div class="g2">${draft.stories.map((x, i) => `<div class="rec"><div style="display:flex;align-items:baseline;gap:10px"><span class="rec-n" style="font-size:20px">${String(i + 1).padStart(2, "0")}</span>${ed("p", x.title, 'class="rec-t" style="font-size:14px;line-height:1.25"')}</div>${[x.format, x.channel].filter(Boolean).length ? `<span class="tag">${esc2([x.format, x.channel].filter(Boolean).join(" \xB7 "))}</span>` : ""}${ed("p", x.text, 'class="rec-d"')}</div>`).join("")}</div>` : ""}
+${questions.length ? `<div style="background:${SAND2};padding:16px 20px;display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${SLATE}">What people are asking, in their words</span><div class="g2" style="gap:8px 24px">${questions.map((q) => `<p style="font-size:12.5px;line-height:1.4;font-style:italic;border-left:3px solid ${LIME};padding-left:10px">\u201C${esc2(clip6(q, 140))}\u201D</p>`).join("")}</div></div>` : ""}
+<div class="tx-teal" style="background-color:#24474A;color:#FFFFFF;padding:22px 24px;display:flex;flex-direction:column;gap:14px">
+<div style="display:grid;grid-template-columns:1fr 1.25fr;gap:24px;align-items:end"><div style="display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${LIME}">HOWL by Antenna \xB7 Earned creative</span><p style="font-size:18px;line-height:1.3;font-weight:600">Most brands have more to say than the world has heard.</p></div><p style="font-size:11px;line-height:1.5;color:rgba(255,255,255,0.85)">HOWL is Antenna Group's sub-brand for bold earned creative: ideas built on what you actually do, designed to make journalists, creators and communities want to talk about you.</p></div>
+${draft.starters.length ? `<div style="display:grid;grid-template-columns:repeat(${draft.starters.length},minmax(0,1fr));gap:18px">${draft.starters.map((x) => `<div style="border-top:3px solid ${LIME};padding-top:9px;display:flex;flex-direction:column;gap:6px">${ed("p", x.idea, 'style="font-size:12.5px;line-height:1.4;font-weight:600"')}${x.builtOn ? `<p style="font-size:10.5px;line-height:1.4;color:rgba(255,255,255,0.8)"><b style="color:#FFFFFF">Built on:</b> <span contenteditable="true">${esc2(x.builtOn)}</span></p>` : ""}${x.change ? `<p style="font-size:10.5px;line-height:1.4;color:rgba(255,255,255,0.8)"><b style="color:#FFFFFF">What it changes:</b> <span contenteditable="true">${esc2(x.change)}</span></p>` : ""}</div>`).join("")}</div>` : ""}
 </div>`);
-  const caps = page(8, "About Antenna Group", `
+  const caps = page(9, "About Antenna Group", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Antenna capabilities</span>
 <h1 class="h1">We can work right across the marketing mix.</h1>
-<p class="lede">One integrated strategy informs the whole mix. Brand sets the story, strategic comms and earned media build credibility, creative and content extend reach, and demand generation and measurement tie the work to results.</p></div>
-<div class="sec"><span class="sec-t">How we work</span></div>
-<div class="g4">${HOW_WE_WORK.map(([t, d], i) => `<div style="border-top:4px solid ${i === 0 ? LIME : INK2};padding-top:10px;display:flex;flex-direction:column;gap:5px"><span style="font-size:14px;font-weight:600"><span style="font-size:22px;letter-spacing:-0.02em;margin-right:8px">${i + 1}</span>${esc2(t)}.</span><span style="font-size:10.5px;line-height:1.4">${esc2(d)}</span></div>`).join("")}</div>
-<div class="sec"><span class="sec-t">Where we work</span><span class="sec-m">Integrated marketing and communications</span></div>
-<div style="display:flex;flex-wrap:wrap;gap:8px">${SECTORS.map((x) => `<span style="background:${SAND2};padding:6px 12px;font-size:12px;font-weight:600">${esc2(x)}</span>`).join("")}</div>
-<div class="cap"><div class="cap-r cap-h"><div class="lbl">Capability</div><div class="lbl">Approach</div></div>${CAPABILITIES.map(([t, d]) => `<div class="cap-r"><div><b>${esc2(t)}</b></div><div>${esc2(d)}</div></div>`).join("")}</div>`);
+<p class="lede">One integrated strategy informs the whole mix: brand sets the story, earned media builds credibility, creative and content extend reach, and measurement ties the work to results.</p>
+<p style="font-size:11px;color:${SLATE}"><b style="color:${INK2}">Where we work:</b> ${SECTORS.map(esc2).join(" \xB7 ")}</p></div>
+<div class="sec"><span class="sec-t">How we work</span><span class="sec-m">Built around your team</span></div>
+<div style="display:grid;grid-template-columns:250px 1fr;gap:20px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-size:13px;line-height:1.45">We usually start with discovery, and this assessment has already begun it. From there we plug in wherever you need us.</p>
+<div style="display:flex;flex-direction:column;gap:0">${WHAT_YOU_GET.map((x) => `<p style="font-size:11px;line-height:1.35;border-top:1px solid ${HAIR};padding:6px 0">${esc2(x)}</p>`).join("")}</div>
+<div style="background:${SAND2};padding:10px 12px;display:flex;flex-direction:column;gap:3px"><span style="font-size:12px;font-weight:600">Iterative, modular and scalable</span><span style="font-size:10.5px;line-height:1.4">Every module ends in a review. We loop back when what we learn changes the answer.</span></div>
+</div>
+<div style="display:flex;justify-content:center">${cycle()}</div>
+</div>
+<div class="sec"><span class="sec-t">Capabilities</span><span class="sec-m">Right across the marketing mix</span></div>
+<div class="capg">${CAPABILITIES.map(([t, d]) => `<div><b>${esc2(t)}</b><span>${esc2(d)}</span></div>`).join("")}</div>`);
   const back = `<section class="pg" style="background:${LIME}">
 <div style="position:absolute;left:48px;right:48px;top:40px;display:flex;justify-content:space-between;align-items:center">${LOGO(30)}<span class="lbl">antennagroup.com</span></div>
 <div style="position:absolute;left:48px;right:48px;top:100px;border-top:1px solid rgba(14,22,29,0.25);padding-top:16px;display:flex;flex-direction:column;gap:6px">
@@ -100669,15 +100806,18 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .att{display:flex;flex-direction:column;gap:4px;border-top:1px solid ${HAIR};padding-top:9px}.att-h{display:flex;justify-content:space-between;align-items:baseline}.att-t{font-size:15px;font-weight:600}.att-n{font-size:22px;font-weight:600;line-height:1}.att-s{font-size:9.5px;font-weight:600;color:${SLATE};letter-spacing:0.02em}.att-b{height:5px;background:#ECEBE7;position:relative}.att-b span{position:absolute;left:0;top:0;bottom:0;background:${INK2}}.att-d{font-size:11px;line-height:1.42}
 .bar{display:flex;align-items:center;gap:12px;font-size:11.5px;min-height:20px}.bar-l{width:150px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar-l.b{font-weight:600}.bar-t{height:7px;background:#ECEBE7;position:relative;flex:none}.bar-t span{position:absolute;left:0;top:0;bottom:0}.bar-v{font-weight:600;width:42px}.bar-n{font-size:10px;color:${SLATE}}
 .pt{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid ${HAIR}}.pt-n{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}.pt-t{font-size:13.5px;font-weight:600;line-height:1.25;margin-bottom:3px}.pt-d{font-size:11.5px;line-height:1.45}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}.tile{border-top:2px solid ${INK2};padding-top:9px;display:flex;flex-direction:column;gap:5px}.tile-f{font-size:34px;font-weight:600;letter-spacing:-0.025em;line-height:1}.tile-l{font-size:11px;line-height:1.42;color:${SLATE}}.tile-li{font-size:11px;line-height:1.4}.tiles .bar-l{width:110px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}.tile{min-width:0;border-top:2px solid ${INK2};padding-top:9px;display:flex;flex-direction:column;gap:5px}.bar-t.fx{flex:1 1 auto;min-width:40px}.tiles .bar{gap:10px}.tiles .bar-v{width:36px;flex:none}.tiles .bar-n{flex:none;width:34px}.tile-f{font-size:34px;font-weight:600;letter-spacing:-0.025em;line-height:1}.tile-l{font-size:11px;line-height:1.42;color:${SLATE}}.tile-li{font-size:11px;line-height:1.4}.tiles .bar-l{width:122px}
 .rec{display:flex;flex-direction:column;gap:6px;border-top:1px solid ${HAIR};padding-top:10px}.rec-n{font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:1}.rec-t{font-size:15px;font-weight:600}.rec-d{font-size:11.5px;line-height:1.45}.tag{align-self:flex-start;background:${LIME};padding:1px 6px;font-size:8.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase}
 .cap{display:flex;flex-direction:column;font-size:10.5px;line-height:1.4;margin-top:4px}.cap-r{display:grid;grid-template-columns:200px minmax(0,1fr);border-bottom:1px solid ${HAIR}}.cap-r>div{padding:7px 14px}.cap-r>div:first-child{background:${SAND2}}.cap-h{border-bottom:2px solid ${INK2}}.cap-h .lbl{color:${SLATE}}
+.coh{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.coh-s{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-top:3px solid ${HAIR};font-size:10px;line-height:1.2;color:${SLATE}}.coh-s span:first-child{font-size:15px;font-weight:600}.coh-s.done{border-top-color:${INK2};color:${INK2}}.coh-s.on{background:${LIME};border-top-color:${INK2};color:${INK2};font-weight:600}
+.cy{position:relative;flex:none}.cy-dot{position:absolute;width:16px;height:16px;border-radius:50%;background:#FFFFFF;border:2px solid ${INK2}}.cy-dot.on{background:${LIME}}.cy-l{position:absolute;display:flex;flex-direction:column;gap:2px}.cy-t{font-size:12px;font-weight:600;line-height:1.2}.cy-d{font-size:9.5px;line-height:1.35;color:${SLATE}}.cy-c{position:absolute;left:165px;top:100px;width:100px;height:100px;border-radius:50%;background:${INK2};color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;font-weight:600;line-height:1.1}
+.capg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}.capg>div{display:flex;flex-direction:column;gap:2px;border-top:1px solid ${HAIR};padding:7px 0;font-size:10.5px;line-height:1.38}.capg b{font-size:12px;font-weight:600}
 [contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
 .bar-top{position:sticky;top:0;z-index:5;background:${INK2};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK2};border:0;padding:8px 14px;cursor:pointer}
 @media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
 </style></head><body>
 <div class="bar-top"><span>Report draft for ${brand}: ${DRAFT_PAGES} pages. Click any text to edit it, then save as PDF.</span><button type="button" onclick="window.print()">Save as PDF</button></div>
-${cover}${compass}${score}${attrs}${found}${outside}${recs}${caps}${back}
+${cover}${compass}${score}${attrs}${found}${outside}${recs}${stories}${caps}${back}
 <script>
 // Balance each page: spare space is shared between its sections, up to a
 // limit, rather than left at the foot; a page that runs over (after an edit)
@@ -100687,7 +100827,7 @@ ${cover}${compass}${score}${attrs}${found}${outside}${recs}${caps}${back}
     document.querySelectorAll('.bd').forEach(function (bd) {
       var bdi = bd.firstElementChild;
       var kids = Array.prototype.slice.call(bdi.children);
-      bdi.style.zoom = ''; bdi.style.width = '';
+      bdi.style.transform = ''; bdi.style.transformOrigin = ''; bdi.style.width = '';
       kids.forEach(function (c) { c.style.marginTop = ''; });
       var avail = bd.clientHeight - 20 - 16;
       // A heading stays with what follows it: space opens only before a
@@ -100695,11 +100835,15 @@ ${cover}${compass}${score}${attrs}${found}${outside}${recs}${caps}${back}
       var slots = kids.filter(function (c, i) { return i > 0 && !kids[i - 1].classList.contains('sec'); });
       var room = avail - bdi.scrollHeight;
       if (room > 0 && slots.length) {
-        var extra = Math.min(44, room / slots.length);
+        var extra = Math.min(72, room / slots.length);
         slots.forEach(function (c) { c.style.marginTop = extra + 'px'; });
       }
       var k = 1;
-      while (bdi.scrollHeight * k > avail + 1 && k > 0.84) { k -= 0.02; bdi.style.zoom = k; bdi.style.width = (100 / k) + '%'; }
+      // Scaled with a transform, never zoom: since Chrome standardised zoom, a
+      // zoomed box widened to compensate ran off the right of the page.
+      var h = bdi.scrollHeight;
+      while (h * k > avail + 1 && k > 0.84) k -= 0.02;
+      if (k < 1) { bdi.style.width = (100 / k) + '%'; bdi.style.transformOrigin = '0 0'; bdi.style.transform = 'scale(' + k + ')'; }
     });
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(balance); else window.addEventListener('load', balance);
@@ -102192,8 +102336,8 @@ function signalsDocument(docx, draft) {
     sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1080, right: 1200, bottom: 1440, left: 1200 } } }, children }]
   });
 }
-var plural4 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
-var readMinutes = (words2) => plural4(Math.max(1, Math.round((Number(words2) || 0) / 220)), "minute");
+var plural5 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
+var readMinutes = (words2) => plural5(Math.max(1, Math.round((Number(words2) || 0) / 220)), "minute");
 
 // src/data/serviceMapping.js
 init_wikipediaCheck();
@@ -103204,63 +103348,6 @@ var import_file_saver = __toESM(require_FileSaver_min(), 1);
 init_stages();
 import { createPortal } from "react-dom";
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from "/home/claude/conscious-compass/tests/support/supabase.stub.mjs";
-
-// src/lib/campaignCoherence.js
-init_rubric();
-var TOP = 5;
-var plural5 = (n3, one, many) => `${n3} ${n3 === 1 ? one : many}`;
-var clean2 = (v) => typeof v === "string" ? v.trim() : "";
-function normaliseCampaigns(list2) {
-  if (!Array.isArray(list2)) return [];
-  return list2.filter((c) => c && typeof c === "object").map((c) => ({
-    title: clean2(c.name) || "Unnamed campaign",
-    channels: Array.isArray(c.channels) ? c.channels.map(clean2).filter(Boolean) : [],
-    idea: clean2(c.idea),
-    evidence: clean2(c.evidence)
-  }));
-}
-function confidenceText(confidence, campaigns) {
-  const c = clean2(confidence).toLowerCase();
-  if (!c) return "";
-  const label = c.charAt(0).toUpperCase() + c.slice(1);
-  const n3 = campaigns.length;
-  if (n3 === 0) return `${label}. No campaigns found in the sources reviewed.`;
-  const channels = /* @__PURE__ */ new Set();
-  campaigns.forEach((x) => x.channels.forEach((ch) => channels.add(ch.toLowerCase())));
-  const m = channels.size;
-  return m ? `${label}. Based on ${plural5(n3, "campaign", "campaigns")} found across ${plural5(m, "channel", "channels")}.` : `${label}. Based on ${plural5(n3, "campaign", "campaigns")} found.`;
-}
-function campaignCoherenceView(coherence, { showCampaigns = true, showConfidence = true } = {}) {
-  if (!coherence || typeof coherence !== "object") return null;
-  const raw = coherence.level;
-  if (raw === null || raw === void 0 || raw === "" || !Number.isFinite(Number(raw))) return null;
-  const level = Math.max(0, Math.min(TOP, Math.round(Number(raw))));
-  const rung = getCampaignLevel(level);
-  const campaigns = normaliseCampaigns(coherence.campaigns);
-  const notes = [];
-  const rationale = clean2(coherence.rationale);
-  if (rationale) notes.push({ label: "Why this level", text: rationale });
-  const next = clean2(coherence.toNextLevel);
-  if (level < TOP && next) notes.push({ label: `To reach level ${level + 1}`, text: next });
-  const conf = showConfidence ? confidenceText(coherence.confidence, campaigns) : "";
-  if (conf) notes.push({ label: "Confidence", text: conf });
-  return {
-    level,
-    kicker: level === 0 ? "Below level 1" : `Level ${level} of ${TOP}`,
-    name: rung.name,
-    definition: rung.summary,
-    verdict: clean2(coherence.verdict),
-    scaleLabel: level === 0 ? `Campaign coherence: below level 1, ${rung.name}` : `Campaign coherence: level ${level} of ${TOP}, ${rung.name}`,
-    scale: CAMPAIGN_LADDER.filter((l) => l.level > 0).map((l) => ({
-      n: l.level,
-      name: l.name,
-      state: l.level < level ? "reached" : l.level === level ? "current" : null
-    })),
-    notes,
-    campaigns: showCampaigns ? campaigns : null,
-    countLabel: plural5(campaigns.length, "campaign", "campaigns")
-  };
-}
 
 // src/lib/consensus.js
 var SCORING_RUNS = 3;
@@ -114576,6 +114663,8 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
         outsideText,
         outsideIn: Object.keys(outsideIn).length ? outsideIn : null,
         copyAudit: assessments.website?.copyAudit || null,
+        audienceIdeas: clientAudienceQuestions(scores?.audienceQuestions)?.ideas || [],
+        eco: scores?.earnedCreativeOpportunity || null,
         convergence: assessments.aiReputation?.engineScores ? convergenceFrom(assessments.aiReputation.engineScores) : null,
         recommendations: recommendations.slice(0, 6).map((r) => ({ title: r.title, description: r.description, impact: r.impact })),
         counts: { signals: ATTRIBUTES.reduce((n3, a) => n3 + Object.values(a.signals || {}).flat().length, 0) }
@@ -120016,7 +120105,7 @@ function SignalsArticle({ draft }) {
       "By ",
       SIGNALS_AUTHOR,
       " \xB7 ",
-      plural4(draft.words, "word"),
+      plural5(draft.words, "word"),
       " \xB7 about ",
       Math.max(1, Math.round(draft.words / 220)),
       " min read"
@@ -120112,7 +120201,7 @@ function SignalsPanel() {
       const d = await call("signals-draft", { again: !!draft });
       await load();
       setOpen(true);
-      setMsg(`The ${d.month} draft is ready: ${plural4(d.words, "word")}, ${plural4(d.check.links, "source link")}, ${plural4(d.check.quotes, "quote")} checked word for word, ${plural4(d.check.removed, "sentence")} removed.`);
+      setMsg(`The ${d.month} draft is ready: ${plural5(d.words, "word")}, ${plural5(d.check.links, "source link")}, ${plural5(d.check.quotes, "quote")} checked word for word, ${plural5(d.check.removed, "sentence")} removed.`);
     });
   };
   const copyHtml = () => run2(async () => {
@@ -120137,7 +120226,7 @@ function SignalsPanel() {
         ": ",
         draft.title || "Untitled",
         ". ",
-        plural4(draft.words, "word"),
+        plural5(draft.words, "word"),
         ", about ",
         readMinutes(draft.words),
         ". Written ",
@@ -120151,13 +120240,13 @@ function SignalsPanel() {
     draft && /* @__PURE__ */ jsxs("details", { className: "dc-np-check", "data-field": "signals-check", children: [
       /* @__PURE__ */ jsxs("summary", { children: [
         "Checks: ",
-        plural4(c.links ?? 0, "source link"),
+        plural5(c.links ?? 0, "source link"),
         ", ",
-        plural4(c.quotes ?? 0, "quote"),
+        plural5(c.quotes ?? 0, "quote"),
         " checked word for word, ",
-        plural4(c.cited?.length ?? 0, "citation"),
+        plural5(c.cited?.length ?? 0, "citation"),
         " added, ",
-        plural4(c.removed?.length ?? 0, "sentence"),
+        plural5(c.removed?.length ?? 0, "sentence"),
         " removed."
       ] }),
       draft.plan?.throughline && /* @__PURE__ */ jsxs("p", { className: "dc-meta", "data-field": "signals-plan", children: [
@@ -120167,7 +120256,7 @@ function SignalsPanel() {
       ] }),
       c.coverage && /* @__PURE__ */ jsxs("p", { className: "dc-meta", "data-field": "signals-coverage", children: [
         "Brand Intelligence coverage: stories from ",
-        plural4(c.coverage.covered.length, "category", "categories"),
+        plural5(c.coverage.covered.length, "category", "categories"),
         " of the ",
         c.coverage.covered.length + c.coverage.missing.length,
         " this month (at least ",
@@ -120175,16 +120264,16 @@ function SignalsPanel() {
         " needed)",
         c.coverage.covered.length ? `: ${c.coverage.covered.join(", ")}` : "",
         ". ",
-        plural4(c.coverage.otherStories, "supporting story", "supporting stories"),
+        plural5(c.coverage.otherStories, "supporting story", "supporting stories"),
         " and ",
-        plural4(c.coverage.leadStories, "lead story", "lead stories"),
+        plural5(c.coverage.leadStories, "lead story", "lead stories"),
         " cited."
       ] }),
       (c.voice?.lineEdits > 0 || c.voice?.commas > 0) && /* @__PURE__ */ jsxs("p", { className: "dc-meta", "data-field": "signals-line-edits", children: [
         "Line edits for Paul's voice: ",
-        plural4(c.voice.lineEdits || 0, "sentence"),
+        plural5(c.voice.lineEdits || 0, "sentence"),
         " rewritten to remove a machine-written construction",
-        c.voice.commas ? `, ${plural4(c.voice.commas, "Oxford comma")} added` : "",
+        c.voice.commas ? `, ${plural5(c.voice.commas, "Oxford comma")} added` : "",
         "."
       ] }),
       c.voice?.edits?.length > 0 && /* @__PURE__ */ jsxs(Fragment, { children: [
@@ -120510,7 +120599,7 @@ function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
         const sr = await fetch("/api/refresh-stay-conscious?revise=1", { method: "POST" });
         const sd = await sr.json().catch(() => ({}));
         if (!sr.ok || !sd.success) throw new Error(sd.error || `the story search failed (${sr.status})`);
-        setDraftMsg(`Found ${plural4(sd.itemCount || 0, "checked story", "checked stories")}. Writing the draft\u2026`);
+        setDraftMsg(`Found ${plural5(sd.itemCount || 0, "checked story", "checked stories")}. Writing the draft\u2026`);
       }
       const res = await fetch("/api/refresh-stay-conscious-newsletter", { method: "POST" });
       const data = await res.json();
@@ -120774,7 +120863,7 @@ function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
         /* @__PURE__ */ jsx("input", { type: "checkbox", checked: newStories, onChange: (e) => setNewStories(e.target.checked) }),
         /* @__PURE__ */ jsxs("span", { children: [
           "Find and fact-check new stories first",
-          storyCount(newsletter) < 6 ? ` (this issue has ${plural4(storyCount(newsletter), "story", "stories")})` : "",
+          storyCount(newsletter) < 6 ? ` (this issue has ${plural5(storyCount(newsletter), "story", "stories")})` : "",
           ". Takes up to seven minutes; without it, the draft reuses this week's stories and takes a minute or two."
         ] })
       ] }),
