@@ -227,7 +227,7 @@ test('a font that will not load leaves the export working, just without embeddin
 
 test('the report export uses the template type and palette, and embeds the fonts', () => {
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-  const gen = app.slice(app.indexOf('const generateDocx = async'), app.indexOf('const generateDocx = async') + 60000);
+  const gen = app.slice(app.indexOf('const generateDocx = async'), app.indexOf('const generateDocx = async') + 80000);
   assert.ok(!gen.includes("font: 'Inter'"), 'no Inter left');
   assert.ok(gen.includes("const SANS = 'Hanken Grotesk', SERIF = 'Newsreader';"));
   assert.ok(gen.includes("background: { color: 'FBFAF7' }"), 'paper ground');

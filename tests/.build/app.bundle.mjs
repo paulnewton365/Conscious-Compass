@@ -1120,277 +1120,6 @@ var init_aiAccuracy = __esm({
   }
 });
 
-// src/lib/chatgptView.js
-function excerptOf(text, max2 = 480) {
-  const flat = plainText(text).replace(/\s*\n+\s*/g, " ");
-  if (flat.length <= max2) return flat;
-  const cut = flat.slice(0, max2);
-  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
-  return end > 120 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}...`;
-}
-async function teaserChatGPT({ brandName, websiteUrl, industryName = "" }, fetchImpl = fetch) {
-  try {
-    const r = await fetchImpl("/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ check: "research", engine: "chatgpt", prompt: chatgptBuyerPrompt({ brand: brandName, url: websiteUrl, industry: industryName }) }) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) return { status: "failed", error: d.notConfigured ? "OPENAI_API_KEY is not set." : d.error || `HTTP ${r.status}` };
-    if (!String(d.text || "").trim()) return { status: "failed", error: "ChatGPT returned an empty answer." };
-    return { status: "ok", text: String(d.text).slice(0, 8e3), links: (d.links || []).slice(0, 15), model: d.model || null, askedAt: (/* @__PURE__ */ new Date()).toISOString() };
-  } catch (e) {
-    return { status: "failed", error: e.message };
-  }
-}
-function clientChatGPTView(v) {
-  if (v?.status !== "ok" || !v.text) return null;
-  const excerpt = excerptOf(v.text);
-  return excerpt.length > 40 ? { excerpt, askedAt: v.askedAt || null, sources: (v.links || []).length } : null;
-}
-var chatgptBuyerPrompt, plainText, chatgptPromptBlock;
-var init_chatgptView = __esm({
-  "src/lib/chatgptView.js"() {
-    chatgptBuyerPrompt = ({ brand, url, industry = "" }) => `I'm considering working with ${brand} (${url})${industry ? `, in ${industry}` : ""}. Search the web, then tell me: what do they do, how well regarded are they, can I trust what they say about themselves (including any purpose or sustainability claims), and how do they compare with the alternatives I should look at? About 250 words, plain prose, no headings.`;
-    plainText = (t) => String(t || "").replace(/\n\nSources:\n[\s\S]*$/, "").replace(/\[([^\]]+)\]\((?:https?:)?[^)]*\)/g, "$1").replace(/\((?:https?:\/\/|www\.)[^)]*\)/g, "").replace(/https?:\/\/\S+/g, "").replace(/[*_`#>]+/g, "").replace(/^\s*[-•]\s+/gm, "").replace(/[ \t]+/g, " ").replace(/ ([.,;:])/g, "$1").trim();
-    chatgptPromptBlock = (v) => v?.status === "ok" ? `WHAT CHATGPT TELLS A BUYER (asked as a prospective customer would ask it, through the OpenAI API with web search; this is close to what someone researching the brand in ChatGPT reads):
-${plainText(v.text).slice(0, 3500)}
-Use it for AWARE and AWAKE (is the brand described the way it describes itself, and as current?) and for the trust and reputation reads (does ChatGPT vouch for its claims, hedge them or not know them?). It overlaps the AI reputation read, so count each point once.` : "";
-  }
-});
-
-// src/lib/channels.js
-function activity(lastMs, now = Date.now()) {
-  if (!lastMs) return "unknown";
-  const d = (now - lastMs) / DAY;
-  return d <= 31 ? "active" : d <= 120 ? "quiet" : "dormant";
-}
-function normalizeChannelsAudit(raw) {
-  const r = readJsonLoose(raw);
-  if (!r) return null;
-  const strs = (a, n3 = 6, len = 80) => Array.isArray(a) ? a.map((x) => tidy5(x, len)).filter(Boolean).slice(0, n3) : [];
-  const out = {
-    leaders: (Array.isArray(r.leaders) ? r.leaders : []).map((l) => ({
-      name: tidy5(l?.name, 80),
-      role: tidy5(l?.role, 80),
-      platforms: (Array.isArray(l?.platforms) ? l.platforms : []).map((p) => ({ platform: tidy5(p?.platform, 40), url: link3(p?.url), followers: tidy5(p?.followers, 24), cadence: tidy5(p?.cadence, 60), lastPost: tidy5(p?.lastPost, 24), themes: strs(p?.themes, 4, 60) })).filter((p) => p.platform && !/^x\b|twitter/i.test(p.platform)).slice(0, 4),
-      appearances: (Array.isArray(l?.appearances) ? l.appearances : []).map((a) => ({ title: tidy5(a?.title, 160), kind: ["podcast", "talk", "byline", "interview"].includes(a?.kind) ? a.kind : "interview", date: tidy5(a?.date, 20), url: link3(a?.url) })).filter((a) => a.title && a.url).slice(0, 6),
-      purposeTalk: PURPOSE_TALK.includes(l?.purposeTalk) ? l.purposeTalk : "unknown",
-      read: tidy5(l?.read, 300)
-    })).filter((l) => l.name).slice(0, 3),
-    platforms: PLATFORM_ORDER.map((name) => {
-      const p = (Array.isArray(r.platforms) ? r.platforms : []).find((x) => x?.platform === name);
-      return p ? { platform: name, status: PLATFORM_STATUS.includes(p.status) ? p.status : "unknown", url: link3(p.url), followers: tidy5(p.followers, 24), cadence: tidy5(p.cadence, 60), lastPost: tidy5(p.lastPost, 24), themes: strs(p.themes, 4, 60), engagement: tidy5(p.engagement, 160), note: tidy5(p.note, 240) } : null;
-    }).filter(Boolean).map((p) => p.status !== "absent" && p.status !== "unknown" && !p.url ? { ...p, status: "unknown" } : p),
-    newsletter: r.newsletter && typeof r.newsletter === "object" ? { exists: !!r.newsletter.exists, name: tidy5(r.newsletter.name, 120), url: link3(r.newsletter.url), platform: tidy5(r.newsletter.platform, 40), cadence: tidy5(r.newsletter.cadence, 60), subscribers: tidy5(r.newsletter.subscribers, 24), themes: strs(r.newsletter.themes, 4, 60), note: tidy5(r.newsletter.note, 240) } : null,
-    reviewSites: (Array.isArray(r.reviewSites) ? r.reviewSites : []).map((x) => ({ site: tidy5(x?.site, 60), url: link3(x?.url), rating: num2(x?.rating), count: num2(x?.count), praise: strs(x?.praise, 3, 120), complaints: strs(x?.complaints, 3, 120), note: tidy5(x?.note, 200) })).filter((x) => x.site && x.url && x.rating != null && x.rating >= 0 && x.rating <= 5).slice(0, 6),
-    summary: tidy5(r.summary, 600)
-  };
-  return out.leaders.length || out.platforms.length || out.newsletter?.exists || out.reviewSites.length || out.summary ? out : null;
-}
-function normalizeLeadersX(raw) {
-  const r = readJsonLoose(raw);
-  if (!r) return null;
-  const leaders = (Array.isArray(r.leaders) ? r.leaders : []).map((l) => ({
-    name: tidy5(l?.name, 80),
-    role: tidy5(l?.role, 80),
-    handle: tidy5(String(l?.handle || "").replace(/^@?/, "@"), 40),
-    postsLast90: num2(l?.postsLast90),
-    themes: (Array.isArray(l?.themes) ? l.themes : []).map((t) => tidy5(t, 60)).filter(Boolean).slice(0, 4),
-    purposeTalk: PURPOSE_TALK.includes(l?.purposeTalk) ? l.purposeTalk : "unknown",
-    engagement: tidy5(l?.engagement, 160),
-    examples: (Array.isArray(l?.examples) ? l.examples : []).map((e) => ({ text: tidy5(e?.text, 240), url: link3(e?.url), date: tidy5(e?.date, 20) })).filter((e) => e.text && e.url).slice(0, 2),
-    note: tidy5(l?.note, 200)
-  })).filter((l) => l.name && l.handle.length > 1).slice(0, 3);
-  return leaders.length || r.summary ? { leaders, summary: tidy5(r.summary, 400) } : null;
-}
-function mergeLeaders(audit = null, leadersX = null) {
-  const out = (audit?.leaders || []).map((l) => ({ ...l, x: null }));
-  for (const x of leadersX?.leaders || []) {
-    const hit = out.find((l) => surname(l.name) && surname(l.name) === surname(x.name));
-    if (hit) hit.x = x;
-    else out.push({ name: x.name, role: x.role, platforms: [], appearances: [], purposeTalk: x.purposeTalk, read: x.note, x });
-  }
-  const rank = (p) => ["never", "rarely", "sometimes", "often"].indexOf(p);
-  return out.slice(0, 3).map((l) => ({ ...l, purposeTalk: l.x && rank(l.x.purposeTalk) > rank(l.purposeTalk) ? l.x.purposeTalk : l.purposeTalk }));
-}
-function channelRows({ scan = null, audit = null } = {}) {
-  const rows = [];
-  const b = scan?.bluesky;
-  if (b) {
-    if (b.account) rows.push({ id: "bluesky", label: "Bluesky", kind: "owned", status: b.own?.lastDays != null ? activity(Date.now() - b.own.lastDays * DAY) : "unknown", figure: b.account.followers, figureLabel: "followers", last: b.own?.last || null, note: b.own?.postsInWindow ? `${plural2(b.own.postsInWindow, "post")} in 90 days` : "No posts in 90 days", url: b.account.url, source: "Bluesky API" });
-    else rows.push({ id: "bluesky", label: "Bluesky", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No account on the brand's domain or name", url: "", source: "Bluesky API" });
-  }
-  for (const p of audit?.platforms || []) {
-    rows.push({ id: p.platform.toLowerCase(), label: p.platform, kind: "owned", status: p.status, figure: num2(p.followers), figureLabel: p.followers ? "followers" : "", last: p.lastPost || null, note: p.cadence || p.note || "", url: p.url, source: "Perplexity, lighter confidence" });
-  }
-  const pod = scan?.podcasts;
-  if (pod) {
-    const show = pod.owned?.[0];
-    rows.push(show ? { id: "podcast", label: "Podcast", kind: "owned", status: show.cadence?.lastDays != null ? activity(Date.now() - show.cadence.lastDays * DAY) : "unknown", figure: show.episodes, figureLabel: "episodes", last: show.cadence?.last || show.last, note: tidy5(show.title, 80), url: show.url, source: "Podcast Index" } : { id: "podcast", label: "Podcast", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No show of its own found", url: "", source: "Podcast Index" });
-  }
-  const nl = scan?.newsletter;
-  const nla = audit?.newsletter;
-  if (nl?.feed) {
-    rows.push({ id: "newsletter", label: nl.kind === "newsletter" ? "Newsletter" : "Blog", kind: "owned", status: nl.stats?.lastDays != null ? activity(Date.now() - nl.stats.lastDays * DAY) : "unknown", figure: nl.stats?.inYear ?? null, figureLabel: "issues in a year", last: nl.stats?.last || null, note: nl.title || "", url: nl.feed, source: "RSS feed" });
-  } else if (nla?.exists) {
-    rows.push({ id: "newsletter", label: "Newsletter", kind: "owned", status: nla.url ? "unknown" : "unknown", figure: num2(nla.subscribers), figureLabel: nla.subscribers ? "subscribers" : "", last: null, note: nla.cadence || nla.name || "", url: nla.url, source: "Perplexity" });
-  } else if (nl || nla) {
-    rows.push({ id: "newsletter", label: "Newsletter", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No newsletter or blog feed found", url: "", source: nl ? "RSS feed" : "Perplexity" });
-  }
-  if (b?.mentions) rows.push({ id: "bluesky-talk", label: "Bluesky conversation", kind: "conversation", status: b.mentions.count ? "discussed" : "unheard", figure: b.mentions.count, figureLabel: "posts in 90 days", last: b.mentions.top?.[0]?.date || null, note: b.mentions.count ? `${plural2(b.mentions.authors, "author")}` : "", url: "", source: "Bluesky API" });
-  if (pod?.appearances) rows.push({ id: "podcast-talk", label: "Podcast mentions", kind: "conversation", status: pod.appearances.length ? "discussed" : "unheard", figure: pod.appearances.length, figureLabel: "episodes in 2 years", last: pod.appearances[0]?.date || null, note: pod.appearances[0]?.show || "", url: "", source: "Podcast Index" });
-  const hn = scan?.hackerNews;
-  if (hn) rows.push({ id: "hackernews", label: "Hacker News", kind: "conversation", status: hn.stories + hn.comments ? "discussed" : "unheard", figure: hn.stories + hn.comments, figureLabel: "stories and comments in 2 years", last: hn.top?.[0]?.date || null, note: hn.stories ? `${plural2(hn.stories, "story", "stories")}, ${hn.points} points` : "", url: "", source: "Hacker News" });
-  return rows;
-}
-function reviewRows({ scan = null, audit = null } = {}) {
-  const out = [...scan?.reviews?.sites || []];
-  for (const r of audit?.reviewSites || []) if (!out.some((o) => norm2(o.site) === norm2(r.site))) out.push({ site: r.site, rating: r.rating, count: r.count, url: r.url, praise: r.praise, complaints: r.complaints });
-  return out.slice(0, 6);
-}
-function channelsText({ scan = null, audit = null, leadersX = null } = {}, { ranAt = null } = {}) {
-  const rows = channelRows({ scan, audit });
-  const leaders = mergeLeaders(audit, leadersX);
-  const reviews = reviewRows({ scan, audit });
-  if (!rows.length && !leaders.length && !reviews.length) return "";
-  const lines = [`${AUTO_PREFIX} Bluesky, podcasts, newsletter, Hacker News, reviews, TikTok, Facebook, Threads and leaders${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ""}. Check it and correct anything that is wrong.]`, ""];
-  if (rows.length) {
-    lines.push("CHANNELS");
-    rows.forEach((r) => lines.push(`- ${describeRow(r)}`));
-    lines.push("");
-  }
-  const b = scan?.bluesky;
-  if (b?.own?.top?.length) {
-    lines.push("BLUESKY, THE BRAND'S BEST POSTS");
-    b.own.top.forEach((p) => lines.push(`- ${p.date}: "${p.text}" (${p.engagement} interactions)`));
-    lines.push("");
-  }
-  if (b?.mentions?.top?.length) {
-    lines.push("BLUESKY, WHAT OTHERS SAY");
-    b.mentions.top.forEach((p) => lines.push(`- @${p.author}, ${p.date}: "${p.text}"`));
-    lines.push("");
-  }
-  const pod = scan?.podcasts;
-  if (pod?.owned?.[0]?.cadence?.recent?.length) {
-    lines.push(`PODCAST: ${pod.owned[0].title}`);
-    pod.owned[0].cadence.recent.forEach((e) => lines.push(`- ${e.date}: ${e.title}`));
-    lines.push("");
-  }
-  if (pod?.appearances?.length) {
-    lines.push("PODCAST EPISODES THAT NAME THE BRAND OR ITS LEADERS");
-    pod.appearances.slice(0, 8).forEach((e) => lines.push(`- ${e.date}, ${e.show}: ${e.title}`));
-    lines.push("");
-  }
-  const nl = scan?.newsletter;
-  if (nl?.items?.length) {
-    lines.push(`${nl.kind === "newsletter" ? "NEWSLETTER" : "BLOG"}: LATEST ISSUES`);
-    nl.items.slice(0, 5).forEach((i) => lines.push(`- ${i.date || "undated"}: ${i.title}${i.summary ? `. ${clip5(i.summary, 160)}` : ""}`));
-    lines.push("");
-  } else if (audit?.newsletter?.exists) {
-    const n3 = audit.newsletter;
-    lines.push(`NEWSLETTER: ${n3.name || "unnamed"}${n3.platform ? ` on ${n3.platform}` : ""}${n3.cadence ? `, ${n3.cadence}` : ""}${n3.subscribers ? `, ${n3.subscribers} subscribers` : ""}${n3.themes.length ? `. Themes: ${n3.themes.join(", ")}` : ""}${n3.note ? `. ${n3.note}` : ""}`);
-    lines.push("");
-  }
-  const hn = scan?.hackerNews;
-  if (hn?.top?.length || hn?.sample?.length) {
-    lines.push("HACKER NEWS");
-    hn.top.forEach((s5) => lines.push(`- Story, ${s5.date}: ${s5.title} (${s5.points} points, ${s5.comments} comments)`));
-    hn.sample.forEach((c) => lines.push(`- Comment, ${c.date}${c.story ? ` on "${c.story}"` : ""}: "${c.text}"`));
-    lines.push("");
-  }
-  for (const p of audit?.platforms || []) if (p.themes.length || p.engagement || p.note) lines.push(`${p.platform.toUpperCase()}: ${[p.themes.length ? `themes ${p.themes.join(", ")}` : "", p.engagement, p.note].filter(Boolean).join(". ")}`);
-  if (audit?.platforms?.length) lines.push("");
-  if (leaders.length) {
-    lines.push("LEADERS' OWN VOICES");
-    for (const l of leaders) {
-      lines.push(`- ${l.name}${l.role ? `, ${l.role}` : ""}. Talks about the purpose: ${l.purposeTalk}.${l.read ? ` ${l.read}` : ""}`);
-      l.platforms.forEach((p) => lines.push(`  ${p.platform}: ${[p.followers && `${p.followers} followers`, p.cadence, p.lastPost && `last post ${p.lastPost}`, p.themes.length && `about ${p.themes.join(", ")}`].filter(Boolean).join(", ")}`));
-      if (l.x) lines.push(`  X ${l.x.handle}: ${l.x.postsLast90 != null ? `about ${l.x.postsLast90} posts in 90 days` : "posting rate unclear"}${l.x.themes.length ? `, about ${l.x.themes.join(", ")}` : ""}${l.x.engagement ? `. ${l.x.engagement}` : ""}`);
-      l.appearances.slice(0, 3).forEach((a) => lines.push(`  ${a.kind}, ${a.date || "undated"}: ${a.title}`));
-    }
-    lines.push("");
-  }
-  if (reviews.length) {
-    lines.push("REVIEWS");
-    reviews.forEach((r) => lines.push(`- ${r.site}: ${r.rating} out of 5${r.count != null ? ` from ${r.count.toLocaleString("en-US")} reviews` : ""}${r.praise?.length ? `. Praise: ${r.praise.join("; ")}` : ""}${r.complaints?.length ? `. Complaints: ${r.complaints.join("; ")}` : ""}`));
-    const g = scan?.reviews?.googleSample || [];
-    g.slice(0, 4).forEach((x) => lines.push(`  Google review${x.rating != null ? ` (${x.rating}/5)` : ""}: "${x.text}"`));
-    lines.push("");
-  }
-  if (audit?.summary) lines.push(`READ: ${audit.summary}`);
-  return lines.join("\n").trim();
-}
-function channelsPromptBlock({ scan = null, audit = null, leadersX = null } = {}, editedText = null) {
-  const rows = channelRows({ scan, audit });
-  const leaders = mergeLeaders(audit, leadersX);
-  const reviews = reviewRows({ scan, audit });
-  if (!rows.length && !leaders.length && !reviews.length) return "";
-  const out = ["CHANNELS BEYOND THE MAIN FOUR (Bluesky, Podcast Index, RSS, Hacker News and SerpApi reads, a Perplexity audit and a Grok read of leaders on X, checked by the assessor):"];
-  if (rows.length) out.push(rows.map(describeRow).join("; ") + ".");
-  if (leaders.length) out.push(`Leaders: ${leaders.map((l) => `${l.name}${l.role ? ` (${l.role})` : ""} talks about the purpose ${l.purposeTalk === "unknown" ? "(not confirmed)" : l.purposeTalk}${l.x ? `, on X as ${l.x.handle}` : ""}${l.appearances.length ? `, ${plural2(l.appearances.length, "appearance")} found` : ""}`).join("; ")}.`);
-  if (reviews.length) out.push(`Reviews: ${reviews.map((r) => `${r.site} ${r.rating}/5${r.count != null ? ` (${r.count})` : ""}`).join("; ")}.`);
-  if (editedText && !editedText.startsWith(AUTO_PREFIX)) out.push(`The assessor corrected the read: ${clip5(editedText, 1500)}`);
-  out.push("Use it for ATTENTIVE (does the brand show up and listen where its audiences are?), COGENT (one story across every channel?), VISIONARY and INTENTIONAL (do the leaders carry the purpose in their own voice?), AWARE (what customers, engineers and investors say in reviews and on Hacker News) and AWAKE (is the brand part of its category's conversation?). An absent channel is a gap only where the brand's audience is there; TikTok, Facebook and Threads come from search and are lighter evidence. Count each finding once with the social analysis.");
-  return out.join("\n");
-}
-function clientChannels({ scan = null, audit = null, leadersX = null } = {}) {
-  const rows = channelRows({ scan, audit }).map((r) => ({ id: r.id, label: r.label, kind: r.kind, status: r.status, figure: r.figure, figureLabel: r.figureLabel, last: r.last, note: r.note, source: r.source }));
-  const leaders = mergeLeaders(audit, leadersX).map((l) => ({
-    name: l.name,
-    role: l.role,
-    purposeTalk: l.purposeTalk,
-    read: l.read,
-    platforms: [...l.platforms.map((p) => ({ platform: p.platform, followers: p.followers, cadence: p.cadence })), ...l.x ? [{ platform: "X", followers: "", cadence: l.x.postsLast90 != null ? `about ${l.x.postsLast90} posts in 90 days` : "" }] : []],
-    appearances: l.appearances.slice(0, 3).map((a) => ({ title: a.title, kind: a.kind, date: a.date }))
-  }));
-  const reviews = reviewRows({ scan, audit }).map((r) => ({ site: r.site, rating: r.rating, count: r.count }));
-  return rows.length || leaders.length || reviews.length ? { rows, leaders, reviews } : null;
-}
-var clip5, tidy5, link3, DAY, norm2, num2, plural2, AUTO_PREFIX, STATUS_WORDS, s3, ob2, arr, PURPOSE_TALK, PLATFORM_STATUS, CHANNELS_SCHEMA, PLATFORM_ORDER, LEADERS_X_SCHEMA, surname, describeRow, PURPOSE_WORDS;
-var init_channels = __esm({
-  "src/lib/channels.js"() {
-    init_outsideIn();
-    clip5 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
-    tidy5 = (s5, n3) => clip5(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
-    link3 = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim()) ? String(u).trim().slice(0, 400) : "";
-    DAY = 864e5;
-    norm2 = (s5) => String(s5 || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
-    num2 = (v) => {
-      if (typeof v === "number" && Number.isFinite(v)) return v;
-      const m = String(v ?? "").replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([kKmM])?/);
-      if (!m) return null;
-      return Math.round(Number(m[1]) * (m[2] ? /k/i.test(m[2]) ? 1e3 : 1e6 : 1) * 100) / 100;
-    };
-    plural2 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
-    AUTO_PREFIX = "[Channels beyond the main four:";
-    STATUS_WORDS = { active: "Active", quiet: "Quiet", dormant: "Dormant", absent: "Not found", unknown: "Not confirmed", discussed: "Discussed", unheard: "Not discussed" };
-    s3 = { type: "string" };
-    ob2 = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
-    arr = (items) => ({ type: "array", items });
-    PURPOSE_TALK = ["often", "sometimes", "rarely", "never", "unknown"];
-    PLATFORM_STATUS = ["active", "quiet", "dormant", "absent", "unknown"];
-    CHANNELS_SCHEMA = ob2({
-      leaders: arr(ob2({
-        name: s3,
-        role: s3,
-        platforms: arr(ob2({ platform: s3, url: s3, followers: s3, cadence: s3, lastPost: s3, themes: arr(s3) })),
-        appearances: arr(ob2({ title: s3, kind: { type: "string", enum: ["podcast", "talk", "byline", "interview"] }, date: s3, url: s3 })),
-        purposeTalk: { type: "string", enum: PURPOSE_TALK },
-        read: s3
-      })),
-      platforms: arr(ob2({ platform: { type: "string", enum: ["TikTok", "Facebook", "Threads"] }, status: { type: "string", enum: PLATFORM_STATUS }, url: s3, followers: s3, cadence: s3, lastPost: s3, themes: arr(s3), engagement: s3, note: s3 })),
-      newsletter: ob2({ exists: { type: "boolean" }, name: s3, url: s3, platform: s3, cadence: s3, subscribers: s3, themes: arr(s3), note: s3 }),
-      reviewSites: arr(ob2({ site: s3, url: s3, rating: s3, count: s3, praise: arr(s3), complaints: arr(s3), note: s3 })),
-      summary: s3
-    });
-    PLATFORM_ORDER = ["TikTok", "Facebook", "Threads"];
-    LEADERS_X_SCHEMA = ob2({
-      leaders: arr(ob2({ name: s3, role: s3, handle: s3, postsLast90: s3, themes: arr(s3), purposeTalk: { type: "string", enum: PURPOSE_TALK }, engagement: s3, examples: arr(ob2({ text: s3, url: s3, date: s3 })), note: s3 })),
-      summary: s3
-    });
-    surname = (n3) => norm2(n3).split(" ").pop();
-    describeRow = (r) => `${r.label}: ${STATUS_WORDS[r.status] || r.status}${r.figure != null ? `, ${r.figure.toLocaleString("en-US")} ${r.figureLabel}` : ""}${r.last ? `, last ${r.last}` : ""}${r.note ? `. ${r.note}` : ""} (${r.source})`;
-    PURPOSE_WORDS = { often: "Often", sometimes: "Sometimes", rarely: "Rarely", never: "Never", unknown: "Not confirmed" };
-  }
-});
-
 // src/lib/marketSignals.js
 function geoFor(markets = "") {
   const list2 = String(markets || "").split(/,|;|\band\b/i).map((s5) => s5.trim().toLowerCase()).filter(Boolean);
@@ -1398,7 +1127,7 @@ function geoFor(markets = "") {
 }
 function trendsTerms(brand, competitors = []) {
   const seen = /* @__PURE__ */ new Set();
-  return [brand, ...competitors].map((t) => clip6(t, 60)).filter((t) => {
+  return [brand, ...competitors].map((t) => clip5(t, 60)).filter((t) => {
     const k = t.toLowerCase();
     if (!t || seen.has(k)) return false;
     seen.add(k);
@@ -1442,14 +1171,14 @@ function shapeTrends(body = {}, terms = [], { geo = "" } = {}) {
 function shapeRelated(rel = {}, term = "") {
   const seen = /* @__PURE__ */ new Set([String(term).toLowerCase()]);
   const keep2 = (q) => {
-    const k = clip6(q, 80).toLowerCase();
+    const k = clip5(q, 80).toLowerCase();
     if (!k || seen.has(k)) return false;
     seen.add(k);
     return true;
   };
-  const rising = (Array.isArray(rel?.rising) ? rel.rising : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip6(x.query, 80), growth: /breakout/i.test(String(x.value || "")) || Number(x.extracted_value) >= 5e3 ? "Breakout" : `+${Math.round(Number(x.extracted_value) || 0)}%` }));
-  const top = (Array.isArray(rel?.top) ? rel.top : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip6(x.query, 80), interest: Math.round(Number(x.extracted_value) || 0) }));
-  return { term: clip6(term, 60), top, rising };
+  const rising = (Array.isArray(rel?.rising) ? rel.rising : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip5(x.query, 80), growth: /breakout/i.test(String(x.value || "")) || Number(x.extracted_value) >= 5e3 ? "Breakout" : `+${Math.round(Number(x.extracted_value) || 0)}%` }));
+  const top = (Array.isArray(rel?.top) ? rel.top : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip5(x.query, 80), interest: Math.round(Number(x.extracted_value) || 0) }));
+  return { term: clip5(term, 60), top, rising };
 }
 function relatedLines(rel) {
   if (!rel) return [];
@@ -1494,7 +1223,7 @@ function shapeGoogleAds(body = {}, { domain = "", now = Date.now() } = {}) {
   });
   const lastMs = ads.reduce((m, a) => Math.max(m, Number(a.last_shown || 0) * 1e3), 0);
   const firstMs = ads.reduce((m, a) => a.first_shown ? Math.min(m, Number(a.first_shown) * 1e3) : m, Infinity);
-  const active = ads.filter((a) => a.last_shown && now - Number(a.last_shown) * 1e3 <= 14 * DAY2).length;
+  const active = ads.filter((a) => a.last_shown && now - Number(a.last_shown) * 1e3 <= 14 * DAY).length;
   const advertisers = [...new Set(ads.map((a) => a.advertiser).filter(Boolean))].slice(0, 3);
   return {
     total: Number(body?.search_information?.total_results) || ads.length,
@@ -1506,41 +1235,41 @@ function shapeGoogleAds(body = {}, { domain = "", now = Date.now() } = {}) {
     last: isoDay(lastMs || null),
     longest: ads.reduce((m, a) => Math.max(m, Number(a.total_days_shown || 0)), 0),
     recentText: ads.filter((a) => String(a.format).toLowerCase() === "text").sort((a, b) => Number(b.last_shown || 0) - Number(a.last_shown || 0)).slice(0, 4).map((a) => ({ id: a.ad_creative_id, advertiserId: a.advertiser_id })),
-    examples: ads.slice(0, 6).map((a) => ({ format: String(a.format || "").toLowerCase(), first: isoDay(Number(a.first_shown) * 1e3), last: isoDay(Number(a.last_shown) * 1e3), days: Number(a.total_days_shown) || null, url: link4(a.details_link) }))
+    examples: ads.slice(0, 6).map((a) => ({ format: String(a.format || "").toLowerCase(), first: isoDay(Number(a.first_shown) * 1e3), last: isoDay(Number(a.last_shown) * 1e3), days: Number(a.total_days_shown) || null, url: link3(a.details_link) }))
   };
 }
 function adWords(body = {}) {
   const pick = (o) => ["title", "headline", "snippet", "description", "body", "text", "long_headline"].map((k) => o?.[k]).filter((v) => typeof v === "string" && v.trim());
   const items = Array.isArray(body?.ad_creatives) ? body.ad_creatives : [body?.ad_creative || body];
-  const words2 = items.flatMap(pick).map((s5) => tidy6(s5, 200));
+  const words2 = items.flatMap(pick).map((s5) => tidy5(s5, 200));
   return [...new Set(words2)].slice(0, 4).join(" | ");
 }
 function normalizePaid(raw) {
   const r = readJsonLoose(raw);
   if (!r) return null;
-  const strs = (a, n3, len) => Array.isArray(a) ? a.map((x) => tidy6(x, len)).filter(Boolean).slice(0, n3) : [];
+  const strs = (a, n3, len) => Array.isArray(a) ? a.map((x) => tidy5(x, len)).filter(Boolean).slice(0, n3) : [];
   const out = {
     platforms: ["Meta", "LinkedIn"].map((name) => {
       const p = (Array.isArray(r.platforms) ? r.platforms : []).find((x) => x?.platform === name);
       if (!p) return null;
       const status = PAID_STATUS.includes(p.status) ? p.status : "unknown";
-      return { platform: name, status: (status === "active" || status === "recent") && !link4(p.libraryUrl) && !(p.messages || []).length ? "unknown" : status, adsSeen: tidy6(p.adsSeen, 30), since: tidy6(p.since, 30), libraryUrl: link4(p.libraryUrl), messages: strs(p.messages, 3, 200), audiences: tidy6(p.audiences, 160), note: tidy6(p.note, 220) };
+      return { platform: name, status: (status === "active" || status === "recent") && !link3(p.libraryUrl) && !(p.messages || []).length ? "unknown" : status, adsSeen: tidy5(p.adsSeen, 30), since: tidy5(p.since, 30), libraryUrl: link3(p.libraryUrl), messages: strs(p.messages, 3, 200), audiences: tidy5(p.audiences, 160), note: tidy5(p.note, 220) };
     }).filter(Boolean),
     themes: strs(r.themes, 5, 60),
     purposeInPaid: ["leads", "present", "absent", "unknown"].includes(r.purposeInPaid) ? r.purposeInPaid : "unknown",
     messageFit: MESSAGE_FIT.includes(r.messageFit) ? r.messageFit : "unknown",
-    fitNote: tidy6(r.fitNote, 300),
-    summary: tidy6(r.summary, 500)
+    fitNote: tidy5(r.fitNote, 300),
+    summary: tidy5(r.summary, 500)
   };
   return out.platforms.length || out.summary ? out : null;
 }
 function paidPromptBlock({ google = null, social = null } = {}, edited = null) {
   if (!google && !social) return "";
   const parts = [];
-  if (google) parts.push(`Google ads: ${google.total ? `${google.total} in the library, ${google.active} recent, ${google.formats.text} text / ${google.formats.image} image / ${google.formats.video} video` : "none in the library"}${google.messages?.length ? `; recent text ads say: ${google.messages.map((m) => `"${clip6(m, 120)}"`).join("; ")}` : ""}.`);
-  for (const p of social?.platforms || []) parts.push(`${p.platform}: ${PAID_STATUS_WORDS[p.status].toLowerCase()}${p.messages.length ? `; messages: ${p.messages.map((m) => `"${clip6(m, 120)}"`).join("; ")}` : ""}.`);
+  if (google) parts.push(`Google ads: ${google.total ? `${google.total} in the library, ${google.active} recent, ${google.formats.text} text / ${google.formats.image} image / ${google.formats.video} video` : "none in the library"}${google.messages?.length ? `; recent text ads say: ${google.messages.map((m) => `"${clip5(m, 120)}"`).join("; ")}` : ""}.`);
+  for (const p of social?.platforms || []) parts.push(`${p.platform}: ${PAID_STATUS_WORDS[p.status].toLowerCase()}${p.messages.length ? `; messages: ${p.messages.map((m) => `"${clip5(m, 120)}"`).join("; ")}` : ""}.`);
   if (social) parts.push(`${PURPOSE_PAID_WORDS[social.purposeInPaid]}; ${FIT_WORDS[social.messageFit].toLowerCase()}${social.fitNote ? ` (${social.fitNote})` : ""}.`);
-  if (edited && !String(edited).startsWith("[Paid media")) parts.push(`The assessor corrected the read: ${clip6(edited, 1200)}`);
+  if (edited && !String(edited).startsWith("[Paid media")) parts.push(`The assessor corrected the read: ${clip5(edited, 1200)}`);
   return `PAID MEDIA (Google Ads Transparency Center, and a Perplexity read of the Meta and LinkedIn ad libraries, lighter confidence):
 ${parts.join("\n")}
 Use it for COGENT (does what the brand pays to say match what it says everywhere else?), INTENTIONAL (does the purpose survive into paid, where budget shows priorities?) and ATTENTIVE. No paid activity is not a weakness in itself; a paid story that contradicts the website is. Count it once.`;
@@ -1555,7 +1284,7 @@ For each claim (up to 15, most significant first):
 - why: one sentence on what makes it risky or safe.
 - support: what evidence the page itself shows for it (data, a standard, a certification, a link), or "none on the page".
 - fix: one sentence on how to make it safe, in plain words.
-Then: overall: high, medium or low; and summary: two sentences on the brand's claims risk overall. ${businessModel === "b2b" ? "The brand sells mainly to businesses: the EU and UK consumer rules apply less directly, but the same claims still carry reputational and investor risk; say so where it matters." : ""}${markets ? ` Its priority markets are ${clip6(markets, 120)}.` : ""}
+Then: overall: high, medium or low; and summary: two sentences on the brand's claims risk overall. ${businessModel === "b2b" ? "The brand sells mainly to businesses: the EU and UK consumer rules apply less directly, but the same claims still carry reputational and investor risk; say so where it matters." : ""}${markets ? ` Its priority markets are ${clip5(markets, 120)}.` : ""}
 If there are no environmental claims, return an empty list and say so in the summary. This is a risk screen, not legal advice.
 
 Return JSON only: {"claims":[{"quote":"","type":"","risk":"","why":"","support":"","fix":""}],"overall":"","summary":""}
@@ -1568,21 +1297,21 @@ function normalizeGreenClaims(raw, sourceText = "") {
   if (!r) return null;
   const hay = normQuote(sourceText);
   const claims = (Array.isArray(r.claims) ? r.claims : []).map((c) => ({
-    quote: tidy6(c?.quote, 240),
+    quote: tidy5(c?.quote, 240),
     type: CLAIM_TYPES.includes(c?.type) ? c.type : "other",
     risk: RISK_LEVELS.includes(c?.risk) ? c.risk : "medium",
-    why: tidy6(c?.why, 260),
-    support: tidy6(c?.support, 200),
-    fix: tidy6(c?.fix, 260)
+    why: tidy5(c?.why, 260),
+    support: tidy5(c?.support, 200),
+    fix: tidy5(c?.fix, 260)
   })).filter((c) => c.quote.length >= 8 && (!hay || hay.includes(normQuote(c.quote)))).slice(0, 15);
   const counts = { high: claims.filter((c) => c.risk === "high").length, medium: claims.filter((c) => c.risk === "medium").length, low: claims.filter((c) => c.risk === "low").length };
   const overall = claims.length ? counts.high ? "high" : counts.medium ? "medium" : "low" : "none";
-  return { claims, counts, overall, summary: tidy6(r.summary, 500) };
+  return { claims, counts, overall, summary: tidy5(r.summary, 500) };
 }
 function greenClaimsText(g, { ranAt = null } = {}) {
   if (!g) return "";
   const lines = [`[Green claims risk (Claude's screen of the website text against the FTC Green Guides, the EU rules from 27 September 2026 and the UK Green Claims Code${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ""}). A risk screen, not legal advice.]`, ""];
-  lines.push(g.claims.length ? `${plural3(g.claims.length, "claim")} found: ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk.` : "No environmental claims found on the pages read.");
+  lines.push(g.claims.length ? `${plural2(g.claims.length, "claim")} found: ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk.` : "No environmental claims found on the pages read.");
   g.claims.forEach((c) => lines.push(`- ${c.risk.toUpperCase()} (${c.type}): "${c.quote}". ${c.why} Support: ${c.support}. Fix: ${c.fix}`));
   if (g.summary) lines.push("", `READ: ${g.summary}`);
   return lines.join("\n");
@@ -1590,7 +1319,7 @@ function greenClaimsText(g, { ranAt = null } = {}) {
 function greenClaimsPromptBlock(g) {
   if (!g) return "";
   if (!g.claims.length) return "GREEN CLAIMS RISK: no environmental claims found on the pages read. For a brand whose purpose is environmental, saying little is itself a gap for VISIONARY and COGENT; otherwise neutral.";
-  return `GREEN CLAIMS RISK (screen of the website's own claims, not legal advice): ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk. ${g.claims.slice(0, 6).map((c) => `${c.risk}: "${clip6(c.quote, 100)}" (${c.why})`).join(" ")}
+  return `GREEN CLAIMS RISK (screen of the website's own claims, not legal advice): ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk. ${g.claims.slice(0, 6).map((c) => `${c.risk}: "${clip5(c.quote, 100)}" (${c.why})`).join(" ")}
 Use it for REFLECTIVE (are the claims honest and qualified?), INTENTIONAL (is there a real plan behind targets?) and COGENT (specific and supported, or vague?), and as a reputation risk. Specific, supported claims are a strength. Count it once.`;
 }
 function clientMarketSignals({ trends = null, paid = null, greenClaims = null, accuracy = null } = {}) {
@@ -1613,38 +1342,38 @@ function clientMarketSignals({ trends = null, paid = null, greenClaims = null, a
   if (greenClaims) out.greenClaims = { counts: greenClaims.counts, overall: greenClaims.overall, summary: greenClaims.summary, claims: greenClaims.claims.map((c) => ({ quote: c.quote, type: c.type, risk: c.risk, why: c.why, fix: c.fix })) };
   return Object.keys(out).length ? out : null;
 }
-var clip6, tidy6, link4, DAY2, isoDay, plural3, TRENDS_MAX_TERMS, GEOS, RELATED_MAX, categoryTermPrompt, cleanCategoryTerm, TREND_WORDS, s4, ob3, arr2, PAID_STATUS, MESSAGE_FIT, PAID_SCHEMA, PAID_STATUS_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS, CLAIM_TYPES, RISK_LEVELS, normQuote, RISK_WORDS;
+var clip5, tidy5, link3, DAY, isoDay, plural2, TRENDS_MAX_TERMS, GEOS, RELATED_MAX, categoryTermPrompt, cleanCategoryTerm, TREND_WORDS, s3, ob2, arr, PAID_STATUS, MESSAGE_FIT, PAID_SCHEMA, PAID_STATUS_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS, CLAIM_TYPES, RISK_LEVELS, normQuote, RISK_WORDS;
 var init_marketSignals = __esm({
   "src/lib/marketSignals.js"() {
     init_outsideIn();
     init_aiAccuracy();
-    clip6 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
-    tidy6 = (s5, n3) => clip6(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
-    link4 = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim()) ? String(u).trim().slice(0, 400) : "";
-    DAY2 = 864e5;
+    clip5 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
+    tidy5 = (s5, n3) => clip5(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
+    link3 = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim()) ? String(u).trim().slice(0, 400) : "";
+    DAY = 864e5;
     isoDay = (ms) => ms ? new Date(ms).toISOString().slice(0, 10) : null;
-    plural3 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
+    plural2 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
     TRENDS_MAX_TERMS = 5;
     GEOS = { "united states": "US", usa: "US", us: "US", america: "US", "united kingdom": "GB", uk: "GB", britain: "GB", england: "GB", canada: "CA", australia: "AU", germany: "DE", france: "FR", spain: "ES", italy: "IT", netherlands: "NL", ireland: "IE", india: "IN", japan: "JP", singapore: "SG", brazil: "BR", mexico: "MX", sweden: "SE", norway: "NO", denmark: "DK" };
     RELATED_MAX = 8;
     categoryTermPrompt = (brand, url) => `What 2 to 4 word phrase would a buyer type into Google to find companies like ${brand} (${url}), without naming any company? Answer with the phrase only, lower case, no quotes.`;
     cleanCategoryTerm = (raw) => {
-      const t = clip6(String(raw || "").split("\n")[0].replace(/["'.]/g, ""), 60).toLowerCase();
+      const t = clip5(String(raw || "").split("\n")[0].replace(/["'.]/g, ""), 60).toLowerCase();
       return t.split(" ").length >= 1 && t.split(" ").length <= 5 && t.length >= 3 ? t : "";
     };
     TREND_WORDS = { rising: "Rising", falling: "Falling", steady: "Steady", flat: "Too little to measure" };
-    s4 = { type: "string" };
-    ob3 = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
-    arr2 = (items) => ({ type: "array", items });
+    s3 = { type: "string" };
+    ob2 = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
+    arr = (items) => ({ type: "array", items });
     PAID_STATUS = ["active", "recent", "none", "unknown"];
     MESSAGE_FIT = ["matches", "partly", "different", "unknown"];
-    PAID_SCHEMA = ob3({
-      platforms: arr2(ob3({ platform: { type: "string", enum: ["Meta", "LinkedIn"] }, status: { type: "string", enum: PAID_STATUS }, adsSeen: s4, since: s4, libraryUrl: s4, messages: arr2(s4), audiences: s4, note: s4 })),
-      themes: arr2(s4),
+    PAID_SCHEMA = ob2({
+      platforms: arr(ob2({ platform: { type: "string", enum: ["Meta", "LinkedIn"] }, status: { type: "string", enum: PAID_STATUS }, adsSeen: s3, since: s3, libraryUrl: s3, messages: arr(s3), audiences: s3, note: s3 })),
+      themes: arr(s3),
       purposeInPaid: { type: "string", enum: ["leads", "present", "absent", "unknown"] },
       messageFit: { type: "string", enum: MESSAGE_FIT },
-      fitNote: s4,
-      summary: s4
+      fitNote: s3,
+      summary: s3
     });
     PAID_STATUS_WORDS = { active: "Running now", recent: "In the last six months", none: "None found", unknown: "Not confirmed" };
     FIT_WORDS = { matches: "Matches the website story", partly: "Partly matches the website story", different: "Tells a different story from the website", unknown: "Fit not confirmed" };
@@ -1653,6 +1382,277 @@ var init_marketSignals = __esm({
     RISK_LEVELS = ["high", "medium", "low"];
     normQuote = (t) => String(t || "").toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^a-z0-9%'" ]+/g, " ").replace(/\s+/g, " ").trim();
     RISK_WORDS = { high: "High risk", medium: "Medium risk", low: "Low risk", none: "No claims found" };
+  }
+});
+
+// src/lib/channels.js
+function activity(lastMs, now = Date.now()) {
+  if (!lastMs) return "unknown";
+  const d = (now - lastMs) / DAY2;
+  return d <= 31 ? "active" : d <= 120 ? "quiet" : "dormant";
+}
+function normalizeChannelsAudit(raw) {
+  const r = readJsonLoose(raw);
+  if (!r) return null;
+  const strs = (a, n3 = 6, len = 80) => Array.isArray(a) ? a.map((x) => tidy6(x, len)).filter(Boolean).slice(0, n3) : [];
+  const out = {
+    leaders: (Array.isArray(r.leaders) ? r.leaders : []).map((l) => ({
+      name: tidy6(l?.name, 80),
+      role: tidy6(l?.role, 80),
+      platforms: (Array.isArray(l?.platforms) ? l.platforms : []).map((p) => ({ platform: tidy6(p?.platform, 40), url: link4(p?.url), followers: tidy6(p?.followers, 24), cadence: tidy6(p?.cadence, 60), lastPost: tidy6(p?.lastPost, 24), themes: strs(p?.themes, 4, 60) })).filter((p) => p.platform && !/^x\b|twitter/i.test(p.platform)).slice(0, 4),
+      appearances: (Array.isArray(l?.appearances) ? l.appearances : []).map((a) => ({ title: tidy6(a?.title, 160), kind: ["podcast", "talk", "byline", "interview"].includes(a?.kind) ? a.kind : "interview", date: tidy6(a?.date, 20), url: link4(a?.url) })).filter((a) => a.title && a.url).slice(0, 6),
+      purposeTalk: PURPOSE_TALK.includes(l?.purposeTalk) ? l.purposeTalk : "unknown",
+      read: tidy6(l?.read, 300)
+    })).filter((l) => l.name).slice(0, 3),
+    platforms: PLATFORM_ORDER.map((name) => {
+      const p = (Array.isArray(r.platforms) ? r.platforms : []).find((x) => x?.platform === name);
+      return p ? { platform: name, status: PLATFORM_STATUS.includes(p.status) ? p.status : "unknown", url: link4(p.url), followers: tidy6(p.followers, 24), cadence: tidy6(p.cadence, 60), lastPost: tidy6(p.lastPost, 24), themes: strs(p.themes, 4, 60), engagement: tidy6(p.engagement, 160), note: tidy6(p.note, 240) } : null;
+    }).filter(Boolean).map((p) => p.status !== "absent" && p.status !== "unknown" && !p.url ? { ...p, status: "unknown" } : p),
+    newsletter: r.newsletter && typeof r.newsletter === "object" ? { exists: !!r.newsletter.exists, name: tidy6(r.newsletter.name, 120), url: link4(r.newsletter.url), platform: tidy6(r.newsletter.platform, 40), cadence: tidy6(r.newsletter.cadence, 60), subscribers: tidy6(r.newsletter.subscribers, 24), themes: strs(r.newsletter.themes, 4, 60), note: tidy6(r.newsletter.note, 240) } : null,
+    reviewSites: (Array.isArray(r.reviewSites) ? r.reviewSites : []).map((x) => ({ site: tidy6(x?.site, 60), url: link4(x?.url), rating: num2(x?.rating), count: num2(x?.count), praise: strs(x?.praise, 3, 120), complaints: strs(x?.complaints, 3, 120), note: tidy6(x?.note, 200) })).filter((x) => x.site && x.url && x.rating != null && x.rating >= 0 && x.rating <= 5).slice(0, 6),
+    summary: tidy6(r.summary, 600)
+  };
+  return out.leaders.length || out.platforms.length || out.newsletter?.exists || out.reviewSites.length || out.summary ? out : null;
+}
+function normalizeLeadersX(raw) {
+  const r = readJsonLoose(raw);
+  if (!r) return null;
+  const leaders = (Array.isArray(r.leaders) ? r.leaders : []).map((l) => ({
+    name: tidy6(l?.name, 80),
+    role: tidy6(l?.role, 80),
+    handle: tidy6(String(l?.handle || "").replace(/^@?/, "@"), 40),
+    postsLast90: num2(l?.postsLast90),
+    themes: (Array.isArray(l?.themes) ? l.themes : []).map((t) => tidy6(t, 60)).filter(Boolean).slice(0, 4),
+    purposeTalk: PURPOSE_TALK.includes(l?.purposeTalk) ? l.purposeTalk : "unknown",
+    engagement: tidy6(l?.engagement, 160),
+    examples: (Array.isArray(l?.examples) ? l.examples : []).map((e) => ({ text: tidy6(e?.text, 240), url: link4(e?.url), date: tidy6(e?.date, 20) })).filter((e) => e.text && e.url).slice(0, 2),
+    note: tidy6(l?.note, 200)
+  })).filter((l) => l.name && l.handle.length > 1).slice(0, 3);
+  return leaders.length || r.summary ? { leaders, summary: tidy6(r.summary, 400) } : null;
+}
+function mergeLeaders(audit = null, leadersX = null) {
+  const out = (audit?.leaders || []).map((l) => ({ ...l, x: null }));
+  for (const x of leadersX?.leaders || []) {
+    const hit = out.find((l) => surname(l.name) && surname(l.name) === surname(x.name));
+    if (hit) hit.x = x;
+    else out.push({ name: x.name, role: x.role, platforms: [], appearances: [], purposeTalk: x.purposeTalk, read: x.note, x });
+  }
+  const rank = (p) => ["never", "rarely", "sometimes", "often"].indexOf(p);
+  return out.slice(0, 3).map((l) => ({ ...l, purposeTalk: l.x && rank(l.x.purposeTalk) > rank(l.purposeTalk) ? l.x.purposeTalk : l.purposeTalk }));
+}
+function channelRows({ scan = null, audit = null } = {}) {
+  const rows = [];
+  const b = scan?.bluesky;
+  if (b) {
+    if (b.account) rows.push({ id: "bluesky", label: "Bluesky", kind: "owned", status: b.own?.lastDays != null ? activity(Date.now() - b.own.lastDays * DAY2) : "unknown", figure: b.account.followers, figureLabel: "followers", last: b.own?.last || null, note: b.own?.postsInWindow ? `${plural3(b.own.postsInWindow, "post")} in 90 days` : "No posts in 90 days", url: b.account.url, source: "Bluesky API" });
+    else rows.push({ id: "bluesky", label: "Bluesky", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No account on the brand's domain or name", url: "", source: "Bluesky API" });
+  }
+  for (const p of audit?.platforms || []) {
+    rows.push({ id: p.platform.toLowerCase(), label: p.platform, kind: "owned", status: p.status, figure: num2(p.followers), figureLabel: p.followers ? "followers" : "", last: p.lastPost || null, note: p.cadence || p.note || "", url: p.url, source: "Perplexity, lighter confidence" });
+  }
+  const pod = scan?.podcasts;
+  if (pod) {
+    const show = pod.owned?.[0];
+    rows.push(show ? { id: "podcast", label: "Podcast", kind: "owned", status: show.cadence?.lastDays != null ? activity(Date.now() - show.cadence.lastDays * DAY2) : "unknown", figure: show.episodes, figureLabel: "episodes", last: show.cadence?.last || show.last, note: tidy6(show.title, 80), url: show.url, source: "Podcast Index" } : { id: "podcast", label: "Podcast", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No show of its own found", url: "", source: "Podcast Index" });
+  }
+  const nl = scan?.newsletter;
+  const nla = audit?.newsletter;
+  if (nl?.feed) {
+    rows.push({ id: "newsletter", label: nl.kind === "newsletter" ? "Newsletter" : "Blog", kind: "owned", status: nl.stats?.lastDays != null ? activity(Date.now() - nl.stats.lastDays * DAY2) : "unknown", figure: nl.stats?.inYear ?? null, figureLabel: "issues in a year", last: nl.stats?.last || null, note: nl.title || "", url: nl.feed, source: "RSS feed" });
+  } else if (nla?.exists) {
+    rows.push({ id: "newsletter", label: "Newsletter", kind: "owned", status: nla.url ? "unknown" : "unknown", figure: num2(nla.subscribers), figureLabel: nla.subscribers ? "subscribers" : "", last: null, note: nla.cadence || nla.name || "", url: nla.url, source: "Perplexity" });
+  } else if (nl || nla) {
+    rows.push({ id: "newsletter", label: "Newsletter", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No newsletter or blog feed found", url: "", source: nl ? "RSS feed" : "Perplexity" });
+  }
+  if (b?.mentions) rows.push({ id: "bluesky-talk", label: "Bluesky conversation", kind: "conversation", status: b.mentions.count ? "discussed" : "unheard", figure: b.mentions.count, figureLabel: "posts in 90 days", last: b.mentions.top?.[0]?.date || null, note: b.mentions.count ? `${plural3(b.mentions.authors, "author")}` : "", url: "", source: "Bluesky API" });
+  if (pod?.appearances) rows.push({ id: "podcast-talk", label: "Podcast mentions", kind: "conversation", status: pod.appearances.length ? "discussed" : "unheard", figure: pod.appearances.length, figureLabel: "episodes in 2 years", last: pod.appearances[0]?.date || null, note: pod.appearances[0]?.show || "", url: "", source: "Podcast Index" });
+  const hn = scan?.hackerNews;
+  if (hn) rows.push({ id: "hackernews", label: "Hacker News", kind: "conversation", status: hn.stories + hn.comments ? "discussed" : "unheard", figure: hn.stories + hn.comments, figureLabel: "stories and comments in 2 years", last: hn.top?.[0]?.date || null, note: hn.stories ? `${plural3(hn.stories, "story", "stories")}, ${hn.points} points` : "", url: "", source: "Hacker News" });
+  return rows;
+}
+function reviewRows({ scan = null, audit = null } = {}) {
+  const out = [...scan?.reviews?.sites || []];
+  for (const r of audit?.reviewSites || []) if (!out.some((o) => norm2(o.site) === norm2(r.site))) out.push({ site: r.site, rating: r.rating, count: r.count, url: r.url, praise: r.praise, complaints: r.complaints });
+  return out.slice(0, 6);
+}
+function channelsText({ scan = null, audit = null, leadersX = null } = {}, { ranAt = null } = {}) {
+  const rows = channelRows({ scan, audit });
+  const leaders = mergeLeaders(audit, leadersX);
+  const reviews = reviewRows({ scan, audit });
+  if (!rows.length && !leaders.length && !reviews.length) return "";
+  const lines = [`${AUTO_PREFIX} Bluesky, podcasts, newsletter, Hacker News, reviews, TikTok, Facebook, Threads and leaders${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ""}. Check it and correct anything that is wrong.]`, ""];
+  if (rows.length) {
+    lines.push("CHANNELS");
+    rows.forEach((r) => lines.push(`- ${describeRow(r)}`));
+    lines.push("");
+  }
+  const b = scan?.bluesky;
+  if (b?.own?.top?.length) {
+    lines.push("BLUESKY, THE BRAND'S BEST POSTS");
+    b.own.top.forEach((p) => lines.push(`- ${p.date}: "${p.text}" (${p.engagement} interactions)`));
+    lines.push("");
+  }
+  if (b?.mentions?.top?.length) {
+    lines.push("BLUESKY, WHAT OTHERS SAY");
+    b.mentions.top.forEach((p) => lines.push(`- @${p.author}, ${p.date}: "${p.text}"`));
+    lines.push("");
+  }
+  const pod = scan?.podcasts;
+  if (pod?.owned?.[0]?.cadence?.recent?.length) {
+    lines.push(`PODCAST: ${pod.owned[0].title}`);
+    pod.owned[0].cadence.recent.forEach((e) => lines.push(`- ${e.date}: ${e.title}`));
+    lines.push("");
+  }
+  if (pod?.appearances?.length) {
+    lines.push("PODCAST EPISODES THAT NAME THE BRAND OR ITS LEADERS");
+    pod.appearances.slice(0, 8).forEach((e) => lines.push(`- ${e.date}, ${e.show}: ${e.title}`));
+    lines.push("");
+  }
+  const nl = scan?.newsletter;
+  if (nl?.items?.length) {
+    lines.push(`${nl.kind === "newsletter" ? "NEWSLETTER" : "BLOG"}: LATEST ISSUES`);
+    nl.items.slice(0, 5).forEach((i) => lines.push(`- ${i.date || "undated"}: ${i.title}${i.summary ? `. ${clip6(i.summary, 160)}` : ""}`));
+    lines.push("");
+  } else if (audit?.newsletter?.exists) {
+    const n3 = audit.newsletter;
+    lines.push(`NEWSLETTER: ${n3.name || "unnamed"}${n3.platform ? ` on ${n3.platform}` : ""}${n3.cadence ? `, ${n3.cadence}` : ""}${n3.subscribers ? `, ${n3.subscribers} subscribers` : ""}${n3.themes.length ? `. Themes: ${n3.themes.join(", ")}` : ""}${n3.note ? `. ${n3.note}` : ""}`);
+    lines.push("");
+  }
+  const hn = scan?.hackerNews;
+  if (hn?.top?.length || hn?.sample?.length) {
+    lines.push("HACKER NEWS");
+    hn.top.forEach((s5) => lines.push(`- Story, ${s5.date}: ${s5.title} (${s5.points} points, ${s5.comments} comments)`));
+    hn.sample.forEach((c) => lines.push(`- Comment, ${c.date}${c.story ? ` on "${c.story}"` : ""}: "${c.text}"`));
+    lines.push("");
+  }
+  for (const p of audit?.platforms || []) if (p.themes.length || p.engagement || p.note) lines.push(`${p.platform.toUpperCase()}: ${[p.themes.length ? `themes ${p.themes.join(", ")}` : "", p.engagement, p.note].filter(Boolean).join(". ")}`);
+  if (audit?.platforms?.length) lines.push("");
+  if (leaders.length) {
+    lines.push("LEADERS' OWN VOICES");
+    for (const l of leaders) {
+      lines.push(`- ${l.name}${l.role ? `, ${l.role}` : ""}. Talks about the purpose: ${l.purposeTalk}.${l.read ? ` ${l.read}` : ""}`);
+      l.platforms.forEach((p) => lines.push(`  ${p.platform}: ${[p.followers && `${p.followers} followers`, p.cadence, p.lastPost && `last post ${p.lastPost}`, p.themes.length && `about ${p.themes.join(", ")}`].filter(Boolean).join(", ")}`));
+      if (l.x) lines.push(`  X ${l.x.handle}: ${l.x.postsLast90 != null ? `about ${l.x.postsLast90} posts in 90 days` : "posting rate unclear"}${l.x.themes.length ? `, about ${l.x.themes.join(", ")}` : ""}${l.x.engagement ? `. ${l.x.engagement}` : ""}`);
+      l.appearances.slice(0, 3).forEach((a) => lines.push(`  ${a.kind}, ${a.date || "undated"}: ${a.title}`));
+    }
+    lines.push("");
+  }
+  if (reviews.length) {
+    lines.push("REVIEWS");
+    reviews.forEach((r) => lines.push(`- ${r.site}: ${r.rating} out of 5${r.count != null ? ` from ${r.count.toLocaleString("en-US")} reviews` : ""}${r.praise?.length ? `. Praise: ${r.praise.join("; ")}` : ""}${r.complaints?.length ? `. Complaints: ${r.complaints.join("; ")}` : ""}`));
+    const g = scan?.reviews?.googleSample || [];
+    g.slice(0, 4).forEach((x) => lines.push(`  Google review${x.rating != null ? ` (${x.rating}/5)` : ""}: "${x.text}"`));
+    lines.push("");
+  }
+  if (audit?.summary) lines.push(`READ: ${audit.summary}`);
+  return lines.join("\n").trim();
+}
+function channelsPromptBlock({ scan = null, audit = null, leadersX = null } = {}, editedText = null) {
+  const rows = channelRows({ scan, audit });
+  const leaders = mergeLeaders(audit, leadersX);
+  const reviews = reviewRows({ scan, audit });
+  if (!rows.length && !leaders.length && !reviews.length) return "";
+  const out = ["CHANNELS BEYOND THE MAIN FOUR (Bluesky, Podcast Index, RSS, Hacker News and SerpApi reads, a Perplexity audit and a Grok read of leaders on X, checked by the assessor):"];
+  if (rows.length) out.push(rows.map(describeRow).join("; ") + ".");
+  if (leaders.length) out.push(`Leaders: ${leaders.map((l) => `${l.name}${l.role ? ` (${l.role})` : ""} talks about the purpose ${l.purposeTalk === "unknown" ? "(not confirmed)" : l.purposeTalk}${l.x ? `, on X as ${l.x.handle}` : ""}${l.appearances.length ? `, ${plural3(l.appearances.length, "appearance")} found` : ""}`).join("; ")}.`);
+  if (reviews.length) out.push(`Reviews: ${reviews.map((r) => `${r.site} ${r.rating}/5${r.count != null ? ` (${r.count})` : ""}`).join("; ")}.`);
+  if (editedText && !editedText.startsWith(AUTO_PREFIX)) out.push(`The assessor corrected the read: ${clip6(editedText, 1500)}`);
+  out.push("Use it for ATTENTIVE (does the brand show up and listen where its audiences are?), COGENT (one story across every channel?), VISIONARY and INTENTIONAL (do the leaders carry the purpose in their own voice?), AWARE (what customers, engineers and investors say in reviews and on Hacker News) and AWAKE (is the brand part of its category's conversation?). An absent channel is a gap only where the brand's audience is there; TikTok, Facebook and Threads come from search and are lighter evidence. Count each finding once with the social analysis.");
+  return out.join("\n");
+}
+function clientChannels({ scan = null, audit = null, leadersX = null } = {}) {
+  const rows = channelRows({ scan, audit }).map((r) => ({ id: r.id, label: r.label, kind: r.kind, status: r.status, figure: r.figure, figureLabel: r.figureLabel, last: r.last, note: r.note, source: r.source }));
+  const leaders = mergeLeaders(audit, leadersX).map((l) => ({
+    name: l.name,
+    role: l.role,
+    purposeTalk: l.purposeTalk,
+    read: l.read,
+    platforms: [...l.platforms.map((p) => ({ platform: p.platform, followers: p.followers, cadence: p.cadence })), ...l.x ? [{ platform: "X", followers: "", cadence: l.x.postsLast90 != null ? `about ${l.x.postsLast90} posts in 90 days` : "" }] : []],
+    appearances: l.appearances.slice(0, 3).map((a) => ({ title: a.title, kind: a.kind, date: a.date }))
+  }));
+  const reviews = reviewRows({ scan, audit }).map((r) => ({ site: r.site, rating: r.rating, count: r.count }));
+  return rows.length || leaders.length || reviews.length ? { rows, leaders, reviews } : null;
+}
+var clip6, tidy6, link4, DAY2, norm2, num2, plural3, AUTO_PREFIX, STATUS_WORDS, s4, ob3, arr2, PURPOSE_TALK, PLATFORM_STATUS, CHANNELS_SCHEMA, PLATFORM_ORDER, LEADERS_X_SCHEMA, surname, describeRow, PURPOSE_WORDS;
+var init_channels = __esm({
+  "src/lib/channels.js"() {
+    init_outsideIn();
+    clip6 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
+    tidy6 = (s5, n3) => clip6(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
+    link4 = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim()) ? String(u).trim().slice(0, 400) : "";
+    DAY2 = 864e5;
+    norm2 = (s5) => String(s5 || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+    num2 = (v) => {
+      if (typeof v === "number" && Number.isFinite(v)) return v;
+      const m = String(v ?? "").replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([kKmM])?/);
+      if (!m) return null;
+      return Math.round(Number(m[1]) * (m[2] ? /k/i.test(m[2]) ? 1e3 : 1e6 : 1) * 100) / 100;
+    };
+    plural3 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
+    AUTO_PREFIX = "[Channels beyond the main four:";
+    STATUS_WORDS = { active: "Active", quiet: "Quiet", dormant: "Dormant", absent: "Not found", unknown: "Not confirmed", discussed: "Discussed", unheard: "Not discussed" };
+    s4 = { type: "string" };
+    ob3 = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
+    arr2 = (items) => ({ type: "array", items });
+    PURPOSE_TALK = ["often", "sometimes", "rarely", "never", "unknown"];
+    PLATFORM_STATUS = ["active", "quiet", "dormant", "absent", "unknown"];
+    CHANNELS_SCHEMA = ob3({
+      leaders: arr2(ob3({
+        name: s4,
+        role: s4,
+        platforms: arr2(ob3({ platform: s4, url: s4, followers: s4, cadence: s4, lastPost: s4, themes: arr2(s4) })),
+        appearances: arr2(ob3({ title: s4, kind: { type: "string", enum: ["podcast", "talk", "byline", "interview"] }, date: s4, url: s4 })),
+        purposeTalk: { type: "string", enum: PURPOSE_TALK },
+        read: s4
+      })),
+      platforms: arr2(ob3({ platform: { type: "string", enum: ["TikTok", "Facebook", "Threads"] }, status: { type: "string", enum: PLATFORM_STATUS }, url: s4, followers: s4, cadence: s4, lastPost: s4, themes: arr2(s4), engagement: s4, note: s4 })),
+      newsletter: ob3({ exists: { type: "boolean" }, name: s4, url: s4, platform: s4, cadence: s4, subscribers: s4, themes: arr2(s4), note: s4 }),
+      reviewSites: arr2(ob3({ site: s4, url: s4, rating: s4, count: s4, praise: arr2(s4), complaints: arr2(s4), note: s4 })),
+      summary: s4
+    });
+    PLATFORM_ORDER = ["TikTok", "Facebook", "Threads"];
+    LEADERS_X_SCHEMA = ob3({
+      leaders: arr2(ob3({ name: s4, role: s4, handle: s4, postsLast90: s4, themes: arr2(s4), purposeTalk: { type: "string", enum: PURPOSE_TALK }, engagement: s4, examples: arr2(ob3({ text: s4, url: s4, date: s4 })), note: s4 })),
+      summary: s4
+    });
+    surname = (n3) => norm2(n3).split(" ").pop();
+    describeRow = (r) => `${r.label}: ${STATUS_WORDS[r.status] || r.status}${r.figure != null ? `, ${r.figure.toLocaleString("en-US")} ${r.figureLabel}` : ""}${r.last ? `, last ${r.last}` : ""}${r.note ? `. ${r.note}` : ""} (${r.source})`;
+    PURPOSE_WORDS = { often: "Often", sometimes: "Sometimes", rarely: "Rarely", never: "Never", unknown: "Not confirmed" };
+  }
+});
+
+// src/lib/chatgptView.js
+function excerptOf(text, max2 = 480) {
+  const flat = plainText(text).replace(/\s*\n+\s*/g, " ");
+  if (flat.length <= max2) return flat;
+  const cut = flat.slice(0, max2);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+  return end > 120 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}...`;
+}
+async function teaserChatGPT({ brandName, websiteUrl, industryName = "" }, fetchImpl = fetch) {
+  try {
+    const r = await fetchImpl("/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ check: "research", engine: "chatgpt", prompt: chatgptBuyerPrompt({ brand: brandName, url: websiteUrl, industry: industryName }) }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return { status: "failed", error: d.notConfigured ? "OPENAI_API_KEY is not set." : d.error || `HTTP ${r.status}` };
+    if (!String(d.text || "").trim()) return { status: "failed", error: "ChatGPT returned an empty answer." };
+    return { status: "ok", text: String(d.text).slice(0, 8e3), links: (d.links || []).slice(0, 15), model: d.model || null, askedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  } catch (e) {
+    return { status: "failed", error: e.message };
+  }
+}
+function clientChatGPTView(v) {
+  if (v?.status !== "ok" || !v.text) return null;
+  const excerpt = excerptOf(v.text);
+  return excerpt.length > 40 ? { excerpt, askedAt: v.askedAt || null, sources: (v.links || []).length } : null;
+}
+var chatgptBuyerPrompt, plainText, chatgptPromptBlock;
+var init_chatgptView = __esm({
+  "src/lib/chatgptView.js"() {
+    chatgptBuyerPrompt = ({ brand, url, industry = "" }) => `I'm considering working with ${brand} (${url})${industry ? `, in ${industry}` : ""}. Search the web, then tell me: what do they do, how well regarded are they, can I trust what they say about themselves (including any purpose or sustainability claims), and how do they compare with the alternatives I should look at? About 250 words, plain prose, no headings.`;
+    plainText = (t) => String(t || "").replace(/\n\nSources:\n[\s\S]*$/, "").replace(/\[([^\]]+)\]\((?:https?:)?[^)]*\)/g, "$1").replace(/\((?:https?:\/\/|www\.)[^)]*\)/g, "").replace(/https?:\/\/\S+/g, "").replace(/[*_`#>]+/g, "").replace(/^\s*[-•]\s+/gm, "").replace(/[ \t]+/g, " ").replace(/ ([.,;:])/g, "$1").trim();
+    chatgptPromptBlock = (v) => v?.status === "ok" ? `WHAT CHATGPT TELLS A BUYER (asked as a prospective customer would ask it, through the OpenAI API with web search; this is close to what someone researching the brand in ChatGPT reads):
+${plainText(v.text).slice(0, 3500)}
+Use it for AWARE and AWAKE (is the brand described the way it describes itself, and as current?) and for the trust and reputation reads (does ChatGPT vouch for its claims, hedge them or not know them?). It overlaps the AI reputation read, so count each point once.` : "";
   }
 });
 
@@ -37644,14 +37644,14 @@ function searchPromptBlock(rec, { label = "SEARCH EVIDENCE", reflected = [] } = 
   const lines = searchFactLines(rec);
   if (!lines.length) return "";
   const date = rec.gatheredAt ? new Date(rec.gatheredAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
-  return `${label} (measured from Google through SerpApi${date ? `, ${date}` : ""}; ${listOf(rec.markets.map(marketName))}):
+  return `${label} (measured from Google through SerpApi${date ? `, ${date}` : ""}; ${listOf2(rec.markets.map(marketName))}):
 These numbers were counted in code. Never state a different number. They sharpen the readouts above; they do not override them or outweigh them.${reflected?.length ? `
-The ${listOf(reflected)} readout${reflected.length === 1 ? " was" : "s were"} written from these same numbers, so ${reflected.length === 1 ? "it already reflects them" : "they already reflect them"}. For ${reflected.length === 1 ? "that readout" : "those readouts"} they are listed again for reference and consistency only.` : ""}
+The ${listOf2(reflected)} readout${reflected.length === 1 ? " was" : "s were"} written from these same numbers, so ${reflected.length === 1 ? "it already reflects them" : "they already reflect them"}. For ${reflected.length === 1 ? "that readout" : "those readouts"} they are listed again for reference and consistency only.` : ""}
 COUNT EACH PIECE OF EVIDENCE ONCE. Google News covers the same ground as the earned media readout, and the brand search page the same ground as the AI reputation search snapshot and knowledge graph. Where they overlap, use the measured number to correct the readout, then judge the coverage once. Never credit or penalize the same coverage twice.
 A signal not listed was not available and is unknown.
 ${lines.map((l) => `- ${l.fact} ${l.guide}`).join("\n")}`;
 }
-var SEARCH_VERSION, AIO_FOLLOWUPS_MAX, AUTOCOMPLETE_GROUPS, norm3, domainOf, sameSite, TIERS, ANGLES2, dayMs, normTitle, MARKET_NAME, marketName, listOf, BEARS, STEP_SIGNALS, gatheredOn, MEASURED_PREFIX, isMeasuredText;
+var SEARCH_VERSION, AIO_FOLLOWUPS_MAX, AUTOCOMPLETE_GROUPS, norm3, domainOf, sameSite, TIERS, ANGLES2, dayMs, normTitle, MARKET_NAME, marketName, listOf2, BEARS, STEP_SIGNALS, gatheredOn, MEASURED_PREFIX, isMeasuredText;
 var init_searchEvidence = __esm({
   "src/lib/searchEvidence.js"() {
     init_audienceQuestions();
@@ -37677,7 +37677,7 @@ var init_searchEvidence = __esm({
     normTitle = (t) => norm3(t).split(" ").slice(0, 12).join(" ");
     MARKET_NAME = { us: "United States", gb: "United Kingdom", ca: "Canada", au: "Australia", de: "Germany", fr: "France", jp: "Japan", in: "India" };
     marketName = (gl) => MARKET_NAME[gl] || gl.toUpperCase();
-    listOf = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
+    listOf2 = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
     BEARS = {
       aio: ["COGENT", "AWAKE"],
       ranking: ["COGENT"],
@@ -99850,6 +99850,205 @@ function useGrokAudit({ kind, data = {}, setData, input }) {
 // src/App.jsx
 init_outsideIn();
 init_aiAccuracy();
+
+// src/lib/readSections.js
+init_outsideIn();
+init_marketSignals();
+init_channels();
+var lensTone = (n3) => n3 > 0 ? "mid" : "good";
+var levelTone = (id) => id === "breaking" ? "good" : id === "surfacing" ? "mid" : id === "buried" ? "strong" : "plain";
+var sevTone = { high: "strong", medium: "mid", low: "good" };
+var statusTone = { pass: "good", warn: "mid", fail: "strong", active: "good", discussed: "good", quiet: "mid", dormant: "strong", absent: "plain", unknown: "plain", unheard: "plain" };
+var READY_WORDS = { pass: "Pass", warn: "Check", fail: "Fail" };
+var CRAWL_WORDS = { allowed: "allowed", blocked: "blocked", limited: "partly blocked", unknown: "not confirmed" };
+var ACC_KIND = { wrong: "Wrong", outdated: "Out of date", confused: "Mix-up" };
+var ACC_SEV = { high: "matter to buyers", medium: "worth fixing", low: "minor" };
+var ENGINE = { claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini", perplexity: "Perplexity", copilot: "Copilot", grok: "Grok" };
+var listOf = (xs) => xs.length <= 2 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
+var fmtK = (n3) => n3 == null ? "" : n3 >= 1e4 ? `${Math.round(n3 / 1e3)}K` : n3 >= 1e3 ? `${(n3 / 1e3).toFixed(1).replace(/\.0$/, "")}K` : String(n3);
+function readSections(data, { xLine = null } = {}) {
+  const out = [];
+  if (data.lensEvidence || data.negativeTriggers?.length) {
+    const items = [];
+    if (data.lensEvidence) {
+      items.push({ k: "subhead", kicker: "What the four lenses rest on", lede: "The issues the read observed under each lens, and where a lens was scored down for what could not be verified rather than for anything found." });
+      (data.pillars || []).forEach((p) => {
+        const e = data.lensEvidence[p.id] || {};
+        const notes = [e.gaps > 0 ? `${e.gaps} gap${e.gaps === 1 ? "" : "s"} in the public record` : null, e.lowOnAbsenceAlone ? "Scored down for what could not be verified, not for anything found" : null].filter(Boolean).join(" \xB7 ");
+        items.push({ k: "row", mark: e.issues > 0 ? `${e.issues} issue${e.issues === 1 ? "" : "s"}` : "No issues", tone: lensTone(e.issues), title: `${p.name}${p.score != null ? `  ${p.score}` : ""}`, body: e.issues > 0 && e.worst ? `Worst: ${e.worst}.` : "", meta: notes });
+      });
+    }
+    if (data.negativeTriggers?.length) {
+      items.push({ k: "spacer", n: 10 }, { k: "subhead", kicker: "Weighing against the brand", lede: "What the read observed that counts against it, with the lens each bears on." });
+      data.negativeTriggers.forEach((t) => items.push({ k: "row", mark: "Against", tone: "strong", title: t.text, meta: [t.lens ? `${t.lens[0].toUpperCase()}${t.lens.slice(1)}` : "", t.source].filter(Boolean).join(" \xB7 ") }));
+    }
+    out.push({ title: "Behind the four lenses", eyebrow: data.lensHeading || "Trust lenses", items });
+  }
+  if (data.thesis) {
+    const t = data.thesis;
+    const items = [{ k: "para", text: t.summary, style: "lead" }];
+    if (t.verdict) items.push({ k: "verdict", v: t.verdict, progress: t.progress, voice: t.voice });
+    if (t.present === false) items.push({ k: "para", text: "No sustainability narrative is observable for this brand.", style: "muted" });
+    else if (t.tenets?.length) {
+      const n3 = (id) => t.tenets.filter((x) => (x.levelId || "buried") === id).length;
+      items.push({ k: "subhead", kicker: "Six principles", lede: `${n3("breaking")} breaking through, ${n3("surfacing")} surfacing, ${n3("buried")} buried.` });
+      t.tenets.forEach((x) => items.push({ k: "row", mark: x.level, tone: levelTone(x.levelId), title: x.name, body: x.reason }));
+    }
+    out.push({ title: "Sustainability narrative", eyebrow: "How the brand tells its sustainability story", items });
+  }
+  const o = data.outsideIn;
+  if (o) {
+    const items = [];
+    if (o.category?.share) {
+      const cv = o.category;
+      const used = CV_SOURCES.filter((s5) => cv.bySource?.[s5.id]?.answered > 0).map((s5) => s5.label);
+      items.push({ k: "subhead", kicker: "Category visibility", figure: `${cv.share.brand?.pct ?? 0}%`, lede: `How often the brand is named when people ask ${cv.rows?.length || cv.questions?.length || 0} questions about its market without naming any company${used.length ? `, across ${listOf(used)}` : ""}.` });
+      const ents = [...cv.entities].sort((a, b) => (cv.share[b.id]?.pct || 0) - (cv.share[a.id]?.pct || 0));
+      const max2 = Math.max(1, ...ents.map((e) => cv.share[e.id]?.pct || 0));
+      ents.forEach((e) => items.push({ k: "bar", label: e.name, pct: (cv.share[e.id]?.pct || 0) / max2 * 100, value: `${cv.share[e.id]?.pct || 0}%`, strong: e.id === "brand" }));
+      items.push({ k: "spacer", n: 18 });
+    }
+    if (o.aiAccuracy) {
+      const a = o.aiAccuracy;
+      const n3 = a.errors.length;
+      items.push({ k: "subhead", kicker: "AI accuracy", lede: `${n3 ? `${n3} thing${n3 === 1 ? "" : "s"} the AI engines get wrong or out of date about the brand, checked against its own website.` : "The AI engines describe the brand the way its own website does: no errors found."} Answers from ${listOf(a.checked.map((k) => ENGINE[k] || k))} were checked.` });
+      if (n3) items.push({ k: "figures", cells: ["high", "medium", "low"].map((x) => ({ n: a.counts[x], label: ACC_SEV[x], tone: x === "medium" ? "mid" : x === "low" ? "plain" : "strong" })) });
+      a.errors.forEach((e) => items.push({ k: "row", mark: ACC_KIND[e.kind] || "Wrong", tone: sevTone[e.severity], title: `${listOf(e.engines.map((k) => ENGINE[k] || k))}: ${e.claim}`, quote: e.engineQuote, body: e.siteQuote ? `The website: \u201C${e.siteQuote}\u201D` : "", meta: e.fix ? `Fix: ${e.fix}` : "" }));
+      if (a.omissions?.length) items.push({ k: "row", mark: "Left out", tone: "plain", title: "What every engine leaves out", body: a.omissions.map((x) => x.fact).join(" ") });
+      if (a.summary) items.push({ k: "para", text: a.summary, style: "muted" });
+    }
+    if (o.timeline) {
+      const t = o.timeline;
+      items.push({ k: "subhead", kicker: "Purpose over three years", figure: STABILITY_WORDS[t.stability] || "Unclear", lede: t.summary });
+      t.points.forEach((p) => items.push({ k: "row", mark: `${p.label}${p.date ? ` \xB7 ${p.date.slice(0, 4)}` : ""}`, tone: p.found ? "plain" : "plain", title: p.found ? p.purpose : "No archived copy", meta: (p.themes || []).join(" \xB7 ") }));
+    }
+    if (o.readiness) {
+      const r = o.readiness;
+      const search = r.crawlers.filter((c) => c.use === "search");
+      items.push({ k: "subhead", kicker: "AI readiness", figure: r.score, suffix: "/100", lede: `Whether the site lets AI engines read it and tells them clearly who the brand is.${search.length ? ` AI search crawlers: ${search.map((c) => `${c.engine} ${CRAWL_WORDS[c.status] || c.status}`).join(", ")}.` : ""}` });
+      r.items.forEach((i) => items.push({ k: "row", mark: READY_WORDS[i.status] || i.status, tone: statusTone[i.status], title: i.label, body: i.detail }));
+    }
+    if (o.shareOfSearch?.brands?.length) {
+      const t = o.shareOfSearch;
+      const b0 = t.brands[0];
+      items.push({ k: "subhead", kicker: "Share of search", figure: t.measurable ? `${b0.share}%` : "-", lede: t.measurable ? `${b0.term}'s share of Google search interest against ${t.brands.length > 1 ? `${t.brands.length - 1} competitor${t.brands.length > 2 ? "s" : ""}` : "no competitors"}, ${t.geo || "worldwide"}, over the last twelve months.` : "Search interest in every name was too low for Google Trends to measure, which is itself a sign of low awareness." });
+      t.brands.forEach((b, i) => items.push({ k: "bar", label: b.term, pct: b.share, value: `${b.share}%`, strong: i === 0, note: TREND_WORDS[b.direction] || "" }));
+      const rel = t.related || {};
+      [["brand", "Searched with"], ["category", "Searched around"]].forEach(([k, lead]) => {
+        const r = rel[k];
+        if (!r) return;
+        const rising = r.rising.map((x) => `${x.query} (${x.growth})`);
+        const top = r.top.filter((x) => !r.rising.some((y) => y.query === x.query)).map((x) => x.query);
+        items.push({ k: "row", mark: k === "brand" ? "With the brand" : "The category", title: `${lead} \u201C${r.term}\u201D`, body: rising.length ? `Rising: ${rising.join(", ")}.` : "", meta: top.length ? `Top: ${top.join(", ")}.` : !rising.length ? "Too little search for Google Trends to list related searches." : "" });
+      });
+      items.push({ k: "spacer", n: 12 });
+    }
+    if (o.proof) {
+      const p = o.proof;
+      const c = proofCounts(p);
+      const regs = (p.registries || []).filter((r) => r.status !== "not_relevant");
+      items.push({ k: "subhead", kicker: "Third-party proof", lede: p.verdict || "What independent registries, certifications and challenges say about the brand's claims." });
+      items.push({ k: "figures", cells: [{ n: c.proven, label: "independently verified", tone: "good" }, { n: c.committed, label: "committed, not yet validated", tone: "mid" }, { n: c.challenges, label: `challenge${c.challenges === 1 ? "" : "s"} found`, tone: "strong" }] });
+      regs.forEach((r) => items.push({ k: "row", mark: PROOF_STATUS_WORDS[r.status] || r.status, tone: r.status === "verified" ? "good" : r.status === "committed" ? "mid" : r.status === "lapsed" ? "strong" : "plain", title: r.registry, body: r.detail || "" }));
+      (p.certifications || []).forEach((x) => items.push({ k: "row", mark: "Certified", tone: "good", title: x.name, body: x.detail || "" }));
+      (p.challenges || []).forEach((x) => items.push({ k: "row", mark: CHALLENGE_WORDS[x.type] || "Challenge", tone: "strong", title: x.summary, meta: x.date || "" }));
+      items.push({ k: "spacer", n: 10 });
+    }
+    if (o.paid) {
+      const g = o.paid.google;
+      const so = o.paid.social;
+      items.push({ k: "subhead", kicker: "Paid media", figure: g ? g.total : "-", lede: `${g ? g.total ? `Google ads in the library: ${g.active} shown in the last two weeks; ${g.formats.text} text, ${g.formats.image} image and ${g.formats.video} video${g.first ? `, running since ${g.first}` : ""}.` : "No ads in Google's ads library for the brand's website." : "Google ads not read."}${so ? ` ${FIT_WORDS[so.messageFit] || ""}. ${PURPOSE_PAID_WORDS[so.purposeInPaid] || ""}.` : ""}` });
+      (so?.platforms || []).forEach((x) => items.push({ k: "row", mark: { active: "Running", recent: "Recent", none: "None found", unknown: "Not confirmed" }[x.status] || x.status, tone: x.status === "active" ? "good" : x.status === "recent" ? "mid" : "plain", title: x.platform, body: x.adsSeen ? `${x.adsSeen} ads seen.` : "", meta: x.messages?.length ? x.messages.map((m) => `\u201C${m}\u201D`).join(" \xB7 ") : "" }));
+      if (g?.messages?.length) items.push({ k: "row", mark: "Google text ads", tone: "plain", title: "Recent messages", body: g.messages.map((m) => `\u201C${m}\u201D`).join(" ") });
+      if (so?.fitNote) items.push({ k: "para", text: so.fitNote, style: "muted" });
+    }
+    if (o.greenClaims) {
+      const g = o.greenClaims;
+      items.push({ k: "subhead", kicker: "Green claims risk", lede: g.claims.length ? "Environmental claims on the website, screened against the FTC Green Guides, the EU rules in force since September 2026 and the UK Green Claims Code. A risk screen, not legal advice." : "No environmental claims were found on the pages read." });
+      if (g.claims.length) items.push({ k: "figures", cells: ["high", "medium", "low"].map((x) => ({ n: g.counts[x], label: `${x} risk`, tone: x === "medium" ? "mid" : x === "low" ? "good" : "strong" })) });
+      g.claims.forEach((c) => items.push({ k: "row", mark: `${c.risk} risk`, tone: sevTone[c.risk], quote: c.quote, body: c.why, meta: c.fix ? `Fix: ${c.fix}` : "" }));
+      if (g.summary) items.push({ k: "para", text: g.summary, style: "muted" });
+    }
+    if (items.length) out.push({ title: "The view from outside", eyebrow: "How the brand shows up beyond its own channels", items });
+  }
+  const ch = data.channels;
+  if (ch || data.chatgptView || data.xPulse && xLine) {
+    const items = [];
+    if (ch?.rows?.length) {
+      const live = ch.rows.filter((r) => r.status === "active" || r.status === "discussed").length;
+      items.push({ k: "subhead", kicker: "Other channels", figure: live, suffix: `/${ch.rows.length}`, lede: "Where the brand shows up beyond LinkedIn, X, Instagram and YouTube, and where people talk about it. Active: posted within a month. Quiet: within four months. Dormant: longer ago." });
+      ch.rows.forEach((r) => items.push({ k: "row", mark: STATUS_WORDS[r.status] || r.status, tone: statusTone[r.status], title: r.label, body: [r.figure != null ? `${fmtK(r.figure)} ${r.figureLabel || ""}`.trim() : "", r.last ? `Last ${r.last}` : "", r.note ? `${r.note[0].toUpperCase()}${r.note.slice(1)}` : ""].filter(Boolean).join(". "), meta: r.source || "" }));
+    }
+    if (ch?.leaders?.length) {
+      items.push({ k: "spacer", n: 10 }, { k: "subhead", kicker: "Leaders' own voices", lede: "Whether the people who lead the brand carry its purpose in their own channels, not only its products." });
+      ch.leaders.forEach((l) => items.push({ k: "row", mark: PURPOSE_WORDS[l.purposeTalk] || "Not confirmed", tone: l.purposeTalk === "often" ? "good" : l.purposeTalk === "sometimes" ? "mid" : "plain", title: `${l.name}${l.role ? `, ${l.role}` : ""}`, body: `Talks about the purpose: ${(PURPOSE_WORDS[l.purposeTalk] || "not confirmed").toLowerCase()}.${l.read ? ` ${l.read}` : ""}`, meta: (l.platforms || []).map((p) => [p.platform, p.followers, p.cadence].filter(Boolean).join(" ")).join(" \xB7 ") }));
+    }
+    if (ch?.reviews?.length) {
+      items.push({ k: "spacer", n: 10 }, { k: "subhead", kicker: "Review ratings", lede: "Out of 5, on the review sites that matter for this category." });
+      ch.reviews.forEach((r) => items.push({ k: "bar", label: r.site, pct: r.rating / 5 * 100, value: r.rating.toFixed(1), strong: true, note: r.count != null ? `${r.count.toLocaleString("en-US")} reviews` : "" }));
+      items.push({ k: "spacer", n: 12 });
+    }
+    if (data.chatgptView) {
+      const v = data.chatgptView;
+      items.push({ k: "subhead", kicker: "What ChatGPT tells buyers" });
+      items.push({ k: "pull", text: v.excerpt, caption: `Asked the way a prospective customer would ask it, through the OpenAI API with web search${v.askedAt ? ` on ${new Date(v.askedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : ""}${v.sources ? `, citing ${v.sources} source${v.sources === 1 ? "" : "s"}` : ""}. The ChatGPT app can answer a little differently.` });
+    }
+    if (data.xPulse && xLine) {
+      items.push({ k: "subhead", kicker: "On X, last 90 days" });
+      items.push({ k: "para", text: xLine ? xLine(data.xPulse) : "", style: "body" });
+    }
+    out.push({ title: "Beyond the main channels", eyebrow: "Other channels, ChatGPT and X", items });
+  }
+  if (data.eco) {
+    const e = data.eco;
+    const items = [{ k: "para", text: e.opening, style: "lead" }];
+    (e.opportunities || []).forEach((x) => items.push({ k: "row", mark: `Lifts ${x.name}`, tone: "plain", title: Number.isFinite(Number(x.score)) ? `Now ${x.score}` : "", body: x.change }));
+    if (e.howl) {
+      items.push({ k: "spacer", n: 8 }, { k: "subhead", kicker: "HOWL by Antenna" });
+      items.push({ k: "para", text: e.howl.opener, style: "quote" });
+      items.push({ k: "para", text: e.howl.body, style: "body" });
+    }
+    out.push({ title: "How earned creative could help", eyebrow: "Earned creative", items });
+  }
+  return out;
+}
+function readSectionItemsDocx(items, { Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2 }, { SANS, SERIF, INK, MUTED, POS, LINE_SPACING, clean: clean5 = (x) => x }) {
+  const TONE_HEX = { good: POS, mid: "9A6A12", strong: INK, plain: MUTED };
+  return items.flatMap((it) => {
+    const t = (text, o = {}) => new TextRun2({ text: clean5(String(text ?? "")), size: 20, font: SANS, ...o });
+    const p = (children, o = {}) => new Paragraph2({ spacing: { after: 60, ...LINE_SPACING }, children, ...o });
+    switch (it.k) {
+      case "subhead":
+        return [
+          new Paragraph2({ spacing: { before: 280, after: 60 }, border: { top: { style: BorderStyle2.SINGLE, size: 6, color: INK, space: 8 } }, children: [t(String(it.kicker).toUpperCase(), { bold: true, size: 16, color: MUTED, characterSpacing: 30 })] }),
+          ...it.figure != null ? [p([t(it.figure, { font: SERIF, size: 44, color: INK }), ...it.suffix ? [t(` ${it.suffix}`, { size: 20, color: MUTED })] : []])] : [],
+          ...it.lede ? [p([t(it.lede)], { spacing: { after: 120, ...LINE_SPACING } })] : []
+        ];
+      case "figures":
+        return [p(it.cells.flatMap((c, i) => [t(`${i ? "     " : ""}${c.n} `, { font: SERIF, size: 32, color: TONE_HEX[c.tone] || INK }), t(c.label, { size: 17, color: MUTED })]), { spacing: { after: 120 } })];
+      case "row":
+        return [
+          p([t(`${String(it.mark).toUpperCase()}   `, { bold: true, size: 16, color: TONE_HEX[it.tone] || MUTED, characterSpacing: 20 }), ...it.title ? [t(it.title, { bold: true, color: INK })] : []], { spacing: { before: 100, after: 30, ...LINE_SPACING } }),
+          ...it.quote ? [p([t(`\u201C${it.quote}\u201D`, { font: SERIF, italics: true, size: 21, color: INK })], { spacing: { after: 30, ...LINE_SPACING } })] : [],
+          ...it.body ? [p([t(it.body, { color: "2E3238" })], { spacing: { after: 30, ...LINE_SPACING } })] : [],
+          ...it.meta ? [p([t(it.meta, { size: 17, color: MUTED })], { spacing: { after: 40, ...LINE_SPACING } })] : []
+        ];
+      case "bar":
+        return [p([t(it.label, { bold: !!it.strong, color: INK }), t(`   ${it.value}`, { bold: true, color: INK }), ...it.note ? [t(`   ${it.note}`, { size: 17, color: MUTED })] : []], { spacing: { after: 30 } })];
+      case "para":
+        return it.text ? [p([t(it.text, it.style === "lead" ? { font: SERIF, size: 26, color: INK } : it.style === "quote" ? { font: SERIF, italics: true, size: 24, color: INK } : it.style === "muted" ? { size: 18, color: MUTED } : {})], { spacing: { before: 60, after: 120, ...LINE_SPACING } })] : [];
+      case "pull":
+        return [
+          p([t(it.text, { font: SERIF, italics: true, size: 24, color: INK })], { border: { left: { style: BorderStyle2.SINGLE, size: 12, color: INK, space: 10 } }, indent: { left: 240 }, spacing: { after: 40, ...LINE_SPACING } }),
+          ...it.caption ? [p([t(it.caption, { size: 17, color: MUTED })], { indent: { left: 240 }, spacing: { after: 120 } })] : []
+        ];
+      default:
+        return [];
+    }
+  });
+}
+
+// src/App.jsx
 init_chatgptView();
 
 // src/lib/outsideInClient.js
@@ -103532,9 +103731,6 @@ ${buildSlideShapes(d, rels)}
 
 // src/lib/teaserReport.js
 init_rubric();
-init_outsideIn();
-init_marketSignals();
-init_channels();
 init_thesis();
 var EVIDENCE_GAP = 12;
 var PAGE = { w: 816, h: 1056, padX: 60, padTop: 52, padBottom: 40 };
@@ -104127,143 +104323,39 @@ var verdictPanel = (v, progress, voice) => (d, x, y, w, draw2) => {
   }
   return h + 18;
 };
-var lensTone = (n3) => n3 > 0 ? "mid" : "good";
-var levelTone = (id) => id === "breaking" ? "good" : id === "surfacing" ? "mid" : id === "buried" ? "strong" : "plain";
-var sevTone = { high: "strong", medium: "mid", low: "good" };
-var statusTone = { pass: "good", warn: "mid", fail: "strong", active: "good", discussed: "good", quiet: "mid", dormant: "strong", absent: "plain", unknown: "plain", unheard: "plain" };
-var READY_WORDS = { pass: "Pass", warn: "Check", fail: "Fail" };
-var CRAWL_WORDS = { allowed: "allowed", blocked: "blocked", limited: "partly blocked", unknown: "not confirmed" };
-var ACC_KIND = { wrong: "Wrong", outdated: "Out of date", confused: "Mix-up" };
-var ACC_SEV = { high: "matter to buyers", medium: "worth fixing", low: "minor" };
-var ENGINE = { claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini", perplexity: "Perplexity", copilot: "Copilot", grok: "Grok" };
-var listOf2 = (xs) => xs.length <= 2 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
-var fmtK = (n3) => n3 == null ? "" : n3 >= 1e4 ? `${Math.round(n3 / 1e3)}K` : n3 >= 1e3 ? `${(n3 / 1e3).toFixed(1).replace(/\.0$/, "")}K` : String(n3);
+var PARA_STYLE = {
+  lead: [{ family: "display", size: 19, color: C4.ink, lineHeight: 1.45 }, 18],
+  body: [{}, 18],
+  muted: [{ color: C4.muted, size: 12.5 }, 14],
+  quote: [{ family: "display-italic", size: 18, color: C4.ink, lineHeight: 1.4 }, 10]
+};
+var TONE_COLOR = { good: C4.positive, mid: AMBER, strong: C4.ink, plain: C4.muted };
+function toBlock(it) {
+  switch (it.k) {
+    case "subhead":
+      return subhead(it);
+    case "figures":
+      return figures(it.cells.map((c) => ({ ...c, color: TONE_COLOR[c.tone] || C4.ink })), it.lede);
+    case "row":
+      return row(it);
+    case "bar":
+      return barRow(it);
+    case "para": {
+      const [o, gap] = PARA_STYLE[it.style] || PARA_STYLE.body;
+      return para2(it.text, o, gap);
+    }
+    case "pull":
+      return pull(it.text, it.caption);
+    case "verdict":
+      return verdictPanel(it.v, it.progress, it.voice);
+    case "spacer":
+      return spacer(it.n);
+    default:
+      return spacer(0);
+  }
+}
 function flowSections(data) {
-  const out = [];
-  if (data.lensEvidence || data.negativeTriggers?.length) {
-    const blocks = [];
-    if (data.lensEvidence) {
-      blocks.push(subhead({ kicker: "What the four lenses rest on", lede: "The issues the read observed under each lens, and where a lens was scored down for what could not be verified rather than for anything found." }));
-      (data.pillars || []).forEach((p) => {
-        const e = data.lensEvidence[p.id] || {};
-        const notes = [e.gaps > 0 ? `${e.gaps} gap${e.gaps === 1 ? "" : "s"} in the public record` : null, e.lowOnAbsenceAlone ? "Scored down for what could not be verified, not for anything found" : null].filter(Boolean).join(" \xB7 ");
-        blocks.push(row({ mark: e.issues > 0 ? `${e.issues} issue${e.issues === 1 ? "" : "s"}` : "No issues", tone: lensTone(e.issues), title: `${p.name}${p.score != null ? `  ${p.score}` : ""}`, body: e.issues > 0 && e.worst ? `Worst: ${e.worst}.` : "", meta: notes }));
-      });
-    }
-    if (data.negativeTriggers?.length) {
-      blocks.push(spacer(10), subhead({ kicker: "Weighing against the brand", lede: "What the read observed that counts against it, with the lens each bears on." }));
-      data.negativeTriggers.forEach((t) => blocks.push(row({ mark: "Against", tone: "strong", title: t.text, meta: [t.lens ? `${t.lens[0].toUpperCase()}${t.lens.slice(1)}` : "", t.source].filter(Boolean).join(" \xB7 ") })));
-    }
-    out.push({ title: "Behind the four lenses", eyebrow: data.lensHeading || "Trust lenses", blocks });
-  }
-  if (data.thesis) {
-    const t = data.thesis;
-    const blocks = [para2(t.summary, { family: "display", size: 19, color: C4.ink, lineHeight: 1.45 }, 18)];
-    if (t.verdict) blocks.push(verdictPanel(t.verdict, t.progress, t.voice));
-    if (t.present === false) blocks.push(para2("No sustainability narrative is observable for this brand.", { color: C4.muted }));
-    else if (t.tenets?.length) {
-      const n3 = (id) => t.tenets.filter((x) => (x.levelId || "buried") === id).length;
-      blocks.push(subhead({ kicker: "Six principles", lede: `${n3("breaking")} breaking through, ${n3("surfacing")} surfacing, ${n3("buried")} buried.` }));
-      t.tenets.forEach((x) => blocks.push(row({ mark: x.level, tone: levelTone(x.levelId), title: x.name, body: x.reason })));
-    }
-    out.push({ title: "Sustainability narrative", eyebrow: "How the brand tells its sustainability story", blocks });
-  }
-  const o = data.outsideIn;
-  if (o) {
-    const blocks = [];
-    if (o.category?.share) {
-      const cv = o.category;
-      const used = (data.cvSources || []).filter((s5) => cv.bySource?.[s5.id]?.answered > 0).map((s5) => s5.label);
-      blocks.push(subhead({ kicker: "Category visibility", figure: `${cv.share.brand?.pct ?? 0}%`, lede: `How often the brand is named when people ask ${cv.rows?.length || cv.questions?.length || 0} questions about its market without naming any company${used.length ? `, across ${listOf2(used)}` : ""}.` }));
-      const ents = [...cv.entities].sort((a, b) => (cv.share[b.id]?.pct || 0) - (cv.share[a.id]?.pct || 0));
-      const max2 = Math.max(1, ...ents.map((e) => cv.share[e.id]?.pct || 0));
-      ents.forEach((e) => blocks.push(barRow({ label: e.name, pct: (cv.share[e.id]?.pct || 0) / max2 * 100, value: `${cv.share[e.id]?.pct || 0}%`, strong: e.id === "brand" })));
-      blocks.push(spacer(18));
-    }
-    if (o.aiAccuracy) {
-      const a = o.aiAccuracy;
-      const n3 = a.errors.length;
-      blocks.push(subhead({ kicker: "AI accuracy", lede: `${n3 ? `${n3} thing${n3 === 1 ? "" : "s"} the AI engines get wrong or out of date about the brand, checked against its own website.` : "The AI engines describe the brand the way its own website does: no errors found."} Answers from ${listOf2(a.checked.map((k) => ENGINE[k] || k))} were checked.` }));
-      if (n3) blocks.push(figures(["high", "medium", "low"].map((k) => ({ n: a.counts[k], label: ACC_SEV[k], color: k === "medium" ? AMBER : k === "low" ? C4.muted : C4.ink }))));
-      a.errors.forEach((e) => blocks.push(row({ mark: ACC_KIND[e.kind] || "Wrong", tone: sevTone[e.severity], title: `${listOf2(e.engines.map((k) => ENGINE[k] || k))}: ${e.claim}`, quote: e.engineQuote, body: e.siteQuote ? `The website: \u201C${e.siteQuote}\u201D` : "", meta: e.fix ? `Fix: ${e.fix}` : "" })));
-      if (a.omissions?.length) blocks.push(row({ mark: "Left out", tone: "plain", title: "What every engine leaves out", body: a.omissions.map((x) => x.fact).join(" ") }));
-      if (a.summary) blocks.push(para2(a.summary, { color: C4.muted, size: 12.5 }, 18));
-    }
-    if (o.timeline) {
-      const t = o.timeline;
-      blocks.push(subhead({ kicker: "Purpose over three years", figure: STABILITY_WORDS[t.stability] || "Unclear", lede: t.summary }));
-      t.points.forEach((p) => blocks.push(row({ mark: `${p.label}${p.date ? ` \xB7 ${p.date.slice(0, 4)}` : ""}`, tone: p.found ? "plain" : "plain", title: p.found ? p.purpose : "No archived copy", meta: (p.themes || []).join(" \xB7 ") })));
-    }
-    if (o.readiness) {
-      const r = o.readiness;
-      const search = r.crawlers.filter((c) => c.use === "search");
-      blocks.push(subhead({ kicker: "AI readiness", figure: r.score, suffix: "/100", lede: `Whether the site lets AI engines read it and tells them clearly who the brand is.${search.length ? ` AI search crawlers: ${search.map((c) => `${c.engine} ${CRAWL_WORDS[c.status] || c.status}`).join(", ")}.` : ""}` }));
-      r.items.forEach((i) => blocks.push(row({ mark: READY_WORDS[i.status] || i.status, tone: statusTone[i.status], title: i.label, body: i.detail })));
-    }
-    if (o.shareOfSearch?.brands?.length) {
-      const t = o.shareOfSearch;
-      const b0 = t.brands[0];
-      blocks.push(subhead({ kicker: "Share of search", figure: t.measurable ? `${b0.share}%` : "-", lede: t.measurable ? `${b0.term}'s share of Google search interest against ${t.brands.length > 1 ? `${t.brands.length - 1} competitor${t.brands.length > 2 ? "s" : ""}` : "no competitors"}, ${t.geo || "worldwide"}, over the last twelve months.` : "Search interest in every name was too low for Google Trends to measure, which is itself a sign of low awareness." }));
-      t.brands.forEach((b, i) => blocks.push(barRow({ label: b.term, pct: b.share, value: `${b.share}%`, strong: i === 0, note: TREND_WORDS[b.direction] || "" })));
-      const rel = t.related || {};
-      [["brand", "Searched with"], ["category", "Searched around"]].forEach(([k, lead]) => {
-        const r = rel[k];
-        if (!r) return;
-        const rising = r.rising.map((x) => `${x.query} (${x.growth})`);
-        const top = r.top.filter((x) => !r.rising.some((y) => y.query === x.query)).map((x) => x.query);
-        blocks.push(row({ mark: k === "brand" ? "With the brand" : "The category", title: `${lead} \u201C${r.term}\u201D`, body: rising.length ? `Rising: ${rising.join(", ")}.` : "", meta: top.length ? `Top: ${top.join(", ")}.` : !rising.length ? "Too little search for Google Trends to list related searches." : "" }));
-      });
-      blocks.push(spacer(12));
-    }
-    if (o.greenClaims) {
-      const g = o.greenClaims;
-      blocks.push(subhead({ kicker: "Green claims risk", lede: g.claims.length ? "Environmental claims on the website, screened against the FTC Green Guides, the EU rules in force since September 2026 and the UK Green Claims Code. A risk screen, not legal advice." : "No environmental claims were found on the pages read." }));
-      if (g.claims.length) blocks.push(figures(["high", "medium", "low"].map((k) => ({ n: g.counts[k], label: `${k} risk`, color: k === "medium" ? AMBER : k === "low" ? C4.positive : C4.ink }))));
-      g.claims.forEach((c) => blocks.push(row({ mark: `${c.risk} risk`, tone: sevTone[c.risk], quote: c.quote, body: c.why, meta: c.fix ? `Fix: ${c.fix}` : "" })));
-      if (g.summary) blocks.push(para2(g.summary, { color: C4.muted, size: 12.5 }, 12));
-    }
-    if (blocks.length) out.push({ title: "The view from outside", eyebrow: "How the brand shows up beyond its own channels", blocks });
-  }
-  const ch = data.channels;
-  if (ch || data.chatgptView || data.xPulse) {
-    const blocks = [];
-    if (ch?.rows?.length) {
-      const live = ch.rows.filter((r) => r.status === "active" || r.status === "discussed").length;
-      blocks.push(subhead({ kicker: "Other channels", figure: live, suffix: `/${ch.rows.length}`, lede: "Where the brand shows up beyond LinkedIn, X, Instagram and YouTube, and where people talk about it. Active: posted within a month. Quiet: within four months. Dormant: longer ago." }));
-      ch.rows.forEach((r) => blocks.push(row({ mark: STATUS_WORDS[r.status] || r.status, tone: statusTone[r.status], title: r.label, body: [r.figure != null ? `${fmtK(r.figure)} ${r.figureLabel || ""}`.trim() : "", r.last ? `Last ${r.last}` : "", r.note ? `${r.note[0].toUpperCase()}${r.note.slice(1)}` : ""].filter(Boolean).join(". "), meta: r.source || "" })));
-    }
-    if (ch?.leaders?.length) {
-      blocks.push(spacer(10), subhead({ kicker: "Leaders' own voices", lede: "Whether the people who lead the brand carry its purpose in their own channels, not only its products." }));
-      ch.leaders.forEach((l) => blocks.push(row({ mark: PURPOSE_WORDS[l.purposeTalk] || "Not confirmed", tone: l.purposeTalk === "often" ? "good" : l.purposeTalk === "sometimes" ? "mid" : "plain", title: `${l.name}${l.role ? `, ${l.role}` : ""}`, body: `Talks about the purpose: ${(PURPOSE_WORDS[l.purposeTalk] || "not confirmed").toLowerCase()}.${l.read ? ` ${l.read}` : ""}`, meta: (l.platforms || []).map((p) => [p.platform, p.followers, p.cadence].filter(Boolean).join(" ")).join(" \xB7 ") })));
-    }
-    if (ch?.reviews?.length) {
-      blocks.push(spacer(10), subhead({ kicker: "Review ratings", lede: "Out of 5, on the review sites that matter for this category." }));
-      ch.reviews.forEach((r) => blocks.push(barRow({ label: r.site, pct: r.rating / 5 * 100, value: r.rating.toFixed(1), strong: true, note: r.count != null ? `${r.count.toLocaleString("en-US")} reviews` : "" })));
-      blocks.push(spacer(12));
-    }
-    if (data.chatgptView) {
-      const v = data.chatgptView;
-      blocks.push(subhead({ kicker: "What ChatGPT tells buyers" }));
-      blocks.push(pull(v.excerpt, `Asked the way a prospective customer would ask it, through the OpenAI API with web search${v.askedAt ? ` on ${new Date(v.askedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : ""}${v.sources ? `, citing ${v.sources} source${v.sources === 1 ? "" : "s"}` : ""}. The ChatGPT app can answer a little differently.`));
-    }
-    if (data.xPulse) {
-      blocks.push(subhead({ kicker: "On X, last 90 days" }));
-      blocks.push(para2(xPulseLine(data.xPulse), {}, 18));
-    }
-    out.push({ title: "Beyond the main channels", eyebrow: "Other channels, ChatGPT and X", blocks });
-  }
-  if (data.eco) {
-    const e = data.eco;
-    const blocks = [para2(e.opening, { family: "display", size: 19, color: C4.ink, lineHeight: 1.45 }, 18)];
-    (e.opportunities || []).forEach((x) => blocks.push(row({ mark: `Lifts ${x.name}`, tone: "plain", title: Number.isFinite(Number(x.score)) ? `Now ${x.score}` : "", body: x.change })));
-    if (e.howl) {
-      blocks.push(spacer(8), subhead({ kicker: "HOWL by Antenna" }));
-      blocks.push(para2(e.howl.opener, { family: "display-italic", size: 18, color: C4.ink, lineHeight: 1.4 }, 10));
-      blocks.push(para2(e.howl.body, {}, 10));
-    }
-    out.push({ title: "How earned creative could help", eyebrow: "Earned creative", blocks });
-  }
-  return out;
+  return readSections(data, { xLine: xPulseLine }).map((sec) => ({ ...sec, blocks: sec.items.map(toBlock) }));
 }
 var flowHeaderHeight = (first) => first ? 104 : 56;
 function flowPages(d, sections) {
@@ -104392,7 +104484,6 @@ function reportData(payload) {
       tenets: THESIS_TENETS.map((t) => ({ name: t.name, levelId: payload.thesis.tenets?.[t.id]?.level || null, level: levelLabel(payload.thesis.tenets?.[t.id]?.level), reason: payload.thesis.tenets?.[t.id]?.reason || "" }))
     } : null,
     outsideIn: payload.outsideIn || null,
-    cvSources: CV_SOURCES,
     channels: payload.channels || null,
     eco: buildTeaserEco(Object.fromEntries(ATTRIBUTES.map((a) => [a.id, payload.scores?.[a.id]?.score])), payload.brandName),
     method: methodNote(payload)
@@ -104791,7 +104882,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.7.0";
+var APP_VERSION = "5.7.1";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -113607,6 +113698,12 @@ ${content.slice(0, 8e3)}`;
         eyebrow3(eyebrowText, RUST, { before: 360, after: 40 }),
         new Paragraph2({ heading: HeadingLevel2.HEADING_2, children: [new TextRun2({ text: title })] })
       ];
+      const docxItems = (items) => readSectionItemsDocx(items, { Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2 }, { SANS, SERIF, INK, MUTED, POS, LINE_SPACING, clean: clean5 });
+      const furtherSections = (() => {
+        const oi = outsideInFrom(assessments);
+        const outside = { ...clientOutsideIn(oi) || {}, ...clientMarketSignals(oi) || {} };
+        return readSections({ outsideIn: Object.keys(outside).length ? outside : null, channels: channelsFrom(assessments) });
+      })();
       const lensRows = (() => {
         try {
           return computeTrustLenses(scores);
@@ -113856,6 +113953,12 @@ ${content.slice(0, 8e3)}`;
               ] })),
               ...aiChart.conv.confused.length ? [body(`${aiChart.conv.confused.map((k) => AI_ENGINES.find((e) => e.key === k)?.name || k).join(", ")} confused the brand with another entity.`)] : []
             ] : [],
+            // ── THE VIEW FROM OUTSIDE, BEYOND THE MAIN CHANNELS (v5.7.1) ──
+            // Category visibility, AI accuracy, purpose over time, AI
+            // readiness, third-party proof, share of search with related
+            // searches, paid media and green claims; then other channels,
+            // leaders and review ratings. As on the report, only what ran.
+            ...furtherSections.flatMap((sec) => [...secHead(sec.eyebrow, sec.title), ...docxItems(sec.items)]),
             // ── SUSTAINABILITY NARRATIVE (framework 2.10) ─────────
             ...(() => {
               const tr = thesisTextRows(scores.sustainabilityNarrative);

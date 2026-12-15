@@ -5,6 +5,7 @@ import { usePerplexityAudit } from './lib/usePerplexityAudit.js';
 import { useGrokAudit } from './lib/useGrokAudit.js';
 import { readinessText, readinessPromptBlock, timelineText, timelinePromptBlock, proofPromptBlock, normalizeProof, categoryText, categoryPromptBlock, clientOutsideIn, CV_SOURCES, STABILITY_WORDS, PROOF_STATUS_WORDS, CHALLENGE_WORDS, proofCounts } from './lib/outsideIn.js';
 import { runAccuracy, teaserAccuracy, accuracyText, accuracyPromptBlock, KIND_WORDS, SEVERITY_WORDS, engineList } from './lib/aiAccuracy.js';
+import { readSections, readSectionItemsDocx } from './lib/readSections.js';
 import { teaserChatGPT } from './lib/chatgptView.js';
 import { runReadiness, runTimeline, suggestQuestions, runCategory, teaserCategory, teaserReadiness, teaserTimeline } from './lib/outsideInClient.js';
 import { useProofAudit } from './lib/useProofAudit.js';
@@ -28,7 +29,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.7.0';
+const APP_VERSION = '5.7.1';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -8858,6 +8859,14 @@ ${content.slice(0, 8000)}`;
         eyebrow(eyebrowText, RUST, { before: 360, after: 40 }),
         new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text: title })] }),
       ];
+      // The view from outside and the channels (v5.7.1), from the same
+      // described sections as the teaser read's pages, in this file's type.
+      const docxItems = (items) => readSectionItemsDocx(items, { Paragraph, TextRun, BorderStyle }, { SANS, SERIF, INK, MUTED, POS, LINE_SPACING, clean });
+      const furtherSections = (() => {
+        const oi = outsideInFrom(assessments);
+        const outside = { ...(clientOutsideIn(oi) || {}), ...(clientMarketSignals(oi) || {}) };
+        return readSections({ outsideIn: Object.keys(outside).length ? outside : null, channels: channelsFrom(assessments) });
+      })();
       const lensRows = (() => { try { return computeTrustLenses(scores); } catch { return null; } })();
       const pillars = lensRows ? [
         ...lensRows.rows.map(r => ({ name: r.name, score: r.score })),
@@ -9071,6 +9080,13 @@ ${content.slice(0, 8000)}`;
               ] })),
               ...(aiChart.conv.confused.length ? [body(`${aiChart.conv.confused.map(k => AI_ENGINES.find(e => e.key === k)?.name || k).join(', ')} confused the brand with another entity.`)] : []),
             ] : []),
+
+            // ── THE VIEW FROM OUTSIDE, BEYOND THE MAIN CHANNELS (v5.7.1) ──
+            // Category visibility, AI accuracy, purpose over time, AI
+            // readiness, third-party proof, share of search with related
+            // searches, paid media and green claims; then other channels,
+            // leaders and review ratings. As on the report, only what ran.
+            ...furtherSections.flatMap(sec => [...secHead(sec.eyebrow, sec.title), ...docxItems(sec.items)]),
 
             // ── SUSTAINABILITY NARRATIVE (framework 2.10) ─────────
             ...(() => {
