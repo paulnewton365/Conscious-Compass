@@ -101041,24 +101041,24 @@ ${draft.reddit ? `<div style="background:${SAND2};padding:14px 18px;display:grid
 ${conv ? (() => {
     const pts2 = conv.points.filter((p) => p.n > 0).slice(0, 9);
     const names = Object.fromEntries(AI_ENGINES.map((e) => [e.key, e.name]));
-    const RAMP = ["#E4EEEC", "#B9D3CF", "#7FAAA5", "#3D7671", "#1C4645"];
+    const RAMP = ["#FBE4E2", "#F6BDB8", "#F08F87", "#EC6258", "#E83B30"];
     const shade = (v) => RAMP[Math.min(4, Math.floor(v / 2.01))];
     const avg2 = (k) => {
       const v = pts2.map((p) => p.scores[k]).filter((x) => x != null);
       return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length * 10) / 10 : null;
     };
-    const chip = (a) => a === "diverge" ? `<span class="hm-chip" style="background:${INK2};color:#FFFFFF">Split</span>` : a === "mixed" ? `<span class="hm-chip" style="border:1px solid ${INK2}">Mixed</span>` : a ? `<span class="hm-chip" style="background:${LIME}">Agree</span>` : "";
+    const chip = (a) => a === "diverge" ? `<span class="hm-chip" style="background:${INK2};color:#FFFFFF">Split</span>` : a === "mixed" ? `<span class="hm-chip" style="background:${SAND2}">Mixed</span>` : a ? `<span class="hm-chip" style="background:${LIME}">Agree</span>` : "";
     const cols = `170px repeat(${conv.engineKeys.length},minmax(0,1fr)) 112px 58px`;
     return `<div class="sec"><span class="sec-t">How each engine rates you</span><span class="sec-m">Out of 10, question by question \xB7 agreement ${conv.index ?? "-"}/100</span></div>
 <div class="hm" style="grid-template-columns:${cols}"><span></span>${conv.engineKeys.map((k) => `<span class="hm-h">${esc2(names[k] || k)}</span>`).join("")}<span class="hm-h" style="text-align:left">Average</span><span class="hm-h">Engines</span>
 ${pts2.map((p) => `<span class="hm-l">${esc2(p.label)}</span>${conv.engineKeys.map((k) => {
       const v = p.scores[k];
-      return v == null ? '<span class="hm-c" style="background:#F4F3F0;color:#8A959C">-</span>' : `<span class="hm-c" style="background:${shade(v)};color:${v >= 5 ? "#FFFFFF" : INK2}">${v}</span>`;
+      return v == null ? '<span class="hm-c" style="background:#F4F3F0;color:#8A959C">-</span>' : `<span class="hm-c" style="background:${shade(v)}">${v}</span>`;
     }).join("")}<span class="hm-a"><span class="hm-t"><span style="width:${((p.mean ?? 0) * 10).toFixed(0)}%"></span></span><b>${p.mean ?? "-"}</b></span><span class="hm-g">${chip(p.agreement)}</span>`).join("")}
-<span class="hm-l" style="font-weight:600;border-top:2px solid ${INK2}">Overall</span>${conv.engineKeys.map((k) => {
+<span class="hm-l hm-ol">Overall</span>${conv.engineKeys.map((k) => {
       const v = avg2(k);
-      return `<span class="hm-c hm-o" style="background:${v == null ? "#F4F3F0" : shade(v)};color:${v != null && v >= 5 ? "#FFFFFF" : INK2}">${v ?? "-"}</span>`;
-    }).join("")}<span style="border-top:2px solid ${INK2}"></span><span style="border-top:2px solid ${INK2}"></span></div>
+      return `<span class="hm-c hm-o" style="background:${v == null ? "#F4F3F0" : shade(v)}">${v ?? "-"}</span>`;
+    }).join("")}<span class="hm-ol"></span><span class="hm-ol"></span></div>
 <div class="hm-k"><span>Lower</span>${RAMP.map((c) => `<i style="background:${c}"></i>`).join("")}<span>Higher</span><span style="margin-left:14px">Agree: the engines give similar scores. Split: they disagree widely.</span></div>`;
   })() : ""}
 ${o.aiAccuracy?.errors?.length ? `<div class="sec"><span class="sec-t">What they get wrong</span><span class="sec-m">Checked against your own website</span></div>
@@ -101204,8 +101204,8 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .ten{display:flex;flex-direction:column;gap:5px;border-top:1px solid ${HAIR};padding-top:8px}.ten-t{font-size:13px;font-weight:600;line-height:1.25}.ten-d{font-size:10.5px;line-height:1.4}
 .aic{display:grid;grid-template-columns:110px 1fr;column-gap:16px}.aic>*{border-top:1px solid ${HAIR};padding:7px 0}.aic-e{font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${SLATE}}.aic-t{font-size:12px;line-height:1.45}
 .ls{display:grid;grid-template-columns:18px 1fr;gap:8px;font-size:11.5px;line-height:1.42;padding:6px 0;border-bottom:1px solid ${HAIR}}.ls b{font-weight:700}
-.hm{display:grid;gap:3px;align-items:stretch}.hm-h{font-size:9px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:${SLATE};text-align:center;padding-bottom:4px;align-self:end}.hm-l{font-size:11px;display:flex;align-items:center;padding-right:8px}.hm-c{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11.5px;min-height:25px;border-radius:3px}.hm-o{border:2px solid #FFFFFF;outline:2px solid ${INK2};outline-offset:-2px}.hm-a{display:flex;align-items:center;gap:7px;padding-left:8px;font-size:11px}.hm-t{flex:1;height:6px;background:#ECEBE7;border-radius:3px;position:relative}.hm-t span{position:absolute;left:0;top:0;bottom:0;background:#1C4645;border-radius:3px}.hm-a b{width:24px;font-weight:600}.hm-g{display:flex;align-items:center;justify-content:center}.hm-chip{font-size:8.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:2px 6px}
-.hm-k{display:flex;align-items:center;gap:4px;font-size:9.5px;color:${SLATE}}.hm-k i{display:inline-block;width:18px;height:9px;border-radius:2px}.hm-k span:first-child{margin-right:4px}.hm-k span:nth-child(7){margin-left:4px}
+.hm{display:grid;gap:2px;align-items:stretch}.hm-h{font-size:9px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:${SLATE};text-align:center;padding-bottom:4px;align-self:end}.hm-l{font-size:11px;display:flex;align-items:center;padding-right:8px}.hm-c{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11.5px;min-height:25px;color:${INK2}}.hm-ol{border-top:1px solid ${INK2};margin-top:4px;font-weight:600}.hm-o{margin-top:4px;font-weight:700}.hm-a{display:flex;align-items:center;gap:7px;padding-left:8px;font-size:11px}.hm-t{flex:1;height:5px;background:#ECEBE7;position:relative}.hm-t span{position:absolute;left:0;top:0;bottom:0;background:#E83B30}.hm-a b{width:24px;font-weight:600}.hm-g{display:flex;align-items:center;justify-content:center}.hm-chip{font-size:8.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:3px 7px}
+.hm-k{display:flex;align-items:center;gap:3px;font-size:9.5px;color:${SLATE}}.hm-k i{display:inline-block;width:18px;height:9px}.hm-k span:first-child{margin-right:5px}.hm-k span:nth-child(7){margin-left:5px}
 [contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
 .bar-top{position:sticky;top:0;z-index:5;background:${INK2};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK2};border:0;padding:8px 14px;cursor:pointer}
 @media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
@@ -106107,7 +106107,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.10.2";
+var APP_VERSION = "5.10.3";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));

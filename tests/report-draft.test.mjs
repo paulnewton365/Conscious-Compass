@@ -198,3 +198,11 @@ test('v5.10.3: the cover carries the two award recognitions; the engine grid is 
   ['Winner: RGD Social Good Branding Awards', 'Recognized by the World Brand Design Society', 'award-rgd.png', 'award-wbds.png', 'class="hm"', 'Overall', 'fonts.googleapis.com/css2?family=Inter'].forEach(x => assert.ok(html.includes(x), x));
   m.AWARDS.forEach(([, f]) => assert.ok(existsSync(new URL(`../public/report-draft/${f}`, import.meta.url)), f));
 });
+
+test('v5.10.4: the engine grid uses the red ramp, square and without outlines', async () => {
+  const src = readFileSync(new URL('../src/lib/reportDraft.js', import.meta.url), 'utf8');
+  assert.ok(src.includes("const RAMP = ['#FBE4E2', '#F6BDB8', '#F08F87', '#EC6258', '#E83B30'];"));
+  const css = src.slice(src.indexOf('.hm{'), src.indexOf('.hm-k{'));
+  assert.ok(!/border-radius|outline/.test(css), 'square cells, no outlines');
+  assert.ok(!src.includes('#1C4645'), 'no teal');
+});
