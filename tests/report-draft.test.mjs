@@ -121,7 +121,7 @@ test('v5.9.2: client voice, near/mid/longer term, story ideas, coherence and the
   assert.equal(ok.starters[0].idea, 'ECO_IDEA');
   const html = m.draftHtml({ input, draft: ok });
   assert.equal((html.match(/<section class="pg"/g) || []).length, 10);
-  ['Stories worth telling.', 'IDEA_A', '“A real question?”', 'ECO_IDEA', 'ECO_TRUTH', 'COHERENCE_VERDICT', 'COHERENCE_NEXT', 'How joined-up your marketing is', 'Our eight attributes inform these four foundations', 'Your<br>team', 'Iterative, modular and scalable', 'We usually start here, but we plug in wherever you need us', 'texture-ember.jpg', 'Brand identity &amp; messaging', 'One plan that orchestrates every channel', 'Near, mid and longer term'].forEach(x => assert.ok(html.includes(x), x));
+  ['Stories worth telling.', 'IDEA_A', '“A real question?”', 'ECO_IDEA', 'ECO_TRUTH', 'COHERENCE_VERDICT', 'COHERENCE_NEXT', 'How joined-up your marketing is', 'Our eight attributes inform these four foundations', 'Your<br>team', 'Iterative, modular and scalable', 'We usually start here, but we plug in wherever you need us', 'texture-ember.jpg', 'Messaging', 'Brand identity', 'One plan that orchestrates every channel', 'Near, mid and longer term'].forEach(x => assert.ok(html.includes(x), x));
   assert.equal(m.HOW_WE_WORK.length, 6);
   assert.ok(!html.includes('bdi.style.zoom'), 'pages scale with a transform, never zoom');
   assert.ok(!/\d+\s*(days|weeks|months)/i.test(html.replace(/twelve months/g, '')), 'no implementation timings');

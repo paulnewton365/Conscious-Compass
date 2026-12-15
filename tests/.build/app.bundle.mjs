@@ -100515,7 +100515,7 @@ var CAPABILITIES = [
 var ICONS = {
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
   target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
-  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5.6 1.1.6 1.7V16h6v-.5c0-.6 0-1.2.6-1.7A6 6 0 0 0 12 3z"/>',
+  bubble: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 9.5h8M8 12.5h5"/>',
   pencil: '<path d="M4 20l4.2-1L19 8.2 15.8 5 5 15.8z"/><path d="M13.8 7l3.2 3.2"/>',
   layers: '<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/>',
   broadcast: '<circle cx="9" cy="12" r="1.6" fill="currentColor"/><path d="M13 8.6a5 5 0 0 1 0 6.8M16 6a8.6 8.6 0 0 1 0 12"/>'
@@ -100523,15 +100523,15 @@ var ICONS = {
 var HOW_WE_WORK = [
   ["Discovery", "This assessment, plus interviews and desk research to fill any gaps", "search"],
   ["Strategy", "A clear strategy for a differentiated, inspiring and understood brand.", "target"],
-  ["Naming", "A naming brief and a name, if the chosen brand model needs one", "bulb"],
-  ["Brand identity & messaging", "Visual and verbal identity, and the messaging framework.", "pencil"],
+  ["Messaging", "The messaging framework, and the proof behind it.", "bubble"],
+  ["Brand identity", "Visual and verbal identity, with guidelines.", "pencil"],
   ["Build", "Website, campaigns, brand collateral and asset migration", "layers"],
   ["Launch", "Internal and external brand launch with an associated campaign", "broadcast"]
 ];
 var WHAT_YOU_GET = [
   "A brand strategy leadership can sign off",
   "Positioning and a narrative built for your audiences",
-  "A name, only if the chosen model needs one",
+  "A messaging framework every team can use",
   "A visual and verbal identity, with guidelines",
   "A refreshed website and core collateral",
   "Asset migration, if the brand changes",
@@ -100540,8 +100540,9 @@ var WHAT_YOU_GET = [
   "One plan that orchestrates every channel"
 ];
 var modular = () => {
-  const W = 486, H = 392, cx = 250, cy = 222, dx = 98, dy = 76, S2 = 36;
-  const pos = [[cx, cy - 2 * dy + 4], [cx + dx, cy - dy + 4], [cx + dx, cy + dy - 4], [cx, cy + 2 * dy - 4], [cx - dx, cy + dy - 4], [cx - dx, cy - dy + 4]];
+  const span = 272, dx = Math.round(span * 0.433), dy = span / 4, S2 = 38, R3 = 40;
+  const W = 502, H = 372, cx = 251, cy = 64 + span / 2;
+  const pos = [[cx, cy - 2 * dy], [cx + dx, cy - dy], [cx + dx, cy + dy], [cx, cy + 2 * dy], [cx - dx, cy + dy], [cx - dx, cy - dy]];
   const arrow = ([x1, y1], [x2, y2], t) => {
     const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
     return `<path d="M -4 -3.5 L 4 0 L -4 3.5 z" fill="${LIME}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})"/>`;
@@ -100554,18 +100555,18 @@ var modular = () => {
   pos.forEach((p, i) => {
     const [a, b] = trim(p, pos[(i + 1) % 6], 26, 26);
     lines.push(`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`, arrow(a, b, 0.5));
-    const [c, d] = trim([cx, cy], p, 42, 26);
+    const [c, d] = trim([cx, cy], p, R3 + 4, 26);
     lines.push(`<line x1="${c[0].toFixed(1)}" y1="${c[1].toFixed(1)}" x2="${d[0].toFixed(1)}" y2="${d[1].toFixed(1)}"/>`, arrow(c, d, 0.78), arrow(d, c, 0.78));
   });
   const nodes = HOW_WE_WORK.map(([t, d, ic], i) => {
     const [x, y] = pos[i];
     const left = i === 4 || i === 5;
-    const box = left ? `right:${W - x + S2 / 2 + 10}px;top:${y - S2 / 2 - 2}px;width:116px;text-align:right` : `left:${x + S2 / 2 + 10}px;top:${y - S2 / 2 - 2}px;width:${i === 0 || i === 3 ? 196 : 112}px`;
+    const box = left ? `right:${W - x + S2 / 2 + 10}px;top:${y - S2 / 2 - 2}px;width:104px;text-align:right` : `left:${x + S2 / 2 + 10}px;top:${y - S2 / 2 - 2}px;width:${i === 0 || i === 3 ? 200 : 104}px`;
     return `<span class="mo-sq" style="left:${x - S2 / 2}px;top:${y - S2 / 2}px;width:${S2}px;height:${S2}px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[ic]}</svg></span><div class="mo-l" style="${box}"><span class="mo-t">${esc2(t)}</span><span class="mo-d">${esc2(d)}</span></div>`;
   }).join("");
   const [dxp, dyp] = pos[0];
   const callout = `<div class="mo-call" style="left:${dxp + 8}px;top:0">We usually start here, but we plug in wherever you need us</div><svg width="${W}" height="${H}" aria-hidden="true" style="position:absolute;left:0;top:0;overflow:visible"><path d="M ${dxp + 4} 12 C ${dxp - 6} 12, ${dxp - 6} 22, ${dxp - 6} ${dyp - S2 / 2 - 18}" fill="none" stroke="${LIME}" stroke-width="1.5"/><path d="M ${dxp - 10.5} ${dyp - S2 / 2 - 20} L ${dxp - 6} ${dyp - S2 / 2 - 12} L ${dxp - 1.5} ${dyp - S2 / 2 - 20}" fill="none" stroke="${LIME}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
-  return `<div class="mo" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" aria-hidden="true" style="position:absolute;left:0;top:0"><g stroke="rgba(255,255,255,0.55)" stroke-width="1.2" stroke-dasharray="4 4" fill="none">${lines.filter((l) => l.startsWith("<line")).join("")}</g>${lines.filter((l) => !l.startsWith("<line")).join("")}<circle cx="${cx}" cy="${cy}" r="38" fill="rgba(255,255,255,0.16)"/></svg><div class="mo-c" style="left:${cx - 38}px;top:${cy - 38}px">Your<br>team</div>${nodes}${callout}</div>`;
+  return `<div class="mo" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" aria-hidden="true" style="position:absolute;left:0;top:0"><g stroke="rgba(255,255,255,0.55)" stroke-width="1.2" stroke-dasharray="4 4" fill="none">${lines.filter((l) => l.startsWith("<line")).join("")}</g>${lines.filter((l) => !l.startsWith("<line")).join("")}<circle cx="${cx}" cy="${cy}" r="${R3}" fill="rgba(255,255,255,0.16)"/></svg><div class="mo-c" style="left:${cx - R3}px;top:${cy - R3}px;width:${2 * R3}px;height:${2 * R3}px">Your<br>team</div>${nodes}${callout}</div>`;
 };
 var FOUNDATIONS = [
   ["Relevance", "You speak to what your audiences need now."],
@@ -100761,7 +100762,7 @@ ${draft.starters.length ? `<div style="display:grid;grid-template-columns:repeat
   const caps = page(9, "About Antenna Group", `
 <div class="tx-ember" style="background-color:#2A2622;color:#FFFFFF;padding:20px 22px 16px;display:flex;flex-direction:column;gap:10px">
 <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600;color:${LIME}">Our approach</span><span style="font-size:27px;font-weight:600;letter-spacing:-0.02em;line-height:1.1">Built around your team</span></div>
-<div style="display:grid;grid-template-columns:176px 1fr;gap:14px">
+<div style="display:grid;grid-template-columns:160px 1fr;gap:14px">
 <div style="display:flex;flex-direction:column"><span class="lbl" style="font-size:8.5px;color:${LIME};margin-bottom:6px">What you get</span>${WHAT_YOU_GET.map((x, i) => `<p style="font-size:10.5px;line-height:1.3;padding:6px 0;${i ? "border-top:1px solid rgba(255,255,255,0.18)" : ""}">${esc2(x)}</p>`).join("")}</div>
 <div style="display:flex;flex-direction:column;gap:0"><span class="lbl" style="font-size:8.5px;color:${LIME}">This is how we get there</span>${modular()}</div>
 </div>
@@ -105892,7 +105893,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.9.2";
+var APP_VERSION = "5.9.3";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
