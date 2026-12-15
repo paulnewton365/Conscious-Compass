@@ -153,3 +153,30 @@ test('v5.9.6: nothing absolute, a contact email on the back page, HOWL ideas as 
   ['HOWL by Antenna · Thought starters', 'Thought starters: early ideas to explore together, not finished campaigns.'].forEach(x => assert.ok(html.includes(x), x));
   assert.ok(!html.includes('HOWL by Antenna · Earned creative'));
 });
+
+test('v5.10.0: AI, website and sustainability pages appear with their data, and competitors are compared', async () => {
+  const m = await import('../src/lib/reportDraft.js');
+  const { ATTRIBUTES } = await import('../src/data/rubric.js');
+  const { DIMENSIONS } = await import('../src/lib/copyAudit.js');
+  const base = { brandName: 'Acme Heat', overall: 57, scores: Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 50 }])) };
+  // Without the data, the report stays at ten pages.
+  const plain = m.draftHtml({ input: base, draft: m.normalizeDraft('{}', base) });
+  assert.equal((plain.match(/<section class="pg"/g) || []).length, 10);
+  const input = { ...base,
+    aiAnswers: { chatgpt: 'Acme Heat is a residential solar installer based in Ohio.', claude: 'Acme Heat makes industrial heat pumps.' },
+    copyAudit: { overall: 6, scores: DIMENSIONS.map(d => ({ id: d.id, label: d.label, score: 6 })), strongest: ['writing'], weakest: [], centralProposition: 'PROPOSITION_TODAY', propositionVerdict: 'VERDICT', copy: [{ kind: 'homepage', original: 'OLD_LINE', proposed: 'NEW_LINE', why: 'w' }], recommendations: [{ title: 'START_HERE', detail: 'd' }], competitors: [{ name: 'Rival Co', positioning: 'RIVAL_POSITIONING', contrast: 'c' }] },
+    sustainability: { present: true, summary: 's', progress: 'strong', voice: 'quiet', verdict: { label: 'Hidden progress', meaning: 'MEANING' }, tenets: { engine: { level: 'buried', reason: 'TENET_REASON' } } },
+    outsideIn: { shareOfSearch: { measurable: true, brands: [{ term: 'Acme Heat', share: 40 }, { term: 'Rival Co', share: 60 }] }, category: { entities: [{ id: 'brand', name: 'Acme Heat' }, { id: 'p0', name: 'Rival Co.' }], share: { brand: { pct: 20 }, p0: { pct: 30 } } }, greenClaims: { counts: { high: 1, medium: 0, low: 0 }, claims: [{ risk: 'high', quote: 'GREENEST_CLAIM', why: 'w', fix: 'SAFER' }] } } };
+  const d = m.normalizeDraft(JSON.stringify({ aiViews: [{ engine: 'ChatGPT', says: 'Thinks you install solar.', quote: 'a residential solar installer based in Ohio' }, { engine: 'Claude', says: 'Gets you right.', quote: 'an invented line that is not there' }, { engine: 'Grok', says: 'No answer was given.', quote: '' }] }), input);
+  assert.deepEqual(d.aiViews.map(v => [v.engine, v.quote]), [['ChatGPT', 'a residential solar installer based in Ohio'], ['Claude', '']], 'quotes are verbatim or dropped; engines without answers are dropped');
+  // Rows from every source merge by name, brand first.
+  const rows = m.compareRows(input);
+  assert.deepEqual(rows.map(r => [r.name, r.search, r.ai, !!r.positioning]), [['Acme Heat', 40, 20, true], ['Rival Co', 60, 30, true]]);
+  const html = m.draftHtml({ input, draft: d });
+  assert.equal((html.match(/<section class="pg"/g) || []).length, 13);
+  ['What AI says about you.', 'a residential solar installer based in Ohio', 'What your website says about you.', 'PROPOSITION_TODAY', 'NEW_LINE', 'START_HERE', 'How you tell your sustainability story.', 'MEANING', 'TENET_REASON', 'GREENEST_CLAIM', 'SAFER', 'Against your competitors', 'RIVAL_POSITIONING', '13 pages', 'Page 12'].forEach(x => assert.ok(html.includes(x), x));
+  assert.ok(!html.includes('an invented line'));
+  // The tiles the new pages cover are not repeated on page 6.
+  const tile = (k) => html.includes(`${k}</span><div style="display:flex;align-items:baseline`);
+  assert.ok(!tile('Website copy audit') && !tile('Green claims risk') && !tile('Share of search') && !tile('Category visibility'));
+});

@@ -1753,6 +1753,126 @@ var init_rubric = __esm({
   }
 });
 
+// src/data/thesis.js
+function progressVoiceVerdict(progress, voice) {
+  const v = VERDICTS2[progress]?.[voice];
+  return v ? { label: v[0], meaning: v[1] } : null;
+}
+function thesisPromptBlock({ calibrated = false } = {}) {
+  return `SUSTAINABILITY NARRATIVE. Antenna Group's thesis, which this read tests:
+"${THESIS_STATEMENT}"
+
+Rate each tenet from the evidence, as "buried", "surfacing" or "breaking" (breaking through):
+${THESIS_TENETS.map((t) => `- ${t.id}: ${t.name}. ${t.test}`).join("\n")}
+
+Then rate two things separately:
+- "progress": how much real sustainability progress is evidenced (targets set, programs running, reported results, third-party verification): limited, moderate or strong.
+- "voice": how loudly and widely that progress is told to customers, partners and markets (brand channels, earned media, leadership voice): quiet, audible or loud.
+
+Rules for this read:
+- Ground every rating in something observed. Name the source in the reason.
+- If no sustainability narrative is observable at all, set "present" to false, leave the tenets out, and say so plainly in "summary". That is a finding, not an error.
+- This read sits beside the eight attribute scores. It never changes them, and the attribute scores never set it.${calibrated ? "\n- The calibration rules above apply: evidence this pass could not reach counts neither for nor against a tenet." : ""}`;
+}
+function parseThesis(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const present = raw.present !== false;
+  const out = { present, summary: clean3(raw.summary, 600), tenets: {}, progress: null, voice: null, verdict: null };
+  if (!present) return out;
+  for (const t of THESIS_TENETS) {
+    const e = raw.tenets?.[t.id];
+    const level = THESIS_LEVELS.some((l) => l.id === e?.level) ? e.level : null;
+    out.tenets[t.id] = level ? { level, reason: clean3(e.reason, 240) } : null;
+  }
+  out.progress = PROGRESS_LEVELS.includes(raw.progress) ? raw.progress : null;
+  out.voice = VOICE_LEVELS.includes(raw.voice) ? raw.voice : null;
+  out.verdict = progressVoiceVerdict(out.progress, out.voice);
+  return out;
+}
+function thesisTextRows(thesis) {
+  if (!thesis) return null;
+  if (!thesis.present) return { summary: thesis.summary || "No sustainability narrative observable.", verdict: null, tenets: [] };
+  return {
+    summary: thesis.summary,
+    verdict: thesis.verdict ? `${thesis.verdict.label}: ${thesis.verdict.meaning} (progress ${thesis.progress}, voice ${thesis.voice})` : null,
+    tenets: THESIS_TENETS.map((t) => ({ name: t.name, level: levelLabel(thesis.tenets?.[t.id]?.level), reason: thesis.tenets?.[t.id]?.reason || "" }))
+  };
+}
+var THESIS_NAME, THESIS_STATEMENT, THESIS_TENETS, THESIS_LEVELS, PROGRESS_LEVELS, VOICE_LEVELS, VERDICTS2, THESIS_SCHEMA, clean3, levelLabel;
+var init_thesis = __esm({
+  "src/data/thesis.js"() {
+    THESIS_NAME = "Sustainability narrative";
+    THESIS_STATEMENT = `Sustainability is getting buried. People still care, but the narrative has gone numb: the word now signals obligation, complexity, and compromise, and the most future-defining force in business has been flattened into corporate wallpaper. Kept outside the brand, in the separately housed ESG report, the vanity URL, and the Earth Day post, it turns performative, built to protect when it needs to inspire. Consumers reject that empty, personality-free version of it. Sustainability is the engine of progress, not the brake. It breaks through when it stops being framed as a sacrifice, a scold, or a side note and starts sharpening what a brand stands for and strengthening what it creates. That means tying it to identity, so people see themselves in the future being built and want to choose it. It also means showing the scars alongside the vision. Audiences have finely tuned BS detectors, and trust is earned through consistent truth at every touchpoint, including where progress is hardest and what is still unknown. Impact leaders have set the targets, built the programs, and made real progress. The job now is to stop whispering and make that progress matter to the customers, partners, and markets they are trying to move.`;
+    THESIS_TENETS = [
+      {
+        id: "inside",
+        name: "Inside the brand, not beside it",
+        test: "Is sustainability part of the brand story (homepage, product, campaigns), or housed apart in an ESG report, a vanity URL or calendar-moment posts?"
+      },
+      {
+        id: "engine",
+        name: "Engine, not brake",
+        test: "Is it framed as progress, advantage and innovation, or as sacrifice, compliance, obligation or a scold?"
+      },
+      {
+        id: "identity",
+        name: "Tied to identity",
+        test: "Does it sharpen what the brand stands for and makes, so customers see themselves in the future being built?"
+      },
+      {
+        id: "personality",
+        name: "Personality, not wallpaper",
+        test: 'Is it told with a distinctive voice and creative, or with the generic leaves, globes and "our journey" language any peer could use?'
+      },
+      {
+        id: "scars",
+        name: "Scars alongside the vision",
+        test: "Does it show candour about missed targets, the hardest areas, trade-offs and open questions, and tell the same truth in reporting and in marketing?"
+      },
+      {
+        id: "voice",
+        name: "Stop whispering",
+        test: "Is real progress made to matter to customers, partners and markets, or left in reports where only investors and regulators look?"
+      }
+    ];
+    THESIS_LEVELS = [
+      { id: "buried", label: "Buried" },
+      { id: "surfacing", label: "Surfacing" },
+      { id: "breaking", label: "Breaking through" }
+    ];
+    PROGRESS_LEVELS = ["limited", "moderate", "strong"];
+    VOICE_LEVELS = ["quiet", "audible", "loud"];
+    VERDICTS2 = {
+      strong: {
+        quiet: ["Whispering", "Real progress, told too quietly to move anyone."],
+        audible: ["Getting heard", "Real progress, starting to reach the people it should move."],
+        loud: ["Breaking through", "Real progress, told with the confidence it has earned."]
+      },
+      moderate: {
+        quiet: ["Quiet progress", "Progress under way and largely untold."],
+        audible: ["In step", "What is said matches what has been done."],
+        loud: ["Running ahead", "The story is louder than the progress behind it."]
+      },
+      limited: {
+        quiet: ["Early", "Little progress in evidence and little said about it."],
+        audible: ["Running ahead", "The story is louder than the progress behind it."],
+        loud: ["Overclaiming", "Loud claims with little visible progress behind them. A trust risk."]
+      }
+    };
+    THESIS_SCHEMA = `"sustainabilityNarrative": {
+    "present": true,
+    "summary": "Two sentences on how sustainability shows up in this brand, against the thesis.",
+    "progress": "limited|moderate|strong",
+    "voice": "quiet|audible|loud",
+    "tenets": {
+${THESIS_TENETS.map((t) => `      "${t.id}": { "level": "buried|surfacing|breaking", "reason": "Under 25 words, naming the evidence." }`).join(",\n")}
+    }
+  }`;
+    clean3 = (v, n3) => String(v || "").trim().slice(0, n3);
+    levelLabel = (id) => THESIS_LEVELS.find((l) => l.id === id)?.label || "Not rated";
+  }
+});
+
 // src/lib/marketSignals.js
 function geoFor(markets = "") {
   const list2 = String(markets || "").split(/,|;|\band\b/i).map((s5) => s5.trim().toLowerCase()).filter(Boolean);
@@ -26662,126 +26782,6 @@ var init_sectorProfiles = __esm({
   }
 });
 
-// src/data/thesis.js
-function progressVoiceVerdict(progress, voice) {
-  const v = VERDICTS2[progress]?.[voice];
-  return v ? { label: v[0], meaning: v[1] } : null;
-}
-function thesisPromptBlock({ calibrated = false } = {}) {
-  return `SUSTAINABILITY NARRATIVE. Antenna Group's thesis, which this read tests:
-"${THESIS_STATEMENT}"
-
-Rate each tenet from the evidence, as "buried", "surfacing" or "breaking" (breaking through):
-${THESIS_TENETS.map((t) => `- ${t.id}: ${t.name}. ${t.test}`).join("\n")}
-
-Then rate two things separately:
-- "progress": how much real sustainability progress is evidenced (targets set, programs running, reported results, third-party verification): limited, moderate or strong.
-- "voice": how loudly and widely that progress is told to customers, partners and markets (brand channels, earned media, leadership voice): quiet, audible or loud.
-
-Rules for this read:
-- Ground every rating in something observed. Name the source in the reason.
-- If no sustainability narrative is observable at all, set "present" to false, leave the tenets out, and say so plainly in "summary". That is a finding, not an error.
-- This read sits beside the eight attribute scores. It never changes them, and the attribute scores never set it.${calibrated ? "\n- The calibration rules above apply: evidence this pass could not reach counts neither for nor against a tenet." : ""}`;
-}
-function parseThesis(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  const present = raw.present !== false;
-  const out = { present, summary: clean4(raw.summary, 600), tenets: {}, progress: null, voice: null, verdict: null };
-  if (!present) return out;
-  for (const t of THESIS_TENETS) {
-    const e = raw.tenets?.[t.id];
-    const level = THESIS_LEVELS.some((l) => l.id === e?.level) ? e.level : null;
-    out.tenets[t.id] = level ? { level, reason: clean4(e.reason, 240) } : null;
-  }
-  out.progress = PROGRESS_LEVELS.includes(raw.progress) ? raw.progress : null;
-  out.voice = VOICE_LEVELS.includes(raw.voice) ? raw.voice : null;
-  out.verdict = progressVoiceVerdict(out.progress, out.voice);
-  return out;
-}
-function thesisTextRows(thesis) {
-  if (!thesis) return null;
-  if (!thesis.present) return { summary: thesis.summary || "No sustainability narrative observable.", verdict: null, tenets: [] };
-  return {
-    summary: thesis.summary,
-    verdict: thesis.verdict ? `${thesis.verdict.label}: ${thesis.verdict.meaning} (progress ${thesis.progress}, voice ${thesis.voice})` : null,
-    tenets: THESIS_TENETS.map((t) => ({ name: t.name, level: levelLabel(thesis.tenets?.[t.id]?.level), reason: thesis.tenets?.[t.id]?.reason || "" }))
-  };
-}
-var THESIS_NAME, THESIS_STATEMENT, THESIS_TENETS, THESIS_LEVELS, PROGRESS_LEVELS, VOICE_LEVELS, VERDICTS2, THESIS_SCHEMA, clean4, levelLabel;
-var init_thesis = __esm({
-  "src/data/thesis.js"() {
-    THESIS_NAME = "Sustainability narrative";
-    THESIS_STATEMENT = `Sustainability is getting buried. People still care, but the narrative has gone numb: the word now signals obligation, complexity, and compromise, and the most future-defining force in business has been flattened into corporate wallpaper. Kept outside the brand, in the separately housed ESG report, the vanity URL, and the Earth Day post, it turns performative, built to protect when it needs to inspire. Consumers reject that empty, personality-free version of it. Sustainability is the engine of progress, not the brake. It breaks through when it stops being framed as a sacrifice, a scold, or a side note and starts sharpening what a brand stands for and strengthening what it creates. That means tying it to identity, so people see themselves in the future being built and want to choose it. It also means showing the scars alongside the vision. Audiences have finely tuned BS detectors, and trust is earned through consistent truth at every touchpoint, including where progress is hardest and what is still unknown. Impact leaders have set the targets, built the programs, and made real progress. The job now is to stop whispering and make that progress matter to the customers, partners, and markets they are trying to move.`;
-    THESIS_TENETS = [
-      {
-        id: "inside",
-        name: "Inside the brand, not beside it",
-        test: "Is sustainability part of the brand story (homepage, product, campaigns), or housed apart in an ESG report, a vanity URL or calendar-moment posts?"
-      },
-      {
-        id: "engine",
-        name: "Engine, not brake",
-        test: "Is it framed as progress, advantage and innovation, or as sacrifice, compliance, obligation or a scold?"
-      },
-      {
-        id: "identity",
-        name: "Tied to identity",
-        test: "Does it sharpen what the brand stands for and makes, so customers see themselves in the future being built?"
-      },
-      {
-        id: "personality",
-        name: "Personality, not wallpaper",
-        test: 'Is it told with a distinctive voice and creative, or with the generic leaves, globes and "our journey" language any peer could use?'
-      },
-      {
-        id: "scars",
-        name: "Scars alongside the vision",
-        test: "Does it show candour about missed targets, the hardest areas, trade-offs and open questions, and tell the same truth in reporting and in marketing?"
-      },
-      {
-        id: "voice",
-        name: "Stop whispering",
-        test: "Is real progress made to matter to customers, partners and markets, or left in reports where only investors and regulators look?"
-      }
-    ];
-    THESIS_LEVELS = [
-      { id: "buried", label: "Buried" },
-      { id: "surfacing", label: "Surfacing" },
-      { id: "breaking", label: "Breaking through" }
-    ];
-    PROGRESS_LEVELS = ["limited", "moderate", "strong"];
-    VOICE_LEVELS = ["quiet", "audible", "loud"];
-    VERDICTS2 = {
-      strong: {
-        quiet: ["Whispering", "Real progress, told too quietly to move anyone."],
-        audible: ["Getting heard", "Real progress, starting to reach the people it should move."],
-        loud: ["Breaking through", "Real progress, told with the confidence it has earned."]
-      },
-      moderate: {
-        quiet: ["Quiet progress", "Progress under way and largely untold."],
-        audible: ["In step", "What is said matches what has been done."],
-        loud: ["Running ahead", "The story is louder than the progress behind it."]
-      },
-      limited: {
-        quiet: ["Early", "Little progress in evidence and little said about it."],
-        audible: ["Running ahead", "The story is louder than the progress behind it."],
-        loud: ["Overclaiming", "Loud claims with little visible progress behind them. A trust risk."]
-      }
-    };
-    THESIS_SCHEMA = `"sustainabilityNarrative": {
-    "present": true,
-    "summary": "Two sentences on how sustainability shows up in this brand, against the thesis.",
-    "progress": "limited|moderate|strong",
-    "voice": "quiet|audible|loud",
-    "tenets": {
-${THESIS_TENETS.map((t) => `      "${t.id}": { "level": "buried|surfacing|breaking", "reason": "Under 25 words, naming the evidence." }`).join(",\n")}
-    }
-  }`;
-    clean4 = (v, n3) => String(v || "").trim().slice(0, n3);
-    levelLabel = (id) => THESIS_LEVELS.find((l) => l.id === id)?.label || "Not rated";
-  }
-});
-
 // src/lib/aboutContent.js
 function looksNotFound({ warning = "", title = "", text = "" } = {}) {
   if (/\b(404|410)\b|not\s+found/i.test(String(warning || ""))) return true;
@@ -36943,9 +36943,9 @@ Return valid JSON only, no prose, no fences:
 }
 function parseSubtopics(raw, brandName = "", max2 = 5) {
   const parsed = jsonFrom(raw);
-  const brand = normQ(brandName);
+  const brand = normQ2(brandName);
   const seen = /* @__PURE__ */ new Set();
-  const subtopics = (Array.isArray(parsed.subtopics) ? parsed.subtopics : []).map((s5) => ({ name: clean5(s5?.name, 60), query: clean5(s5?.query, 120) })).filter((s5) => s5.query && s5.name).filter((s5) => !brand || !normQ(s5.query).includes(brand)).filter((s5) => !seen.has(normQ(s5.query)) && seen.add(normQ(s5.query))).slice(0, max2);
+  const subtopics = (Array.isArray(parsed.subtopics) ? parsed.subtopics : []).map((s5) => ({ name: clean5(s5?.name, 60), query: clean5(s5?.query, 120) })).filter((s5) => s5.query && s5.name).filter((s5) => !brand || !normQ2(s5.query).includes(brand)).filter((s5) => !seen.has(normQ2(s5.query)) && seen.add(normQ2(s5.query))).slice(0, max2);
   if (!subtopics.length) throw new Error("No usable subtopics came back.");
   return { niche: clean5(parsed.niche || parsed.category, 90).replace(/[.\s]+$/, ""), subtopics, markets: Array.isArray(parsed.markets) ? parsed.markets : [] };
 }
@@ -36965,7 +36965,7 @@ async function harvestQuestions(subtopics, { fetchImpl, mode = "full" } = {}) {
   let searches = 0;
   const add = (q, subtopic, depth) => {
     const text = clean5(q?.question, 200);
-    const key = normQ(text);
+    const key = normQ2(text);
     if (!text || seen.has(key) || questions.length >= m.maxQuestions) return null;
     seen.add(key);
     const entry = { id: `q${questions.length + 1}`, question: text, subtopic, depth, snippet: clean5(q?.snippet, 280), source: clean5(q?.source, 80), link: String(q?.link || "").slice(0, 300) };
@@ -37217,7 +37217,7 @@ async function buildIdeasWorkbook(brand, record, exportedAt = /* @__PURE__ */ ne
   zip.file("xl/worksheets/sheet2.xml", sheet(qCols, qXml, 1));
   return { zip, rows, filename: ideasFilename(brand, exportedAt) };
 }
-var AQ_VERSION, AQ_LOCATION, AQ_MODES, searchBudget, GAPS, GAP_LABEL, aqSource, FORMATS, AQ_COPY, clean5, normQ, ATTR_IDS, attrName, jsonFrom, brandLine, pagesBlock, MULTI_MARKET_STAGES, GL_CODES, isMultiMarket, NotConfiguredError, GAP_ORDER, introFor, IDEA_COLUMNS, ideasFilename;
+var AQ_VERSION, AQ_LOCATION, AQ_MODES, searchBudget, GAPS, GAP_LABEL, aqSource, FORMATS, AQ_COPY, clean5, normQ2, ATTR_IDS, attrName, jsonFrom, brandLine, pagesBlock, MULTI_MARKET_STAGES, GL_CODES, isMultiMarket, NotConfiguredError, GAP_ORDER, introFor, IDEA_COLUMNS, ideasFilename;
 var init_audienceQuestions = __esm({
   "src/lib/audienceQuestions.js"() {
     init_rubric();
@@ -37249,7 +37249,7 @@ var init_audienceQuestions = __esm({
       none: "Google returned too few questions about this niche to build ideas on. Nothing has been invented to fill the gap."
     };
     clean5 = (v, n3 = 300) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
-    normQ = (q) => String(q || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    normQ2 = (q) => String(q || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
     ATTR_IDS = ATTRIBUTES.map((a) => a.id);
     attrName = (id) => ATTRIBUTES.find((a) => a.id === id)?.name || id;
     jsonFrom = (raw) => {
@@ -100326,8 +100326,185 @@ function campaignCoherenceView(coherence, { showCampaigns = true, showConfidence
   };
 }
 
+// src/lib/draftContact.js
+var DEFAULT_CONTACT = "paul.newton@antennagroup.com";
+
 // src/lib/reportDraft.js
-var DRAFT_PAGES = 10;
+init_thesis();
+
+// src/lib/aiConvergence.js
+var CONVERGENCE_FROM = "2.18";
+var MIN_ENGINES = 3;
+var AI_ENGINES = [
+  { key: "claude", name: "Claude" },
+  { key: "chatgpt", name: "ChatGPT" },
+  { key: "gemini", name: "Gemini" },
+  { key: "perplexity", name: "Perplexity" },
+  { key: "copilot", name: "Copilot" },
+  { key: "grok", name: "Grok" }
+];
+var QUERY_POINTS = [
+  { id: "understanding", label: "Brand understanding", attrs: ["COGENT"] },
+  { id: "purpose", label: "Purpose and mission", attrs: ["VISIONARY"] },
+  { id: "howTheyWork", label: "How they work", attrs: ["INTENTIONAL"] },
+  { id: "personality", label: "Personality and voice", attrs: ["SENTIENT"] },
+  { id: "values", label: "Values", attrs: ["REFLECTIVE"] },
+  { id: "reputation", label: "Reputation", attrs: ["INTENTIONAL", "AWARE"] },
+  { id: "authenticity", label: "Authenticity", attrs: ["REFLECTIVE"] },
+  { id: "relevance", label: "Relevance", attrs: ["AWARE", "AWAKE"] },
+  { id: "findability", label: "Digital presence and findability", attrs: ["COGENT"] }
+];
+var LEGACY_QUERY_POINTS = [
+  ...QUERY_POINTS.slice(0, 5),
+  { id: "reputation", label: "Reputation", attrs: ["AWARE"] },
+  { id: "authenticity", label: "Authenticity", attrs: ["REFLECTIVE"] },
+  { id: "credibility", label: "Credibility", attrs: ["INTENTIONAL"] },
+  QUERY_POINTS[8]
+];
+var hasScore = (engineScores, id) => Object.values(engineScores?.engines || {}).some((e) => e?.scores?.[id] != null);
+var queryPointsFor = (engineScores) => hasScore(engineScores, "credibility") && !hasScore(engineScores, "relevance") ? LEGACY_QUERY_POINTS : QUERY_POINTS;
+function modifierForSpread(spread) {
+  if (spread == null) return 0;
+  if (spread <= 1) return 2;
+  if (spread <= 2) return 1;
+  if (spread <= 3) return 0;
+  if (spread <= 4) return -1.5;
+  if (spread <= 5) return -3;
+  return -4;
+}
+var agreementLabel = (spread) => spread == null ? null : spread <= 2 ? "converge" : spread <= 4 ? "mixed" : "diverge";
+var clampScore = (v) => {
+  const n3 = Math.round(Number(v));
+  return Number.isFinite(n3) && n3 >= 1 && n3 <= 10 ? n3 : null;
+};
+function engineScoringPrompt(brand, answers) {
+  const blocks = answers.map((a) => `=== ${a.name.toUpperCase()} ===
+${String(a.text || "").slice(0, 9e3)}`).join("\n\n");
+  return `Below are answers from ${answers.length} AI engines, each asked the same nine questions about ${brand}: 1 Brand understanding, 2 Purpose and mission, 3 How they work, 4 Personality and voice, 5 Values, 6 Reputation (including credibility), 7 Authenticity, 8 Relevance, 9 Digital presence and findability.
+
+Score each engine's answer to each question from 1 to 10 for how clear, specific, well-evidenced and favorable a picture of the brand that engine gives on that question:
+- 9 to 10: a clear, specific picture backed by named evidence, and favorable.
+- 6 to 8: a reasonable picture with some specifics, or a clear but mixed one.
+- 3 to 5: vague, generic, thin or noticeably mixed.
+- 1 to 2: nothing found, the wrong entity, or a clearly negative picture.
+Judge each engine only on its own answer. Do not smooth the scores toward each other: if two engines say different things, the scores should differ. If an engine did not answer a question, give null.
+
+Also give, for each engine: its own AI Discoverability Score if it stated one (else null); whether it confused the brand with another entity (true or false); and one sentence on what that engine's answer says about the brand, in plain words.
+Then, for each question, one sentence on where the engines agree or differ.
+
+Return ONLY JSON:
+{"engines":{"<engine name>":{"scores":{"understanding":n,"purpose":n,"howTheyWork":n,"personality":n,"values":n,"reputation":n,"authenticity":n,"relevance":n,"findability":n},"discoverability":n|null,"confused":false,"headline":"..."}},"notes":{"understanding":"...","purpose":"...","howTheyWork":"...","personality":"...","values":"...","reputation":"...","authenticity":"...","relevance":"...","findability":"..."}}
+
+${blocks}`;
+}
+function parseEngineScores(text, keys = AI_ENGINES.map((e) => e.key)) {
+  const m = String(text || "").match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  let j;
+  try {
+    j = JSON.parse(m[0]);
+  } catch {
+    return null;
+  }
+  const byName = Object.fromEntries(Object.entries(j.engines || {}).map(([k, v]) => [k.toLowerCase().replace(/[^a-z]/g, ""), v]));
+  const engines = {};
+  AI_ENGINES.filter((e) => keys.includes(e.key)).forEach((e) => {
+    const v = byName[e.key] || byName[e.name.toLowerCase().replace(/[^a-z]/g, "")];
+    if (!v) return;
+    const scores = Object.fromEntries(QUERY_POINTS.map((p) => [p.id, clampScore(v.scores?.[p.id])]));
+    if (!Object.values(scores).some((x) => x != null)) return;
+    engines[e.key] = {
+      scores,
+      discoverability: clampScore(v.discoverability),
+      confused: v.confused === true,
+      headline: String(v.headline || "").replace(/[—–]/g, "-").trim().slice(0, 300)
+    };
+  });
+  if (!Object.keys(engines).length) return null;
+  const notes = Object.fromEntries(QUERY_POINTS.map((p) => [p.id, String(j.notes?.[p.id] || "").replace(/[—–]/g, "-").trim().slice(0, 300)]));
+  return { engines, notes, scoredAt: (/* @__PURE__ */ new Date()).toISOString() };
+}
+function convergenceFrom(engineScores) {
+  const engines = engineScores?.engines || {};
+  const keys = AI_ENGINES.map((e) => e.key).filter((k) => engines[k]);
+  const points = queryPointsFor(engineScores).map((p) => {
+    const scores = Object.fromEntries(keys.map((k) => [k, engines[k].scores?.[p.id] ?? null]));
+    const vals = Object.values(scores).filter((v) => v != null);
+    const enough = vals.length >= MIN_ENGINES;
+    const min2 = vals.length ? Math.min(...vals) : null;
+    const max2 = vals.length ? Math.max(...vals) : null;
+    const spread = enough ? max2 - min2 : null;
+    const mean = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 : null;
+    return { id: p.id, label: p.label, attrs: p.attrs, scores, n: vals.length, min: min2, max: max2, mean, spread, agreement: agreementLabel(spread), modifier: modifierForSpread(spread), note: engineScores?.notes?.[p.id] || "" };
+  });
+  const measured = points.filter((p) => p.spread != null);
+  const applies = keys.length >= MIN_ENGINES && measured.length > 0;
+  const avgSpread = measured.length ? measured.reduce((a, p) => a + p.spread, 0) / measured.length : null;
+  const index = avgSpread == null ? null : Math.round(100 - avgSpread / 9 * 100);
+  const modifiers = {};
+  if (applies) {
+    const byAttr = {};
+    measured.forEach((p) => p.attrs.forEach((a) => {
+      (byAttr[a] = byAttr[a] || []).push(p.modifier);
+    }));
+    Object.entries(byAttr).forEach(([a, mods]) => {
+      modifiers[a] = Math.round(mods.reduce((x, y) => x + y, 0) / mods.length);
+    });
+  }
+  const confused = keys.filter((k) => engines[k].confused);
+  return { engineKeys: keys, points, index, avgSpread: avgSpread == null ? null : Math.round(avgSpread * 10) / 10, applies, modifiers, confused };
+}
+var versionAtLeast2 = (v, min2) => {
+  const a = String(v || "").split(".").map(Number);
+  const b = min2.split(".").map(Number);
+  if (!v || a.some(Number.isNaN)) return false;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (a[i] || 0) - (b[i] || 0);
+    if (d) return d > 0;
+  }
+  return true;
+};
+function applyAiConvergence(scores, engineScores, frameworkVersion = null) {
+  if (!scores || !versionAtLeast2(frameworkVersion, CONVERGENCE_FROM)) return scores;
+  const conv = convergenceFrom(engineScores);
+  const out = { ...scores };
+  if (conv.applies) {
+    Object.entries(conv.modifiers).forEach(([id, mod]) => {
+      const e = out[id];
+      if (!e || typeof e.score !== "number" || !mod) return;
+      const score = Math.max(0, Math.min(100, e.score + mod));
+      out[id] = { ...e, aiConvergenceApplied: score - e.score, score };
+    });
+  }
+  out.aiConvergence = {
+    applies: conv.applies,
+    index: conv.index,
+    avgSpread: conv.avgSpread,
+    modifiers: conv.modifiers,
+    engines: conv.engineKeys,
+    points: conv.points.map((p) => ({ id: p.id, label: p.label, scores: p.scores, spread: p.spread, agreement: p.agreement, note: p.note })),
+    headlines: Object.fromEntries(conv.engineKeys.map((k) => [k, engineScores.engines[k].headline || ""])),
+    confused: conv.confused
+  };
+  return out;
+}
+function convergencePromptBlock(engineScores) {
+  const conv = convergenceFrom(engineScores);
+  if (!conv.engineKeys.length) return "";
+  const name = (k) => AI_ENGINES.find((e) => e.key === k)?.name || k;
+  const rows = conv.engineKeys.map((k) => {
+    const e = engineScores.engines[k];
+    return `- ${name(k)}: ${queryPointsFor(engineScores).map((p) => `${p.label} ${e.scores[p.id] ?? "-"}`).join(", ")}.${e.confused ? " Confused the brand with another entity." : ""} ${e.headline}`;
+  });
+  const agree = conv.points.filter((p) => p.spread != null).map((p) => `- ${p.label}: spread ${p.spread} (${p.agreement})${p.note ? `. ${p.note}` : ""}`);
+  return `AI ENGINES, QUESTION BY QUESTION (each engine's answer scored 1 to 10 per question; every engine below must be considered):
+${rows.join("\n")}
+AGREEMENT BETWEEN THE ENGINES${conv.index != null ? ` (convergence index ${conv.index} of 100)` : ""}:
+${agree.join("\n") || "- Fewer than three engines answered: agreement is not measured."}
+Score on the findings first: what the engines and the other sources say about the brand. Then treat agreement as evidence in its own right. Engines that converge are reading a strong, consistent signal: credit it in the attributes those questions measure. Engines that diverge are reading a weak or contradictory one: count it against them, and say so in the rationale. A small adjustment for agreement is applied in code after scoring; do not add one yourself.`;
+}
+
+// src/lib/reportDraft.js
 var INK2 = "#0E161D";
 var LIME = "#DDE22F";
 var SLATE = "#475B64";
@@ -100367,6 +100544,12 @@ Earned media: ${clip6(a.readouts?.earned, 700)}
 THE VIEW FROM OUTSIDE
 ${clip6(a.outsideText, 2600) || "Not gathered."}
 
+WHAT EACH AI ENGINE SAID WHEN ASKED ABOUT THE BRAND
+${AI_ENGINES.filter((e) => a.aiAnswers?.[e.key]).map((e) => `${e.name}: ${clip6(a.aiAnswers[e.key], 1100)}`).join("\n") || "Not gathered."}
+
+THE SUSTAINABILITY NARRATIVE
+${a.sustainability?.present ? `${clip6(a.sustainability.summary, 500)}${a.sustainability.verdict ? ` Verdict: ${a.sustainability.verdict.label}, ${a.sustainability.verdict.meaning}` : ""} Principles: ${THESIS_TENETS.map((t) => `${t.name} ${levelLabel(a.sustainability.tenets?.[t.id]?.level)}`).join("; ")}.` : "Not gathered."}
+
 STORY MATERIAL
 Ideas from what the brand's audiences are asking: ${(a.audienceIdeas || []).slice(0, 6).map((x) => `${x.title} (${[x.format, x.channel].filter(Boolean).join(", ")}). Questions: ${(x.questions || []).slice(0, 2).join(" / ")}. Why: ${clip6(x.why, 160)}`).join(" | ") || "Not gathered."}
 Earned creative starters: ${(a.eco?.opportunities || []).map((o) => `Idea: ${clip6(o.idea, 200)} Built on: ${clip6(o.truth, 160)} Changes: ${clip6(o.change, 140)}`).join(" | ") || "Not gathered."}
@@ -100375,8 +100558,8 @@ RECOMMENDATIONS IN THE REPORT
 ${(a.recommendations || []).slice(0, 6).map((r, i) => `${i + 1}. ${r.title}: ${clip6(r.description, 260)} Benefit: ${clip6(r.impact, 160)}`).join("\n") || "None."}
 
 Return JSON only:
-{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 16 words on what drives this score","move":"at most 12 words on the one thing that would raise it"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","implications":["3 items, each at most 22 words: what the outside view means for you and what to do about it"],"recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"Near term | Mid term | Longer term","title":"at most 5 words","text":"at most 24 words, with no timings"}],"stories":[{"title":"at most 9 words: a story or content idea","format":"at most 3 words, such as Explainer, Case study or Op-ed","channel":"at most 3 words","text":"at most 30 words: the angle and why the audience cares"}],"starters":[{"idea":"at most 28 words: an earned creative thought starter, an early idea to explore together, not a finished campaign","builtOn":"at most 16 words: the brand truth it builds on","change":"at most 14 words: what it would change for you"}],"nextSteps":"how we would start working together, at most 40 words, with no timings"}
-Exactly 3 strengths, 3 priorities, 3 implications, 4 recommendations, 3 roadmap phases (near term, mid term, longer term, in that order), 4 stories and 3 starters. The recommendations come from the report's recommendations, in your words, most valuable first. Stories come from the story material where it is given, otherwise from the findings; each must be something this brand can credibly tell. Starters come from the earned creative starters where given.`;
+{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 16 words on what drives this score","move":"at most 12 words on the one thing that would raise it"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","implications":["3 items, each at most 22 words: what the outside view means for you and what to do about it"],"recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"Near term | Mid term | Longer term","title":"at most 5 words","text":"at most 24 words, with no timings"}],"stories":[{"title":"at most 9 words: a story or content idea","format":"at most 3 words, such as Explainer, Case study or Op-ed","channel":"at most 3 words","text":"at most 30 words: the angle and why the audience cares"}],"starters":[{"idea":"at most 28 words: an earned creative thought starter, an early idea to explore together, not a finished campaign","builtOn":"at most 16 words: the brand truth it builds on","change":"at most 14 words: what it would change for you"}],"aiLede":"how the AI engines describe you and what that means when buyers ask them, at most 40 words; empty if no engine answers are given","aiViews":[{"engine":"the engine's name as given above","says":"at most 18 words: how it describes you","quote":"at most 25 words copied exactly, word for word, from that engine's answer above"}],"aiIdeal":"at most 30 words: what you would want the engines to say about you, in your own voice","webLede":"at most 45 words: what your website and messaging do well and where they fall short; empty if no copy audit is given","sustainLede":"at most 45 words on how you tell your sustainability story; empty if not gathered","compareLede":"at most 40 words: how you compare with the competitors named in the material; empty if none are named","nextSteps":"how we would start working together, at most 40 words, with no timings"}
+Exactly 3 strengths, 3 priorities, 3 implications, 4 recommendations, 3 roadmap phases (near term, mid term, longer term, in that order), 4 stories and 3 starters. The recommendations come from the report's recommendations, in your words, most valuable first. Stories come from the story material where it is given, otherwise from the findings; each must be something this brand can credibly tell. Starters come from the earned creative starters where given. aiViews: one per engine whose answer is given above, at most 6; a quote must appear word for word in that engine's answer, or leave it empty.`;
 }
 var HORIZONS = ["Near term", "Mid term", "Longer term"];
 var TIMING = /\b(\d+\s*(?:-|to)?\s*\d*\s*(?:days?|weeks?|months?|quarters?|years?)|first (?:30|60|90)|Q[1-4])\b/i;
@@ -100395,6 +100578,11 @@ var CLIENT_WORDS = [
 ];
 var clientVoice = (t) => CLIENT_WORDS.reduce((x, [re, to]) => x.replace(re, to), String(t ?? ""));
 var voiced = (v) => typeof v === "string" ? clientVoice(v) : Array.isArray(v) ? v.map(voiced) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, voiced(x)])) : v;
+var normQ = (t) => String(t ?? "").toLowerCase().replace(/[“”"‘’'`]/g, "").replace(/[—–-]/g, " ").replace(/[.…]+$/g, "").replace(/\s+/g, " ").trim();
+var quoteIn = (quote, answer) => {
+  const q = normQ(quote);
+  return q.length >= 12 && normQ(answer).includes(q);
+};
 var firstJson = (raw) => {
   if (raw && typeof raw === "object") return raw;
   const t = String(raw || "").replace(/```(?:json)?/gi, "");
@@ -100412,7 +100600,8 @@ var firstJson = (raw) => {
   }
 };
 function normalizeDraft(raw, input) {
-  const j = voiced(firstJson(raw) || {});
+  const raw0 = firstJson(raw) || {};
+  const j = voiced(raw0);
   const s5 = input.scores || {};
   const names = Object.fromEntries(ATTRIBUTES.map((a) => [a.name.toLowerCase(), a.name]));
   const list2 = (xs, n3, fb) => {
@@ -100458,6 +100647,22 @@ function normalizeDraft(raw, input) {
       return r.length ? r : (input.eco?.opportunities || []).slice(0, 3).map((o) => ({ idea: clip6(o.idea, 200), builtOn: clip6(o.truth, 110), change: clip6(o.change, 100) }));
     })(),
     recommendations: recs.length ? recs : (input.recommendations || []).slice(0, 4).map((r) => ({ title: clip6(r.title, 40), text: clip6(r.description, 200), firstStep: "", attributes: [] })),
+    aiLede: clip6(j.aiLede, 300),
+    aiViews: (() => {
+      const seen = /* @__PURE__ */ new Set();
+      return (Array.isArray(raw0.aiViews) ? raw0.aiViews : []).map((x) => {
+        const name = String(x?.engine || "").toLowerCase();
+        const eng = AI_ENGINES.find((e) => e.name.toLowerCase() === name || e.key === name);
+        if (!eng || !input.aiAnswers?.[eng.key] || seen.has(eng.key)) return null;
+        seen.add(eng.key);
+        const q = String(x?.quote || "").trim();
+        return { key: eng.key, engine: eng.name, says: clip6(clientVoice(x?.says), 140), quote: q && q.length <= 220 && quoteIn(q, input.aiAnswers[eng.key]) ? q : "" };
+      }).filter((x) => x && (x.says || x.quote)).slice(0, 6);
+    })(),
+    aiIdeal: clip6(j.aiIdeal, 220),
+    webLede: clip6(j.webLede, 340),
+    sustainLede: clip6(j.sustainLede, 340),
+    compareLede: clip6(j.compareLede, 300),
     nextSteps: !TIMING.test(String(j.nextSteps || "")) && clip6(j.nextSteps, 300) || "We would start by confirming these findings with your team, setting the baseline with your channel and analytics data, and agreeing the priorities that matter most to your business."
   };
 }
@@ -100627,7 +100832,46 @@ function outsideTiles(o = {}, conv = null, audit = null) {
   }
   return tiles.slice(0, 6);
 }
-var DEFAULT_CONTACT = "paul.newton@antennagroup.com";
+function compareRows(input) {
+  const o = input.outsideIn || {};
+  const audit = input.copyAudit;
+  const rows = [];
+  const key = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const find = (name) => {
+    const k = key(name);
+    if (!k) return null;
+    let r = rows.find((x) => x.k === k || k.length > 3 && x.k.length > 3 && (x.k.startsWith(k) || k.startsWith(x.k)));
+    if (!r) {
+      r = { k, name: String(name).trim(), brand: false };
+      rows.push(r);
+    }
+    return r;
+  };
+  const b = find(input.brandName);
+  b.brand = true;
+  if (o.shareOfSearch?.measurable && o.shareOfSearch.brands?.length) o.shareOfSearch.brands.forEach((x, i) => {
+    const r = i === 0 ? b : find(x.term);
+    if (r) r.search = x.share;
+  });
+  if (o.category?.share) o.category.entities.forEach((e) => {
+    const r = e.id === "brand" ? b : find(e.name);
+    if (r) r.ai = o.category.share[e.id]?.pct ?? 0;
+  });
+  (audit?.competitors || []).forEach((c) => {
+    const r = find(c.name);
+    if (r) {
+      r.positioning = clientVoice(c.positioning);
+      r.contrast = clientVoice(c.contrast);
+    }
+  });
+  if (audit?.centralProposition) b.positioning = clientVoice(audit.centralProposition);
+  return rows.length > 1 ? [b, ...rows.filter((r) => !r.brand).slice(0, 5)] : [];
+}
+var tenetChip = (id) => {
+  const l = levelLabel(id);
+  const st = id === "breaking" ? `background:${LIME};color:${INK2}` : id === "surfacing" ? `background:#FFFFFF;border:1px solid ${INK2};color:${INK2}` : `background:#ECEBE7;color:${SLATE}`;
+  return `<span style="align-self:flex-start;${st};padding:2px 7px;font-size:9px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase">${esc2(l)}</span>`;
+};
 function draftHtml({ input, draft, origin = "", assessor = null, contact = null, date = /* @__PURE__ */ new Date() }) {
   const A2 = (f) => `${origin}/report-draft/${f}`;
   const month = date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
@@ -100641,7 +100885,36 @@ function draftHtml({ input, draft, origin = "", assessor = null, contact = null,
   const sorted = ATTRIBUTES.map((a) => ({ a, sc: Number(input.scores?.[a.id]?.score) || 0 })).sort((x, y) => y.sc - x.sc);
   const topTwo = new Set(sorted.slice(0, 2).map((x) => x.a.id));
   const tiles = outsideTiles(input.outsideIn || {}, input.convergence, input.copyAudit);
-  const contents = [["The Compass", 2], ["Your score", 3], ["Eight attributes", 4], ["What we found", 5], ["From outside", 6], ["What to do", 7], ["Story ideas", 8], ["About Antenna", 9]];
+  const tilesLeft = () => tiles.filter((t) => !shown.has(t.k));
+  const o = input.outsideIn || {};
+  const audit = input.copyAudit?.scores ? input.copyAudit : null;
+  const conv = input.convergence?.engineKeys?.length >= 2 ? input.convergence : null;
+  const thesis = input.sustainability?.present ? input.sustainability : null;
+  const green = o.greenClaims?.claims?.length ? o.greenClaims : null;
+  const cmp = compareRows(input);
+  const has = { ai: !!(draft.aiViews?.length || conv || o.aiAccuracy), web: !!audit, sus: !!(thesis || green) };
+  const plan = [
+    ["compass", "The Compass"],
+    ["score", "Your score"],
+    ["attrs", "Eight attributes"],
+    ["found", "What we found"],
+    ["outside", "From outside"],
+    ...has.ai ? [["ai", "What AI says"]] : [],
+    ...has.web ? [["web", "Your website"]] : [],
+    ...has.sus ? [["sus", "Sustainability"]] : [],
+    ["recs", "What to do"],
+    ["stories", "Story ideas"],
+    ["caps", "About Antenna"]
+  ];
+  const num7 = Object.fromEntries(plan.map(([id], i) => [id, i + 2]));
+  const contents = plan.map(([id, t]) => [t, num7[id]]);
+  const shown = /* @__PURE__ */ new Set([
+    ...cmp.some((r) => r.search != null) ? ["Share of search"] : [],
+    ...cmp.some((r) => r.ai != null) ? ["Category visibility"] : [],
+    ...has.ai ? ["AI engines agree", "AI accuracy"] : [],
+    ...has.web ? ["Website copy audit"] : [],
+    ...has.sus ? ["Green claims risk"] : []
+  ]);
   const coherence = campaignCoherenceView(input.scores?.campaignCoherence, { showCampaigns: false, showConfidence: false });
   const cover = `<section class="pg" style="background:${SAND2}">
 <div style="position:absolute;left:48px;right:48px;top:44px;display:flex;justify-content:space-between;align-items:center">${LOGO(37)}<span class="lbl" style="color:${SLATE}">${esc2(month)}</span></div>
@@ -100656,16 +100929,16 @@ function draftHtml({ input, draft, origin = "", assessor = null, contact = null,
 <img src="${A2("tile-crossing.jpg")}" alt="" style="position:absolute;left:528px;top:472px;width:120px;height:120px">
 <span style="position:absolute;left:648px;top:472px;width:120px;height:120px;background:${LIME}"></span>
 <div style="position:absolute;left:48px;top:112px;width:330px;display:flex;flex-direction:column;gap:10px"><span class="lbl" style="color:${SLATE}">Integrated marketing and communications</span><span style="font-size:13px;line-height:1.5;color:#353E48">Strategy, brand, creative, web, earned media and performance marketing, from one team.</span></div>
-<div style="position:absolute;left:48px;top:660px;width:720px;display:flex;flex-direction:column;gap:14px">
+<div style="position:absolute;left:48px;top:${contents.length > 8 ? 600 : 660}px;width:720px;display:flex;flex-direction:column;gap:14px">
 <div style="display:flex;align-items:center;gap:12px"><span style="background:${LIME};padding:5px 10px;font-size:13px;font-weight:600">Conscious Compass</span><span class="lbl" style="color:${SLATE}">Brand assessment</span></div>
 <h1 style="font-size:54px;line-height:1.02;font-weight:600;letter-spacing:-0.025em">${brand}</h1>
 ${ed("p", draft.coverLine, 'style="font-size:20px;line-height:1.35;font-weight:300;max-width:620px"')}
 <p style="font-size:13px;color:${SLATE}">Prepared for ${brand}${assessor ? ` by ${esc2(assessor)}` : ""} \xB7 ${esc2(month)}</p>
 </div>
 <div style="position:absolute;left:48px;right:48px;bottom:48px;display:flex;flex-direction:column;gap:12px"><span class="lbl" style="color:${SLATE}">In this report</span>
-<div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px">${contents.map(([t, n3]) => `<div style="display:flex;flex-direction:column;gap:6px;border-top:2px solid ${INK2};padding-top:10px"><span style="font-size:13.5px;font-weight:600;line-height:1.2;min-height:34px">${esc2(t)}</span><span style="font-size:10.5px;color:${SLATE}">Page ${n3}</span></div>`).join("")}</div></div>
+<div style="display:grid;grid-template-columns:repeat(${contents.length > 8 ? 6 : contents.length},minmax(0,1fr));gap:12px 12px">${contents.map(([t, n3]) => `<div style="display:flex;flex-direction:column;gap:6px;border-top:2px solid ${INK2};padding-top:10px"><span style="font-size:13.5px;font-weight:600;line-height:1.2;min-height:34px">${esc2(t)}</span><span style="font-size:10.5px;color:${SLATE}">Page ${n3}</span></div>`).join("")}</div></div>
 </section>`;
-  const compass = page(2, "The Conscious Compass", `
+  const compass = page(num7.compass, "The Conscious Compass", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">What the Compass is</span>
 <h1 class="h1">How you show up means something.</h1>
 <p class="lede">The Conscious Compass is Antenna Group's proprietary brand diagnostic. It measures the four foundations of an effective brand through eight conscious attributes, and shows where to act to grow your impact.</p></div>
@@ -100681,7 +100954,7 @@ ${ed("p", draft.coverLine, 'style="font-size:20px;line-height:1.35;font-weight:3
   const lensTiles = (input.lenses || []).map((l) => `<div style="border-top:3px solid ${LIME};padding-top:6px;display:flex;flex-direction:column;gap:3px"><span style="font-size:22px;font-weight:600;line-height:1">${l.score}</span><span style="font-size:8.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:rgba(255,255,255,0.75)">${esc2(l.name)}</span></div>`).join("");
   const avg = input.benchmark?.avg ?? null;
   const target = next ? next.min : 100;
-  const score = page(3, "Your score", `
+  const score = page(num7.score, "Your score", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Your Conscious Compass score</span>
 ${ed("h1", draft.headline, 'class="h1" style="font-size:32px"')}</div>
 <div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:270px 1fr;column-gap:20px;align-items:center">
@@ -100711,7 +100984,7 @@ ${ed("p", draft.summary, 'style="font-size:14px;line-height:1.5;font-weight:300;
 <div class="sec"><span class="sec-t">Where you sit on the maturity scale</span><span class="sec-m">${esc2(stage.name)} \xB7 ${input.overall} of 100</span></div>
 ${maturityStrip(input.overall)}
 <p style="font-size:11px;line-height:1.45;color:${SLATE};max-width:720px">${esc2(stage.description)}</p>`);
-  const attrs = page(4, "The eight attributes", `
+  const attrs = page(num7.attrs, "The eight attributes", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">The eight attributes</span>
 <h1 class="h1">What drives each score.</h1>
 <p class="lede">Together they show whether a brand leads its category, earns trust, is authentic, uses data, connects emotionally and has purpose. Your two strongest are marked.</p></div>
@@ -100721,7 +100994,7 @@ ${maturityStrip(input.overall)}
   }).join("")}</div>
 <div class="sec"><span class="sec-t">From strongest to weakest</span></div>
 ${bars(sorted.map(({ a, sc }) => ({ label: a.name, value: sc, strong: topTwo.has(a.id) })), { w: 470 })}`);
-  const found = page(5, "What we found", `
+  const found = page(num7.found, "What we found", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">What we found</span>
 <h1 class="h1">What is working, and what holds you back.</h1></div>
 <div class="g2c">
@@ -100739,13 +101012,66 @@ ${(() => {
 </div>` : `<div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Out of 100</span></div>
 <div class="g4">${(input.lenses || []).map((l) => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc2(l.name)}</span><span class="lens-n">${l.score}</span></div><span class="att-b"><span style="width:${l.score}%"></span></span><span class="lens-d">${esc2((FOUNDATIONS.find((f) => f[0] === l.name) || [])[1] || "")}</span></div>`).join("")}</div>`}
 ${draft.opportunity ? `<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start"><span class="lbl" style="color:${LIME};padding-top:4px">The biggest opportunity</span>${ed("p", draft.opportunity, 'style="font-size:17px;line-height:1.4;font-weight:500"')}</div>` : ""}`);
-  const outside = page(6, "The view from outside", `
+  const outside = page(num7.outside, "The view from outside", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">The view from outside</span>
 <h1 class="h1">How you show up beyond your own channels.</h1>
 ${draft.outside ? ed("p", draft.outside, 'class="lede"') : '<p class="lede">What buyers, search engines and AI engines see when they look for you or your category.</p>'}</div>
-${tiles.length ? `<div class="tiles">${tiles.map((t) => `<div class="tile"><span class="lbl" style="color:${SLATE}">${esc2(t.k)}</span><div style="display:flex;align-items:baseline;gap:6px"><span class="tile-f">${esc2(t.fig)}</span>${t.suffix ? `<span style="font-size:13px;color:${SLATE}">${esc2(t.suffix)}</span>` : ""}</div><p class="tile-l">${esc2(t.lede)}</p>${t.body}</div>`).join("")}</div>` : `<div class="tile" style="margin-top:8px"><p class="tile-l">This assessment did not include the view from outside.</p></div>`}
+${cmp.length ? (() => {
+    const cols = [cmp.some((r) => r.search != null) && ["search", "Share of search", "%"], cmp.some((r) => r.ai != null) && ["ai", "Named in AI answers", "%"]].filter(Boolean);
+    const pos = cmp.some((r) => r.positioning);
+    const max2 = Object.fromEntries(cols.map(([k]) => [k, Math.max(1, ...cmp.map((r) => r[k] || 0))]));
+    return `<div class="sec"><span class="sec-t">Against your competitors</span><span class="sec-m">${esc2(cols.map((c) => c[1]).join(" \xB7 "))}${pos ? `${cols.length ? " \xB7 " : ""}positioning` : ""}</span></div>
+${draft.compareLede ? ed("p", draft.compareLede, 'style="font-size:12.5px;line-height:1.45;max-width:720px"') : ""}
+<div class="cmp" style="grid-template-columns:150px ${cols.map(() => "118px").join(" ")} ${pos ? "minmax(0,1fr)" : ""}"><span class="cmp-h">Company</span>${cols.map((c) => `<span class="cmp-h">${esc2(c[1])}</span>`).join("")}${pos ? '<span class="cmp-h">How they position themselves</span>' : ""}
+${cmp.map((r) => `<span class="cmp-n${r.brand ? " b" : ""}">${esc2(r.name)}</span>${cols.map(([k]) => r[k] == null ? '<span class="cmp-v" style="color:#8A959C">Not measured</span>' : `<span class="cmp-v"><span class="cmp-bar"><span style="width:${((r[k] || 0) / max2[k] * 100).toFixed(0)}%;background:${r.brand ? INK2 : "#A9AEB3"}"></span></span><b>${r[k]}%</b></span>`).join("")}${pos ? `<span class="cmp-p">${esc2(clip6(r.positioning, 130)) || '<span style="color:#8A959C">Not reviewed</span>'}</span>` : ""}`).join("")}</div>`;
+  })() : ""}
+${tilesLeft().length ? `<div class="tiles">${tilesLeft().map((t) => `<div class="tile"><span class="lbl" style="color:${SLATE}">${esc2(t.k)}</span><div style="display:flex;align-items:baseline;gap:6px"><span class="tile-f">${esc2(t.fig)}</span>${t.suffix ? `<span style="font-size:13px;color:${SLATE}">${esc2(t.suffix)}</span>` : ""}</div><p class="tile-l">${esc2(t.lede)}</p>${t.body}</div>`).join("")}</div>` : cmp.length ? "" : `<div class="tile" style="margin-top:8px"><p class="tile-l">This assessment did not include the view from outside.</p></div>`}
 ${draft.implications.length ? `<div style="background:${SAND2};padding:16px 20px;display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${SLATE}">What this means for you</span>${draft.implications.map((x, i) => `<div style="display:flex;gap:12px;align-items:baseline"><span style="font-size:15px;font-weight:600">${i + 1}</span>${ed("p", x, 'style="font-size:12.5px;line-height:1.45"')}</div>`).join("")}</div>` : ""}`);
-  const recs = page(7, "What to do next", `
+  const aiPage = !has.ai ? "" : page(num7.ai, "What AI tells your buyers", `
+<div class="ph"><span class="lbl" style="color:${SLATE}">What AI tells your buyers</span>
+<h1 class="h1">What AI says about you.</h1>
+${ed("p", draft.aiLede || "More buyers now ask AI assistants before they ask a supplier. This is what the main engines say when they are asked about you.", 'class="lede"')}</div>
+${draft.aiViews.length ? `<div class="sec"><span class="sec-t">In their words</span><span class="sec-m">${draft.aiViews.length} AI engines</span></div>
+<div class="${draft.aiViews.length > 4 ? "g3" : "g2"}" style="gap:14px 20px">${draft.aiViews.map((v) => `<div class="aiv"><span class="lbl" style="color:${SLATE}">${esc2(v.engine)}</span>${v.says ? ed("p", v.says, 'class="aiv-s"') : ""}${v.quote ? `<p class="aiv-q">\u201C${esc2(v.quote)}\u201D</p>` : ""}</div>`).join("")}</div>` : ""}
+${conv ? (() => {
+    const pts2 = conv.points.filter((p) => p.n > 0).slice(0, 9);
+    const names = Object.fromEntries(AI_ENGINES.map((e) => [e.key, e.name]));
+    return `<div class="sec"><span class="sec-t">How each engine rates you</span><span class="sec-m">Out of 10, question by question \xB7 agreement ${conv.index ?? "-"}/100</span></div>
+<div class="heat" style="grid-template-columns:170px repeat(${conv.engineKeys.length},minmax(0,1fr)) 64px"><span></span>${conv.engineKeys.map((k) => `<span class="heat-h">${esc2(names[k] || k)}</span>`).join("")}<span class="heat-h">Agree?</span>
+${pts2.map((p) => `<span class="heat-l">${esc2(p.label)}</span>${conv.engineKeys.map((k) => {
+      const v = p.scores[k];
+      return v == null ? '<span class="heat-c" style="background:#F4F3F0;color:#8A959C">-</span>' : `<span class="heat-c" style="background:rgba(14,22,29,${(0.08 + v / 10 * 0.82).toFixed(2)});color:${v >= 5 ? "#FFFFFF" : INK2}">${v}</span>`;
+    }).join("")}<span class="heat-a">${p.agreement === "diverge" ? "Split" : p.agreement === "mixed" ? "Mixed" : p.agreement ? "Agree" : "-"}</span>`).join("")}</div>`;
+  })() : ""}
+${o.aiAccuracy?.errors?.length ? `<div class="sec"><span class="sec-t">What they get wrong</span><span class="sec-m">Checked against your own website</span></div>
+${o.aiAccuracy.errors.slice(0, 3).map((e) => `<div class="acc"><span class="tag" style="background:${e.severity === "high" ? INK2 : LIME};color:${e.severity === "high" ? "#FFFFFF" : INK2}">${esc2({ wrong: "Wrong", outdated: "Out of date", confused: "Mix-up" }[e.kind] || "Wrong")}</span><div style="display:flex;flex-direction:column;gap:3px"><p style="font-size:12.5px;font-weight:600;line-height:1.35">${esc2(clip6(clientVoice(e.claim), 160))}</p>${e.engineQuote ? `<p style="font-size:11px;line-height:1.4"><b>AI says:</b> \u201C${esc2(clip6(e.engineQuote, 170))}\u201D</p>` : ""}${e.siteQuote ? `<p style="font-size:11px;line-height:1.4;color:${SLATE}"><b style="color:${INK2}">Your website says:</b> \u201C${esc2(clip6(e.siteQuote, 170))}\u201D</p>` : ""}</div></div>`).join("")}` : ""}
+${draft.aiIdeal || audit?.centralProposition ? `<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start"><span class="lbl" style="color:${LIME};padding-top:4px">What you would want them to say</span>${ed("p", draft.aiIdeal || clientVoice(audit.centralProposition), 'style="font-size:17px;line-height:1.4;font-weight:500"')}</div>` : ""}`);
+  const webPage = !has.web ? "" : page(num7.web, "Your website and messaging", `
+<div class="ph"><span class="lbl" style="color:${SLATE}">Your website and messaging</span>
+<h1 class="h1">What your website says about you.</h1>
+${ed("p", draft.webLede || clip6(clientVoice(audit.summary), 340), 'class="lede"')}</div>
+${audit.centralProposition ? `<div style="background:${SAND2};padding:18px 22px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start"><span class="lbl" style="color:${SLATE};padding-top:4px">Your central proposition today</span><div style="display:flex;flex-direction:column;gap:6px"><p style="font-size:17px;line-height:1.35;font-weight:600">\u201C${esc2(clip6(clientVoice(audit.centralProposition), 200))}\u201D</p>${audit.propositionVerdict ? ed("p", clip6(clientVoice(audit.propositionVerdict), 220), 'style="font-size:11.5px;line-height:1.45;color:#353E48"') : ""}</div></div>` : ""}
+<div class="sec"><span class="sec-t">Twelve measures of your copy</span><span class="sec-m">Out of 10 \xB7 overall ${audit.overall}</span></div>
+<div class="g2 wide" style="gap:4px 28px">${[audit.scores.slice(0, 6), audit.scores.slice(6, 12)].map((col) => `<div class="bars">${barRows(col.map((x) => ({ label: x.label, value: x.score ?? 0, strong: (audit.strongest || []).includes(x.id) })), { max: 10, w: null })}</div>`).join("")}</div>
+<p style="font-size:10.5px;color:${SLATE}">Strongest in dark. Scored by the same twelve measures for every brand, so results can be compared.</p>
+${(audit.copy || []).length ? `<div class="sec"><span class="sec-t">How it could read</span><span class="sec-m">Illustrative rewrites</span></div>
+<div class="g2">${audit.copy.slice(0, 2).map((c) => `<div class="rw"><span class="lbl" style="color:${SLATE}">${esc2(COPY_KIND_WORDS[c.kind] || "Rewrite")}</span>${c.original ? `<p class="rw-o"><b>Today:</b> ${esc2(clip6(c.original, 170))}</p>` : ""}<p class="rw-p">${esc2(clip6(c.proposed, 200))}</p>${c.why ? `<p class="rw-w">${esc2(clip6(clientVoice(c.why), 150))}</p>` : ""}</div>`).join("")}</div>` : ""}
+${(audit.recommendations || []).length ? `<div class="sec"><span class="sec-t">Where to start</span><span class="sec-m">From the copy audit</span></div>
+<div class="g3">${audit.recommendations.slice(0, 3).map((r, i) => `<div style="border-top:3px solid ${i === 0 ? LIME : INK2};padding-top:8px;display:flex;flex-direction:column;gap:4px"><p style="font-size:13px;font-weight:600;line-height:1.25">${esc2(clip6(clientVoice(r.title), 70))}</p><p style="font-size:10.5px;line-height:1.42">${esc2(clip6(clientVoice(r.detail), 170))}</p></div>`).join("")}</div>` : ""}`);
+  const susPage = !has.sus ? "" : page(num7.sus, "Your sustainability story", `
+<div class="ph"><span class="lbl" style="color:${SLATE}">Your sustainability story</span>
+<h1 class="h1">How you tell your sustainability story.</h1>
+${ed("p", draft.sustainLede || clip6(clientVoice(thesis?.summary || green?.summary), 340), 'class="lede"')}</div>
+${thesis?.verdict ? `<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:18px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:center"><div style="display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${LIME}">The verdict</span><span style="font-size:22px;font-weight:600;line-height:1.1">${esc2(thesis.verdict.label)}</span></div><div style="display:flex;flex-direction:column;gap:8px"><p style="font-size:13px;line-height:1.45">${esc2(clientVoice(thesis.verdict.meaning))}</p><div style="display:flex;gap:8px">${[["Progress", thesis.progress], ["Voice", thesis.voice]].filter((x) => x[1]).map(([k, v]) => `<span style="border:1px solid rgba(255,255,255,0.4);padding:2px 8px;font-size:10px"><b>${k}:</b> ${esc2(v)}</span>`).join("")}</div></div></div>` : ""}
+${thesis ? `<div class="sec"><span class="sec-t">Six principles of a story that travels</span><span class="sec-m">Breaking through \xB7 Surfacing \xB7 Buried</span></div>
+<div class="g3" style="gap:12px 20px">${THESIS_TENETS.map((t) => {
+    const e = thesis.tenets?.[t.id];
+    return `<div class="ten"><span class="ten-t">${esc2(t.name)}</span>${tenetChip(e?.level)}${e?.reason ? `<p class="ten-d">${esc2(clip6(clientVoice(e.reason), 170))}</p>` : ""}</div>`;
+  }).join("")}</div>` : ""}
+${green ? `<div class="sec"><span class="sec-t">Green claims to check</span><span class="sec-m">${green.counts.high} high \xB7 ${green.counts.medium} medium \xB7 ${green.counts.low} low risk</span></div>
+${green.claims.slice(0, 3).map((c) => `<div class="acc"><span class="tag" style="background:${c.risk === "high" ? INK2 : LIME};color:${c.risk === "high" ? "#FFFFFF" : INK2}">${esc2(c.risk)} risk</span><div style="display:flex;flex-direction:column;gap:3px"><p style="font-size:12.5px;font-weight:600;line-height:1.35">\u201C${esc2(clip6(c.quote, 160))}\u201D</p>${c.why ? `<p style="font-size:11px;line-height:1.4">${esc2(clip6(clientVoice(c.why), 170))}</p>` : ""}${c.fix ? `<p style="font-size:11px;line-height:1.4;color:${SLATE}"><b style="color:${INK2}">A safer way to say it:</b> ${esc2(clip6(clientVoice(c.fix), 160))}</p>` : ""}</div></div>`).join("")}
+<p style="font-size:10px;color:${SLATE}">Screened against the FTC Green Guides, EU rules and the UK Green Claims Code. A risk screen, not legal advice.</p>` : ""}`);
+  const recs = page(num7.recs, "What to do next", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Where to focus</span>
 <h1 class="h1">What to do next.</h1></div>
 <div class="g2">${draft.recommendations.map((r, i) => `<div class="rec"><span class="rec-n">${String(i + 1).padStart(2, "0")}</span>${ed("p", r.title, 'class="rec-t"')}${r.attributes.length ? `<span class="tag">${esc2(r.attributes.join(" \xB7 "))}</span>` : ""}${ed("p", r.text, 'class="rec-d"')}${r.firstStep ? `<p class="rec-f"><b>First step:</b> <span contenteditable="true">${esc2(r.firstStep)}</span></p>` : ""}</div>`).join("")}</div>
@@ -100753,7 +101079,7 @@ ${draft.implications.length ? `<div style="background:${SAND2};padding:16px 20px
 <div class="g3">${draft.roadmap.map((x, i) => `<div style="border-top:4px solid ${i === 0 ? LIME : INK2};padding-top:9px;display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${SLATE}">${esc2(x.when)}</span>${ed("p", x.title, 'style="font-size:14px;font-weight:600"')}${ed("p", x.text, 'style="font-size:11px;line-height:1.42"')}</div>`).join("")}</div>
 <div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start;margin-top:6px"><span class="lbl" style="color:${LIME};padding-top:3px">How we would start</span>${ed("p", draft.nextSteps, 'style="font-size:15px;line-height:1.45;font-weight:500"')}</div>`);
   const questions = (input.audienceIdeas || []).flatMap((x) => (x.questions || []).slice(0, 1)).filter(Boolean).slice(0, 4);
-  const stories = page(8, "Story ideas", `
+  const stories = page(num7.stories, "Story ideas", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Story ideas</span>
 <h1 class="h1">Stories worth telling.</h1>
 <p class="lede">Ideas drawn from what your audiences are asking and what we found you already do. Each is a starting point for content, media and social, not a finished campaign.</p></div>
@@ -100764,7 +101090,7 @@ ${questions.length ? `<div style="background:${SAND2};padding:16px 20px;display:
 <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:24px;align-items:end"><div style="display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${LIME}">HOWL by Antenna \xB7 Thought starters</span><p style="font-size:18px;line-height:1.3;font-weight:600">Most brands have more to say than the world has heard.</p></div><p style="font-size:11px;line-height:1.5;color:rgba(255,255,255,0.85)">HOWL is Antenna Group's sub-brand for bold earned creative: ideas built on what you actually do, designed to make journalists, creators and communities want to talk about you.</p></div>
 ${draft.starters.length ? `<p style="font-size:11px;line-height:1.4;font-style:italic;color:${LIME}">Thought starters: early ideas to explore together, not finished campaigns.</p><div style="display:grid;grid-template-columns:repeat(${draft.starters.length},minmax(0,1fr));gap:18px">${draft.starters.map((x) => `<div style="border-top:3px solid ${LIME};padding-top:9px;display:flex;flex-direction:column;gap:6px">${ed("p", x.idea, 'style="font-size:12.5px;line-height:1.4;font-weight:600"')}${x.builtOn ? `<p style="font-size:10.5px;line-height:1.4;color:rgba(255,255,255,0.8)"><b style="color:#FFFFFF">Built on:</b> <span contenteditable="true">${esc2(x.builtOn)}</span></p>` : ""}${x.change ? `<p style="font-size:10.5px;line-height:1.4;color:rgba(255,255,255,0.8)"><b style="color:#FFFFFF">What it changes:</b> <span contenteditable="true">${esc2(x.change)}</span></p>` : ""}</div>`).join("")}</div>` : ""}
 </div>`);
-  const caps = page(9, "About Antenna Group", `
+  const caps = page(num7.caps, "About Antenna Group", `
 <div class="tx-ember" style="background-color:#2A2622;color:#FFFFFF;padding:20px 22px 16px;display:flex;flex-direction:column;gap:10px">
 <div style="display:flex;flex-direction:column;gap:2px"><span class="lbl" style="color:${LIME}">Our approach</span><span style="font-size:27px;font-weight:600;letter-spacing:-0.02em;line-height:1.1">Built around your team</span></div>
 <div style="display:grid;grid-template-columns:160px 1fr;gap:14px">
@@ -100831,18 +101157,24 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .att{display:flex;flex-direction:column;gap:4px;border-top:1px solid ${HAIR};padding-top:9px}.att-h{display:flex;justify-content:space-between;align-items:baseline}.att-t{font-size:15px;font-weight:600}.att-n{font-size:22px;font-weight:600;line-height:1}.att-s{font-size:9.5px;font-weight:600;color:${SLATE};letter-spacing:0.02em}.att-b{height:5px;background:#ECEBE7;position:relative}.att-b span{position:absolute;left:0;top:0;bottom:0;background:${INK2}}.att-d{font-size:11px;line-height:1.42}
 .bar{display:flex;align-items:center;gap:12px;font-size:11.5px;min-height:20px}.bar-l{width:150px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar-l.b{font-weight:600}.bar-t{height:7px;background:#ECEBE7;position:relative;flex:none}.bar-t span{position:absolute;left:0;top:0;bottom:0}.bar-v{font-weight:600;width:42px}.bar-n{font-size:10px;color:${SLATE}}
 .pt{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid ${HAIR}}.pt-n{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}.pt-t{font-size:13.5px;font-weight:600;line-height:1.25;margin-bottom:3px}.pt-d{font-size:11.5px;line-height:1.45}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}.tile{min-width:0;border-top:2px solid ${INK2};padding-top:9px;display:flex;flex-direction:column;gap:5px}.bar-t.fx{flex:1 1 auto;min-width:40px}.tiles .bar{gap:10px}.tiles .bar-v{width:36px;flex:none}.tiles .bar-n{flex:none;width:34px}.tile-f{font-size:34px;font-weight:600;letter-spacing:-0.025em;line-height:1}.tile-l{font-size:11px;line-height:1.42;color:${SLATE}}.tile-li{font-size:11px;line-height:1.4}.tiles .bar-l{width:122px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}.tile{min-width:0;border-top:2px solid ${INK2};padding-top:9px;display:flex;flex-direction:column;gap:5px}.bar-t.fx{flex:1 1 auto;min-width:40px}.tiles .bar{gap:10px}.tiles .bar-v{width:36px;flex:none}.tiles .bar-n{flex:none;width:34px}.tile-f{font-size:34px;font-weight:600;letter-spacing:-0.025em;line-height:1}.tile-l{font-size:11px;line-height:1.42;color:${SLATE}}.tile-li{font-size:11px;line-height:1.4}.tiles .bar-l{width:122px}.wide .bar-l{width:172px}.wide .bar-t.fx{flex:1 1 auto}
 .rec{display:flex;flex-direction:column;gap:6px;border-top:1px solid ${HAIR};padding-top:10px}.rec-n{font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:1}.rec-t{font-size:15px;font-weight:600}.rec-d{font-size:11.5px;line-height:1.45}.tag{align-self:flex-start;background:${LIME};padding:1px 6px;font-size:8.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase}
 .cap{display:flex;flex-direction:column;font-size:10.5px;line-height:1.4;margin-top:4px}.cap-r{display:grid;grid-template-columns:200px minmax(0,1fr);border-bottom:1px solid ${HAIR}}.cap-r>div{padding:7px 14px}.cap-r>div:first-child{background:${SAND2}}.cap-h{border-bottom:2px solid ${INK2}}.cap-h .lbl{color:${SLATE}}
 .coh{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.coh-s{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-top:3px solid ${HAIR};font-size:10px;line-height:1.2;color:${SLATE}}.coh-s span:first-child{font-size:15px;font-weight:600}.coh-s.done{border-top-color:${INK2};color:${INK2}}.coh-s.on{background:${LIME};border-top-color:${INK2};color:${INK2};font-weight:600}
 .mo{position:relative;flex:none;margin-top:4px}.mo-sq{position:absolute;background:${LIME};color:${INK2};display:flex;align-items:center;justify-content:center}.mo-l{position:absolute;display:flex;flex-direction:column;gap:2px}.mo-t{font-size:13px;font-weight:600;line-height:1.15}.mo-d{font-size:9.5px;line-height:1.35;color:rgba(255,255,255,0.88)}.mo-c{position:absolute;width:76px;height:76px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;font-weight:600;line-height:1.15}.mo-call{position:absolute;width:250px;font-size:11px;font-style:italic;font-weight:600;line-height:1.3;color:${LIME}}
 .capg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px}.capg>div{display:flex;flex-direction:column;gap:2px;border-top:1px solid ${HAIR};padding:7px 0;font-size:10px;line-height:1.36}.capg b{font-size:12px;font-weight:600}
+.cmp{display:grid;column-gap:14px;font-size:11px;line-height:1.35;align-items:center}.cmp>span{padding:6px 0;border-bottom:1px solid ${HAIR}}.cmp-h{font-size:9px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:${SLATE};border-bottom:2px solid ${INK2}!important}.cmp-n{font-weight:500}.cmp-n.b{font-weight:700}.cmp-v{display:flex;align-items:center;gap:8px}.cmp-bar{flex:1;height:6px;background:#ECEBE7;position:relative}.cmp-bar span{position:absolute;left:0;top:0;bottom:0}.cmp-v b{width:32px;font-weight:600}.cmp-p{font-size:10.5px;color:#353E48}
+.aiv{display:flex;flex-direction:column;gap:5px;border-top:2px solid ${INK2};padding-top:8px}.aiv-s{font-size:12.5px;font-weight:600;line-height:1.35}.aiv-q{font-size:11px;line-height:1.45;font-style:italic;border-left:3px solid ${LIME};padding-left:9px;color:#353E48}
+.heat{display:grid;gap:3px;font-size:10.5px}.heat-h{font-size:9px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:${SLATE};text-align:center;padding-bottom:3px}.heat-l{font-size:11px;padding:5px 0}.heat-c{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;min-height:24px}.heat-a{font-size:10px;color:${SLATE};display:flex;align-items:center;padding-left:6px}
+.acc{display:grid;grid-template-columns:86px 1fr;gap:12px;align-items:start;border-top:1px solid ${HAIR};padding-top:9px}.acc .tag{text-align:center}
+.rw{display:flex;flex-direction:column;gap:6px;border-top:2px solid ${INK2};padding-top:9px}.rw-o{font-size:11px;line-height:1.42;color:${SLATE}}.rw-o b{color:${INK2}}.rw-p{font-size:14px;line-height:1.35;font-weight:600;border-left:3px solid ${LIME};padding-left:10px}.rw-w{font-size:10.5px;line-height:1.4;color:${SLATE}}
+.ten{display:flex;flex-direction:column;gap:5px;border-top:1px solid ${HAIR};padding-top:8px}.ten-t{font-size:13px;font-weight:600;line-height:1.25}.ten-d{font-size:10.5px;line-height:1.4}
 [contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
 .bar-top{position:sticky;top:0;z-index:5;background:${INK2};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK2};border:0;padding:8px 14px;cursor:pointer}
 @media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
 </style></head><body>
-<div class="bar-top"><span>Report draft for ${brand}: ${DRAFT_PAGES} pages. Click any text to edit it, then save as PDF.</span><button type="button" onclick="window.print()">Save as PDF</button></div>
-${cover}${compass}${score}${attrs}${found}${outside}${recs}${stories}${caps}${back}
+<div class="bar-top"><span>Report draft for ${brand}: ${plan.length + 2} pages. Click any text to edit it, then save as PDF.</span><button type="button" onclick="window.print()">Save as PDF</button></div>
+${cover}${compass}${score}${attrs}${found}${outside}${aiPage}${webPage}${susPage}${recs}${stories}${caps}${back}
 <script>
 // Balance each page: spare space is shared between its sections, up to a
 // limit, rather than left at the foot; a page that runs over (after an edit)
@@ -101792,178 +102124,6 @@ async function fetchYouTubeDeep({ brand, website = "", channelUrl = "" }, fetchI
 
 // src/App.jsx
 init_grokAudits();
-
-// src/lib/aiConvergence.js
-var CONVERGENCE_FROM = "2.18";
-var MIN_ENGINES = 3;
-var AI_ENGINES = [
-  { key: "claude", name: "Claude" },
-  { key: "chatgpt", name: "ChatGPT" },
-  { key: "gemini", name: "Gemini" },
-  { key: "perplexity", name: "Perplexity" },
-  { key: "copilot", name: "Copilot" },
-  { key: "grok", name: "Grok" }
-];
-var QUERY_POINTS = [
-  { id: "understanding", label: "Brand understanding", attrs: ["COGENT"] },
-  { id: "purpose", label: "Purpose and mission", attrs: ["VISIONARY"] },
-  { id: "howTheyWork", label: "How they work", attrs: ["INTENTIONAL"] },
-  { id: "personality", label: "Personality and voice", attrs: ["SENTIENT"] },
-  { id: "values", label: "Values", attrs: ["REFLECTIVE"] },
-  { id: "reputation", label: "Reputation", attrs: ["INTENTIONAL", "AWARE"] },
-  { id: "authenticity", label: "Authenticity", attrs: ["REFLECTIVE"] },
-  { id: "relevance", label: "Relevance", attrs: ["AWARE", "AWAKE"] },
-  { id: "findability", label: "Digital presence and findability", attrs: ["COGENT"] }
-];
-var LEGACY_QUERY_POINTS = [
-  ...QUERY_POINTS.slice(0, 5),
-  { id: "reputation", label: "Reputation", attrs: ["AWARE"] },
-  { id: "authenticity", label: "Authenticity", attrs: ["REFLECTIVE"] },
-  { id: "credibility", label: "Credibility", attrs: ["INTENTIONAL"] },
-  QUERY_POINTS[8]
-];
-var hasScore = (engineScores, id) => Object.values(engineScores?.engines || {}).some((e) => e?.scores?.[id] != null);
-var queryPointsFor = (engineScores) => hasScore(engineScores, "credibility") && !hasScore(engineScores, "relevance") ? LEGACY_QUERY_POINTS : QUERY_POINTS;
-function modifierForSpread(spread) {
-  if (spread == null) return 0;
-  if (spread <= 1) return 2;
-  if (spread <= 2) return 1;
-  if (spread <= 3) return 0;
-  if (spread <= 4) return -1.5;
-  if (spread <= 5) return -3;
-  return -4;
-}
-var agreementLabel = (spread) => spread == null ? null : spread <= 2 ? "converge" : spread <= 4 ? "mixed" : "diverge";
-var clampScore = (v) => {
-  const n3 = Math.round(Number(v));
-  return Number.isFinite(n3) && n3 >= 1 && n3 <= 10 ? n3 : null;
-};
-function engineScoringPrompt(brand, answers) {
-  const blocks = answers.map((a) => `=== ${a.name.toUpperCase()} ===
-${String(a.text || "").slice(0, 9e3)}`).join("\n\n");
-  return `Below are answers from ${answers.length} AI engines, each asked the same nine questions about ${brand}: 1 Brand understanding, 2 Purpose and mission, 3 How they work, 4 Personality and voice, 5 Values, 6 Reputation (including credibility), 7 Authenticity, 8 Relevance, 9 Digital presence and findability.
-
-Score each engine's answer to each question from 1 to 10 for how clear, specific, well-evidenced and favorable a picture of the brand that engine gives on that question:
-- 9 to 10: a clear, specific picture backed by named evidence, and favorable.
-- 6 to 8: a reasonable picture with some specifics, or a clear but mixed one.
-- 3 to 5: vague, generic, thin or noticeably mixed.
-- 1 to 2: nothing found, the wrong entity, or a clearly negative picture.
-Judge each engine only on its own answer. Do not smooth the scores toward each other: if two engines say different things, the scores should differ. If an engine did not answer a question, give null.
-
-Also give, for each engine: its own AI Discoverability Score if it stated one (else null); whether it confused the brand with another entity (true or false); and one sentence on what that engine's answer says about the brand, in plain words.
-Then, for each question, one sentence on where the engines agree or differ.
-
-Return ONLY JSON:
-{"engines":{"<engine name>":{"scores":{"understanding":n,"purpose":n,"howTheyWork":n,"personality":n,"values":n,"reputation":n,"authenticity":n,"relevance":n,"findability":n},"discoverability":n|null,"confused":false,"headline":"..."}},"notes":{"understanding":"...","purpose":"...","howTheyWork":"...","personality":"...","values":"...","reputation":"...","authenticity":"...","relevance":"...","findability":"..."}}
-
-${blocks}`;
-}
-function parseEngineScores(text, keys = AI_ENGINES.map((e) => e.key)) {
-  const m = String(text || "").match(/\{[\s\S]*\}/);
-  if (!m) return null;
-  let j;
-  try {
-    j = JSON.parse(m[0]);
-  } catch {
-    return null;
-  }
-  const byName = Object.fromEntries(Object.entries(j.engines || {}).map(([k, v]) => [k.toLowerCase().replace(/[^a-z]/g, ""), v]));
-  const engines = {};
-  AI_ENGINES.filter((e) => keys.includes(e.key)).forEach((e) => {
-    const v = byName[e.key] || byName[e.name.toLowerCase().replace(/[^a-z]/g, "")];
-    if (!v) return;
-    const scores = Object.fromEntries(QUERY_POINTS.map((p) => [p.id, clampScore(v.scores?.[p.id])]));
-    if (!Object.values(scores).some((x) => x != null)) return;
-    engines[e.key] = {
-      scores,
-      discoverability: clampScore(v.discoverability),
-      confused: v.confused === true,
-      headline: String(v.headline || "").replace(/[—–]/g, "-").trim().slice(0, 300)
-    };
-  });
-  if (!Object.keys(engines).length) return null;
-  const notes = Object.fromEntries(QUERY_POINTS.map((p) => [p.id, String(j.notes?.[p.id] || "").replace(/[—–]/g, "-").trim().slice(0, 300)]));
-  return { engines, notes, scoredAt: (/* @__PURE__ */ new Date()).toISOString() };
-}
-function convergenceFrom(engineScores) {
-  const engines = engineScores?.engines || {};
-  const keys = AI_ENGINES.map((e) => e.key).filter((k) => engines[k]);
-  const points = queryPointsFor(engineScores).map((p) => {
-    const scores = Object.fromEntries(keys.map((k) => [k, engines[k].scores?.[p.id] ?? null]));
-    const vals = Object.values(scores).filter((v) => v != null);
-    const enough = vals.length >= MIN_ENGINES;
-    const min2 = vals.length ? Math.min(...vals) : null;
-    const max2 = vals.length ? Math.max(...vals) : null;
-    const spread = enough ? max2 - min2 : null;
-    const mean = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 : null;
-    return { id: p.id, label: p.label, attrs: p.attrs, scores, n: vals.length, min: min2, max: max2, mean, spread, agreement: agreementLabel(spread), modifier: modifierForSpread(spread), note: engineScores?.notes?.[p.id] || "" };
-  });
-  const measured = points.filter((p) => p.spread != null);
-  const applies = keys.length >= MIN_ENGINES && measured.length > 0;
-  const avgSpread = measured.length ? measured.reduce((a, p) => a + p.spread, 0) / measured.length : null;
-  const index = avgSpread == null ? null : Math.round(100 - avgSpread / 9 * 100);
-  const modifiers = {};
-  if (applies) {
-    const byAttr = {};
-    measured.forEach((p) => p.attrs.forEach((a) => {
-      (byAttr[a] = byAttr[a] || []).push(p.modifier);
-    }));
-    Object.entries(byAttr).forEach(([a, mods]) => {
-      modifiers[a] = Math.round(mods.reduce((x, y) => x + y, 0) / mods.length);
-    });
-  }
-  const confused = keys.filter((k) => engines[k].confused);
-  return { engineKeys: keys, points, index, avgSpread: avgSpread == null ? null : Math.round(avgSpread * 10) / 10, applies, modifiers, confused };
-}
-var versionAtLeast2 = (v, min2) => {
-  const a = String(v || "").split(".").map(Number);
-  const b = min2.split(".").map(Number);
-  if (!v || a.some(Number.isNaN)) return false;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const d = (a[i] || 0) - (b[i] || 0);
-    if (d) return d > 0;
-  }
-  return true;
-};
-function applyAiConvergence(scores, engineScores, frameworkVersion = null) {
-  if (!scores || !versionAtLeast2(frameworkVersion, CONVERGENCE_FROM)) return scores;
-  const conv = convergenceFrom(engineScores);
-  const out = { ...scores };
-  if (conv.applies) {
-    Object.entries(conv.modifiers).forEach(([id, mod]) => {
-      const e = out[id];
-      if (!e || typeof e.score !== "number" || !mod) return;
-      const score = Math.max(0, Math.min(100, e.score + mod));
-      out[id] = { ...e, aiConvergenceApplied: score - e.score, score };
-    });
-  }
-  out.aiConvergence = {
-    applies: conv.applies,
-    index: conv.index,
-    avgSpread: conv.avgSpread,
-    modifiers: conv.modifiers,
-    engines: conv.engineKeys,
-    points: conv.points.map((p) => ({ id: p.id, label: p.label, scores: p.scores, spread: p.spread, agreement: p.agreement, note: p.note })),
-    headlines: Object.fromEntries(conv.engineKeys.map((k) => [k, engineScores.engines[k].headline || ""])),
-    confused: conv.confused
-  };
-  return out;
-}
-function convergencePromptBlock(engineScores) {
-  const conv = convergenceFrom(engineScores);
-  if (!conv.engineKeys.length) return "";
-  const name = (k) => AI_ENGINES.find((e) => e.key === k)?.name || k;
-  const rows = conv.engineKeys.map((k) => {
-    const e = engineScores.engines[k];
-    return `- ${name(k)}: ${queryPointsFor(engineScores).map((p) => `${p.label} ${e.scores[p.id] ?? "-"}`).join(", ")}.${e.confused ? " Confused the brand with another entity." : ""} ${e.headline}`;
-  });
-  const agree = conv.points.filter((p) => p.spread != null).map((p) => `- ${p.label}: spread ${p.spread} (${p.agreement})${p.note ? `. ${p.note}` : ""}`);
-  return `AI ENGINES, QUESTION BY QUESTION (each engine's answer scored 1 to 10 per question; every engine below must be considered):
-${rows.join("\n")}
-AGREEMENT BETWEEN THE ENGINES${conv.index != null ? ` (convergence index ${conv.index} of 100)` : ""}:
-${agree.join("\n") || "- Fewer than three engines answered: agreement is not measured."}
-Score on the findings first: what the engines and the other sources say about the brand. Then treat agreement as evidence in its own right. Engines that converge are reading a strong, consistent signal: credit it in the attributes those questions measure. Engines that diverge are reading a weak or contradictory one: count it against them, and say so in the rationale. A small adjustment for agreement is applied in code after scoring; do not add one yourself.`;
-}
 
 // src/lib/aiEngineChart.js
 var ENGINE_COLORS = { claude: "#257de0", chatgpt: "#f47230", gemini: "#00b894", perplexity: "#f2a600", copilot: "#ee7fac", grok: "#008a17" };
@@ -103952,7 +104112,7 @@ var ECO_COPY = {
   scoresOnly: "Built from the scores alone. Rescore to ground these in the brand's own evidence."
 };
 var NAMES = { AWAKE: "Awake", SENTIENT: "Sentient", AWARE: "Aware", VISIONARY: "Visionary", COGENT: "Cogent" };
-var clean3 = (v, n3 = 400) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
+var clean4 = (v, n3 = 400) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
 var num5 = (v) => v === null || v === void 0 || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
 var listJoin = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 function pickLevers(attrs = {}, max2 = 3) {
@@ -103961,9 +104121,9 @@ function pickLevers(attrs = {}, max2 = 3) {
 function parseOpportunity(raw) {
   if (!raw || typeof raw !== "object") return null;
   const seen = /* @__PURE__ */ new Set();
-  const opportunities = (Array.isArray(raw.opportunities) ? raw.opportunities : []).map((o) => ({ attribute: String(o?.attribute || "").trim().toUpperCase(), truth: clean3(o?.truth, 240), idea: clean3(o?.idea, 260), change: clean3(o?.change, 200) })).filter((o) => LEVER_ORDER.includes(o.attribute) && o.idea && !seen.has(o.attribute) && seen.add(o.attribute)).slice(0, 3);
-  const sortFirst = (Array.isArray(raw.sortFirst) ? raw.sortFirst : []).map((s5) => clean3(s5, 240)).filter(Boolean).slice(0, 3);
-  const opening = clean3(raw.opening, 260);
+  const opportunities = (Array.isArray(raw.opportunities) ? raw.opportunities : []).map((o) => ({ attribute: String(o?.attribute || "").trim().toUpperCase(), truth: clean4(o?.truth, 240), idea: clean4(o?.idea, 260), change: clean4(o?.change, 200) })).filter((o) => LEVER_ORDER.includes(o.attribute) && o.idea && !seen.has(o.attribute) && seen.add(o.attribute)).slice(0, 3);
+  const sortFirst = (Array.isArray(raw.sortFirst) ? raw.sortFirst : []).map((s5) => clean4(s5, 240)).filter(Boolean).slice(0, 3);
+  const opening = clean4(raw.opening, 260);
   if (!opportunities.length) return null;
   return { opening, opportunities, sortFirst };
 }
@@ -105898,7 +106058,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.9.5";
+var APP_VERSION = "5.9.6";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -114689,6 +114849,8 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
         outsideIn: Object.keys(outsideIn).length ? outsideIn : null,
         copyAudit: assessments.website?.copyAudit || null,
         audienceIdeas: clientAudienceQuestions(scores?.audienceQuestions)?.ideas || [],
+        aiAnswers: Object.fromEntries(AI_ENGINES.map((e) => [e.key, assessments.aiReputation?.[`${e.key}Manual`] || ""])),
+        sustainability: scores?.sustainabilityNarrative || null,
         eco: scores?.earnedCreativeOpportunity || null,
         convergence: assessments.aiReputation?.engineScores ? convergenceFrom(assessments.aiReputation.engineScores) : null,
         recommendations: recommendations.slice(0, 6).map((r) => ({ title: r.title, description: r.description, impact: r.impact })),
@@ -114696,7 +114858,7 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
       };
       let raw = null;
       try {
-        raw = await callClaude(draftPrompt(input), apiKey, null, [], 0, true, 4e3);
+        raw = await callClaude(draftPrompt(input), apiKey, null, [], 0, true, 6500);
       } catch {
         raw = null;
       }
