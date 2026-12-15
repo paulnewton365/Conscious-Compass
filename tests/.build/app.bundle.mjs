@@ -1120,542 +1120,6 @@ var init_aiAccuracy = __esm({
   }
 });
 
-// src/lib/marketSignals.js
-function geoFor(markets = "") {
-  const list2 = String(markets || "").split(/,|;|\band\b/i).map((s5) => s5.trim().toLowerCase()).filter(Boolean);
-  return list2.length === 1 && GEOS[list2[0]] ? GEOS[list2[0]] : "";
-}
-function trendsTerms(brand, competitors = []) {
-  const seen = /* @__PURE__ */ new Set();
-  return [brand, ...competitors].map((t) => clip5(t, 60)).filter((t) => {
-    const k = t.toLowerCase();
-    if (!t || seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  }).slice(0, TRENDS_MAX_TERMS);
-}
-function shapeTrends(body = {}, terms = [], { geo = "" } = {}) {
-  const rows = Array.isArray(body?.interest_over_time?.timeline_data) ? body.interest_over_time.timeline_data : [];
-  if (!rows.length) return null;
-  const series = terms.map((term) => rows.map((r) => {
-    const v = (r.values || []).find((x) => String(x.query || "").toLowerCase() === term.toLowerCase()) || (r.values || [])[terms.indexOf(term)];
-    return Number(v?.extracted_value ?? 0) || 0;
-  }));
-  const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
-  const totals = series.map(avg);
-  const sum = totals.reduce((a, b) => a + b, 0);
-  const q = Math.max(1, Math.floor(rows.length / 4));
-  const brands = terms.map((term, i) => {
-    const s5 = series[i];
-    const first = avg(s5.slice(0, q));
-    const last = avg(s5.slice(-q));
-    const change = first > 0 ? Math.round((last - first) / first * 100) : last > 0 ? 100 : 0;
-    return {
-      term,
-      share: sum > 0 ? Math.round(totals[i] / sum * 100) : 0,
-      interest: Math.round(totals[i] * 10) / 10,
-      direction: totals[i] < 1 ? "flat" : change >= 15 ? "rising" : change <= -15 ? "falling" : "steady",
-      change,
-      // Twelve points or so, for a small line.
-      spark: s5.filter((_, k) => k % Math.max(1, Math.round(s5.length / 12)) === 0).slice(0, 13)
-    };
-  });
-  return {
-    brands,
-    geo,
-    measurable: sum >= 1,
-    from: isoDay(Number(rows[0]?.timestamp) * 1e3) || null,
-    to: isoDay(Number(rows.at(-1)?.timestamp) * 1e3) || null
-  };
-}
-function shapeRelated(rel = {}, term = "") {
-  const seen = /* @__PURE__ */ new Set([String(term).toLowerCase()]);
-  const keep2 = (q) => {
-    const k = clip5(q, 80).toLowerCase();
-    if (!k || seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  };
-  const rising = (Array.isArray(rel?.rising) ? rel.rising : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip5(x.query, 80), growth: /breakout/i.test(String(x.value || "")) || Number(x.extracted_value) >= 5e3 ? "Breakout" : `+${Math.round(Number(x.extracted_value) || 0)}%` }));
-  const top = (Array.isArray(rel?.top) ? rel.top : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip5(x.query, 80), interest: Math.round(Number(x.extracted_value) || 0) }));
-  return { term: clip5(term, 60), top, rising };
-}
-function relatedLines(rel) {
-  if (!rel) return [];
-  const out = [];
-  [rel.brand, rel.category].filter(Boolean).forEach((r, i) => {
-    const what = i === 0 && rel.brand ? `with "${r.term}"` : `around "${r.term}"`;
-    if (r.rising.length) out.push(`Rising searches ${what}: ${r.rising.map((x) => `${x.query} (${x.growth})`).join("; ")}.`);
-    if (r.top.length) out.push(`Top searches ${what}: ${r.top.map((x) => x.query).join("; ")}.`);
-    if (!r.rising.length && !r.top.length) out.push(`Too little search ${what} for Google Trends to list related searches.`);
-  });
-  return out;
-}
-function trendsText(t, { ranAt = null } = {}) {
-  if (!t) return "";
-  const b0 = t.brands[0];
-  const lines = [`[Share of search (Google Trends via SerpApi, ${t.geo || "worldwide"}, ${t.from} to ${t.to}${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ""}).]`];
-  if (!t.measurable) lines.push("Search interest for every name was too low for Google Trends to measure.");
-  t.brands.forEach((b) => lines.push(`- ${b.term}: ${b.share}% of search interest, ${TREND_WORDS[b.direction].toLowerCase()}${b.direction !== "flat" ? ` (${b.change > 0 ? "+" : ""}${b.change}% across the year)` : ""}`));
-  if (b0 && t.brands.length > 1) {
-    const rank = [...t.brands].sort((a, b) => b.share - a.share).findIndex((b) => b.term === b0.term) + 1;
-    lines.push(`${b0.term} ranks ${rank} of ${t.brands.length} for share of search.`);
-  }
-  const rel = relatedLines(t.related);
-  if (rel.length) lines.push("", ...rel);
-  return lines.join("\n");
-}
-function trendsPromptBlock(t) {
-  if (!t) return "";
-  return `SHARE OF SEARCH (Google Trends, twelve months, ${t.geo || "worldwide"}): ${t.brands.map((b) => `${b.term} ${b.share}% (${TREND_WORDS[b.direction].toLowerCase()})`).join("; ")}.${t.measurable ? "" : " Interest was too low to measure for every name; treat that as low awareness, not as no evidence."}
-Use it for AWARE and AWAKE (is the brand known and sought out, and gaining or losing ground against its category?) and for relevance. Share of search tracks awareness and demand, not quality; a small brand in a niche category can be strong with a small share. Count it once.${relatedLines(t.related).length ? `
-WHAT PEOPLE SEARCH (Google Trends related searches, twelve months): ${relatedLines(t.related).join(" ")}
-Use these for relevance and SENTIENT: does the brand's own story answer what people are searching for now, especially the rising searches? Searches paired with the brand name show what people want to know about it (price, reviews, jobs, a controversy). Say which rising searches the brand speaks to and which it misses.` : ""}`;
-}
-function shapeGoogleAds(body = {}, { domain = "", now = Date.now() } = {}) {
-  const list2 = Array.isArray(body?.ad_creatives) ? body.ad_creatives : [];
-  const dom = String(domain || "").replace(/^www\./, "").toLowerCase();
-  const ads = list2.filter((a) => !dom || !a.target_domain || String(a.target_domain).toLowerCase().includes(dom.split(".")[0]));
-  const formats = { text: 0, image: 0, video: 0 };
-  ads.forEach((a) => {
-    const f = String(a.format || "").toLowerCase();
-    if (formats[f] != null) formats[f]++;
-  });
-  const lastMs = ads.reduce((m, a) => Math.max(m, Number(a.last_shown || 0) * 1e3), 0);
-  const firstMs = ads.reduce((m, a) => a.first_shown ? Math.min(m, Number(a.first_shown) * 1e3) : m, Infinity);
-  const active = ads.filter((a) => a.last_shown && now - Number(a.last_shown) * 1e3 <= 14 * DAY).length;
-  const advertisers = [...new Set(ads.map((a) => a.advertiser).filter(Boolean))].slice(0, 3);
-  return {
-    total: Number(body?.search_information?.total_results) || ads.length,
-    sampled: ads.length,
-    active,
-    formats,
-    advertisers,
-    first: Number.isFinite(firstMs) ? isoDay(firstMs) : null,
-    last: isoDay(lastMs || null),
-    longest: ads.reduce((m, a) => Math.max(m, Number(a.total_days_shown || 0)), 0),
-    recentText: ads.filter((a) => String(a.format).toLowerCase() === "text").sort((a, b) => Number(b.last_shown || 0) - Number(a.last_shown || 0)).slice(0, 4).map((a) => ({ id: a.ad_creative_id, advertiserId: a.advertiser_id })),
-    examples: ads.slice(0, 6).map((a) => ({ format: String(a.format || "").toLowerCase(), first: isoDay(Number(a.first_shown) * 1e3), last: isoDay(Number(a.last_shown) * 1e3), days: Number(a.total_days_shown) || null, url: link3(a.details_link) }))
-  };
-}
-function adWords(body = {}) {
-  const pick = (o) => ["title", "headline", "snippet", "description", "body", "text", "long_headline"].map((k) => o?.[k]).filter((v) => typeof v === "string" && v.trim());
-  const items = Array.isArray(body?.ad_creatives) ? body.ad_creatives : [body?.ad_creative || body];
-  const words2 = items.flatMap(pick).map((s5) => tidy5(s5, 200));
-  return [...new Set(words2)].slice(0, 4).join(" | ");
-}
-function normalizePaid(raw) {
-  const r = readJsonLoose(raw);
-  if (!r) return null;
-  const strs = (a, n3, len) => Array.isArray(a) ? a.map((x) => tidy5(x, len)).filter(Boolean).slice(0, n3) : [];
-  const out = {
-    platforms: ["Meta", "LinkedIn"].map((name) => {
-      const p = (Array.isArray(r.platforms) ? r.platforms : []).find((x) => x?.platform === name);
-      if (!p) return null;
-      const status = PAID_STATUS.includes(p.status) ? p.status : "unknown";
-      return { platform: name, status: (status === "active" || status === "recent") && !link3(p.libraryUrl) && !(p.messages || []).length ? "unknown" : status, adsSeen: tidy5(p.adsSeen, 30), since: tidy5(p.since, 30), libraryUrl: link3(p.libraryUrl), messages: strs(p.messages, 3, 200), audiences: tidy5(p.audiences, 160), note: tidy5(p.note, 220) };
-    }).filter(Boolean),
-    themes: strs(r.themes, 5, 60),
-    purposeInPaid: ["leads", "present", "absent", "unknown"].includes(r.purposeInPaid) ? r.purposeInPaid : "unknown",
-    messageFit: MESSAGE_FIT.includes(r.messageFit) ? r.messageFit : "unknown",
-    fitNote: tidy5(r.fitNote, 300),
-    summary: tidy5(r.summary, 500)
-  };
-  return out.platforms.length || out.summary ? out : null;
-}
-function paidPromptBlock({ google = null, social = null } = {}, edited = null) {
-  if (!google && !social) return "";
-  const parts = [];
-  if (google) parts.push(`Google ads: ${google.total ? `${google.total} in the library, ${google.active} recent, ${google.formats.text} text / ${google.formats.image} image / ${google.formats.video} video` : "none in the library"}${google.messages?.length ? `; recent text ads say: ${google.messages.map((m) => `"${clip5(m, 120)}"`).join("; ")}` : ""}.`);
-  for (const p of social?.platforms || []) parts.push(`${p.platform}: ${PAID_STATUS_WORDS[p.status].toLowerCase()}${p.messages.length ? `; messages: ${p.messages.map((m) => `"${clip5(m, 120)}"`).join("; ")}` : ""}.`);
-  if (social) parts.push(`${PURPOSE_PAID_WORDS[social.purposeInPaid]}; ${FIT_WORDS[social.messageFit].toLowerCase()}${social.fitNote ? ` (${social.fitNote})` : ""}.`);
-  if (edited && !String(edited).startsWith("[Paid media")) parts.push(`The assessor corrected the read: ${clip5(edited, 1200)}`);
-  return `PAID MEDIA (Google Ads Transparency Center, and a Perplexity read of the Meta and LinkedIn ad libraries, lighter confidence):
-${parts.join("\n")}
-Use it for COGENT (does what the brand pays to say match what it says everywhere else?), INTENTIONAL (does the purpose survive into paid, where budget shows priorities?) and ATTENTIVE. No paid activity is not a weakness in itself; a paid story that contradicts the website is. Count it once.`;
-}
-function greenClaimsPrompt({ brand, url, businessModel = "", markets = "", text }) {
-  return `You are a careful sustainability-communications reviewer at a marketing agency (not a lawyer). Read the website text of ${brand} (${url}) below and find every environmental or sustainability claim: statements about climate, carbon, emissions, net zero, renewable or clean energy, sustainability, being green or eco-friendly, recyclability, biodegradability, nature, water, or certifications and labels.
-
-For each claim (up to 15, most significant first):
-- quote: the claim copied word for word from the text, no more than 30 words. If you cannot quote it exactly, leave it out.
-- type: one of ${CLAIM_TYPES.join(", ")}.
-- risk: high, medium or low, judged against the US FTC Green Guides, the EU rules on environmental claims in force from 27 September 2026 (the Empowering Consumers for the Green Transition Directive, which bans generic claims such as "eco-friendly" or "climate neutral" without recognized excellent performance, carbon-neutral claims that rest on offsets, and future targets without a detailed, independently verified plan), and the UK CMA Green Claims Code. High: vague or absolute with no support, offset-based neutrality, or a future target with no plan. Medium: specific but the support is not visible on the page. Low: specific, qualified and supported on the page (data, scope, a named certification or a link).
-- why: one sentence on what makes it risky or safe.
-- support: what evidence the page itself shows for it (data, a standard, a certification, a link), or "none on the page".
-- fix: one sentence on how to make it safe, in plain words.
-Then: overall: high, medium or low; and summary: two sentences on the brand's claims risk overall. ${businessModel === "b2b" ? "The brand sells mainly to businesses: the EU and UK consumer rules apply less directly, but the same claims still carry reputational and investor risk; say so where it matters." : ""}${markets ? ` Its priority markets are ${clip5(markets, 120)}.` : ""}
-If there are no environmental claims, return an empty list and say so in the summary. This is a risk screen, not legal advice.
-
-Return JSON only: {"claims":[{"quote":"","type":"","risk":"","why":"","support":"","fix":""}],"overall":"","summary":""}
-
-WEBSITE TEXT:
-${String(text || "").slice(0, 24e3)}`;
-}
-function normalizeGreenClaims(raw, sourceText = "") {
-  const r = readJsonLoose(raw);
-  if (!r) return null;
-  const hay = normQuote(sourceText);
-  const claims = (Array.isArray(r.claims) ? r.claims : []).map((c) => ({
-    quote: tidy5(c?.quote, 240),
-    type: CLAIM_TYPES.includes(c?.type) ? c.type : "other",
-    risk: RISK_LEVELS.includes(c?.risk) ? c.risk : "medium",
-    why: tidy5(c?.why, 260),
-    support: tidy5(c?.support, 200),
-    fix: tidy5(c?.fix, 260)
-  })).filter((c) => c.quote.length >= 8 && (!hay || hay.includes(normQuote(c.quote)))).slice(0, 15);
-  const counts = { high: claims.filter((c) => c.risk === "high").length, medium: claims.filter((c) => c.risk === "medium").length, low: claims.filter((c) => c.risk === "low").length };
-  const overall = claims.length ? counts.high ? "high" : counts.medium ? "medium" : "low" : "none";
-  return { claims, counts, overall, summary: tidy5(r.summary, 500) };
-}
-function greenClaimsText(g, { ranAt = null } = {}) {
-  if (!g) return "";
-  const lines = [`[Green claims risk (Claude's screen of the website text against the FTC Green Guides, the EU rules from 27 September 2026 and the UK Green Claims Code${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ""}). A risk screen, not legal advice.]`, ""];
-  lines.push(g.claims.length ? `${plural2(g.claims.length, "claim")} found: ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk.` : "No environmental claims found on the pages read.");
-  g.claims.forEach((c) => lines.push(`- ${c.risk.toUpperCase()} (${c.type}): "${c.quote}". ${c.why} Support: ${c.support}. Fix: ${c.fix}`));
-  if (g.summary) lines.push("", `READ: ${g.summary}`);
-  return lines.join("\n");
-}
-function greenClaimsPromptBlock(g) {
-  if (!g) return "";
-  if (!g.claims.length) return "GREEN CLAIMS RISK: no environmental claims found on the pages read. For a brand whose purpose is environmental, saying little is itself a gap for VISIONARY and COGENT; otherwise neutral.";
-  return `GREEN CLAIMS RISK (screen of the website's own claims, not legal advice): ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk. ${g.claims.slice(0, 6).map((c) => `${c.risk}: "${clip5(c.quote, 100)}" (${c.why})`).join(" ")}
-Use it for REFLECTIVE (are the claims honest and qualified?), INTENTIONAL (is there a real plan behind targets?) and COGENT (specific and supported, or vague?), and as a reputation risk. Specific, supported claims are a strength. Count it once.`;
-}
-function clientMarketSignals({ trends = null, paid = null, greenClaims = null, accuracy = null } = {}) {
-  const out = {};
-  const acc = clientAiAccuracy(accuracy);
-  if (acc) out.aiAccuracy = acc;
-  if (trends?.brands?.length) out.shareOfSearch = {
-    brands: trends.brands.map((b) => ({ term: b.term, share: b.share, direction: b.direction, change: b.change, spark: b.spark })),
-    geo: trends.geo,
-    from: trends.from,
-    to: trends.to,
-    measurable: trends.measurable,
-    // v5.6.0: queries only, no internal numbers beyond growth labels.
-    related: trends.related ? Object.fromEntries(["brand", "category"].filter((k) => trends.related[k]).map((k) => [k, { term: trends.related[k].term, rising: trends.related[k].rising.slice(0, 6), top: trends.related[k].top.slice(0, 6).map((x) => ({ query: x.query })) }])) : null
-  };
-  if (paid?.google || paid?.social) out.paid = {
-    google: paid.google ? { total: paid.google.total, active: paid.google.active, formats: paid.google.formats, first: paid.google.first, last: paid.google.last, messages: (paid.google.messages || []).slice(0, 3) } : null,
-    social: paid.social ? { platforms: paid.social.platforms.map((p) => ({ platform: p.platform, status: p.status, adsSeen: p.adsSeen, messages: p.messages.slice(0, 2) })), purposeInPaid: paid.social.purposeInPaid, messageFit: paid.social.messageFit, fitNote: paid.social.fitNote } : null
-  };
-  if (greenClaims) out.greenClaims = { counts: greenClaims.counts, overall: greenClaims.overall, summary: greenClaims.summary, claims: greenClaims.claims.map((c) => ({ quote: c.quote, type: c.type, risk: c.risk, why: c.why, fix: c.fix })) };
-  return Object.keys(out).length ? out : null;
-}
-var clip5, tidy5, link3, DAY, isoDay, plural2, TRENDS_MAX_TERMS, GEOS, RELATED_MAX, categoryTermPrompt, cleanCategoryTerm, TREND_WORDS, s3, ob2, arr, PAID_STATUS, MESSAGE_FIT, PAID_SCHEMA, PAID_STATUS_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS, CLAIM_TYPES, RISK_LEVELS, normQuote, RISK_WORDS;
-var init_marketSignals = __esm({
-  "src/lib/marketSignals.js"() {
-    init_outsideIn();
-    init_aiAccuracy();
-    clip5 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
-    tidy5 = (s5, n3) => clip5(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
-    link3 = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim()) ? String(u).trim().slice(0, 400) : "";
-    DAY = 864e5;
-    isoDay = (ms) => ms ? new Date(ms).toISOString().slice(0, 10) : null;
-    plural2 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
-    TRENDS_MAX_TERMS = 5;
-    GEOS = { "united states": "US", usa: "US", us: "US", america: "US", "united kingdom": "GB", uk: "GB", britain: "GB", england: "GB", canada: "CA", australia: "AU", germany: "DE", france: "FR", spain: "ES", italy: "IT", netherlands: "NL", ireland: "IE", india: "IN", japan: "JP", singapore: "SG", brazil: "BR", mexico: "MX", sweden: "SE", norway: "NO", denmark: "DK" };
-    RELATED_MAX = 8;
-    categoryTermPrompt = (brand, url) => `What 2 to 4 word phrase would a buyer type into Google to find companies like ${brand} (${url}), without naming any company? Answer with the phrase only, lower case, no quotes.`;
-    cleanCategoryTerm = (raw) => {
-      const t = clip5(String(raw || "").split("\n")[0].replace(/["'.]/g, ""), 60).toLowerCase();
-      return t.split(" ").length >= 1 && t.split(" ").length <= 5 && t.length >= 3 ? t : "";
-    };
-    TREND_WORDS = { rising: "Rising", falling: "Falling", steady: "Steady", flat: "Too little to measure" };
-    s3 = { type: "string" };
-    ob2 = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
-    arr = (items) => ({ type: "array", items });
-    PAID_STATUS = ["active", "recent", "none", "unknown"];
-    MESSAGE_FIT = ["matches", "partly", "different", "unknown"];
-    PAID_SCHEMA = ob2({
-      platforms: arr(ob2({ platform: { type: "string", enum: ["Meta", "LinkedIn"] }, status: { type: "string", enum: PAID_STATUS }, adsSeen: s3, since: s3, libraryUrl: s3, messages: arr(s3), audiences: s3, note: s3 })),
-      themes: arr(s3),
-      purposeInPaid: { type: "string", enum: ["leads", "present", "absent", "unknown"] },
-      messageFit: { type: "string", enum: MESSAGE_FIT },
-      fitNote: s3,
-      summary: s3
-    });
-    PAID_STATUS_WORDS = { active: "Running now", recent: "In the last six months", none: "None found", unknown: "Not confirmed" };
-    FIT_WORDS = { matches: "Matches the website story", partly: "Partly matches the website story", different: "Tells a different story from the website", unknown: "Fit not confirmed" };
-    PURPOSE_PAID_WORDS = { leads: "Purpose leads the ads", present: "Purpose appears in the ads", absent: "Purpose is absent from the ads", unknown: "Purpose not confirmed" };
-    CLAIM_TYPES = ["generic", "carbon", "future target", "comparative", "label or certification", "product attribute", "other"];
-    RISK_LEVELS = ["high", "medium", "low"];
-    normQuote = (t) => String(t || "").toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^a-z0-9%'" ]+/g, " ").replace(/\s+/g, " ").trim();
-    RISK_WORDS = { high: "High risk", medium: "Medium risk", low: "Low risk", none: "No claims found" };
-  }
-});
-
-// src/lib/channels.js
-function activity(lastMs, now = Date.now()) {
-  if (!lastMs) return "unknown";
-  const d = (now - lastMs) / DAY2;
-  return d <= 31 ? "active" : d <= 120 ? "quiet" : "dormant";
-}
-function normalizeChannelsAudit(raw) {
-  const r = readJsonLoose(raw);
-  if (!r) return null;
-  const strs = (a, n3 = 6, len = 80) => Array.isArray(a) ? a.map((x) => tidy6(x, len)).filter(Boolean).slice(0, n3) : [];
-  const out = {
-    leaders: (Array.isArray(r.leaders) ? r.leaders : []).map((l) => ({
-      name: tidy6(l?.name, 80),
-      role: tidy6(l?.role, 80),
-      platforms: (Array.isArray(l?.platforms) ? l.platforms : []).map((p) => ({ platform: tidy6(p?.platform, 40), url: link4(p?.url), followers: tidy6(p?.followers, 24), cadence: tidy6(p?.cadence, 60), lastPost: tidy6(p?.lastPost, 24), themes: strs(p?.themes, 4, 60) })).filter((p) => p.platform && !/^x\b|twitter/i.test(p.platform)).slice(0, 4),
-      appearances: (Array.isArray(l?.appearances) ? l.appearances : []).map((a) => ({ title: tidy6(a?.title, 160), kind: ["podcast", "talk", "byline", "interview"].includes(a?.kind) ? a.kind : "interview", date: tidy6(a?.date, 20), url: link4(a?.url) })).filter((a) => a.title && a.url).slice(0, 6),
-      purposeTalk: PURPOSE_TALK.includes(l?.purposeTalk) ? l.purposeTalk : "unknown",
-      read: tidy6(l?.read, 300)
-    })).filter((l) => l.name).slice(0, 3),
-    platforms: PLATFORM_ORDER.map((name) => {
-      const p = (Array.isArray(r.platforms) ? r.platforms : []).find((x) => x?.platform === name);
-      return p ? { platform: name, status: PLATFORM_STATUS.includes(p.status) ? p.status : "unknown", url: link4(p.url), followers: tidy6(p.followers, 24), cadence: tidy6(p.cadence, 60), lastPost: tidy6(p.lastPost, 24), themes: strs(p.themes, 4, 60), engagement: tidy6(p.engagement, 160), note: tidy6(p.note, 240) } : null;
-    }).filter(Boolean).map((p) => p.status !== "absent" && p.status !== "unknown" && !p.url ? { ...p, status: "unknown" } : p),
-    newsletter: r.newsletter && typeof r.newsletter === "object" ? { exists: !!r.newsletter.exists, name: tidy6(r.newsletter.name, 120), url: link4(r.newsletter.url), platform: tidy6(r.newsletter.platform, 40), cadence: tidy6(r.newsletter.cadence, 60), subscribers: tidy6(r.newsletter.subscribers, 24), themes: strs(r.newsletter.themes, 4, 60), note: tidy6(r.newsletter.note, 240) } : null,
-    reviewSites: (Array.isArray(r.reviewSites) ? r.reviewSites : []).map((x) => ({ site: tidy6(x?.site, 60), url: link4(x?.url), rating: num2(x?.rating), count: num2(x?.count), praise: strs(x?.praise, 3, 120), complaints: strs(x?.complaints, 3, 120), note: tidy6(x?.note, 200) })).filter((x) => x.site && x.url && x.rating != null && x.rating >= 0 && x.rating <= 5).slice(0, 6),
-    summary: tidy6(r.summary, 600)
-  };
-  return out.leaders.length || out.platforms.length || out.newsletter?.exists || out.reviewSites.length || out.summary ? out : null;
-}
-function normalizeLeadersX(raw) {
-  const r = readJsonLoose(raw);
-  if (!r) return null;
-  const leaders = (Array.isArray(r.leaders) ? r.leaders : []).map((l) => ({
-    name: tidy6(l?.name, 80),
-    role: tidy6(l?.role, 80),
-    handle: tidy6(String(l?.handle || "").replace(/^@?/, "@"), 40),
-    postsLast90: num2(l?.postsLast90),
-    themes: (Array.isArray(l?.themes) ? l.themes : []).map((t) => tidy6(t, 60)).filter(Boolean).slice(0, 4),
-    purposeTalk: PURPOSE_TALK.includes(l?.purposeTalk) ? l.purposeTalk : "unknown",
-    engagement: tidy6(l?.engagement, 160),
-    examples: (Array.isArray(l?.examples) ? l.examples : []).map((e) => ({ text: tidy6(e?.text, 240), url: link4(e?.url), date: tidy6(e?.date, 20) })).filter((e) => e.text && e.url).slice(0, 2),
-    note: tidy6(l?.note, 200)
-  })).filter((l) => l.name && l.handle.length > 1).slice(0, 3);
-  return leaders.length || r.summary ? { leaders, summary: tidy6(r.summary, 400) } : null;
-}
-function mergeLeaders(audit = null, leadersX = null) {
-  const out = (audit?.leaders || []).map((l) => ({ ...l, x: null }));
-  for (const x of leadersX?.leaders || []) {
-    const hit = out.find((l) => surname(l.name) && surname(l.name) === surname(x.name));
-    if (hit) hit.x = x;
-    else out.push({ name: x.name, role: x.role, platforms: [], appearances: [], purposeTalk: x.purposeTalk, read: x.note, x });
-  }
-  const rank = (p) => ["never", "rarely", "sometimes", "often"].indexOf(p);
-  return out.slice(0, 3).map((l) => ({ ...l, purposeTalk: l.x && rank(l.x.purposeTalk) > rank(l.purposeTalk) ? l.x.purposeTalk : l.purposeTalk }));
-}
-function channelRows({ scan = null, audit = null } = {}) {
-  const rows = [];
-  const b = scan?.bluesky;
-  if (b) {
-    if (b.account) rows.push({ id: "bluesky", label: "Bluesky", kind: "owned", status: b.own?.lastDays != null ? activity(Date.now() - b.own.lastDays * DAY2) : "unknown", figure: b.account.followers, figureLabel: "followers", last: b.own?.last || null, note: b.own?.postsInWindow ? `${plural3(b.own.postsInWindow, "post")} in 90 days` : "No posts in 90 days", url: b.account.url, source: "Bluesky API" });
-    else rows.push({ id: "bluesky", label: "Bluesky", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No account on the brand's domain or name", url: "", source: "Bluesky API" });
-  }
-  for (const p of audit?.platforms || []) {
-    rows.push({ id: p.platform.toLowerCase(), label: p.platform, kind: "owned", status: p.status, figure: num2(p.followers), figureLabel: p.followers ? "followers" : "", last: p.lastPost || null, note: p.cadence || p.note || "", url: p.url, source: "Perplexity, lighter confidence" });
-  }
-  const pod = scan?.podcasts;
-  if (pod) {
-    const show = pod.owned?.[0];
-    rows.push(show ? { id: "podcast", label: "Podcast", kind: "owned", status: show.cadence?.lastDays != null ? activity(Date.now() - show.cadence.lastDays * DAY2) : "unknown", figure: show.episodes, figureLabel: "episodes", last: show.cadence?.last || show.last, note: tidy6(show.title, 80), url: show.url, source: "Podcast Index" } : { id: "podcast", label: "Podcast", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No show of its own found", url: "", source: "Podcast Index" });
-  }
-  const nl = scan?.newsletter;
-  const nla = audit?.newsletter;
-  if (nl?.feed) {
-    rows.push({ id: "newsletter", label: nl.kind === "newsletter" ? "Newsletter" : "Blog", kind: "owned", status: nl.stats?.lastDays != null ? activity(Date.now() - nl.stats.lastDays * DAY2) : "unknown", figure: nl.stats?.inYear ?? null, figureLabel: "issues in a year", last: nl.stats?.last || null, note: nl.title || "", url: nl.feed, source: "RSS feed" });
-  } else if (nla?.exists) {
-    rows.push({ id: "newsletter", label: "Newsletter", kind: "owned", status: nla.url ? "unknown" : "unknown", figure: num2(nla.subscribers), figureLabel: nla.subscribers ? "subscribers" : "", last: null, note: nla.cadence || nla.name || "", url: nla.url, source: "Perplexity" });
-  } else if (nl || nla) {
-    rows.push({ id: "newsletter", label: "Newsletter", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No newsletter or blog feed found", url: "", source: nl ? "RSS feed" : "Perplexity" });
-  }
-  if (b?.mentions) rows.push({ id: "bluesky-talk", label: "Bluesky conversation", kind: "conversation", status: b.mentions.count ? "discussed" : "unheard", figure: b.mentions.count, figureLabel: "posts in 90 days", last: b.mentions.top?.[0]?.date || null, note: b.mentions.count ? `${plural3(b.mentions.authors, "author")}` : "", url: "", source: "Bluesky API" });
-  if (pod?.appearances) rows.push({ id: "podcast-talk", label: "Podcast mentions", kind: "conversation", status: pod.appearances.length ? "discussed" : "unheard", figure: pod.appearances.length, figureLabel: "episodes in 2 years", last: pod.appearances[0]?.date || null, note: pod.appearances[0]?.show || "", url: "", source: "Podcast Index" });
-  const hn = scan?.hackerNews;
-  if (hn) rows.push({ id: "hackernews", label: "Hacker News", kind: "conversation", status: hn.stories + hn.comments ? "discussed" : "unheard", figure: hn.stories + hn.comments, figureLabel: "stories and comments in 2 years", last: hn.top?.[0]?.date || null, note: hn.stories ? `${plural3(hn.stories, "story", "stories")}, ${hn.points} points` : "", url: "", source: "Hacker News" });
-  return rows;
-}
-function reviewRows({ scan = null, audit = null } = {}) {
-  const out = [...scan?.reviews?.sites || []];
-  for (const r of audit?.reviewSites || []) if (!out.some((o) => norm2(o.site) === norm2(r.site))) out.push({ site: r.site, rating: r.rating, count: r.count, url: r.url, praise: r.praise, complaints: r.complaints });
-  return out.slice(0, 6);
-}
-function channelsText({ scan = null, audit = null, leadersX = null } = {}, { ranAt = null } = {}) {
-  const rows = channelRows({ scan, audit });
-  const leaders = mergeLeaders(audit, leadersX);
-  const reviews = reviewRows({ scan, audit });
-  if (!rows.length && !leaders.length && !reviews.length) return "";
-  const lines = [`${AUTO_PREFIX} Bluesky, podcasts, newsletter, Hacker News, reviews, TikTok, Facebook, Threads and leaders${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ""}. Check it and correct anything that is wrong.]`, ""];
-  if (rows.length) {
-    lines.push("CHANNELS");
-    rows.forEach((r) => lines.push(`- ${describeRow(r)}`));
-    lines.push("");
-  }
-  const b = scan?.bluesky;
-  if (b?.own?.top?.length) {
-    lines.push("BLUESKY, THE BRAND'S BEST POSTS");
-    b.own.top.forEach((p) => lines.push(`- ${p.date}: "${p.text}" (${p.engagement} interactions)`));
-    lines.push("");
-  }
-  if (b?.mentions?.top?.length) {
-    lines.push("BLUESKY, WHAT OTHERS SAY");
-    b.mentions.top.forEach((p) => lines.push(`- @${p.author}, ${p.date}: "${p.text}"`));
-    lines.push("");
-  }
-  const pod = scan?.podcasts;
-  if (pod?.owned?.[0]?.cadence?.recent?.length) {
-    lines.push(`PODCAST: ${pod.owned[0].title}`);
-    pod.owned[0].cadence.recent.forEach((e) => lines.push(`- ${e.date}: ${e.title}`));
-    lines.push("");
-  }
-  if (pod?.appearances?.length) {
-    lines.push("PODCAST EPISODES THAT NAME THE BRAND OR ITS LEADERS");
-    pod.appearances.slice(0, 8).forEach((e) => lines.push(`- ${e.date}, ${e.show}: ${e.title}`));
-    lines.push("");
-  }
-  const nl = scan?.newsletter;
-  if (nl?.items?.length) {
-    lines.push(`${nl.kind === "newsletter" ? "NEWSLETTER" : "BLOG"}: LATEST ISSUES`);
-    nl.items.slice(0, 5).forEach((i) => lines.push(`- ${i.date || "undated"}: ${i.title}${i.summary ? `. ${clip6(i.summary, 160)}` : ""}`));
-    lines.push("");
-  } else if (audit?.newsletter?.exists) {
-    const n3 = audit.newsletter;
-    lines.push(`NEWSLETTER: ${n3.name || "unnamed"}${n3.platform ? ` on ${n3.platform}` : ""}${n3.cadence ? `, ${n3.cadence}` : ""}${n3.subscribers ? `, ${n3.subscribers} subscribers` : ""}${n3.themes.length ? `. Themes: ${n3.themes.join(", ")}` : ""}${n3.note ? `. ${n3.note}` : ""}`);
-    lines.push("");
-  }
-  const hn = scan?.hackerNews;
-  if (hn?.top?.length || hn?.sample?.length) {
-    lines.push("HACKER NEWS");
-    hn.top.forEach((s5) => lines.push(`- Story, ${s5.date}: ${s5.title} (${s5.points} points, ${s5.comments} comments)`));
-    hn.sample.forEach((c) => lines.push(`- Comment, ${c.date}${c.story ? ` on "${c.story}"` : ""}: "${c.text}"`));
-    lines.push("");
-  }
-  for (const p of audit?.platforms || []) if (p.themes.length || p.engagement || p.note) lines.push(`${p.platform.toUpperCase()}: ${[p.themes.length ? `themes ${p.themes.join(", ")}` : "", p.engagement, p.note].filter(Boolean).join(". ")}`);
-  if (audit?.platforms?.length) lines.push("");
-  if (leaders.length) {
-    lines.push("LEADERS' OWN VOICES");
-    for (const l of leaders) {
-      lines.push(`- ${l.name}${l.role ? `, ${l.role}` : ""}. Talks about the purpose: ${l.purposeTalk}.${l.read ? ` ${l.read}` : ""}`);
-      l.platforms.forEach((p) => lines.push(`  ${p.platform}: ${[p.followers && `${p.followers} followers`, p.cadence, p.lastPost && `last post ${p.lastPost}`, p.themes.length && `about ${p.themes.join(", ")}`].filter(Boolean).join(", ")}`));
-      if (l.x) lines.push(`  X ${l.x.handle}: ${l.x.postsLast90 != null ? `about ${l.x.postsLast90} posts in 90 days` : "posting rate unclear"}${l.x.themes.length ? `, about ${l.x.themes.join(", ")}` : ""}${l.x.engagement ? `. ${l.x.engagement}` : ""}`);
-      l.appearances.slice(0, 3).forEach((a) => lines.push(`  ${a.kind}, ${a.date || "undated"}: ${a.title}`));
-    }
-    lines.push("");
-  }
-  if (reviews.length) {
-    lines.push("REVIEWS");
-    reviews.forEach((r) => lines.push(`- ${r.site}: ${r.rating} out of 5${r.count != null ? ` from ${r.count.toLocaleString("en-US")} reviews` : ""}${r.praise?.length ? `. Praise: ${r.praise.join("; ")}` : ""}${r.complaints?.length ? `. Complaints: ${r.complaints.join("; ")}` : ""}`));
-    const g = scan?.reviews?.googleSample || [];
-    g.slice(0, 4).forEach((x) => lines.push(`  Google review${x.rating != null ? ` (${x.rating}/5)` : ""}: "${x.text}"`));
-    lines.push("");
-  }
-  if (audit?.summary) lines.push(`READ: ${audit.summary}`);
-  return lines.join("\n").trim();
-}
-function channelsPromptBlock({ scan = null, audit = null, leadersX = null } = {}, editedText = null) {
-  const rows = channelRows({ scan, audit });
-  const leaders = mergeLeaders(audit, leadersX);
-  const reviews = reviewRows({ scan, audit });
-  if (!rows.length && !leaders.length && !reviews.length) return "";
-  const out = ["CHANNELS BEYOND THE MAIN FOUR (Bluesky, Podcast Index, RSS, Hacker News and SerpApi reads, a Perplexity audit and a Grok read of leaders on X, checked by the assessor):"];
-  if (rows.length) out.push(rows.map(describeRow).join("; ") + ".");
-  if (leaders.length) out.push(`Leaders: ${leaders.map((l) => `${l.name}${l.role ? ` (${l.role})` : ""} talks about the purpose ${l.purposeTalk === "unknown" ? "(not confirmed)" : l.purposeTalk}${l.x ? `, on X as ${l.x.handle}` : ""}${l.appearances.length ? `, ${plural3(l.appearances.length, "appearance")} found` : ""}`).join("; ")}.`);
-  if (reviews.length) out.push(`Reviews: ${reviews.map((r) => `${r.site} ${r.rating}/5${r.count != null ? ` (${r.count})` : ""}`).join("; ")}.`);
-  if (editedText && !editedText.startsWith(AUTO_PREFIX)) out.push(`The assessor corrected the read: ${clip6(editedText, 1500)}`);
-  out.push("Use it for ATTENTIVE (does the brand show up and listen where its audiences are?), COGENT (one story across every channel?), VISIONARY and INTENTIONAL (do the leaders carry the purpose in their own voice?), AWARE (what customers, engineers and investors say in reviews and on Hacker News) and AWAKE (is the brand part of its category's conversation?). An absent channel is a gap only where the brand's audience is there; TikTok, Facebook and Threads come from search and are lighter evidence. Count each finding once with the social analysis.");
-  return out.join("\n");
-}
-function clientChannels({ scan = null, audit = null, leadersX = null } = {}) {
-  const rows = channelRows({ scan, audit }).map((r) => ({ id: r.id, label: r.label, kind: r.kind, status: r.status, figure: r.figure, figureLabel: r.figureLabel, last: r.last, note: r.note, source: r.source }));
-  const leaders = mergeLeaders(audit, leadersX).map((l) => ({
-    name: l.name,
-    role: l.role,
-    purposeTalk: l.purposeTalk,
-    read: l.read,
-    platforms: [...l.platforms.map((p) => ({ platform: p.platform, followers: p.followers, cadence: p.cadence })), ...l.x ? [{ platform: "X", followers: "", cadence: l.x.postsLast90 != null ? `about ${l.x.postsLast90} posts in 90 days` : "" }] : []],
-    appearances: l.appearances.slice(0, 3).map((a) => ({ title: a.title, kind: a.kind, date: a.date }))
-  }));
-  const reviews = reviewRows({ scan, audit }).map((r) => ({ site: r.site, rating: r.rating, count: r.count }));
-  return rows.length || leaders.length || reviews.length ? { rows, leaders, reviews } : null;
-}
-var clip6, tidy6, link4, DAY2, norm2, num2, plural3, AUTO_PREFIX, STATUS_WORDS, s4, ob3, arr2, PURPOSE_TALK, PLATFORM_STATUS, CHANNELS_SCHEMA, PLATFORM_ORDER, LEADERS_X_SCHEMA, surname, describeRow, PURPOSE_WORDS;
-var init_channels = __esm({
-  "src/lib/channels.js"() {
-    init_outsideIn();
-    clip6 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
-    tidy6 = (s5, n3) => clip6(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
-    link4 = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim()) ? String(u).trim().slice(0, 400) : "";
-    DAY2 = 864e5;
-    norm2 = (s5) => String(s5 || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
-    num2 = (v) => {
-      if (typeof v === "number" && Number.isFinite(v)) return v;
-      const m = String(v ?? "").replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([kKmM])?/);
-      if (!m) return null;
-      return Math.round(Number(m[1]) * (m[2] ? /k/i.test(m[2]) ? 1e3 : 1e6 : 1) * 100) / 100;
-    };
-    plural3 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
-    AUTO_PREFIX = "[Channels beyond the main four:";
-    STATUS_WORDS = { active: "Active", quiet: "Quiet", dormant: "Dormant", absent: "Not found", unknown: "Not confirmed", discussed: "Discussed", unheard: "Not discussed" };
-    s4 = { type: "string" };
-    ob3 = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
-    arr2 = (items) => ({ type: "array", items });
-    PURPOSE_TALK = ["often", "sometimes", "rarely", "never", "unknown"];
-    PLATFORM_STATUS = ["active", "quiet", "dormant", "absent", "unknown"];
-    CHANNELS_SCHEMA = ob3({
-      leaders: arr2(ob3({
-        name: s4,
-        role: s4,
-        platforms: arr2(ob3({ platform: s4, url: s4, followers: s4, cadence: s4, lastPost: s4, themes: arr2(s4) })),
-        appearances: arr2(ob3({ title: s4, kind: { type: "string", enum: ["podcast", "talk", "byline", "interview"] }, date: s4, url: s4 })),
-        purposeTalk: { type: "string", enum: PURPOSE_TALK },
-        read: s4
-      })),
-      platforms: arr2(ob3({ platform: { type: "string", enum: ["TikTok", "Facebook", "Threads"] }, status: { type: "string", enum: PLATFORM_STATUS }, url: s4, followers: s4, cadence: s4, lastPost: s4, themes: arr2(s4), engagement: s4, note: s4 })),
-      newsletter: ob3({ exists: { type: "boolean" }, name: s4, url: s4, platform: s4, cadence: s4, subscribers: s4, themes: arr2(s4), note: s4 }),
-      reviewSites: arr2(ob3({ site: s4, url: s4, rating: s4, count: s4, praise: arr2(s4), complaints: arr2(s4), note: s4 })),
-      summary: s4
-    });
-    PLATFORM_ORDER = ["TikTok", "Facebook", "Threads"];
-    LEADERS_X_SCHEMA = ob3({
-      leaders: arr2(ob3({ name: s4, role: s4, handle: s4, postsLast90: s4, themes: arr2(s4), purposeTalk: { type: "string", enum: PURPOSE_TALK }, engagement: s4, examples: arr2(ob3({ text: s4, url: s4, date: s4 })), note: s4 })),
-      summary: s4
-    });
-    surname = (n3) => norm2(n3).split(" ").pop();
-    describeRow = (r) => `${r.label}: ${STATUS_WORDS[r.status] || r.status}${r.figure != null ? `, ${r.figure.toLocaleString("en-US")} ${r.figureLabel}` : ""}${r.last ? `, last ${r.last}` : ""}${r.note ? `. ${r.note}` : ""} (${r.source})`;
-    PURPOSE_WORDS = { often: "Often", sometimes: "Sometimes", rarely: "Rarely", never: "Never", unknown: "Not confirmed" };
-  }
-});
-
-// src/lib/chatgptView.js
-function excerptOf(text, max2 = 480) {
-  const flat = plainText(text).replace(/\s*\n+\s*/g, " ");
-  if (flat.length <= max2) return flat;
-  const cut = flat.slice(0, max2);
-  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
-  return end > 120 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}...`;
-}
-async function teaserChatGPT({ brandName, websiteUrl, industryName = "" }, fetchImpl = fetch) {
-  try {
-    const r = await fetchImpl("/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ check: "research", engine: "chatgpt", prompt: chatgptBuyerPrompt({ brand: brandName, url: websiteUrl, industry: industryName }) }) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) return { status: "failed", error: d.notConfigured ? "OPENAI_API_KEY is not set." : d.error || `HTTP ${r.status}` };
-    if (!String(d.text || "").trim()) return { status: "failed", error: "ChatGPT returned an empty answer." };
-    return { status: "ok", text: String(d.text).slice(0, 8e3), links: (d.links || []).slice(0, 15), model: d.model || null, askedAt: (/* @__PURE__ */ new Date()).toISOString() };
-  } catch (e) {
-    return { status: "failed", error: e.message };
-  }
-}
-function clientChatGPTView(v) {
-  if (v?.status !== "ok" || !v.text) return null;
-  const excerpt = excerptOf(v.text);
-  return excerpt.length > 40 ? { excerpt, askedAt: v.askedAt || null, sources: (v.links || []).length } : null;
-}
-var chatgptBuyerPrompt, plainText, chatgptPromptBlock;
-var init_chatgptView = __esm({
-  "src/lib/chatgptView.js"() {
-    chatgptBuyerPrompt = ({ brand, url, industry = "" }) => `I'm considering working with ${brand} (${url})${industry ? `, in ${industry}` : ""}. Search the web, then tell me: what do they do, how well regarded are they, can I trust what they say about themselves (including any purpose or sustainability claims), and how do they compare with the alternatives I should look at? About 250 words, plain prose, no headings.`;
-    plainText = (t) => String(t || "").replace(/\n\nSources:\n[\s\S]*$/, "").replace(/\[([^\]]+)\]\((?:https?:)?[^)]*\)/g, "$1").replace(/\((?:https?:\/\/|www\.)[^)]*\)/g, "").replace(/https?:\/\/\S+/g, "").replace(/[*_`#>]+/g, "").replace(/^\s*[-•]\s+/gm, "").replace(/[ \t]+/g, " ").replace(/ ([.,;:])/g, "$1").trim();
-    chatgptPromptBlock = (v) => v?.status === "ok" ? `WHAT CHATGPT TELLS A BUYER (asked as a prospective customer would ask it, through the OpenAI API with web search; this is close to what someone researching the brand in ChatGPT reads):
-${plainText(v.text).slice(0, 3500)}
-Use it for AWARE and AWAKE (is the brand described the way it describes itself, and as current?) and for the trust and reputation reads (does ChatGPT vouch for its claims, hedge them or not know them?). It overlaps the AI reputation read, so count each point once.` : "";
-  }
-});
-
 // src/data/rubric.js
 function getCampaignLevel(level) {
   const n3 = Number.isFinite(Number(level)) ? Math.round(Number(level)) : 0;
@@ -1740,7 +1204,7 @@ function summariseFootprint(footprint) {
     marketVoice: totalAvg ? 100 - Math.round(brandAvg / totalAvg * 100) : 0
   };
 }
-function versionAtLeast2(v, min2) {
+function versionAtLeast(v, min2) {
   const a = String(v || "").split(".").map((n3) => Number.parseInt(n3, 10));
   const b = String(min2).split(".").map((n3) => Number.parseInt(n3, 10));
   if (!a.length || a.some((n3) => !Number.isFinite(n3))) return false;
@@ -2286,6 +1750,542 @@ var init_rubric = __esm({
         { title: "Wikipedia & Knowledge Panel Strategy", description: "Develop verifiable presence on Wikipedia and optimize Google Knowledge Panel with accurate, third-party cited information.", impact: "These sources train AI systems and inform first impressions. Accuracy here shapes how the world understands the brand.", attributes: ["Reflective", "Cogent"], answersQuestion: "Ensures external sources accurately reflect authentic brand identity." }
       ]
     };
+  }
+});
+
+// src/lib/marketSignals.js
+function geoFor(markets = "") {
+  const list2 = String(markets || "").split(/,|;|\band\b/i).map((s5) => s5.trim().toLowerCase()).filter(Boolean);
+  return list2.length === 1 && GEOS[list2[0]] ? GEOS[list2[0]] : "";
+}
+function trendsTerms(brand, competitors = []) {
+  const seen = /* @__PURE__ */ new Set();
+  return [brand, ...competitors].map((t) => clip6(t, 60)).filter((t) => {
+    const k = t.toLowerCase();
+    if (!t || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).slice(0, TRENDS_MAX_TERMS);
+}
+function shapeTrends(body = {}, terms = [], { geo = "" } = {}) {
+  const rows = Array.isArray(body?.interest_over_time?.timeline_data) ? body.interest_over_time.timeline_data : [];
+  if (!rows.length) return null;
+  const series = terms.map((term) => rows.map((r) => {
+    const v = (r.values || []).find((x) => String(x.query || "").toLowerCase() === term.toLowerCase()) || (r.values || [])[terms.indexOf(term)];
+    return Number(v?.extracted_value ?? 0) || 0;
+  }));
+  const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const totals = series.map(avg);
+  const sum = totals.reduce((a, b) => a + b, 0);
+  const q = Math.max(1, Math.floor(rows.length / 4));
+  const brands = terms.map((term, i) => {
+    const s5 = series[i];
+    const first = avg(s5.slice(0, q));
+    const last = avg(s5.slice(-q));
+    const change = first > 0 ? Math.round((last - first) / first * 100) : last > 0 ? 100 : 0;
+    return {
+      term,
+      share: sum > 0 ? Math.round(totals[i] / sum * 100) : 0,
+      interest: Math.round(totals[i] * 10) / 10,
+      direction: totals[i] < 1 ? "flat" : change >= 15 ? "rising" : change <= -15 ? "falling" : "steady",
+      change,
+      // Twelve points or so, for a small line.
+      spark: s5.filter((_, k) => k % Math.max(1, Math.round(s5.length / 12)) === 0).slice(0, 13)
+    };
+  });
+  return {
+    brands,
+    geo,
+    measurable: sum >= 1,
+    from: isoDay(Number(rows[0]?.timestamp) * 1e3) || null,
+    to: isoDay(Number(rows.at(-1)?.timestamp) * 1e3) || null
+  };
+}
+function shapeRelated(rel = {}, term = "") {
+  const seen = /* @__PURE__ */ new Set([String(term).toLowerCase()]);
+  const keep2 = (q) => {
+    const k = clip6(q, 80).toLowerCase();
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  };
+  const rising = (Array.isArray(rel?.rising) ? rel.rising : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip6(x.query, 80), growth: /breakout/i.test(String(x.value || "")) || Number(x.extracted_value) >= 5e3 ? "Breakout" : `+${Math.round(Number(x.extracted_value) || 0)}%` }));
+  const top = (Array.isArray(rel?.top) ? rel.top : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip6(x.query, 80), interest: Math.round(Number(x.extracted_value) || 0) }));
+  return { term: clip6(term, 60), top, rising };
+}
+function relatedLines(rel) {
+  if (!rel) return [];
+  const out = [];
+  [rel.brand, rel.category].filter(Boolean).forEach((r, i) => {
+    const what = i === 0 && rel.brand ? `with "${r.term}"` : `around "${r.term}"`;
+    if (r.rising.length) out.push(`Rising searches ${what}: ${r.rising.map((x) => `${x.query} (${x.growth})`).join("; ")}.`);
+    if (r.top.length) out.push(`Top searches ${what}: ${r.top.map((x) => x.query).join("; ")}.`);
+    if (!r.rising.length && !r.top.length) out.push(`Too little search ${what} for Google Trends to list related searches.`);
+  });
+  return out;
+}
+function trendsText(t, { ranAt = null } = {}) {
+  if (!t) return "";
+  const b0 = t.brands[0];
+  const lines = [`[Share of search (Google Trends via SerpApi, ${t.geo || "worldwide"}, ${t.from} to ${t.to}${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ""}).]`];
+  if (!t.measurable) lines.push("Search interest for every name was too low for Google Trends to measure.");
+  t.brands.forEach((b) => lines.push(`- ${b.term}: ${b.share}% of search interest, ${TREND_WORDS[b.direction].toLowerCase()}${b.direction !== "flat" ? ` (${b.change > 0 ? "+" : ""}${b.change}% across the year)` : ""}`));
+  if (b0 && t.brands.length > 1) {
+    const rank = [...t.brands].sort((a, b) => b.share - a.share).findIndex((b) => b.term === b0.term) + 1;
+    lines.push(`${b0.term} ranks ${rank} of ${t.brands.length} for share of search.`);
+  }
+  const rel = relatedLines(t.related);
+  if (rel.length) lines.push("", ...rel);
+  return lines.join("\n");
+}
+function trendsPromptBlock(t) {
+  if (!t) return "";
+  return `SHARE OF SEARCH (Google Trends, twelve months, ${t.geo || "worldwide"}): ${t.brands.map((b) => `${b.term} ${b.share}% (${TREND_WORDS[b.direction].toLowerCase()})`).join("; ")}.${t.measurable ? "" : " Interest was too low to measure for every name; treat that as low awareness, not as no evidence."}
+Use it for AWARE and AWAKE (is the brand known and sought out, and gaining or losing ground against its category?) and for relevance. Share of search tracks awareness and demand, not quality; a small brand in a niche category can be strong with a small share. Count it once.${relatedLines(t.related).length ? `
+WHAT PEOPLE SEARCH (Google Trends related searches, twelve months): ${relatedLines(t.related).join(" ")}
+Use these for relevance and SENTIENT: does the brand's own story answer what people are searching for now, especially the rising searches? Searches paired with the brand name show what people want to know about it (price, reviews, jobs, a controversy). Say which rising searches the brand speaks to and which it misses.` : ""}`;
+}
+function shapeGoogleAds(body = {}, { domain = "", now = Date.now() } = {}) {
+  const list2 = Array.isArray(body?.ad_creatives) ? body.ad_creatives : [];
+  const dom = String(domain || "").replace(/^www\./, "").toLowerCase();
+  const ads = list2.filter((a) => !dom || !a.target_domain || String(a.target_domain).toLowerCase().includes(dom.split(".")[0]));
+  const formats = { text: 0, image: 0, video: 0 };
+  ads.forEach((a) => {
+    const f = String(a.format || "").toLowerCase();
+    if (formats[f] != null) formats[f]++;
+  });
+  const lastMs = ads.reduce((m, a) => Math.max(m, Number(a.last_shown || 0) * 1e3), 0);
+  const firstMs = ads.reduce((m, a) => a.first_shown ? Math.min(m, Number(a.first_shown) * 1e3) : m, Infinity);
+  const active = ads.filter((a) => a.last_shown && now - Number(a.last_shown) * 1e3 <= 14 * DAY).length;
+  const advertisers = [...new Set(ads.map((a) => a.advertiser).filter(Boolean))].slice(0, 3);
+  return {
+    total: Number(body?.search_information?.total_results) || ads.length,
+    sampled: ads.length,
+    active,
+    formats,
+    advertisers,
+    first: Number.isFinite(firstMs) ? isoDay(firstMs) : null,
+    last: isoDay(lastMs || null),
+    longest: ads.reduce((m, a) => Math.max(m, Number(a.total_days_shown || 0)), 0),
+    recentText: ads.filter((a) => String(a.format).toLowerCase() === "text").sort((a, b) => Number(b.last_shown || 0) - Number(a.last_shown || 0)).slice(0, 4).map((a) => ({ id: a.ad_creative_id, advertiserId: a.advertiser_id })),
+    examples: ads.slice(0, 6).map((a) => ({ format: String(a.format || "").toLowerCase(), first: isoDay(Number(a.first_shown) * 1e3), last: isoDay(Number(a.last_shown) * 1e3), days: Number(a.total_days_shown) || null, url: link3(a.details_link) }))
+  };
+}
+function adWords(body = {}) {
+  const pick = (o) => ["title", "headline", "snippet", "description", "body", "text", "long_headline"].map((k) => o?.[k]).filter((v) => typeof v === "string" && v.trim());
+  const items = Array.isArray(body?.ad_creatives) ? body.ad_creatives : [body?.ad_creative || body];
+  const words2 = items.flatMap(pick).map((s5) => tidy5(s5, 200));
+  return [...new Set(words2)].slice(0, 4).join(" | ");
+}
+function normalizePaid(raw) {
+  const r = readJsonLoose(raw);
+  if (!r) return null;
+  const strs = (a, n3, len) => Array.isArray(a) ? a.map((x) => tidy5(x, len)).filter(Boolean).slice(0, n3) : [];
+  const out = {
+    platforms: ["Meta", "LinkedIn"].map((name) => {
+      const p = (Array.isArray(r.platforms) ? r.platforms : []).find((x) => x?.platform === name);
+      if (!p) return null;
+      const status = PAID_STATUS.includes(p.status) ? p.status : "unknown";
+      return { platform: name, status: (status === "active" || status === "recent") && !link3(p.libraryUrl) && !(p.messages || []).length ? "unknown" : status, adsSeen: tidy5(p.adsSeen, 30), since: tidy5(p.since, 30), libraryUrl: link3(p.libraryUrl), messages: strs(p.messages, 3, 200), audiences: tidy5(p.audiences, 160), note: tidy5(p.note, 220) };
+    }).filter(Boolean),
+    themes: strs(r.themes, 5, 60),
+    purposeInPaid: ["leads", "present", "absent", "unknown"].includes(r.purposeInPaid) ? r.purposeInPaid : "unknown",
+    messageFit: MESSAGE_FIT.includes(r.messageFit) ? r.messageFit : "unknown",
+    fitNote: tidy5(r.fitNote, 300),
+    summary: tidy5(r.summary, 500)
+  };
+  return out.platforms.length || out.summary ? out : null;
+}
+function paidPromptBlock({ google = null, social = null } = {}, edited = null) {
+  if (!google && !social) return "";
+  const parts = [];
+  if (google) parts.push(`Google ads: ${google.total ? `${google.total} in the library, ${google.active} recent, ${google.formats.text} text / ${google.formats.image} image / ${google.formats.video} video` : "none in the library"}${google.messages?.length ? `; recent text ads say: ${google.messages.map((m) => `"${clip6(m, 120)}"`).join("; ")}` : ""}.`);
+  for (const p of social?.platforms || []) parts.push(`${p.platform}: ${PAID_STATUS_WORDS[p.status].toLowerCase()}${p.messages.length ? `; messages: ${p.messages.map((m) => `"${clip6(m, 120)}"`).join("; ")}` : ""}.`);
+  if (social) parts.push(`${PURPOSE_PAID_WORDS[social.purposeInPaid]}; ${FIT_WORDS[social.messageFit].toLowerCase()}${social.fitNote ? ` (${social.fitNote})` : ""}.`);
+  if (edited && !String(edited).startsWith("[Paid media")) parts.push(`The assessor corrected the read: ${clip6(edited, 1200)}`);
+  return `PAID MEDIA (Google Ads Transparency Center, and a Perplexity read of the Meta and LinkedIn ad libraries, lighter confidence):
+${parts.join("\n")}
+Use it for COGENT (does what the brand pays to say match what it says everywhere else?), INTENTIONAL (does the purpose survive into paid, where budget shows priorities?) and ATTENTIVE. No paid activity is not a weakness in itself; a paid story that contradicts the website is. Count it once.`;
+}
+function greenClaimsPrompt({ brand, url, businessModel = "", markets = "", text }) {
+  return `You are a careful sustainability-communications reviewer at a marketing agency (not a lawyer). Read the website text of ${brand} (${url}) below and find every environmental or sustainability claim: statements about climate, carbon, emissions, net zero, renewable or clean energy, sustainability, being green or eco-friendly, recyclability, biodegradability, nature, water, or certifications and labels.
+
+For each claim (up to 15, most significant first):
+- quote: the claim copied word for word from the text, no more than 30 words. If you cannot quote it exactly, leave it out.
+- type: one of ${CLAIM_TYPES.join(", ")}.
+- risk: high, medium or low, judged against the US FTC Green Guides, the EU rules on environmental claims in force from 27 September 2026 (the Empowering Consumers for the Green Transition Directive, which bans generic claims such as "eco-friendly" or "climate neutral" without recognized excellent performance, carbon-neutral claims that rest on offsets, and future targets without a detailed, independently verified plan), and the UK CMA Green Claims Code. High: vague or absolute with no support, offset-based neutrality, or a future target with no plan. Medium: specific but the support is not visible on the page. Low: specific, qualified and supported on the page (data, scope, a named certification or a link).
+- why: one sentence on what makes it risky or safe.
+- support: what evidence the page itself shows for it (data, a standard, a certification, a link), or "none on the page".
+- fix: one sentence on how to make it safe, in plain words.
+Then: overall: high, medium or low; and summary: two sentences on the brand's claims risk overall. ${businessModel === "b2b" ? "The brand sells mainly to businesses: the EU and UK consumer rules apply less directly, but the same claims still carry reputational and investor risk; say so where it matters." : ""}${markets ? ` Its priority markets are ${clip6(markets, 120)}.` : ""}
+If there are no environmental claims, return an empty list and say so in the summary. This is a risk screen, not legal advice.
+
+Return JSON only: {"claims":[{"quote":"","type":"","risk":"","why":"","support":"","fix":""}],"overall":"","summary":""}
+
+WEBSITE TEXT:
+${String(text || "").slice(0, 24e3)}`;
+}
+function normalizeGreenClaims(raw, sourceText = "") {
+  const r = readJsonLoose(raw);
+  if (!r) return null;
+  const hay = normQuote(sourceText);
+  const claims = (Array.isArray(r.claims) ? r.claims : []).map((c) => ({
+    quote: tidy5(c?.quote, 240),
+    type: CLAIM_TYPES.includes(c?.type) ? c.type : "other",
+    risk: RISK_LEVELS.includes(c?.risk) ? c.risk : "medium",
+    why: tidy5(c?.why, 260),
+    support: tidy5(c?.support, 200),
+    fix: tidy5(c?.fix, 260)
+  })).filter((c) => c.quote.length >= 8 && (!hay || hay.includes(normQuote(c.quote)))).slice(0, 15);
+  const counts = { high: claims.filter((c) => c.risk === "high").length, medium: claims.filter((c) => c.risk === "medium").length, low: claims.filter((c) => c.risk === "low").length };
+  const overall = claims.length ? counts.high ? "high" : counts.medium ? "medium" : "low" : "none";
+  return { claims, counts, overall, summary: tidy5(r.summary, 500) };
+}
+function greenClaimsText(g, { ranAt = null } = {}) {
+  if (!g) return "";
+  const lines = [`[Green claims risk (Claude's screen of the website text against the FTC Green Guides, the EU rules from 27 September 2026 and the UK Green Claims Code${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ""}). A risk screen, not legal advice.]`, ""];
+  lines.push(g.claims.length ? `${plural2(g.claims.length, "claim")} found: ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk.` : "No environmental claims found on the pages read.");
+  g.claims.forEach((c) => lines.push(`- ${c.risk.toUpperCase()} (${c.type}): "${c.quote}". ${c.why} Support: ${c.support}. Fix: ${c.fix}`));
+  if (g.summary) lines.push("", `READ: ${g.summary}`);
+  return lines.join("\n");
+}
+function greenClaimsPromptBlock(g) {
+  if (!g) return "";
+  if (!g.claims.length) return "GREEN CLAIMS RISK: no environmental claims found on the pages read. For a brand whose purpose is environmental, saying little is itself a gap for VISIONARY and COGENT; otherwise neutral.";
+  return `GREEN CLAIMS RISK (screen of the website's own claims, not legal advice): ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk. ${g.claims.slice(0, 6).map((c) => `${c.risk}: "${clip6(c.quote, 100)}" (${c.why})`).join(" ")}
+Use it for REFLECTIVE (are the claims honest and qualified?), INTENTIONAL (is there a real plan behind targets?) and COGENT (specific and supported, or vague?), and as a reputation risk. Specific, supported claims are a strength. Count it once.`;
+}
+function clientMarketSignals({ trends = null, paid = null, greenClaims = null, accuracy = null } = {}) {
+  const out = {};
+  const acc = clientAiAccuracy(accuracy);
+  if (acc) out.aiAccuracy = acc;
+  if (trends?.brands?.length) out.shareOfSearch = {
+    brands: trends.brands.map((b) => ({ term: b.term, share: b.share, direction: b.direction, change: b.change, spark: b.spark })),
+    geo: trends.geo,
+    from: trends.from,
+    to: trends.to,
+    measurable: trends.measurable,
+    // v5.6.0: queries only, no internal numbers beyond growth labels.
+    related: trends.related ? Object.fromEntries(["brand", "category"].filter((k) => trends.related[k]).map((k) => [k, { term: trends.related[k].term, rising: trends.related[k].rising.slice(0, 6), top: trends.related[k].top.slice(0, 6).map((x) => ({ query: x.query })) }])) : null
+  };
+  if (paid?.google || paid?.social) out.paid = {
+    google: paid.google ? { total: paid.google.total, active: paid.google.active, formats: paid.google.formats, first: paid.google.first, last: paid.google.last, messages: (paid.google.messages || []).slice(0, 3) } : null,
+    social: paid.social ? { platforms: paid.social.platforms.map((p) => ({ platform: p.platform, status: p.status, adsSeen: p.adsSeen, messages: p.messages.slice(0, 2) })), purposeInPaid: paid.social.purposeInPaid, messageFit: paid.social.messageFit, fitNote: paid.social.fitNote } : null
+  };
+  if (greenClaims) out.greenClaims = { counts: greenClaims.counts, overall: greenClaims.overall, summary: greenClaims.summary, claims: greenClaims.claims.map((c) => ({ quote: c.quote, type: c.type, risk: c.risk, why: c.why, fix: c.fix })) };
+  return Object.keys(out).length ? out : null;
+}
+var clip6, tidy5, link3, DAY, isoDay, plural2, TRENDS_MAX_TERMS, GEOS, RELATED_MAX, categoryTermPrompt, cleanCategoryTerm, TREND_WORDS, s3, ob2, arr, PAID_STATUS, MESSAGE_FIT, PAID_SCHEMA, PAID_STATUS_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS, CLAIM_TYPES, RISK_LEVELS, normQuote, RISK_WORDS;
+var init_marketSignals = __esm({
+  "src/lib/marketSignals.js"() {
+    init_outsideIn();
+    init_aiAccuracy();
+    clip6 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
+    tidy5 = (s5, n3) => clip6(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
+    link3 = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim()) ? String(u).trim().slice(0, 400) : "";
+    DAY = 864e5;
+    isoDay = (ms) => ms ? new Date(ms).toISOString().slice(0, 10) : null;
+    plural2 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
+    TRENDS_MAX_TERMS = 5;
+    GEOS = { "united states": "US", usa: "US", us: "US", america: "US", "united kingdom": "GB", uk: "GB", britain: "GB", england: "GB", canada: "CA", australia: "AU", germany: "DE", france: "FR", spain: "ES", italy: "IT", netherlands: "NL", ireland: "IE", india: "IN", japan: "JP", singapore: "SG", brazil: "BR", mexico: "MX", sweden: "SE", norway: "NO", denmark: "DK" };
+    RELATED_MAX = 8;
+    categoryTermPrompt = (brand, url) => `What 2 to 4 word phrase would a buyer type into Google to find companies like ${brand} (${url}), without naming any company? Answer with the phrase only, lower case, no quotes.`;
+    cleanCategoryTerm = (raw) => {
+      const t = clip6(String(raw || "").split("\n")[0].replace(/["'.]/g, ""), 60).toLowerCase();
+      return t.split(" ").length >= 1 && t.split(" ").length <= 5 && t.length >= 3 ? t : "";
+    };
+    TREND_WORDS = { rising: "Rising", falling: "Falling", steady: "Steady", flat: "Too little to measure" };
+    s3 = { type: "string" };
+    ob2 = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
+    arr = (items) => ({ type: "array", items });
+    PAID_STATUS = ["active", "recent", "none", "unknown"];
+    MESSAGE_FIT = ["matches", "partly", "different", "unknown"];
+    PAID_SCHEMA = ob2({
+      platforms: arr(ob2({ platform: { type: "string", enum: ["Meta", "LinkedIn"] }, status: { type: "string", enum: PAID_STATUS }, adsSeen: s3, since: s3, libraryUrl: s3, messages: arr(s3), audiences: s3, note: s3 })),
+      themes: arr(s3),
+      purposeInPaid: { type: "string", enum: ["leads", "present", "absent", "unknown"] },
+      messageFit: { type: "string", enum: MESSAGE_FIT },
+      fitNote: s3,
+      summary: s3
+    });
+    PAID_STATUS_WORDS = { active: "Running now", recent: "In the last six months", none: "None found", unknown: "Not confirmed" };
+    FIT_WORDS = { matches: "Matches the website story", partly: "Partly matches the website story", different: "Tells a different story from the website", unknown: "Fit not confirmed" };
+    PURPOSE_PAID_WORDS = { leads: "Purpose leads the ads", present: "Purpose appears in the ads", absent: "Purpose is absent from the ads", unknown: "Purpose not confirmed" };
+    CLAIM_TYPES = ["generic", "carbon", "future target", "comparative", "label or certification", "product attribute", "other"];
+    RISK_LEVELS = ["high", "medium", "low"];
+    normQuote = (t) => String(t || "").toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^a-z0-9%'" ]+/g, " ").replace(/\s+/g, " ").trim();
+    RISK_WORDS = { high: "High risk", medium: "Medium risk", low: "Low risk", none: "No claims found" };
+  }
+});
+
+// src/lib/channels.js
+function activity(lastMs, now = Date.now()) {
+  if (!lastMs) return "unknown";
+  const d = (now - lastMs) / DAY2;
+  return d <= 31 ? "active" : d <= 120 ? "quiet" : "dormant";
+}
+function normalizeChannelsAudit(raw) {
+  const r = readJsonLoose(raw);
+  if (!r) return null;
+  const strs = (a, n3 = 6, len = 80) => Array.isArray(a) ? a.map((x) => tidy6(x, len)).filter(Boolean).slice(0, n3) : [];
+  const out = {
+    leaders: (Array.isArray(r.leaders) ? r.leaders : []).map((l) => ({
+      name: tidy6(l?.name, 80),
+      role: tidy6(l?.role, 80),
+      platforms: (Array.isArray(l?.platforms) ? l.platforms : []).map((p) => ({ platform: tidy6(p?.platform, 40), url: link4(p?.url), followers: tidy6(p?.followers, 24), cadence: tidy6(p?.cadence, 60), lastPost: tidy6(p?.lastPost, 24), themes: strs(p?.themes, 4, 60) })).filter((p) => p.platform && !/^x\b|twitter/i.test(p.platform)).slice(0, 4),
+      appearances: (Array.isArray(l?.appearances) ? l.appearances : []).map((a) => ({ title: tidy6(a?.title, 160), kind: ["podcast", "talk", "byline", "interview"].includes(a?.kind) ? a.kind : "interview", date: tidy6(a?.date, 20), url: link4(a?.url) })).filter((a) => a.title && a.url).slice(0, 6),
+      purposeTalk: PURPOSE_TALK.includes(l?.purposeTalk) ? l.purposeTalk : "unknown",
+      read: tidy6(l?.read, 300)
+    })).filter((l) => l.name).slice(0, 3),
+    platforms: PLATFORM_ORDER.map((name) => {
+      const p = (Array.isArray(r.platforms) ? r.platforms : []).find((x) => x?.platform === name);
+      return p ? { platform: name, status: PLATFORM_STATUS.includes(p.status) ? p.status : "unknown", url: link4(p.url), followers: tidy6(p.followers, 24), cadence: tidy6(p.cadence, 60), lastPost: tidy6(p.lastPost, 24), themes: strs(p.themes, 4, 60), engagement: tidy6(p.engagement, 160), note: tidy6(p.note, 240) } : null;
+    }).filter(Boolean).map((p) => p.status !== "absent" && p.status !== "unknown" && !p.url ? { ...p, status: "unknown" } : p),
+    newsletter: r.newsletter && typeof r.newsletter === "object" ? { exists: !!r.newsletter.exists, name: tidy6(r.newsletter.name, 120), url: link4(r.newsletter.url), platform: tidy6(r.newsletter.platform, 40), cadence: tidy6(r.newsletter.cadence, 60), subscribers: tidy6(r.newsletter.subscribers, 24), themes: strs(r.newsletter.themes, 4, 60), note: tidy6(r.newsletter.note, 240) } : null,
+    reviewSites: (Array.isArray(r.reviewSites) ? r.reviewSites : []).map((x) => ({ site: tidy6(x?.site, 60), url: link4(x?.url), rating: num2(x?.rating), count: num2(x?.count), praise: strs(x?.praise, 3, 120), complaints: strs(x?.complaints, 3, 120), note: tidy6(x?.note, 200) })).filter((x) => x.site && x.url && x.rating != null && x.rating >= 0 && x.rating <= 5).slice(0, 6),
+    summary: tidy6(r.summary, 600)
+  };
+  return out.leaders.length || out.platforms.length || out.newsletter?.exists || out.reviewSites.length || out.summary ? out : null;
+}
+function normalizeLeadersX(raw) {
+  const r = readJsonLoose(raw);
+  if (!r) return null;
+  const leaders = (Array.isArray(r.leaders) ? r.leaders : []).map((l) => ({
+    name: tidy6(l?.name, 80),
+    role: tidy6(l?.role, 80),
+    handle: tidy6(String(l?.handle || "").replace(/^@?/, "@"), 40),
+    postsLast90: num2(l?.postsLast90),
+    themes: (Array.isArray(l?.themes) ? l.themes : []).map((t) => tidy6(t, 60)).filter(Boolean).slice(0, 4),
+    purposeTalk: PURPOSE_TALK.includes(l?.purposeTalk) ? l.purposeTalk : "unknown",
+    engagement: tidy6(l?.engagement, 160),
+    examples: (Array.isArray(l?.examples) ? l.examples : []).map((e) => ({ text: tidy6(e?.text, 240), url: link4(e?.url), date: tidy6(e?.date, 20) })).filter((e) => e.text && e.url).slice(0, 2),
+    note: tidy6(l?.note, 200)
+  })).filter((l) => l.name && l.handle.length > 1).slice(0, 3);
+  return leaders.length || r.summary ? { leaders, summary: tidy6(r.summary, 400) } : null;
+}
+function mergeLeaders(audit = null, leadersX = null) {
+  const out = (audit?.leaders || []).map((l) => ({ ...l, x: null }));
+  for (const x of leadersX?.leaders || []) {
+    const hit = out.find((l) => surname(l.name) && surname(l.name) === surname(x.name));
+    if (hit) hit.x = x;
+    else out.push({ name: x.name, role: x.role, platforms: [], appearances: [], purposeTalk: x.purposeTalk, read: x.note, x });
+  }
+  const rank = (p) => ["never", "rarely", "sometimes", "often"].indexOf(p);
+  return out.slice(0, 3).map((l) => ({ ...l, purposeTalk: l.x && rank(l.x.purposeTalk) > rank(l.purposeTalk) ? l.x.purposeTalk : l.purposeTalk }));
+}
+function channelRows({ scan = null, audit = null } = {}) {
+  const rows = [];
+  const b = scan?.bluesky;
+  if (b) {
+    if (b.account) rows.push({ id: "bluesky", label: "Bluesky", kind: "owned", status: b.own?.lastDays != null ? activity(Date.now() - b.own.lastDays * DAY2) : "unknown", figure: b.account.followers, figureLabel: "followers", last: b.own?.last || null, note: b.own?.postsInWindow ? `${plural3(b.own.postsInWindow, "post")} in 90 days` : "No posts in 90 days", url: b.account.url, source: "Bluesky API" });
+    else rows.push({ id: "bluesky", label: "Bluesky", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No account on the brand's domain or name", url: "", source: "Bluesky API" });
+  }
+  for (const p of audit?.platforms || []) {
+    rows.push({ id: p.platform.toLowerCase(), label: p.platform, kind: "owned", status: p.status, figure: num2(p.followers), figureLabel: p.followers ? "followers" : "", last: p.lastPost || null, note: p.cadence || p.note || "", url: p.url, source: "Perplexity, lighter confidence" });
+  }
+  const pod = scan?.podcasts;
+  if (pod) {
+    const show = pod.owned?.[0];
+    rows.push(show ? { id: "podcast", label: "Podcast", kind: "owned", status: show.cadence?.lastDays != null ? activity(Date.now() - show.cadence.lastDays * DAY2) : "unknown", figure: show.episodes, figureLabel: "episodes", last: show.cadence?.last || show.last, note: tidy6(show.title, 80), url: show.url, source: "Podcast Index" } : { id: "podcast", label: "Podcast", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No show of its own found", url: "", source: "Podcast Index" });
+  }
+  const nl = scan?.newsletter;
+  const nla = audit?.newsletter;
+  if (nl?.feed) {
+    rows.push({ id: "newsletter", label: nl.kind === "newsletter" ? "Newsletter" : "Blog", kind: "owned", status: nl.stats?.lastDays != null ? activity(Date.now() - nl.stats.lastDays * DAY2) : "unknown", figure: nl.stats?.inYear ?? null, figureLabel: "issues in a year", last: nl.stats?.last || null, note: nl.title || "", url: nl.feed, source: "RSS feed" });
+  } else if (nla?.exists) {
+    rows.push({ id: "newsletter", label: "Newsletter", kind: "owned", status: nla.url ? "unknown" : "unknown", figure: num2(nla.subscribers), figureLabel: nla.subscribers ? "subscribers" : "", last: null, note: nla.cadence || nla.name || "", url: nla.url, source: "Perplexity" });
+  } else if (nl || nla) {
+    rows.push({ id: "newsletter", label: "Newsletter", kind: "owned", status: "absent", figure: null, figureLabel: "", last: null, note: "No newsletter or blog feed found", url: "", source: nl ? "RSS feed" : "Perplexity" });
+  }
+  if (b?.mentions) rows.push({ id: "bluesky-talk", label: "Bluesky conversation", kind: "conversation", status: b.mentions.count ? "discussed" : "unheard", figure: b.mentions.count, figureLabel: "posts in 90 days", last: b.mentions.top?.[0]?.date || null, note: b.mentions.count ? `${plural3(b.mentions.authors, "author")}` : "", url: "", source: "Bluesky API" });
+  if (pod?.appearances) rows.push({ id: "podcast-talk", label: "Podcast mentions", kind: "conversation", status: pod.appearances.length ? "discussed" : "unheard", figure: pod.appearances.length, figureLabel: "episodes in 2 years", last: pod.appearances[0]?.date || null, note: pod.appearances[0]?.show || "", url: "", source: "Podcast Index" });
+  const hn = scan?.hackerNews;
+  if (hn) rows.push({ id: "hackernews", label: "Hacker News", kind: "conversation", status: hn.stories + hn.comments ? "discussed" : "unheard", figure: hn.stories + hn.comments, figureLabel: "stories and comments in 2 years", last: hn.top?.[0]?.date || null, note: hn.stories ? `${plural3(hn.stories, "story", "stories")}, ${hn.points} points` : "", url: "", source: "Hacker News" });
+  return rows;
+}
+function reviewRows({ scan = null, audit = null } = {}) {
+  const out = [...scan?.reviews?.sites || []];
+  for (const r of audit?.reviewSites || []) if (!out.some((o) => norm2(o.site) === norm2(r.site))) out.push({ site: r.site, rating: r.rating, count: r.count, url: r.url, praise: r.praise, complaints: r.complaints });
+  return out.slice(0, 6);
+}
+function channelsText({ scan = null, audit = null, leadersX = null } = {}, { ranAt = null } = {}) {
+  const rows = channelRows({ scan, audit });
+  const leaders = mergeLeaders(audit, leadersX);
+  const reviews = reviewRows({ scan, audit });
+  if (!rows.length && !leaders.length && !reviews.length) return "";
+  const lines = [`${AUTO_PREFIX} Bluesky, podcasts, newsletter, Hacker News, reviews, TikTok, Facebook, Threads and leaders${ranAt ? `, run ${String(ranAt).slice(0, 10)}` : ""}. Check it and correct anything that is wrong.]`, ""];
+  if (rows.length) {
+    lines.push("CHANNELS");
+    rows.forEach((r) => lines.push(`- ${describeRow(r)}`));
+    lines.push("");
+  }
+  const b = scan?.bluesky;
+  if (b?.own?.top?.length) {
+    lines.push("BLUESKY, THE BRAND'S BEST POSTS");
+    b.own.top.forEach((p) => lines.push(`- ${p.date}: "${p.text}" (${p.engagement} interactions)`));
+    lines.push("");
+  }
+  if (b?.mentions?.top?.length) {
+    lines.push("BLUESKY, WHAT OTHERS SAY");
+    b.mentions.top.forEach((p) => lines.push(`- @${p.author}, ${p.date}: "${p.text}"`));
+    lines.push("");
+  }
+  const pod = scan?.podcasts;
+  if (pod?.owned?.[0]?.cadence?.recent?.length) {
+    lines.push(`PODCAST: ${pod.owned[0].title}`);
+    pod.owned[0].cadence.recent.forEach((e) => lines.push(`- ${e.date}: ${e.title}`));
+    lines.push("");
+  }
+  if (pod?.appearances?.length) {
+    lines.push("PODCAST EPISODES THAT NAME THE BRAND OR ITS LEADERS");
+    pod.appearances.slice(0, 8).forEach((e) => lines.push(`- ${e.date}, ${e.show}: ${e.title}`));
+    lines.push("");
+  }
+  const nl = scan?.newsletter;
+  if (nl?.items?.length) {
+    lines.push(`${nl.kind === "newsletter" ? "NEWSLETTER" : "BLOG"}: LATEST ISSUES`);
+    nl.items.slice(0, 5).forEach((i) => lines.push(`- ${i.date || "undated"}: ${i.title}${i.summary ? `. ${clip7(i.summary, 160)}` : ""}`));
+    lines.push("");
+  } else if (audit?.newsletter?.exists) {
+    const n3 = audit.newsletter;
+    lines.push(`NEWSLETTER: ${n3.name || "unnamed"}${n3.platform ? ` on ${n3.platform}` : ""}${n3.cadence ? `, ${n3.cadence}` : ""}${n3.subscribers ? `, ${n3.subscribers} subscribers` : ""}${n3.themes.length ? `. Themes: ${n3.themes.join(", ")}` : ""}${n3.note ? `. ${n3.note}` : ""}`);
+    lines.push("");
+  }
+  const hn = scan?.hackerNews;
+  if (hn?.top?.length || hn?.sample?.length) {
+    lines.push("HACKER NEWS");
+    hn.top.forEach((s5) => lines.push(`- Story, ${s5.date}: ${s5.title} (${s5.points} points, ${s5.comments} comments)`));
+    hn.sample.forEach((c) => lines.push(`- Comment, ${c.date}${c.story ? ` on "${c.story}"` : ""}: "${c.text}"`));
+    lines.push("");
+  }
+  for (const p of audit?.platforms || []) if (p.themes.length || p.engagement || p.note) lines.push(`${p.platform.toUpperCase()}: ${[p.themes.length ? `themes ${p.themes.join(", ")}` : "", p.engagement, p.note].filter(Boolean).join(". ")}`);
+  if (audit?.platforms?.length) lines.push("");
+  if (leaders.length) {
+    lines.push("LEADERS' OWN VOICES");
+    for (const l of leaders) {
+      lines.push(`- ${l.name}${l.role ? `, ${l.role}` : ""}. Talks about the purpose: ${l.purposeTalk}.${l.read ? ` ${l.read}` : ""}`);
+      l.platforms.forEach((p) => lines.push(`  ${p.platform}: ${[p.followers && `${p.followers} followers`, p.cadence, p.lastPost && `last post ${p.lastPost}`, p.themes.length && `about ${p.themes.join(", ")}`].filter(Boolean).join(", ")}`));
+      if (l.x) lines.push(`  X ${l.x.handle}: ${l.x.postsLast90 != null ? `about ${l.x.postsLast90} posts in 90 days` : "posting rate unclear"}${l.x.themes.length ? `, about ${l.x.themes.join(", ")}` : ""}${l.x.engagement ? `. ${l.x.engagement}` : ""}`);
+      l.appearances.slice(0, 3).forEach((a) => lines.push(`  ${a.kind}, ${a.date || "undated"}: ${a.title}`));
+    }
+    lines.push("");
+  }
+  if (reviews.length) {
+    lines.push("REVIEWS");
+    reviews.forEach((r) => lines.push(`- ${r.site}: ${r.rating} out of 5${r.count != null ? ` from ${r.count.toLocaleString("en-US")} reviews` : ""}${r.praise?.length ? `. Praise: ${r.praise.join("; ")}` : ""}${r.complaints?.length ? `. Complaints: ${r.complaints.join("; ")}` : ""}`));
+    const g = scan?.reviews?.googleSample || [];
+    g.slice(0, 4).forEach((x) => lines.push(`  Google review${x.rating != null ? ` (${x.rating}/5)` : ""}: "${x.text}"`));
+    lines.push("");
+  }
+  if (audit?.summary) lines.push(`READ: ${audit.summary}`);
+  return lines.join("\n").trim();
+}
+function channelsPromptBlock({ scan = null, audit = null, leadersX = null } = {}, editedText = null) {
+  const rows = channelRows({ scan, audit });
+  const leaders = mergeLeaders(audit, leadersX);
+  const reviews = reviewRows({ scan, audit });
+  if (!rows.length && !leaders.length && !reviews.length) return "";
+  const out = ["CHANNELS BEYOND THE MAIN FOUR (Bluesky, Podcast Index, RSS, Hacker News and SerpApi reads, a Perplexity audit and a Grok read of leaders on X, checked by the assessor):"];
+  if (rows.length) out.push(rows.map(describeRow).join("; ") + ".");
+  if (leaders.length) out.push(`Leaders: ${leaders.map((l) => `${l.name}${l.role ? ` (${l.role})` : ""} talks about the purpose ${l.purposeTalk === "unknown" ? "(not confirmed)" : l.purposeTalk}${l.x ? `, on X as ${l.x.handle}` : ""}${l.appearances.length ? `, ${plural3(l.appearances.length, "appearance")} found` : ""}`).join("; ")}.`);
+  if (reviews.length) out.push(`Reviews: ${reviews.map((r) => `${r.site} ${r.rating}/5${r.count != null ? ` (${r.count})` : ""}`).join("; ")}.`);
+  if (editedText && !editedText.startsWith(AUTO_PREFIX)) out.push(`The assessor corrected the read: ${clip7(editedText, 1500)}`);
+  out.push("Use it for ATTENTIVE (does the brand show up and listen where its audiences are?), COGENT (one story across every channel?), VISIONARY and INTENTIONAL (do the leaders carry the purpose in their own voice?), AWARE (what customers, engineers and investors say in reviews and on Hacker News) and AWAKE (is the brand part of its category's conversation?). An absent channel is a gap only where the brand's audience is there; TikTok, Facebook and Threads come from search and are lighter evidence. Count each finding once with the social analysis.");
+  return out.join("\n");
+}
+function clientChannels({ scan = null, audit = null, leadersX = null } = {}) {
+  const rows = channelRows({ scan, audit }).map((r) => ({ id: r.id, label: r.label, kind: r.kind, status: r.status, figure: r.figure, figureLabel: r.figureLabel, last: r.last, note: r.note, source: r.source }));
+  const leaders = mergeLeaders(audit, leadersX).map((l) => ({
+    name: l.name,
+    role: l.role,
+    purposeTalk: l.purposeTalk,
+    read: l.read,
+    platforms: [...l.platforms.map((p) => ({ platform: p.platform, followers: p.followers, cadence: p.cadence })), ...l.x ? [{ platform: "X", followers: "", cadence: l.x.postsLast90 != null ? `about ${l.x.postsLast90} posts in 90 days` : "" }] : []],
+    appearances: l.appearances.slice(0, 3).map((a) => ({ title: a.title, kind: a.kind, date: a.date }))
+  }));
+  const reviews = reviewRows({ scan, audit }).map((r) => ({ site: r.site, rating: r.rating, count: r.count }));
+  return rows.length || leaders.length || reviews.length ? { rows, leaders, reviews } : null;
+}
+var clip7, tidy6, link4, DAY2, norm2, num2, plural3, AUTO_PREFIX, STATUS_WORDS, s4, ob3, arr2, PURPOSE_TALK, PLATFORM_STATUS, CHANNELS_SCHEMA, PLATFORM_ORDER, LEADERS_X_SCHEMA, surname, describeRow, PURPOSE_WORDS;
+var init_channels = __esm({
+  "src/lib/channels.js"() {
+    init_outsideIn();
+    clip7 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
+    tidy6 = (s5, n3) => clip7(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
+    link4 = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim()) ? String(u).trim().slice(0, 400) : "";
+    DAY2 = 864e5;
+    norm2 = (s5) => String(s5 || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+    num2 = (v) => {
+      if (typeof v === "number" && Number.isFinite(v)) return v;
+      const m = String(v ?? "").replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([kKmM])?/);
+      if (!m) return null;
+      return Math.round(Number(m[1]) * (m[2] ? /k/i.test(m[2]) ? 1e3 : 1e6 : 1) * 100) / 100;
+    };
+    plural3 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
+    AUTO_PREFIX = "[Channels beyond the main four:";
+    STATUS_WORDS = { active: "Active", quiet: "Quiet", dormant: "Dormant", absent: "Not found", unknown: "Not confirmed", discussed: "Discussed", unheard: "Not discussed" };
+    s4 = { type: "string" };
+    ob3 = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
+    arr2 = (items) => ({ type: "array", items });
+    PURPOSE_TALK = ["often", "sometimes", "rarely", "never", "unknown"];
+    PLATFORM_STATUS = ["active", "quiet", "dormant", "absent", "unknown"];
+    CHANNELS_SCHEMA = ob3({
+      leaders: arr2(ob3({
+        name: s4,
+        role: s4,
+        platforms: arr2(ob3({ platform: s4, url: s4, followers: s4, cadence: s4, lastPost: s4, themes: arr2(s4) })),
+        appearances: arr2(ob3({ title: s4, kind: { type: "string", enum: ["podcast", "talk", "byline", "interview"] }, date: s4, url: s4 })),
+        purposeTalk: { type: "string", enum: PURPOSE_TALK },
+        read: s4
+      })),
+      platforms: arr2(ob3({ platform: { type: "string", enum: ["TikTok", "Facebook", "Threads"] }, status: { type: "string", enum: PLATFORM_STATUS }, url: s4, followers: s4, cadence: s4, lastPost: s4, themes: arr2(s4), engagement: s4, note: s4 })),
+      newsletter: ob3({ exists: { type: "boolean" }, name: s4, url: s4, platform: s4, cadence: s4, subscribers: s4, themes: arr2(s4), note: s4 }),
+      reviewSites: arr2(ob3({ site: s4, url: s4, rating: s4, count: s4, praise: arr2(s4), complaints: arr2(s4), note: s4 })),
+      summary: s4
+    });
+    PLATFORM_ORDER = ["TikTok", "Facebook", "Threads"];
+    LEADERS_X_SCHEMA = ob3({
+      leaders: arr2(ob3({ name: s4, role: s4, handle: s4, postsLast90: s4, themes: arr2(s4), purposeTalk: { type: "string", enum: PURPOSE_TALK }, engagement: s4, examples: arr2(ob3({ text: s4, url: s4, date: s4 })), note: s4 })),
+      summary: s4
+    });
+    surname = (n3) => norm2(n3).split(" ").pop();
+    describeRow = (r) => `${r.label}: ${STATUS_WORDS[r.status] || r.status}${r.figure != null ? `, ${r.figure.toLocaleString("en-US")} ${r.figureLabel}` : ""}${r.last ? `, last ${r.last}` : ""}${r.note ? `. ${r.note}` : ""} (${r.source})`;
+    PURPOSE_WORDS = { often: "Often", sometimes: "Sometimes", rarely: "Rarely", never: "Never", unknown: "Not confirmed" };
+  }
+});
+
+// src/lib/chatgptView.js
+function excerptOf(text, max2 = 480) {
+  const flat = plainText(text).replace(/\s*\n+\s*/g, " ");
+  if (flat.length <= max2) return flat;
+  const cut = flat.slice(0, max2);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+  return end > 120 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}...`;
+}
+async function teaserChatGPT({ brandName, websiteUrl, industryName = "" }, fetchImpl = fetch) {
+  try {
+    const r = await fetchImpl("/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ check: "research", engine: "chatgpt", prompt: chatgptBuyerPrompt({ brand: brandName, url: websiteUrl, industry: industryName }) }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return { status: "failed", error: d.notConfigured ? "OPENAI_API_KEY is not set." : d.error || `HTTP ${r.status}` };
+    if (!String(d.text || "").trim()) return { status: "failed", error: "ChatGPT returned an empty answer." };
+    return { status: "ok", text: String(d.text).slice(0, 8e3), links: (d.links || []).slice(0, 15), model: d.model || null, askedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  } catch (e) {
+    return { status: "failed", error: e.message };
+  }
+}
+function clientChatGPTView(v) {
+  if (v?.status !== "ok" || !v.text) return null;
+  const excerpt = excerptOf(v.text);
+  return excerpt.length > 40 ? { excerpt, askedAt: v.askedAt || null, sources: (v.links || []).length } : null;
+}
+var chatgptBuyerPrompt, plainText, chatgptPromptBlock;
+var init_chatgptView = __esm({
+  "src/lib/chatgptView.js"() {
+    chatgptBuyerPrompt = ({ brand, url, industry = "" }) => `I'm considering working with ${brand} (${url})${industry ? `, in ${industry}` : ""}. Search the web, then tell me: what do they do, how well regarded are they, can I trust what they say about themselves (including any purpose or sustainability claims), and how do they compare with the alternatives I should look at? About 250 words, plain prose, no headings.`;
+    plainText = (t) => String(t || "").replace(/\n\nSources:\n[\s\S]*$/, "").replace(/\[([^\]]+)\]\((?:https?:)?[^)]*\)/g, "$1").replace(/\((?:https?:\/\/|www\.)[^)]*\)/g, "").replace(/https?:\/\/\S+/g, "").replace(/[*_`#>]+/g, "").replace(/^\s*[-•]\s+/gm, "").replace(/[ \t]+/g, " ").replace(/ ([.,;:])/g, "$1").trim();
+    chatgptPromptBlock = (v) => v?.status === "ok" ? `WHAT CHATGPT TELLS A BUYER (asked as a prospective customer would ask it, through the OpenAI API with web search; this is close to what someone researching the brand in ChatGPT reads):
+${plainText(v.text).slice(0, 3500)}
+Use it for AWARE and AWAKE (is the brand described the way it describes itself, and as current?) and for the trust and reputation reads (does ChatGPT vouch for its claims, hedge them or not know them?). It overlaps the AI reputation read, so count each point once.` : "";
   }
 });
 
@@ -36633,7 +36633,7 @@ __export(teaserExport_exports, {
   cell: () => cell,
   colName: () => colName,
   columnsFor: () => columnsFor,
-  esc: () => esc3,
+  esc: () => esc4,
   exportFilename: () => exportFilename,
   sheetName: () => sheetName
 });
@@ -36780,8 +36780,8 @@ async function buildCampaignWorkbook(campaignName, teasers, exportedAt = /* @__P
 </Relationships>`);
   zip.file("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="${esc3(sheetName(campaignName))}" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" r:id="rId2"/></sheets>
-${rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${esc3(sheetName(campaignName)).replace(/'/g, "''")}'!$A$4:$${colName(cols.length - 1)}$${4 + rows.length}</definedName></definedNames>` : ""}
+<sheets><sheet name="${esc4(sheetName(campaignName))}" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" r:id="rId2"/></sheets>
+${rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${esc4(sheetName(campaignName)).replace(/'/g, "''")}'!$A$4:$${colName(cols.length - 1)}$${4 + rows.length}</definedName></definedNames>` : ""}
 </workbook>`);
   zip.file("xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -36794,7 +36794,7 @@ ${rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSh
   zip.file("xl/worksheets/sheet2.xml", notesSheet());
   return { zip, rows, filename: exportFilename(campaignName, exportedAt) };
 }
-var LENSES, EXPORT_COLUMNS, THESIS_COLUMNS, columnsFor, esc3, colName, S, bandStyle, STYLES, cell, NOTES, sheetName, exportFilename;
+var LENSES, EXPORT_COLUMNS, THESIS_COLUMNS, columnsFor, esc4, colName, S, bandStyle, STYLES, cell, NOTES, sheetName, exportFilename;
 var init_teaserExport = __esm({
   "src/lib/teaserExport.js"() {
     init_rubric();
@@ -36830,7 +36830,7 @@ var init_teaserExport = __esm({
       ...THESIS_TENETS.map((t) => ({ key: `tenet_${t.id}`, label: t.name, width: 15 }))
     ];
     columnsFor = ({ thesis = false } = {}) => thesis ? [...EXPORT_COLUMNS, ...THESIS_COLUMNS] : EXPORT_COLUMNS;
-    esc3 = (v) => String(v ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    esc4 = (v) => String(v ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     colName = (i) => {
       let n3 = i + 1, s5 = "";
       while (n3) {
@@ -36887,7 +36887,7 @@ var init_teaserExport = __esm({
     cell = (ref2, value, style) => {
       if (value === null || value === void 0 || value === "") return `<c r="${ref2}" s="${style}"/>`;
       if (typeof value === "number" && Number.isFinite(value)) return `<c r="${ref2}" s="${style}"><v>${value}</v></c>`;
-      return `<c r="${ref2}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc3(value)}</t></is></c>`;
+      return `<c r="${ref2}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc4(value)}</t></is></c>`;
     };
     NOTES = [
       "About these scores",
@@ -37165,7 +37165,7 @@ function ideaRows(record) {
   }));
 }
 async function buildIdeasWorkbook(brand, record, exportedAt = /* @__PURE__ */ new Date()) {
-  const { STYLES: STYLES2, S: S2, cell: cell2, colName: colName2, esc: esc6 } = await Promise.resolve().then(() => (init_teaserExport(), teaserExport_exports));
+  const { STYLES: STYLES2, S: S2, cell: cell2, colName: colName2, esc: esc7 } = await Promise.resolve().then(() => (init_teaserExport(), teaserExport_exports));
   const JSZip2 = await loadJSZip();
   const rows = ideaRows(record);
   const date = exportedAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -37204,7 +37204,7 @@ async function buildIdeasWorkbook(brand, record, exportedAt = /* @__PURE__ */ ne
 </Relationships>`);
   zip.file("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="${esc6("Content ideas")}" sheetId="1" r:id="rId1"/><sheet name="All questions" sheetId="2" r:id="rId2"/></sheets>
+<sheets><sheet name="${esc7("Content ideas")}" sheetId="1" r:id="rId1"/><sheet name="All questions" sheetId="2" r:id="rId2"/></sheets>
 </workbook>`);
   zip.file("xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -67507,8 +67507,8 @@ var require_html2canvas = __commonJS({
         }
         return false;
       };
-      var calculateBackgroundCurvedPaintingArea = function(clip7, curves) {
-        switch (clip7) {
+      var calculateBackgroundCurvedPaintingArea = function(clip8, curves) {
+        switch (clip8) {
           case 0:
             return calculateBorderBoxPath(curves);
           case 2:
@@ -85364,7 +85364,7 @@ var require_lib5 = __commonJS({
       }, {
         key: "setViewBox",
         value: function setViewBox(_ref2) {
-          var document2 = _ref2.document, ctx = _ref2.ctx, aspectRatio = _ref2.aspectRatio, width = _ref2.width, desiredWidth = _ref2.desiredWidth, height = _ref2.height, desiredHeight = _ref2.desiredHeight, _ref2$minX = _ref2.minX, minX = _ref2$minX === void 0 ? 0 : _ref2$minX, _ref2$minY = _ref2.minY, minY = _ref2$minY === void 0 ? 0 : _ref2$minY, refX = _ref2.refX, refY = _ref2.refY, _ref2$clip = _ref2.clip, clip7 = _ref2$clip === void 0 ? false : _ref2$clip, _ref2$clipX = _ref2.clipX, clipX = _ref2$clipX === void 0 ? 0 : _ref2$clipX, _ref2$clipY = _ref2.clipY, clipY = _ref2$clipY === void 0 ? 0 : _ref2$clipY;
+          var document2 = _ref2.document, ctx = _ref2.ctx, aspectRatio = _ref2.aspectRatio, width = _ref2.width, desiredWidth = _ref2.desiredWidth, height = _ref2.height, desiredHeight = _ref2.desiredHeight, _ref2$minX = _ref2.minX, minX = _ref2$minX === void 0 ? 0 : _ref2$minX, _ref2$minY = _ref2.minY, minY = _ref2$minY === void 0 ? 0 : _ref2$minY, refX = _ref2.refX, refY = _ref2.refY, _ref2$clip = _ref2.clip, clip8 = _ref2$clip === void 0 ? false : _ref2$clip, _ref2$clipX = _ref2.clipX, clipX = _ref2$clipX === void 0 ? 0 : _ref2$clipX, _ref2$clipY = _ref2.clipY, clipY = _ref2$clipY === void 0 ? 0 : _ref2$clipY;
           var cleanAspectRatio = compressSpaces(aspectRatio).replace(/^defer\s/, "");
           var _cleanAspectRatio$spl = cleanAspectRatio.split(" "), _cleanAspectRatio$spl2 = _slicedToArray__default["default"](_cleanAspectRatio$spl, 2), aspectRatioAlign = _cleanAspectRatio$spl2[0], aspectRatioMeetOrSlice = _cleanAspectRatio$spl2[1];
           var align = aspectRatioAlign || "xMidYMid";
@@ -85389,7 +85389,7 @@ var require_lib5 = __commonJS({
           if (hasRefs) {
             ctx.translate(-scaleMin * refXProp.getPixels("x"), -scaleMin * refYProp.getPixels("y"));
           }
-          if (clip7) {
+          if (clip8) {
             var scaledClipX = scaleMin * clipX;
             var scaledClipY = scaleMin * clipY;
             ctx.beginPath();
@@ -86194,9 +86194,9 @@ var require_lib5 = __commonJS({
           }
           var clipPathStyleProp = this.getStyle("clip-path", false, true);
           if (clipPathStyleProp.hasValue()) {
-            var clip7 = clipPathStyleProp.getDefinition();
-            if (clip7) {
-              clip7.apply(ctx);
+            var clip8 = clipPathStyleProp.getDefinition();
+            if (clip8) {
+              clip8.apply(ctx);
             }
           }
         }
@@ -87962,7 +87962,7 @@ var require_lib5 = __commonJS({
           var refYAttr = this.getAttribute("refY");
           var viewBoxAttr = this.getAttribute("viewBox");
           var viewBox = viewBoxAttr.hasValue() ? toNumbers(viewBoxAttr.getString()) : null;
-          var clip7 = !this.root && this.getStyle("overflow").getValue("hidden") !== "visible";
+          var clip8 = !this.root && this.getStyle("overflow").getValue("hidden") !== "visible";
           var minX = 0;
           var minY = 0;
           var clipX = 0;
@@ -88002,7 +88002,7 @@ var require_lib5 = __commonJS({
             minY,
             refX: refXAttr.getValue(),
             refY: refYAttr.getValue(),
-            clip: clip7,
+            clip: clip8,
             clipX,
             clipY
           });
@@ -99851,6 +99851,371 @@ function useGrokAudit({ kind, data = {}, setData, input }) {
 init_outsideIn();
 init_aiAccuracy();
 
+// src/lib/reportDraft.js
+init_rubric();
+var DRAFT_PAGES = 9;
+var INK = "#0E161D";
+var LIME = "#DDE22F";
+var SLATE = "#475B64";
+var SAND = "#EFEDE9";
+var HAIR = "#D7D8DA";
+var clip5 = (s5, n3) => {
+  const t = String(s5 ?? "").replace(/[—–]/g, ", ").replace(/\s+/g, " ").replace(/\s+,/g, ",").trim();
+  if (t.length <= n3) return t;
+  const cut = t.slice(0, n3);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "));
+  return end > n3 * 0.6 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}...`;
+};
+var esc2 = (s5) => String(s5 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function draftPrompt(input) {
+  const a = input;
+  const attrs = ATTRIBUTES.map((x) => {
+    const s5 = a.scores?.[x.id] || {};
+    return `${x.id} (${x.name}, ${x.fullName}) ${s5.score ?? "-"}/100. Findings: ${clip5(s5.findings || s5.summary, 500)} Driving it: ${clip5(s5.impact, 250)} To improve: ${clip5(s5.actions, 250)}`;
+  }).join("\n");
+  return `You are a senior brand strategist at Antenna Group writing a short client report from a finished Conscious Compass assessment of ${a.brandName} (${a.websiteUrl}). It will be laid out as a designed nine-page report, so every field has a strict word limit. Write to the client as "you". Plain, confident, specific language. US English. No em dashes or en dashes. No exclamation marks. No figures, names or facts that are not in the material below. Do not mention scores the material does not give.
+
+THE ASSESSMENT
+Overall ${a.overall}/100, ${a.stage}.${a.benchmark ? ` Sector average ${a.benchmark.avg} (${a.benchmark.label}).` : ""}
+Trust lenses: ${(a.lenses || []).map((l) => `${l.name} ${l.score}`).join(", ")}.
+Headline from the report: ${clip5(a.headline, 200)}
+Conclusion from the report: ${clip5(a.conclusion, 700)}
+
+THE EIGHT ATTRIBUTES
+${attrs}
+
+STEP READOUTS
+Website: ${clip5(a.readouts?.website, 900)}
+Social: ${clip5(a.readouts?.social, 700)}
+AI reputation: ${clip5(a.readouts?.ai, 700)}
+Earned media: ${clip5(a.readouts?.earned, 700)}
+
+THE VIEW FROM OUTSIDE
+${clip5(a.outsideText, 2600) || "Not gathered."}
+
+RECOMMENDATIONS IN THE REPORT
+${(a.recommendations || []).slice(0, 6).map((r, i) => `${i + 1}. ${r.title}: ${clip5(r.description, 260)} Benefit: ${clip5(r.impact, 160)}`).join("\n") || "None."}
+
+Return JSON only:
+{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":"at most 16 words on what drives this score"`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 32 words, with the evidence"}],"priorities":[{"title":"at most 6 words","text":"at most 32 words, with the evidence"}],"outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 30 words: what to do and why"}],"nextSteps":"what a first phase of work would do, at most 40 words"}
+Exactly 3 strengths, 3 priorities and 4 recommendations. The recommendations come from the report's recommendations, in your words.`;
+}
+var firstJson = (raw) => {
+  if (raw && typeof raw === "object") return raw;
+  const t = String(raw || "").replace(/```(?:json)?/gi, "");
+  const a = t.indexOf("{");
+  const b = t.lastIndexOf("}");
+  const body = a >= 0 && b > a ? t.slice(a, b + 1) : t;
+  try {
+    return JSON.parse(body);
+  } catch {
+  }
+  try {
+    return JSON.parse(body.replace(/[\r\n\t]+/g, " "));
+  } catch {
+    return null;
+  }
+};
+function normalizeDraft(raw, input) {
+  const j = firstJson(raw) || {};
+  const s5 = input.scores || {};
+  const names = Object.fromEntries(ATTRIBUTES.map((a) => [a.name.toLowerCase(), a.name]));
+  const list2 = (xs, n3, fb) => {
+    const out = (Array.isArray(xs) ? xs : []).map((x) => ({ title: clip5(x?.title, 48), text: clip5(x?.text, 230) })).filter((x) => x.title && x.text).slice(0, n3);
+    return out.length ? out : fb;
+  };
+  const byScore = ATTRIBUTES.map((a) => ({ a, sc: Number(s5[a.id]?.score) || 0 })).sort((x, y) => y.sc - x.sc);
+  const recs = (Array.isArray(j.recommendations) ? j.recommendations : []).map((r) => ({
+    title: clip5(r?.title, 40),
+    text: clip5(r?.text, 220),
+    attributes: (Array.isArray(r?.attributes) ? r.attributes : []).map((x) => names[String(x).toLowerCase()]).filter(Boolean).slice(0, 2)
+  })).filter((r) => r.title && r.text).slice(0, 4);
+  return {
+    coverLine: clip5(j.coverLine, 90) || "How you show up means something.",
+    headline: clip5(j.headline, 130) || clip5(input.headline, 130) || `${input.brandName} scores ${input.overall} out of 100.`,
+    summary: clip5(j.summary, 480) || clip5(input.conclusion, 480),
+    attributes: Object.fromEntries(ATTRIBUTES.map((a) => [a.id, clip5(j.attributes?.[a.id], 120) || clip5(s5[a.id]?.findings || s5[a.id]?.summary || a.description, 120)])),
+    strengths: list2(j.strengths, 3, byScore.slice(0, 3).map(({ a }) => ({ title: a.name, text: clip5(s5[a.id]?.findings || a.description, 200) }))),
+    priorities: list2(j.priorities, 3, byScore.slice(-3).reverse().map(({ a }) => ({ title: a.name, text: clip5(s5[a.id]?.actions || s5[a.id]?.findings || a.description, 200) }))),
+    outside: clip5(j.outside, 360),
+    recommendations: recs.length ? recs : (input.recommendations || []).slice(0, 4).map((r) => ({ title: clip5(r.title, 40), text: clip5(r.description, 220), attributes: [] })),
+    nextSteps: clip5(j.nextSteps, 300) || "In a first phase we validate this read with your team, set the baseline with your channel and analytics data, and agree the priorities that move the score."
+  };
+}
+function radarSvg(scores, { size = 300, dark = true, avg = null } = {}) {
+  const c = size / 2;
+  const r = size / 2 - 58;
+  const n3 = ATTRIBUTES.length;
+  const pt3 = (i, v) => {
+    const ang = -Math.PI / 2 + i * 2 * Math.PI / n3;
+    return [c + Math.cos(ang) * r * v, c + Math.sin(ang) * r * v];
+  };
+  const line = dark ? "rgba(255,255,255,0.2)" : HAIR;
+  const text = dark ? "#FFFFFF" : INK;
+  const rings = [1, 0.75, 0.5, 0.25].map((k) => `<polygon points="${ATTRIBUTES.map((_, i) => pt3(i, k).map((x) => x.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${line}" stroke-width="1"/>`).join("");
+  const spokes = ATTRIBUTES.map((_, i) => {
+    const [x, y] = pt3(i, 1);
+    return `<line x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${line}" stroke-width="1"/>`;
+  }).join("");
+  const vals = ATTRIBUTES.map((a) => Math.max(0, Math.min(100, Number(scores?.[a.id]?.score) || 0)) / 100);
+  const poly = vals.map((v, i) => pt3(i, v).map((x) => x.toFixed(1)).join(",")).join(" ");
+  const avgPoly = avg != null ? `<polygon points="${ATTRIBUTES.map((_, i) => pt3(i, avg / 100).map((x) => x.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${text}" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="3 3"/>` : "";
+  const top = [...vals].sort((x, y) => y - x)[1];
+  const labels = ATTRIBUTES.map((a, i) => {
+    const [x, y] = pt3(i, 1.22);
+    const anchor = Math.abs(x - c) < 4 ? "middle" : x > c ? "start" : "end";
+    const hi = vals[i] >= top;
+    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" fill="${hi ? dark ? LIME : INK : text}"><tspan font-weight="600">${a.name}</tspan> ${Math.round(vals[i] * 100)}</text>`;
+  }).join("");
+  const fill = dark ? LIME : INK;
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="Radar chart of the eight Compass attributes" style="display:block;overflow:visible"><g>${rings}${spokes}${avgPoly}<polygon points="${poly}" fill="${fill}" fill-opacity="${dark ? 0.22 : 0.12}" stroke="${fill}" stroke-width="2" stroke-linejoin="round"/>${vals.map((v, i) => {
+    const [x, y] = pt3(i, v);
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${fill}"/>`;
+  }).join("")}</g><g font-family="Inter, sans-serif" font-size="11.5">${labels}</g></svg>`;
+}
+var bars = (rows, { max: max2 = 100, unit = "", w = 300 } = {}) => rows.map((r) => {
+  const pct5 = Math.max(0, Math.min(100, (Number(r.value) || 0) / (max2 || 1) * 100));
+  return `<div class="bar"><span class="bar-l${r.strong ? " b" : ""}">${esc2(r.label)}</span><span class="bar-t" style="width:${w}px"><span style="width:${pct5.toFixed(1)}%;background:${r.strong ? INK : "#A9AEB3"}"></span></span><span class="bar-v">${esc2(`${r.value}${unit}`)}</span>${r.note ? `<span class="bar-n">${esc2(r.note)}</span>` : ""}</div>`;
+}).join("");
+var maturityStrip = (overall, dark = false) => {
+  return `<div class="mat">${MATURITY_STAGES.map((st) => {
+    const on = overall >= st.min && overall <= st.max;
+    return `<div class="mat-s" style="flex:${st.max - st.min + 1};${on ? `background:${LIME};color:${INK}` : `border-top:3px solid ${dark ? "rgba(255,255,255,0.3)" : HAIR};color:${dark ? "rgba(255,255,255,0.75)" : SLATE}`}"><span>${esc2(st.name)}</span><span>${st.min} to ${st.max}</span></div>`;
+  }).join("")}</div>`;
+};
+var LOGO = (h = 30, color = INK) => `<svg viewBox="0 0 196 48" height="${h}" width="${Math.round(h * 196 / 48)}" role="img" aria-label="Antenna Group" style="display:block;color:${color}"><path fill="currentColor" d="M72.5747 23.7376V11.9861H67.0117V6.29013H72.5747V0.0351562H78.1847V6.29013H84.9713V11.9861H78.1847V23.7376C78.1847 25.6258 79.248 26.4937 81.1831 26.4937H84.9713V31.1849H80.5537C75.671 31.1849 72.5747 28.765 72.5747 23.7376Z"/><path fill="currentColor" d="M59.525 11.9856H40.3262V6.03164H45.9361V8.81119C48.0667 6.68059 51.5343 5.54688 55.0175 5.54688C60.3382 5.54688 65.135 8.44762 65.135 14.7378V31.1805H59.525V11.9817V11.9856Z"/><path fill="currentColor" d="M30.963 13.6744C30.963 11.1529 28.0779 10.1443 25.0325 10.1443C22.1787 10.1443 19.3952 11.4969 19.1529 13.6744H13.5898C14.0277 8.25606 19.6611 5.55078 25.0795 5.55078C30.4978 5.55078 36.5222 7.91985 36.5222 13.9168V31.1845H30.963V13.6744Z"/><path fill="currentColor" d="M34.114 19.6593L30.9669 19.3934H19.1685V31.184H13.5938V27.2512C13.5938 19.8039 17.3624 15.8828 25.0599 15.8828C29.2742 15.8828 31.483 17.0204 34.114 19.6514V19.6553V19.6593Z"/><path fill="currentColor" d="M6.4168 25.2852H0.517578V31.1844H6.4168V25.2852Z"/><path fill="currentColor" d="M112.356 19.386C112.372 19.128 112.38 18.87 112.38 18.608C112.38 11.3953 106.602 5.55078 99.4712 5.55078C92.3405 5.55078 86.5625 11.3992 86.5625 18.608C86.5625 25.8169 92.3405 31.6653 99.4712 31.6653H100.144C105.402 31.6653 109.921 28.487 111.934 23.9248H106.352C104.972 25.8325 102.728 27.0757 100.194 27.0757H99.522C95.3273 27.0757 91.9261 23.6746 91.9261 19.4798C91.9261 19.4486 91.9261 19.4173 91.9261 19.386H112.356ZM99.522 10.1443C102.888 10.1443 105.742 12.3335 106.739 15.3672H92.3053C93.3022 12.3335 96.1561 10.1443 99.522 10.1443Z"/><path fill="currentColor" d="M130.258 5.55078C126.415 5.55078 123.303 6.6845 121.176 8.8151V6.03554H115.566V31.1845H121.176V16.3953C121.176 12.0833 125.008 10.3867 128.299 10.3867C132.13 10.3867 134.761 12.0833 134.761 15.9106V31.1845H140.371V14.7417C140.371 8.45544 135.578 5.55078 130.254 5.55078H130.258Z"/><path fill="currentColor" d="M184.117 5.55078C178.699 5.55078 173.061 8.25997 172.627 13.6744H178.19C178.433 11.4969 181.216 10.1443 184.07 10.1443C187.115 10.1443 190 11.1529 190 13.6744V17.1694C187.491 16.2898 185.258 15.8637 182.749 15.8637C175.059 15.8637 172.221 20.1053 172.221 24.3001C172.221 27.9436 174.472 30.0507 177.623 31.0906C178.777 31.4737 180.051 31.6692 181.38 31.6692C184.52 31.6692 187.764 30.6059 190 28.4362V31.1884H195.56V13.9207C195.56 7.92376 189.778 5.55469 184.117 5.55469V5.55078ZM182.713 27.5839C180.063 27.5839 178.089 26.4229 178.018 24.1007C177.983 22.9318 178.495 21.5909 179.539 20.7582C180.86 19.7027 182.037 19.3938 185.915 19.3938H189.997V21.9115C189.856 25.5511 186.072 27.58 182.713 27.58V27.5839Z"/><path fill="currentColor" d="M158.869 5.55078C155.026 5.55078 151.914 6.6845 149.788 8.8151V6.03554H144.178V31.1845H149.788V16.3953C149.788 12.0833 153.619 10.3867 156.911 10.3867C160.742 10.3867 163.373 12.0833 163.373 15.9106V31.1845H168.983V14.7417C168.983 8.45544 164.19 5.55078 158.865 5.55078H158.869Z"/><path fill="currentColor" d="M163.518 45.9196H164.605C164.675 46.377 165.23 46.9087 166.223 46.9087C167.216 46.9087 167.935 46.3301 167.935 45.3176V44.5201C167.49 45.1104 166.825 45.4388 165.934 45.4388C164.339 45.4388 163.205 44.219 163.205 42.194C163.205 40.1689 164.339 38.9492 165.934 38.9492C166.825 38.9492 167.49 39.2737 167.935 39.8679V39.0704H168.999V45.3215C168.999 46.9634 167.744 47.8547 166.223 47.8547C164.702 47.8547 163.639 47.0103 163.522 45.9235L163.518 45.9196ZM166.219 44.4966C166.942 44.4966 167.654 44.0509 167.931 43.3981V40.986C167.654 40.3331 166.942 39.8875 166.219 39.8875C165.062 39.8875 164.288 40.7671 164.288 42.194C164.288 43.6209 165.062 44.5005 166.219 44.5005V44.4966Z"/><path fill="currentColor" d="M170.977 39.0665H172.04V40.1064C172.509 39.3832 173.248 38.9492 174.018 38.9492H174.26V40.036H174.018C173.052 40.036 172.329 40.5677 172.04 41.1697V45.3215H170.977V39.0704V39.0665Z"/><path fill="currentColor" d="M175.043 42.1901C175.043 40.0908 176.345 38.9453 178.038 38.9453C179.73 38.9453 181.032 40.0908 181.032 42.1901C181.032 44.2894 179.73 45.4349 178.038 45.4349C176.345 45.4349 175.043 44.2894 175.043 42.1901ZM179.941 42.1901C179.941 40.6928 179.12 39.8836 178.034 39.8836C176.947 39.8836 176.126 40.6928 176.126 42.1901C176.126 43.6874 176.947 44.4966 178.034 44.4966C179.12 44.4966 179.941 43.6874 179.941 42.1901Z"/><path fill="currentColor" d="M185.156 44.4965C185.88 44.4965 186.556 44.0117 186.822 43.5778V39.0664H187.885V45.3175H186.822V44.5434C186.341 45.0986 185.602 45.4348 184.82 45.4348C183.491 45.4348 182.6 44.7115 182.6 43.14V39.0625H183.663V42.9249C183.663 44.0117 184.265 44.4926 185.16 44.4926L185.156 44.4965Z"/><path fill="currentColor" d="M190.841 44.5201V47.7296H189.777V39.0665H190.841V39.864C191.286 39.2737 191.951 38.9453 192.842 38.9453C194.433 38.9453 195.571 40.165 195.571 42.1901C195.571 44.2151 194.437 45.4348 192.842 45.4348C191.951 45.4348 191.286 45.1104 190.841 44.5162V44.5201ZM192.553 44.4966C193.71 44.4966 194.484 43.617 194.484 42.1901C194.484 40.7632 193.71 39.8836 192.553 39.8836C191.83 39.8836 191.118 40.3292 190.841 40.9821V43.3942C191.118 44.047 191.83 44.4927 192.553 44.4927V44.4966Z"/></svg>`;
+var MARK = `<svg viewBox="0.5 5.5 36.1 25.7" width="300" height="214" aria-hidden="true" style="display:block;color:${INK}"><path fill="currentColor" d="M30.963 13.6744C30.963 11.1529 28.0779 10.1443 25.0325 10.1443C22.1787 10.1443 19.3952 11.4969 19.1529 13.6744H13.5898C14.0277 8.25606 19.6611 5.55078 25.0795 5.55078C30.4978 5.55078 36.5222 7.91985 36.5222 13.9168V31.1845H30.963V13.6744Z"/><path fill="currentColor" d="M34.114 19.6593L30.9669 19.3934H19.1685V31.184H13.5938V27.2512C13.5938 19.8039 17.3624 15.8828 25.0599 15.8828C29.2742 15.8828 31.483 17.0204 34.114 19.6514V19.6553V19.6593Z"/><path fill="currentColor" d="M6.4168 25.2852H0.517578V31.1844H6.4168V25.2852Z"/></svg>`;
+var CAPABILITIES = [
+  ["Integrated strategy", "One plan that sets how the whole marketing mix connects: annual priorities, quarterly campaigns and a shared storyline every channel supports."],
+  ["Brand", "Compass-led diagnostic, then positioning, naming, brand architecture, identity and launch creative."],
+  ["Strategic comms and earned media", "An annual PR strategy with defined KPIs, a thought-leadership pitching cadence, rapid-response commentary, crisis preparedness and spokesperson training."],
+  ["Executive visibility", "A spokesperson bench, points of view, bylines, podcasts, speaking and LinkedIn programs."],
+  ["Creative and earned creative", "Integrated campaigns built around one core idea, plus HOWL earned creative: ideas designed, produced and delivered as media-grabbing moments."],
+  ["Content production", "Long-form content, reports and thought leadership written in-house and atomized across channels, plus case studies, video and webinars."],
+  ["Web and digital", "Websites from prototype to build, with SEO and AI search optimization so buyers and AI assistants find the right company."],
+  ["Social media", "Brand and executive channels on one calendar, with community management and paid."],
+  ["Demand generation", "Account-based marketing, paid social and search, and CRM nurture."],
+  ["Measurement", "One monthly dashboard covering share of voice, message pull-through, engagement, qualified traffic and pipeline."]
+];
+var HOW_WE_WORK = [
+  ["Assess", "Stakeholder interviews, audience and competitor research, a channel audit and a full Conscious Compass assessment set the baseline."],
+  ["Prioritize", "For each audience: the desired outcome, the message, the proof points and the channel mix."],
+  ["Atomize", "One core idea, adapted across channels, from an executive point of view to a media pitch, a LinkedIn series and a paid asset."],
+  ["Measure", "KPIs set by initiative and reviewed monthly. Budget and resources flex to what performs."]
+];
+var FOUNDATIONS = [
+  ["Relevance", "You speak to what your audiences need now."],
+  ["Authenticity", "What you say matches what you do."],
+  ["Trust", "People believe you, and your claims hold up."],
+  ["Reputation", "You are known and respected for the right things."]
+];
+var ATTRIBUTE_LINES = { AWAKE: "leads the conversation", AWARE: "knows its audiences", REFLECTIVE: "lives what it claims", ATTENTIVE: "excellent at every touchpoint", COGENT: "smart, insight-led marketing", SENTIENT: "moves people to act", VISIONARY: "stands for a better future", INTENTIONAL: "has the substance to be taken seriously" };
+function outsideTiles(o = {}, conv = null) {
+  const tiles = [];
+  if (o.category?.share) {
+    const cv = o.category;
+    const ents = [...cv.entities].sort((x, y) => (cv.share[y.id]?.pct || 0) - (cv.share[x.id]?.pct || 0)).slice(0, 5);
+    tiles.push({ k: "Category visibility", fig: `${cv.share.brand?.pct ?? 0}%`, lede: "How often you are named when buyers ask about your market without naming a company.", body: bars(ents.map((e) => ({ label: e.name, value: cv.share[e.id]?.pct || 0, strong: e.id === "brand" })), { unit: "%", max: Math.max(1, ...ents.map((e) => cv.share[e.id]?.pct || 0)), w: 150 }) });
+  }
+  if (o.shareOfSearch?.brands?.length) {
+    const t = o.shareOfSearch;
+    tiles.push({ k: "Share of search", fig: t.measurable ? `${t.brands[0].share}%` : "-", lede: `Your share of Google search interest against named competitors, ${t.geo || "worldwide"}, over twelve months.`, body: bars(t.brands.slice(0, 5).map((b, i) => ({ label: b.term, value: b.share, strong: i === 0 })), { unit: "%", w: 150 }) });
+  }
+  if (conv?.index != null) {
+    tiles.push({ k: "AI engines agree", fig: `${conv.index}`, suffix: "/100", lede: `How closely ${conv.engineKeys.length} AI engines agree when they describe you. 100 means they say the same thing.`, body: bars(conv.points.filter((p) => p.mean != null).slice(0, 5).map((p) => ({ label: p.label, value: Math.round(p.mean * 10), note: p.agreement === "diverge" ? "Split" : p.agreement === "mixed" ? "Mixed" : "Agree" })), { w: 110 }) });
+  }
+  if (o.aiAccuracy) {
+    const a = o.aiAccuracy;
+    tiles.push({ k: "AI accuracy", fig: `${a.errors.length}`, lede: a.errors.length ? "Things the AI engines get wrong or out of date about you, checked against your own website." : "The AI engines describe you the way your website does.", body: a.errors.slice(0, 3).map((e) => `<p class="tile-li"><b>${esc2({ wrong: "Wrong", outdated: "Out of date", confused: "Mix-up" }[e.kind] || "Wrong")}.</b> ${esc2(clip5(e.claim, 110))}</p>`).join("") });
+  }
+  if (o.readiness) {
+    const r = o.readiness;
+    tiles.push({ k: "AI readiness", fig: `${r.score}`, suffix: "/100", lede: "Whether your site lets AI engines read it and tells them clearly who you are.", body: r.items.filter((i) => i.status !== "pass").slice(0, 3).map((i) => `<p class="tile-li"><b>${esc2(i.label)}.</b> ${esc2(clip5(i.detail, 90))}</p>`).join("") || '<p class="tile-li">Every check passed.</p>' });
+  }
+  if (o.greenClaims) {
+    const g = o.greenClaims;
+    tiles.push({ k: "Green claims risk", fig: `${g.counts.high}`, suffix: " high", lede: "Sustainability claims on your site, screened against FTC, EU and UK rules. A risk screen, not legal advice.", body: `<p class="tile-li">${g.counts.high} high, ${g.counts.medium} medium and ${g.counts.low} low risk.</p>${g.claims.filter((c) => c.risk === "high").slice(0, 2).map((c) => `<p class="tile-li">\u201C${esc2(clip5(c.quote, 90))}\u201D</p>`).join("")}` });
+  }
+  if (o.timeline) {
+    tiles.push({ k: "Purpose over time", fig: { stable: "Stable", evolving: "Evolving", shifted: "Shifted", unclear: "Unclear" }[o.timeline.stability] || "Unclear", lede: clip5(o.timeline.summary, 150), body: "" });
+  }
+  if (o.proof) {
+    const regs = (o.proof.registries || []).filter((r) => r.status === "verified").length + (o.proof.certifications || []).length;
+    tiles.push({ k: "Third-party proof", fig: `${regs}`, suffix: " verified", lede: clip5(o.proof.verdict, 150) || "Independent registries and certifications behind your claims.", body: "" });
+  }
+  return tiles.slice(0, 6);
+}
+function draftHtml({ input, draft, origin = "", assessor = null, date = /* @__PURE__ */ new Date() }) {
+  const A2 = (f) => `${origin}/report-draft/${f}`;
+  const month = date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const brand = esc2(input.brandName);
+  const stage = getMaturityStage(input.overall);
+  const next = MATURITY_STAGES.find((s5) => s5.min > input.overall);
+  const header = (label) => `<div class="hd">${LOGO(30)}<div class="hd-r"><span class="lbl" style="color:${SLATE}">${brand}</span><span class="vr"></span><span class="lbl">${esc2(label)}</span></div></div>`;
+  const footer = (n3) => `<div class="ft"><span>Antenna Group \xB7 Conscious Compass assessment \xB7 ${brand} \xB7 ${esc2(month)}</span><span class="ft-n">${n3}</span></div>`;
+  const page = (n3, label, inner) => `<section class="pg">${header(label)}<div class="bd">${inner}</div>${footer(n3)}</section>`;
+  const ed = (tag, text, attrs2 = "") => `<${tag} contenteditable="true" ${attrs2}>${esc2(text)}</${tag}>`;
+  const sorted = ATTRIBUTES.map((a) => ({ a, sc: Number(input.scores?.[a.id]?.score) || 0 })).sort((x, y) => y.sc - x.sc);
+  const topTwo = new Set(sorted.slice(0, 2).map((x) => x.a.id));
+  const tiles = outsideTiles(input.outsideIn || {}, input.convergence);
+  const contents = [["The Compass", 2], ["Your score", 3], ["Eight attributes", 4], ["What we found", 5], ["From outside", 6], ["What to do", 7], ["About Antenna", 8]];
+  const cover = `<section class="pg" style="background:${SAND}">
+<div style="position:absolute;left:48px;right:48px;top:44px;display:flex;justify-content:space-between;align-items:center">${LOGO(37)}<span class="lbl" style="color:${SLATE}">${esc2(month)}</span></div>
+<img src="${A2("tile-hand.jpg")}" alt="" style="position:absolute;left:528px;top:112px;width:120px;height:120px">
+<span style="position:absolute;left:648px;top:112px;width:120px;height:120px;background:${LIME}"></span>
+<img src="${A2("tile-plaza.jpg")}" alt="" style="position:absolute;left:408px;top:232px;width:120px;height:120px">
+<img src="${A2("tile-stairs.jpg")}" alt="" style="position:absolute;left:648px;top:232px;width:120px;height:120px">
+<img src="${A2("tile-mirror.jpg")}" alt="" style="position:absolute;left:288px;top:352px;width:120px;height:120px">
+<span style="position:absolute;left:408px;top:352px;width:120px;height:120px;background:${LIME}"></span>
+<span style="position:absolute;left:528px;top:352px;width:120px;height:120px;background:${INK}"></span>
+<img src="${A2("tile-portrait.jpg")}" alt="" style="position:absolute;left:168px;top:472px;width:120px;height:120px">
+<img src="${A2("tile-crossing.jpg")}" alt="" style="position:absolute;left:528px;top:472px;width:120px;height:120px">
+<span style="position:absolute;left:648px;top:472px;width:120px;height:120px;background:${LIME}"></span>
+<div style="position:absolute;left:48px;top:112px;width:330px;display:flex;flex-direction:column;gap:10px"><span class="lbl" style="color:${SLATE}">Integrated marketing and communications</span><span style="font-size:13px;line-height:1.5;color:#353E48">Strategy, brand, creative, web, earned media and performance marketing, from one team.</span></div>
+<div style="position:absolute;left:48px;top:660px;width:720px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:12px"><span style="background:${LIME};padding:5px 10px;font-size:13px;font-weight:600">Conscious Compass</span><span class="lbl" style="color:${SLATE}">Brand assessment</span></div>
+<h1 style="font-size:54px;line-height:1.02;font-weight:600;letter-spacing:-0.025em">${brand}</h1>
+${ed("p", draft.coverLine, 'style="font-size:20px;line-height:1.35;font-weight:300;max-width:620px"')}
+<p style="font-size:13px;color:${SLATE}">Prepared for ${brand}${assessor ? ` by ${esc2(assessor)}` : ""} \xB7 ${esc2(month)}</p>
+</div>
+<div style="position:absolute;left:48px;right:48px;bottom:48px;display:flex;flex-direction:column;gap:12px"><span class="lbl" style="color:${SLATE}">In this report</span>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px">${contents.map(([t, n3]) => `<div style="display:flex;flex-direction:column;gap:6px;border-top:2px solid ${INK};padding-top:10px"><span style="font-size:13.5px;font-weight:600;line-height:1.2;min-height:34px">${esc2(t)}</span><span style="font-size:10.5px;color:${SLATE}">Page ${n3}</span></div>`).join("")}</div></div>
+</section>`;
+  const compass = page(2, "The Conscious Compass", `
+<span class="lbl" style="color:${SLATE}">What the Compass is</span>
+<h1 class="h1">How you show up means something.</h1>
+<p class="lede">The Conscious Compass is Antenna Group's proprietary brand diagnostic. It measures the four foundations of an effective brand through eight conscious attributes, and shows where to act to grow your impact.</p>
+<div class="sec"><span class="sec-t">Four foundations</span><span class="sec-m">Scored from the attributes beneath them</span></div>
+<div class="g4">${FOUNDATIONS.map(([t, d]) => `<div class="fnd"><span class="fnd-t">${esc2(t)}</span><span class="fnd-d">${esc2(d)}</span></div>`).join("")}</div>
+<div class="sec"><span class="sec-t">Judged by eight conscious attributes</span><span class="sec-m">Each scored out of 100</span></div>
+<div class="g4">${ATTRIBUTES.map((a) => `<div class="att0"><span class="att0-t">${esc2(a.name)}</span><span class="att0-d">${esc2(ATTRIBUTE_LINES[a.id] || a.fullName)}</span></div>`).join("")}</div>
+<div class="sec"><span class="sec-t">How we read a brand</span></div>
+<p style="font-size:12px;line-height:1.5;max-width:700px">Each assessment reads the brand from the outside in: its website, its social and other channels, what six AI engines say about it, its earned media, search behavior, third-party proof and the claims it makes. Every score traces back to a quote, a search, an answer or a source.</p>
+<div class="tx-sky proof">${[[input.counts?.checks ?? 45, "evidence checks"], [input.counts?.signals ?? 154, "signals"], [6, "AI engines"], [input.counts?.sources ?? 13, "live data sources"]].map(([n3, l]) => `<div><span class="proof-n">${n3}</span><span class="proof-l">${esc2(l)}</span></div>`).join("")}</div>`);
+  const lensTiles = (input.lenses || []).map((l) => `<div style="border-top:3px solid ${LIME};padding-top:6px;display:flex;flex-direction:column;gap:3px"><span style="font-size:22px;font-weight:600;line-height:1">${l.score}</span><span style="font-size:8.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:rgba(255,255,255,0.75)">${esc2(l.name)}</span></div>`).join("");
+  const avg = input.benchmark?.avg ?? null;
+  const target = next ? next.min : 100;
+  const score = page(3, "Your score", `
+<span class="lbl" style="color:${SLATE}">Your Conscious Compass score</span>
+${ed("h1", draft.headline, 'class="h1" style="font-size:32px"')}
+<div class="tx-sky" style="background-color:${INK};color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:270px 1fr;column-gap:20px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:10px">
+<span class="lbl" style="color:${LIME}">Overall score</span>
+<div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:76px;font-weight:600;letter-spacing:-0.03em;line-height:0.9">${input.overall}</span><span style="font-size:16px;color:rgba(255,255,255,0.75)">/ 100</span><span style="margin-left:auto;background:${LIME};color:${INK};padding:3px 7px;font-size:9px;font-weight:700;letter-spacing:0.1em">${esc2(stage.name.toUpperCase())}</span></div>
+<div style="position:relative;height:8px;margin-top:26px;background:rgba(255,255,255,0.16)">
+<div style="position:absolute;left:0;top:0;bottom:0;width:${input.overall}%;background:${LIME}"></div>
+${avg != null ? `<div style="position:absolute;left:${avg}%;top:-5px;bottom:-5px;width:2px;background:#FFFFFF"></div>` : ""}
+<div style="position:absolute;left:${target}%;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:${LIME}"></div>
+<span style="position:absolute;left:${Math.min(target, 88)}%;top:-21px;transform:translateX(-50%);white-space:nowrap;font-size:9px;font-weight:700;letter-spacing:0.08em;color:${LIME}">NEXT STAGE ${target}</span>
+</div>
+<span style="font-size:9.5px;color:rgba(255,255,255,0.75)">${next ? `${esc2(next.name)} begins at ${target} (yellow).` : "The top stage."}${avg != null ? ` ${esc2(input.benchmark.label)} ${avg} (white).` : ""}</span>
+<div style="display:grid;grid-template-columns:repeat(${Math.max(1, (input.lenses || []).length)},minmax(0,1fr));gap:8px;margin-top:4px">${lensTiles}</div>
+</div>
+<div style="display:flex;justify-content:center">${radarSvg(input.scores, { size: 330, dark: true, avg })}</div>
+</div>
+<div class="sec"><span class="sec-t">What this read found</span></div>
+${ed("p", draft.summary, 'style="font-size:14px;line-height:1.5;font-weight:300;max-width:720px"')}
+<div class="sec"><span class="sec-t">Where you sit on the maturity scale</span><span class="sec-m">${esc2(stage.name)} \xB7 ${input.overall} of 100</span></div>
+${maturityStrip(input.overall)}
+<p style="font-size:11px;line-height:1.45;color:${SLATE};max-width:720px">${esc2(stage.description)}</p>`);
+  const attrs = page(4, "The eight attributes", `
+<span class="lbl" style="color:${SLATE}">The eight attributes</span>
+<h1 class="h1">What drives each score.</h1>
+<p class="lede">Together they show whether a brand leads its category, earns trust, is authentic, uses data, connects emotionally and has purpose. Your two strongest are marked.</p>
+<div class="g2">${ATTRIBUTES.map((a) => {
+    const sc = Number(input.scores?.[a.id]?.score) || 0;
+    return `<div class="att"><div class="att-h"><span class="att-t">${esc2(a.name)}</span><span class="att-n"${topTwo.has(a.id) ? ` style="background:${LIME};padding:1px 5px"` : ""}>${sc}</span></div><span class="att-s">${esc2(a.fullName)} \xB7 ${esc2(getMaturityStage(sc).name)}</span><span class="att-b"><span style="width:${sc}%"></span></span>${ed("p", draft.attributes[a.id], 'class="att-d"')}</div>`;
+  }).join("")}</div>
+<div class="sec"><span class="sec-t">From strongest to weakest</span></div>
+${bars(sorted.map(({ a, sc }) => ({ label: a.name, value: sc, strong: topTwo.has(a.id) })), { w: 470 })}`);
+  const found = page(5, "What we found", `
+<span class="lbl" style="color:${SLATE}">What we found</span>
+<h1 class="h1">What is working, and what holds you back.</h1>
+<div class="g2c">
+<div><div class="sec"><span class="sec-t">Strengths to build on</span></div>${draft.strengths.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${LIME}">${i + 1}</span><div>${ed("p", x.title, 'class="pt-t"')}${ed("p", x.text, 'class="pt-d"')}</div></div>`).join("")}</div>
+<div><div class="sec"><span class="sec-t">Priorities to address</span></div>${draft.priorities.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${INK};color:#FFFFFF">${i + 1}</span><div>${ed("p", x.title, 'class="pt-t"')}${ed("p", x.text, 'class="pt-d"')}</div></div>`).join("")}</div>
+</div>
+<div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Out of 100</span></div>
+${bars((input.lenses || []).map((l) => ({ label: l.name, value: l.score, strong: true })), { w: 470 })}
+${input.benchmark ? `<div style="background:${SAND};padding:14px 18px;margin-top:6px;display:flex;gap:28px;align-items:center"><div><span class="lbl" style="color:${SLATE}">Against your sector</span><p style="font-size:30px;font-weight:600;letter-spacing:-0.02em;line-height:1.1">${input.overall - input.benchmark.avg > 0 ? "+" : ""}${input.overall - input.benchmark.avg}</p></div><p style="font-size:12px;line-height:1.5;max-width:520px">${brand} scores ${input.overall} against a ${esc2(input.benchmark.label.toLowerCase())} of ${input.benchmark.avg}${input.benchmark.count ? `, across ${input.benchmark.count} assessed brands` : ""}.</p></div>` : ""}`);
+  const outside = page(6, "The view from outside", `
+<span class="lbl" style="color:${SLATE}">The view from outside</span>
+<h1 class="h1">How you show up beyond your own channels.</h1>
+${draft.outside ? ed("p", draft.outside, 'class="lede"') : '<p class="lede">What buyers, search engines and AI engines see when they look for you or your category.</p>'}
+${tiles.length ? `<div class="tiles">${tiles.map((t) => `<div class="tile"><span class="lbl" style="color:${SLATE}">${esc2(t.k)}</span><div style="display:flex;align-items:baseline;gap:6px"><span class="tile-f">${esc2(t.fig)}</span>${t.suffix ? `<span style="font-size:13px;color:${SLATE}">${esc2(t.suffix)}</span>` : ""}</div><p class="tile-l">${esc2(t.lede)}</p>${t.body}</div>`).join("")}</div>` : `<div class="tile" style="margin-top:8px"><p class="tile-l">The outside-in reads were not run for this assessment.</p></div>`}`);
+  const recs = page(7, "What to do next", `
+<span class="lbl" style="color:${SLATE}">Where marketing would move the score</span>
+<h1 class="h1">What to do next.</h1>
+<div class="g2">${draft.recommendations.map((r, i) => `<div class="rec"><span class="rec-n">${String(i + 1).padStart(2, "0")}</span>${ed("p", r.title, 'class="rec-t"')}${r.attributes.length ? `<span class="tag">${esc2(r.attributes.join(" \xB7 "))}</span>` : ""}${ed("p", r.text, 'class="rec-d"')}</div>`).join("")}</div>
+<div class="tx-teal" style="background-color:#24474A;color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:6px">
+<div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${LIME}">HOWL by Antenna</span><p style="font-size:18px;line-height:1.3;font-weight:600">Most brands have more to say than the world has heard.</p><p style="font-size:11.5px;line-height:1.5;color:rgba(255,255,255,0.85)">HOWL is Antenna Group's sub-brand for bold earned creative: ideas built on what you actually do, designed to make journalists, creators and communities want to talk about you.</p></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${LIME}">Next: we go deeper</span>${ed("p", draft.nextSteps, 'style="font-size:13px;line-height:1.5"')}</div>
+</div>`);
+  const caps = page(8, "About Antenna Group", `
+<span class="lbl" style="color:${SLATE}">Antenna capabilities</span>
+<h1 class="h1">We can work right across the marketing mix.</h1>
+<p class="lede">One integrated strategy informs the whole mix. Brand sets the story, strategic comms and earned media build credibility, creative and content extend reach, and demand generation and measurement tie the work to results.</p>
+<div class="sec"><span class="sec-t">How we work</span></div>
+<div class="g4">${HOW_WE_WORK.map(([t, d], i) => `<div style="border-top:4px solid ${i === 0 ? LIME : INK};padding-top:10px;display:flex;flex-direction:column;gap:5px"><span style="font-size:14px;font-weight:600"><span style="font-size:22px;letter-spacing:-0.02em;margin-right:8px">${i + 1}</span>${esc2(t)}.</span><span style="font-size:10.5px;line-height:1.4">${esc2(d)}</span></div>`).join("")}</div>
+<div class="cap"><div class="cap-r cap-h"><div class="lbl">Capability</div><div class="lbl">Approach</div></div>${CAPABILITIES.map(([t, d]) => `<div class="cap-r"><div><b>${esc2(t)}</b></div><div>${esc2(d)}</div></div>`).join("")}</div>`);
+  const back = `<section class="pg" style="background:${LIME}">
+<div style="position:absolute;left:48px;right:48px;top:40px;display:flex;justify-content:space-between;align-items:center">${LOGO(30)}<span class="lbl">antennagroup.com</span></div>
+<div style="position:absolute;left:48px;right:48px;top:100px;border-top:1px solid rgba(14,22,29,0.25);padding-top:16px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Thank you for reading. Let's talk.</span>
+${assessor ? `<span style="font-size:13px"><b>${esc2(assessor)}</b>, Antenna Group</span>` : ""}
+${ed("span", "Add contact details here.", 'style="font-size:12px"')}
+</div>
+<div style="position:absolute;left:48px;right:48px;top:236px;border-top:2px solid ${INK}"></div>
+<div style="position:absolute;left:48px;top:262px;width:720px;display:flex;flex-direction:column;gap:20px">
+<span class="lbl">The Conscious Compass</span>
+<p style="font-size:104px;line-height:0.9;font-weight:600;letter-spacing:-0.045em">Are you conscious?</p>
+<p style="font-size:17px;line-height:1.4;font-weight:300;max-width:560px">Consequential brands are conscious brands. Find out where yours stands, and what would move it, at antennagroup.com/conscious-compass.</p>
+</div>
+<div style="position:absolute;left:48px;top:640px;display:flex;align-items:center;gap:14px"><span style="background:#FFFFFF;padding:6px;line-height:0"><img src="${A2("qr-compass.png")}" alt="QR code linking to antennagroup.com/conscious-compass" style="width:86px;height:86px;image-rendering:pixelated"></span><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:18px;font-weight:600">Scan to learn more</span><span style="font-size:11.5px">antennagroup.com/conscious-compass</span></span></div>
+<img src="${A2("tile-hand.jpg")}" alt="" style="position:absolute;left:304px;top:800px;width:128px;height:128px">
+<span style="position:absolute;left:176px;top:928px;width:128px;height:128px;background:${INK}"></span>
+<img src="${A2("tile-plaza.jpg")}" alt="" style="position:absolute;left:48px;top:928px;width:128px;height:128px">
+<div style="position:absolute;right:0;bottom:0;line-height:0">${MARK}</div>
+</section>`;
+  const font = (w, style, file) => `@font-face{font-family:'Inter';src:url('${A2(file)}') format('woff2');font-weight:${w};font-style:${style};font-display:block}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${brand} \xB7 Conscious Compass report draft</title><style>
+${font(300, "normal", "inter-latin-300-normal.woff2")}${font(400, "normal", "inter-latin-400-normal.woff2")}${font(500, "normal", "inter-latin-500-normal.woff2")}${font(600, "normal", "inter-latin-600-normal.woff2")}${font(700, "normal", "inter-latin-700-normal.woff2")}${font(400, "italic", "inter-latin-400-italic.woff2")}
+@page{size:8.5in 11in;margin:0}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK};-webkit-font-smoothing:antialiased}
+.pg{width:816px;height:1056px;position:relative;overflow:hidden;background:#FFFFFF;margin:24px auto;display:flex;flex-direction:column;font-size:12.5px;line-height:1.5;box-shadow:0 2px 18px rgba(0,0,0,0.12);break-after:page;page-break-after:always}
+.pg *{margin:0}
+.pg img{display:block;object-fit:cover}
+.lbl{font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase}
+.tx-sky{background-image:url('${A2("texture-sky.jpg")}');background-size:cover;background-position:center}
+.tx-teal{background-image:url('${A2("texture-teal.jpg")}');background-size:cover;background-position:center}
+.hd{height:64px;flex-shrink:0;margin:0 48px;border-bottom:1px solid ${HAIR};display:flex;align-items:center;justify-content:space-between}
+.hd-r{display:flex;align-items:center;gap:10px}.vr{width:1px;height:14px;background:${HAIR}}
+.bd{flex:1;min-height:0;overflow:hidden;padding:20px 48px 0;display:flex;flex-direction:column;gap:12px}
+.ft{height:48px;flex-shrink:0;margin:0 48px;border-top:1px solid ${HAIR};display:flex;justify-content:space-between;align-items:center;font-size:10px;color:${SLATE}}.ft-n{font-weight:600;color:${INK}}
+.h1{font-size:34px;line-height:1.06;font-weight:600;letter-spacing:-0.025em}
+.lede{font-size:14px;line-height:1.45;font-weight:300;max-width:720px}
+.sec{display:flex;align-items:baseline;justify-content:space-between;border-top:2px solid ${INK};padding-top:10px;margin-top:4px}.sec-t{font-size:15px;font-weight:600;letter-spacing:-0.01em}.sec-m{font-size:11px;color:${SLATE}}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 18px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}.g2c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.fnd{border-top:4px solid ${LIME};padding-top:9px;display:flex;flex-direction:column;gap:4px}.fnd-t{font-size:15px;font-weight:600}.fnd-d{font-size:11px;line-height:1.4}
+.att0{border-top:1px solid ${HAIR};padding-top:7px;display:flex;flex-direction:column;gap:2px}.att0-t{font-size:13px;font-weight:600}.att0-d{font-size:10.5px;color:${SLATE}}
+.proof{background-color:${INK};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:6px}.proof>div{display:flex;flex-direction:column;gap:4px;border-top:3px solid ${LIME};padding-top:8px}.proof-n{font-size:40px;font-weight:600;letter-spacing:-0.03em;line-height:1}.proof-l{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.8)}
+.mat{display:flex;gap:4px}.mat-s{display:flex;flex-direction:column;gap:2px;padding:7px 8px;font-size:9.5px;font-weight:600;line-height:1.2}.mat-s span+span{font-weight:400}
+.att{display:flex;flex-direction:column;gap:4px;border-top:1px solid ${HAIR};padding-top:9px}.att-h{display:flex;justify-content:space-between;align-items:baseline}.att-t{font-size:15px;font-weight:600}.att-n{font-size:22px;font-weight:600;line-height:1}.att-s{font-size:9.5px;font-weight:600;color:${SLATE};letter-spacing:0.02em}.att-b{height:5px;background:#ECEBE7;position:relative}.att-b span{position:absolute;left:0;top:0;bottom:0;background:${INK}}.att-d{font-size:11px;line-height:1.42}
+.bar{display:flex;align-items:center;gap:12px;font-size:11.5px;min-height:20px}.bar-l{width:150px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar-l.b{font-weight:600}.bar-t{height:7px;background:#ECEBE7;position:relative;flex:none}.bar-t span{position:absolute;left:0;top:0;bottom:0}.bar-v{font-weight:600;width:42px}.bar-n{font-size:10px;color:${SLATE}}
+.pt{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid ${HAIR}}.pt-n{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}.pt-t{font-size:13.5px;font-weight:600;line-height:1.25;margin-bottom:3px}.pt-d{font-size:11.5px;line-height:1.45}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}.tile{border-top:2px solid ${INK};padding-top:9px;display:flex;flex-direction:column;gap:5px}.tile-f{font-size:34px;font-weight:600;letter-spacing:-0.025em;line-height:1}.tile-l{font-size:11px;line-height:1.42;color:${SLATE}}.tile-li{font-size:11px;line-height:1.4}.tiles .bar-l{width:110px}
+.rec{display:flex;flex-direction:column;gap:6px;border-top:1px solid ${HAIR};padding-top:10px}.rec-n{font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:1}.rec-t{font-size:15px;font-weight:600}.rec-d{font-size:11.5px;line-height:1.45}.tag{align-self:flex-start;background:${LIME};padding:1px 6px;font-size:8.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase}
+.cap{display:flex;flex-direction:column;font-size:10.5px;line-height:1.4;margin-top:4px}.cap-r{display:grid;grid-template-columns:200px minmax(0,1fr);border-bottom:1px solid ${HAIR}}.cap-r>div{padding:5px 14px}.cap-r>div:first-child{background:${SAND}}.cap-h{border-bottom:2px solid ${INK}}.cap-h .lbl{color:${SLATE}}
+[contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
+.bar-top{position:sticky;top:0;z-index:5;background:${INK};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK};border:0;padding:8px 14px;cursor:pointer}
+@media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
+</style></head><body>
+<div class="bar-top"><span>Report draft for ${brand}: ${DRAFT_PAGES} pages. Click any text to edit it, then save as PDF.</span><button type="button" onclick="window.print()">Save as PDF</button></div>
+${cover}${compass}${score}${attrs}${found}${outside}${recs}${caps}${back}
+</body></html>`;
+}
+
 // src/lib/readSections.js
 init_outsideIn();
 init_marketSignals();
@@ -100012,34 +100377,34 @@ function readSections(data, { xLine = null } = {}) {
   }
   return out;
 }
-function readSectionItemsDocx(items, { Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2 }, { SANS, SERIF, INK, MUTED, POS, LINE_SPACING, clean: clean5 = (x) => x }) {
-  const TONE_HEX = { good: POS, mid: "9A6A12", strong: INK, plain: MUTED };
+function readSectionItemsDocx(items, { Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2 }, { SANS, SERIF, INK: INK2, MUTED, POS, LINE_SPACING, clean: clean5 = (x) => x }) {
+  const TONE_HEX = { good: POS, mid: "9A6A12", strong: INK2, plain: MUTED };
   return items.flatMap((it) => {
     const t = (text, o = {}) => new TextRun2({ text: clean5(String(text ?? "")), size: 20, font: SANS, ...o });
     const p = (children, o = {}) => new Paragraph2({ spacing: { after: 60, ...LINE_SPACING }, children, ...o });
     switch (it.k) {
       case "subhead":
         return [
-          new Paragraph2({ spacing: { before: 280, after: 60 }, border: { top: { style: BorderStyle2.SINGLE, size: 6, color: INK, space: 8 } }, children: [t(String(it.kicker).toUpperCase(), { bold: true, size: 16, color: MUTED, characterSpacing: 30 })] }),
-          ...it.figure != null ? [p([t(it.figure, { font: SERIF, size: 44, color: INK }), ...it.suffix ? [t(` ${it.suffix}`, { size: 20, color: MUTED })] : []])] : [],
+          new Paragraph2({ spacing: { before: 280, after: 60 }, border: { top: { style: BorderStyle2.SINGLE, size: 6, color: INK2, space: 8 } }, children: [t(String(it.kicker).toUpperCase(), { bold: true, size: 16, color: MUTED, characterSpacing: 30 })] }),
+          ...it.figure != null ? [p([t(it.figure, { font: SERIF, size: 44, color: INK2 }), ...it.suffix ? [t(` ${it.suffix}`, { size: 20, color: MUTED })] : []])] : [],
           ...it.lede ? [p([t(it.lede)], { spacing: { after: 120, ...LINE_SPACING } })] : []
         ];
       case "figures":
-        return [p(it.cells.flatMap((c, i) => [t(`${i ? "     " : ""}${c.n} `, { font: SERIF, size: 32, color: TONE_HEX[c.tone] || INK }), t(c.label, { size: 17, color: MUTED })]), { spacing: { after: 120 } })];
+        return [p(it.cells.flatMap((c, i) => [t(`${i ? "     " : ""}${c.n} `, { font: SERIF, size: 32, color: TONE_HEX[c.tone] || INK2 }), t(c.label, { size: 17, color: MUTED })]), { spacing: { after: 120 } })];
       case "row":
         return [
-          p([t(`${String(it.mark).toUpperCase()}   `, { bold: true, size: 16, color: TONE_HEX[it.tone] || MUTED, characterSpacing: 20 }), ...it.title ? [t(it.title, { bold: true, color: INK })] : []], { spacing: { before: 100, after: 30, ...LINE_SPACING } }),
-          ...it.quote ? [p([t(`\u201C${it.quote}\u201D`, { font: SERIF, italics: true, size: 21, color: INK })], { spacing: { after: 30, ...LINE_SPACING } })] : [],
+          p([t(`${String(it.mark).toUpperCase()}   `, { bold: true, size: 16, color: TONE_HEX[it.tone] || MUTED, characterSpacing: 20 }), ...it.title ? [t(it.title, { bold: true, color: INK2 })] : []], { spacing: { before: 100, after: 30, ...LINE_SPACING } }),
+          ...it.quote ? [p([t(`\u201C${it.quote}\u201D`, { font: SERIF, italics: true, size: 21, color: INK2 })], { spacing: { after: 30, ...LINE_SPACING } })] : [],
           ...it.body ? [p([t(it.body, { color: "2E3238" })], { spacing: { after: 30, ...LINE_SPACING } })] : [],
           ...it.meta ? [p([t(it.meta, { size: 17, color: MUTED })], { spacing: { after: 40, ...LINE_SPACING } })] : []
         ];
       case "bar":
-        return [p([t(it.label, { bold: !!it.strong, color: INK }), t(`   ${it.value}`, { bold: true, color: INK }), ...it.note ? [t(`   ${it.note}`, { size: 17, color: MUTED })] : []], { spacing: { after: 30 } })];
+        return [p([t(it.label, { bold: !!it.strong, color: INK2 }), t(`   ${it.value}`, { bold: true, color: INK2 }), ...it.note ? [t(`   ${it.note}`, { size: 17, color: MUTED })] : []], { spacing: { after: 30 } })];
       case "para":
-        return it.text ? [p([t(it.text, it.style === "lead" ? { font: SERIF, size: 26, color: INK } : it.style === "quote" ? { font: SERIF, italics: true, size: 24, color: INK } : it.style === "muted" ? { size: 18, color: MUTED } : {})], { spacing: { before: 60, after: 120, ...LINE_SPACING } })] : [];
+        return it.text ? [p([t(it.text, it.style === "lead" ? { font: SERIF, size: 26, color: INK2 } : it.style === "quote" ? { font: SERIF, italics: true, size: 24, color: INK2 } : it.style === "muted" ? { size: 18, color: MUTED } : {})], { spacing: { before: 60, after: 120, ...LINE_SPACING } })] : [];
       case "pull":
         return [
-          p([t(it.text, { font: SERIF, italics: true, size: 24, color: INK })], { border: { left: { style: BorderStyle2.SINGLE, size: 12, color: INK, space: 10 } }, indent: { left: 240 }, spacing: { after: 40, ...LINE_SPACING } }),
+          p([t(it.text, { font: SERIF, italics: true, size: 24, color: INK2 })], { border: { left: { style: BorderStyle2.SINGLE, size: 12, color: INK2, space: 10 } }, indent: { left: 240 }, spacing: { after: 40, ...LINE_SPACING } }),
           ...it.caption ? [p([t(it.caption, { size: 17, color: MUTED })], { indent: { left: 240 }, spacing: { after: 120 } })] : []
         ];
       default:
@@ -100842,7 +101207,7 @@ function convergenceFrom(engineScores) {
   const confused = keys.filter((k) => engines[k].confused);
   return { engineKeys: keys, points, index, avgSpread: avgSpread == null ? null : Math.round(avgSpread * 10) / 10, applies, modifiers, confused };
 }
-var versionAtLeast = (v, min2) => {
+var versionAtLeast2 = (v, min2) => {
   const a = String(v || "").split(".").map(Number);
   const b = min2.split(".").map(Number);
   if (!v || a.some(Number.isNaN)) return false;
@@ -100853,7 +101218,7 @@ var versionAtLeast = (v, min2) => {
   return true;
 };
 function applyAiConvergence(scores, engineScores, frameworkVersion = null) {
-  if (!scores || !versionAtLeast(frameworkVersion, CONVERGENCE_FROM)) return scores;
+  if (!scores || !versionAtLeast2(frameworkVersion, CONVERGENCE_FROM)) return scores;
   const conv = convergenceFrom(engineScores);
   const out = { ...scores };
   if (conv.applies) {
@@ -100904,12 +101269,12 @@ var AI_CHART_KEY = [
 var SCALE_ENDS = ["Vague or unfavorable", "Clear and favorable"];
 var informsText = (attrs = []) => attrs.length ? `Informs ${attrs.map((a) => a.charAt(0) + a.slice(1).toLowerCase()).join(", ")}` : "";
 var engineName = (k) => AI_ENGINES.find((e) => e.key === k)?.name || k;
-var esc2 = (s5) => String(s5 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var esc3 = (s5) => String(s5 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function aiEngineChartSvg(engineScores) {
   const conv = convergenceFrom(engineScores);
   if (!conv.engineKeys.length) return null;
   const SANS = "'Hanken Grotesk', Arial, Helvetica, sans-serif";
-  const INK = "#15171A", BODY = "#2E3238", MUTED = "#5B6068", FAINT = "#8A8E95", RULE = "#DEDAD2", SEP = "#C9C4BA", POS = "#2F6B55", WARN = "#8C5A0B", PAPER = "#FBFAF7";
+  const INK2 = "#15171A", BODY = "#2E3238", MUTED = "#5B6068", FAINT = "#8A8E95", RULE = "#DEDAD2", SEP = "#C9C4BA", POS = "#2F6B55", WARN = "#8C5A0B", PAPER = "#FBFAF7";
   const W = 1e3, labelW = 270, agreeW = 110, gap = 28;
   const plotL = labelW + gap, plotR = W - agreeW - gap, plotW = plotR - plotL;
   const legendH = 40, axisH = 34, rowH = 58, scaleH = 34;
@@ -100922,19 +101287,19 @@ function aiEngineChartSvg(engineScores) {
   let lx = 0;
   conv.engineKeys.forEach((k) => {
     const name = engineName(k);
-    out.push(`<circle cx="${lx + 6}" cy="16" r="6" fill="${ENGINE_COLORS[k] || MUTED}"/><text x="${lx + 18}" y="21" font-size="15" fill="${BODY}">${esc2(name)}</text>`);
+    out.push(`<circle cx="${lx + 6}" cy="16" r="6" fill="${ENGINE_COLORS[k] || MUTED}"/><text x="${lx + 18}" y="21" font-size="15" fill="${BODY}">${esc3(name)}</text>`);
     lx += 44 + name.length * 8.4;
   });
   out.push(`<text x="0" y="${legendH + 21}" font-size="12" font-weight="600" letter-spacing="1.4" fill="${MUTED}">QUESTION</text>`);
   out.push(`<text x="${W}" y="${legendH + 21}" text-anchor="end" font-size="12" font-weight="600" letter-spacing="1.4" fill="${MUTED}">AGREEMENT</text>`);
   [1, 4, 7, 10].forEach((t) => out.push(`<text x="${x(t)}" y="${legendH + 21}" text-anchor="middle" font-size="13" fill="${FAINT}">${t}</text>`));
-  out.push(`<line x1="0" x2="${W}" y1="${top}" y2="${top}" stroke="${INK}" stroke-width="1.2"/>`);
+  out.push(`<line x1="0" x2="${W}" y1="${top}" y2="${top}" stroke="${INK2}" stroke-width="1.2"/>`);
   conv.points.forEach((p, i) => {
     const y0 = top + i * rowH, cy = y0 + rowH / 2;
     [1, 4, 7, 10].forEach((t) => out.push(`<line x1="${x(t)}" x2="${x(t)}" y1="${y0}" y2="${y0 + rowH}" stroke="${RULE}" stroke-width="1"/>`));
     const informs = informsText(p.attrs);
-    out.push(`<text x="0" y="${informs ? cy - 3 : cy + 6}" font-size="16" fill="${INK}">${esc2(p.label)}</text>`);
-    if (informs) out.push(`<text x="0" y="${cy + 17}" font-size="13" fill="${FAINT}">${esc2(informs)}</text>`);
+    out.push(`<text x="0" y="${informs ? cy - 3 : cy + 6}" font-size="16" fill="${INK2}">${esc3(p.label)}</text>`);
+    if (informs) out.push(`<text x="0" y="${cy + 17}" font-size="13" fill="${FAINT}">${esc3(informs)}</text>`);
     if (p.min != null && p.max != null) out.push(`<rect x="${x(p.min)}" y="${cy - 2.5}" width="${Math.max(0, x(p.max) - x(p.min))}" height="5" rx="2.5" fill="${SEP}"/>`);
     const vals = conv.engineKeys.filter((k) => p.scores[k] != null);
     vals.forEach((k) => {
@@ -101048,12 +101413,12 @@ var newsletterDocxName = (ns) => `Stay_Conscious_Issue_${ns?.issueNumber ?? ""}_
 function newsletterDocument(docx, ns, { refreshedAt = null, nextUpdate = null, fmtDate = (d) => String(d) } = {}) {
   const { Document: Document2, Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2, AlignmentType: AlignmentType2, Footer: DocxFooter, ExternalHyperlink: ExternalHyperlink2 } = docx;
   const SANS = "Hanken Grotesk", SERIF = "Newsreader";
-  const INK = "15171A", BODY = "2E3238", MUTED = "5B6068", RUST = "C23B22", RULE = "DEDAD2";
+  const INK2 = "15171A", BODY = "2E3238", MUTED = "5B6068", RUST = "C23B22", RULE = "DEDAD2";
   const txt = (t) => noDashes(String(t || ""));
   const paras = (t) => String(t || "").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   const run2 = (text, o = {}) => new TextRun2({ text: txt(text), font: SANS, size: 20, color: BODY, ...o });
   const kicker = (text, color = MUTED, after = 80) => new Paragraph2({ spacing: { after }, children: [run2(text, { size: 16, bold: true, allCaps: true, characterSpacing: 16, color })] });
-  const serif = (text, size, after = 120, o = {}) => new Paragraph2({ spacing: { after, line: 240, lineRule: "auto" }, keepNext: true, children: [new TextRun2({ text: txt(text), font: SERIF, size, color: INK, ...o })] });
+  const serif = (text, size, after = 120, o = {}) => new Paragraph2({ spacing: { after, line: 240, lineRule: "auto" }, keepNext: true, children: [new TextRun2({ text: txt(text), font: SERIF, size, color: INK2, ...o })] });
   const article = (t, size = 22, after = 140) => paras(t).map((x) => new Paragraph2({ spacing: { after, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: txt(x), font: SERIF, size, color: BODY })] }));
   const why = (t, size = 18) => t ? [
     new Paragraph2({ spacing: { before: 60, after: 40 }, border: { top: { style: BorderStyle2.SINGLE, size: 4, color: RULE, space: 6 } }, children: [run2("Why it matters", { size: 15, bold: true, allCaps: true, characterSpacing: 16, color: MUTED })] }),
@@ -101071,8 +101436,8 @@ function newsletterDocument(docx, ns, { refreshedAt = null, nextUpdate = null, f
   const sechead = (text) => new Paragraph2({
     spacing: { before: 480, after: 200 },
     keepNext: true,
-    border: { top: { style: BorderStyle2.DOUBLE, size: 6, color: INK, space: 8 } },
-    children: [new TextRun2({ text, font: SERIF, size: 36, color: INK })]
+    border: { top: { style: BorderStyle2.DOUBLE, size: 6, color: INK2, space: 8 } },
+    children: [new TextRun2({ text, font: SERIF, size: 36, color: INK2 })]
   });
   const itemRule = () => new Paragraph2({ spacing: { before: 120, after: 160 }, border: { bottom: { style: BorderStyle2.SINGLE, size: 4, color: RULE, space: 1 } } });
   const la = ns.landscapeAnalysis;
@@ -101090,14 +101455,14 @@ function newsletterDocument(docx, ns, { refreshedAt = null, nextUpdate = null, f
         new Paragraph2({
           alignment: AlignmentType2.CENTER,
           spacing: { after: 120 },
-          border: { top: { style: BorderStyle2.SINGLE, size: 32, color: INK, space: 10 } },
+          border: { top: { style: BorderStyle2.SINGLE, size: 32, color: INK2, space: 10 } },
           children: [new TextRun2({ text: "Brand intelligence for assessors. What's shifting, why it matters.", font: SERIF, italics: true, size: 24, color: BODY })]
         }),
-        new Paragraph2({ alignment: AlignmentType2.CENTER, spacing: { after: 160, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: "Stay Conscious", font: SERIF, size: 120, color: INK })] }),
+        new Paragraph2({ alignment: AlignmentType2.CENTER, spacing: { after: 160, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: "Stay Conscious", font: SERIF, size: 120, color: INK2 })] }),
         new Paragraph2({
           alignment: AlignmentType2.CENTER,
           spacing: { after: 360 },
-          border: { top: { style: BorderStyle2.SINGLE, size: 8, color: INK, space: 6 }, bottom: { style: BorderStyle2.DOUBLE, size: 6, color: INK, space: 6 } },
+          border: { top: { style: BorderStyle2.SINGLE, size: 8, color: INK2, space: 6 }, bottom: { style: BorderStyle2.DOUBLE, size: 6, color: INK2, space: 6 } },
           children: [run2([`Issue ${ns.issueNumber}`, refreshedAt ? `Updated ${fmtDate(refreshedAt)}` : null, `Next update ${fmtDate(nextUpdate)}`].filter(Boolean).join("     \xB7     "), { size: 17, color: MUTED })]
         }),
         // Lead story
@@ -101110,14 +101475,14 @@ function newsletterDocument(docx, ns, { refreshedAt = null, nextUpdate = null, f
         // Talking point (v4.7.0)
         ...ns.talkingPoint?.point ? [
           kicker("Talking point of the week", RUST, 60),
-          new Paragraph2({ spacing: { after: 60 }, keepNext: true, children: [run2(`If a client asks about ${ns.talkingPoint.topic}`, { bold: true, color: INK, size: 26 })] }),
+          new Paragraph2({ spacing: { after: 60 }, keepNext: true, children: [run2(`If a client asks about ${ns.talkingPoint.topic}`, { bold: true, color: INK2, size: 26 })] }),
           ...article(ns.talkingPoint.point, 22, 120),
           new Paragraph2({ spacing: { after: 320 }, border: { bottom: { style: BorderStyle2.SINGLE, size: 4, color: RULE, space: 6 } }, children: [] })
         ] : [],
         // Landscape insights
         ...la?.summary ? [
           sechead("Landscape insights"),
-          ...avg !== null ? [new Paragraph2({ spacing: { after: 60, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: String(avg), font: SERIF, size: 96, color: INK })] })] : [],
+          ...avg !== null ? [new Paragraph2({ spacing: { after: 60, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: String(avg), font: SERIF, size: 96, color: INK2 })] })] : [],
           ...avg !== null || la.brandCount ? [new Paragraph2({ spacing: { after: 200 }, children: [run2(
             [avg !== null ? "Average score out of 100" : null, la.brandCount ? `Based on ${la.brandCount} brands across ${la.sectorCount} sectors` : null].filter(Boolean).join(" \xB7 "),
             { size: 17, color: MUTED }
@@ -101183,7 +101548,7 @@ function newsletterDocument(docx, ns, { refreshedAt = null, nextUpdate = null, f
             ...i > 0 ? [itemRule()] : [],
             new Paragraph2({ spacing: { after: 80, line: 240, lineRule: "auto" }, keepNext: true, children: [
               new TextRun2({ text: `${i + 1}   `, font: SERIF, size: 40, color: RUST }),
-              new TextRun2({ text: txt(st.headline), font: SERIF, size: 32, color: INK })
+              new TextRun2({ text: txt(st.headline), font: SERIF, size: 32, color: INK2 })
             ] }),
             ...article(st.body, 21, 120)
           ])
@@ -101262,24 +101627,24 @@ var signalsDocxName = (draft) => `Signals_${String(draft?.month || "").replace(/
 function signalsDocument(docx, draft) {
   const { Document: Document2, Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2, ExternalHyperlink: ExternalHyperlink2 } = docx;
   const SANS = "Hanken Grotesk", SERIF = "Newsreader";
-  const INK = "15171A", BODY = "2E3238", MUTED = "5B6068", RUST = "C23B22";
+  const INK2 = "15171A", BODY = "2E3238", MUTED = "5B6068", RUST = "C23B22";
   const t = (s5) => noDashes(String(s5 || ""));
   const runs = (text, size = 22) => signalsRuns(t(text)).map((r) => r.link ? new ExternalHyperlink2({ link: r.link, children: [new TextRun2({ text: r.text, font: SERIF, size, color: RUST, underline: {} })] }) : new TextRun2({ text: r.text, font: SERIF, size, color: BODY, bold: !!r.bold }));
   const words2 = wordCount(draft?.body);
   const children = [
     new Paragraph2({ spacing: { after: 120 }, children: [new TextRun2({ text: `SIGNALS DRAFT  \xB7  ${t(draft?.month)}  \xB7  ${words2} WORDS, ABOUT ${Math.max(1, Math.round(words2 / 220))} MIN READ`, font: SANS, size: 16, bold: true, color: MUTED, characterSpacing: 16 })] }),
     new Paragraph2({ spacing: { after: 80 }, children: [new TextRun2({ text: SIGNALS_SERIES.name.toUpperCase(), font: SANS, size: 18, bold: true, color: RUST, characterSpacing: 16 })] }),
-    new Paragraph2({ spacing: { after: 160, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: t(draft?.title), font: SERIF, size: 56, color: INK })] }),
+    new Paragraph2({ spacing: { after: 160, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: t(draft?.title), font: SERIF, size: 56, color: INK2 })] }),
     new Paragraph2({ spacing: { after: 160 }, children: [new TextRun2({ text: t(draft?.dek), font: SERIF, size: 26, italics: true, color: BODY })] }),
     new Paragraph2({ spacing: { after: 160 }, children: [new TextRun2({ text: `By ${SIGNALS_AUTHOR}`, font: SANS, size: 18, color: MUTED })] }),
     new Paragraph2({ spacing: { after: 360, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: SIGNALS_SERIES.about, font: SERIF, size: 22, italics: true, color: MUTED })] }),
     ...signalsLayout(draft).flatMap((b) => {
-      if (b.type === "h2") return [new Paragraph2({ spacing: { before: 360, after: 160 }, keepNext: true, children: [new TextRun2({ text: t(b.text), font: SERIF, size: 34, color: INK })] })];
+      if (b.type === "h2") return [new Paragraph2({ spacing: { before: 360, after: 160 }, keepNext: true, children: [new TextRun2({ text: t(b.text), font: SERIF, size: 34, color: INK2 })] })];
       if (b.type === "ul") return b.items.map((i) => new Paragraph2({ bullet: { level: 0 }, spacing: { after: 80 }, children: runs(i) }));
-      if (b.type === "quote") return [new Paragraph2({ spacing: { before: 200, after: 240 }, indent: { left: 400 }, border: { left: { style: BorderStyle2.SINGLE, size: 18, color: RUST, space: 12 } }, children: [new TextRun2({ text: t(b.text), font: SERIF, size: 32, italics: true, color: INK })] })];
+      if (b.type === "quote") return [new Paragraph2({ spacing: { before: 200, after: 240 }, indent: { left: 400 }, border: { left: { style: BorderStyle2.SINGLE, size: 18, color: RUST, space: 12 } }, children: [new TextRun2({ text: t(b.text), font: SERIF, size: 32, italics: true, color: INK2 })] })];
       return [new Paragraph2({ spacing: { after: 160, line: 300, lineRule: "auto" }, children: runs(b.text) })];
     }),
-    new Paragraph2({ spacing: { before: 360, after: 160 }, keepNext: true, children: [new TextRun2({ text: SIGNALS_CLOSE.heading, font: SERIF, size: 34, color: INK })] }),
+    new Paragraph2({ spacing: { before: 360, after: 160 }, keepNext: true, children: [new TextRun2({ text: SIGNALS_CLOSE.heading, font: SERIF, size: 34, color: INK2 })] }),
     new Paragraph2({ spacing: { after: 120, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: SIGNALS_CLOSE.text, font: SERIF, size: 22, color: BODY })] }),
     new Paragraph2({ spacing: { after: 360 }, children: [new ExternalHyperlink2({ link: SIGNALS_CLOSE.link, children: [new TextRun2({ text: SIGNALS_CLOSE.linkLabel, font: SANS, size: 20, bold: true, color: RUST, underline: {} })] })] })
   ];
@@ -102904,7 +103269,7 @@ init_sectorProfiles();
 init_rubric();
 var USAGE_LIFT = { attributes: ["SENTIENT", "AWAKE"], points: 3, cap: 100 };
 var LEGACY_LIFT_ATTRIBUTES = ["SENTIENT", "INTENTIONAL"];
-var liftAttributesFor = (frameworkVersion) => frameworkVersion && !versionAtLeast2(frameworkVersion, "2.15") ? LEGACY_LIFT_ATTRIBUTES : USAGE_LIFT.attributes;
+var liftAttributesFor = (frameworkVersion) => frameworkVersion && !versionAtLeast(frameworkVersion, "2.15") ? LEGACY_LIFT_ATTRIBUTES : USAGE_LIFT.attributes;
 var LEVER_ORDER = ["AWAKE", "SENTIENT", "AWARE", "VISIONARY", "COGENT"];
 var LEVERS = {
   AWAKE: {
@@ -103498,17 +103863,17 @@ var C3 = {
   gradMid: "F0DA1E",
   gradTo: "E04A26"
 };
-var esc4 = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var esc5 = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var num6 = (v) => Number.isFinite(Number(v)) ? String(Math.round(Number(v))) : "\u2014";
 var slideNamePx = (brand) => {
   const n3 = String(brand || "").length;
   return n3 > 24 ? 40 : n3 > 16 ? 54 : n3 > 9 ? 66 : 84;
 };
 var uid = 1;
-var nv = (name) => `<p:nvSpPr><p:cNvPr id="${++uid}" name="${esc4(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>`;
+var nv = (name) => `<p:nvSpPr><p:cNvPr id="${++uid}" name="${esc5(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>`;
 var solidFill = (color, alpha = null) => `<a:solidFill><a:srgbClr val="${color}">${alpha !== null ? `<a:alpha val="${Math.round(alpha * 1e5)}"/>` : ""}</a:srgbClr></a:solidFill>`;
 var xfrm = (x, y, w, h) => `<a:xfrm><a:off x="${emu(x)}" y="${emu(y)}"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/></a:xfrm>`;
-var run = (text, { size, color = C3.ink, bold = true, tracking = 0, font = "Inter" }) => `<a:r><a:rPr lang="en-US" sz="${sz(size)}" b="${bold ? 1 : 0}" dirty="0"${tracking ? ` spc="${spc(tracking, size)}"` : ""}><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:latin typeface="${font}"/><a:cs typeface="${font}"/></a:rPr><a:t>${esc4(text)}</a:t></a:r>`;
+var run = (text, { size, color = C3.ink, bold = true, tracking = 0, font = "Inter" }) => `<a:r><a:rPr lang="en-US" sz="${sz(size)}" b="${bold ? 1 : 0}" dirty="0"${tracking ? ` spc="${spc(tracking, size)}"` : ""}><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:latin typeface="${font}"/><a:cs typeface="${font}"/></a:rPr><a:t>${esc5(text)}</a:t></a:r>`;
 var para = (runs, { lineHeight = 1, align = "l", spaceBefore = 0, size = 26 } = {}) => `<a:p><a:pPr algn="${align}"><a:lnSpc><a:spcPts val="${Math.round(lineHeight * size * 50)}"/></a:lnSpc>` + (spaceBefore ? `<a:spcBef><a:spcPts val="${Math.round(spaceBefore * 50)}"/></a:spcBef>` : "") + `</a:pPr>${runs}</a:p>`;
 var textBox = (name, x, y, w, h, paras, { anchor = "t", wrap = "square" } = {}) => `<p:sp>${nv(name)}<p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0" anchor="${anchor}" wrap="${wrap}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`;
 var rect = (name, x, y, w, h, fill, { line = null, lineW = 1, alpha = null, paras = "", anchor = "ctr", insets = 0, wrap = "square" } = {}) => `<p:sp>${nv(name)}<p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` + (fill ? solidFill(fill, alpha) : "<a:noFill/>") + (line ? `<a:ln w="${emu(lineW)}"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>") + `</p:spPr><p:txBody><a:bodyPr lIns="${emu(insets)}" tIns="0" rIns="${emu(insets)}" bIns="0" anchor="${anchor}" wrap="${wrap}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras || "<a:p/>"}</p:txBody></p:sp>`;
@@ -103524,7 +103889,7 @@ var picture = (name, rId, x, y, w, h, ratio) => {
     t = (1 - keep2) / 2;
   }
   const pct5 = (v) => Math.round(v * 1e5);
-  return `<p:pic><p:nvPicPr><p:cNvPr id="${++uid}" name="${esc4(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:srcRect l="${pct5(l)}" r="${pct5(l)}" t="${pct5(t)}" b="${pct5(t)}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+  return `<p:pic><p:nvPicPr><p:cNvPr id="${++uid}" name="${esc5(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:srcRect l="${pct5(l)}" r="${pct5(l)}" t="${pct5(t)}" b="${pct5(t)}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
 };
 function slideLayout(d) {
   const PAD_X = 72, PAD_TOP = 52, PAD_BOTTOM = 86;
@@ -104829,7 +105194,7 @@ function obfuscateFont(bytes, fontKey) {
   for (let i = 0; i < 32 && i < out.length; i++) out[i] ^= key[i % 16];
   return out;
 }
-var esc5 = (s5) => String(s5).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+var esc6 = (s5) => String(s5).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts = REPORT_FONTS2, keyFn = newFontKey } = {}) {
   try {
     const zip = await JSZip2.loadAsync(await blob.arrayBuffer());
@@ -104860,7 +105225,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
         rels = rels.replace("</Relationships>", `<Relationship Id="${id}" Type="${FONT_REL}" Target="${part}"/></Relationships>`);
         return `<w:embed${face} r:id="${id}" w:fontKey="{${key}}"/>`;
       }).join("");
-      return `<w:font w:name="${esc5(f.name)}"><w:charset w:val="00"/><w:family w:val="${f.family}"/><w:pitch w:val="variable"/>${embeds}</w:font>`;
+      return `<w:font w:name="${esc6(f.name)}"><w:charset w:val="00"/><w:family w:val="${f.family}"/><w:pitch w:val="variable"/>${embeds}</w:font>`;
     }).join("");
     table = /<\/w:fonts>/.test(table) ? table.replace("</w:fonts>", `${entries}</w:fonts>`) : table.replace(/<w:fonts([^>]*)\/>/, `<w:fonts$1>${entries}</w:fonts>`);
     zip.file(tablePath, table);
@@ -104882,7 +105247,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.7.1";
+var APP_VERSION = "5.8.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -112318,6 +112683,7 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
   const heroRef = useRef7(null);
   const [heroError, setHeroError] = useState6(null);
   const [packing, setPacking] = useState6(false);
+  const [drafting, setDrafting] = useState6(false);
   const scoresRef = useRef7(scores);
   scoresRef.current = scores;
   const [aqRunning, setAqRunning] = useState6(false);
@@ -113442,13 +113808,67 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
     });
   };
   const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments), channels: channelsFrom(assessments) });
+  const generateReportDraft = async () => {
+    const win = window.open("", "_blank");
+    if (!win) {
+      alert("Your browser blocked the new tab. Allow pop-ups for this site and try again.");
+      return;
+    }
+    win.document.write('<!doctype html><title>Report draft</title><body style="font-family:sans-serif;padding:40px;color:#0E161D">Writing the report draft. This takes about a minute.</body>');
+    setDrafting(true);
+    try {
+      const lensData = (() => {
+        try {
+          const t = computeTrustLenses(scores);
+          return t ? [...t.rows, t.foundation].map((l) => ({ name: l.name, score: l.score })) : [];
+        } catch {
+          return [];
+        }
+      })();
+      const oi = outsideInFrom(assessments);
+      const outsideIn = { ...clientOutsideIn(oi) || {}, ...clientMarketSignals(oi) || {} };
+      const sections = readSections({ outsideIn: Object.keys(outsideIn).length ? outsideIn : null, channels: channelsFrom(assessments) });
+      const outsideText = sections.map((sec) => `${sec.title}: ${sec.items.map((it) => [it.kicker, it.figure != null ? `${it.figure}${it.suffix || ""}` : "", it.lede, it.title, it.body, it.mark && it.k === "row" ? `(${it.mark})` : "", it.label ? `${it.label} ${it.value}` : "", it.text].filter(Boolean).join(" ")).join(" | ")}`).join("\n");
+      const input = {
+        brandName: project.brandName,
+        websiteUrl: project.websiteUrl,
+        overall,
+        stage: getMaturityStage(overall).name,
+        scores,
+        lenses: lensData,
+        benchmark: benchmark ? { avg: benchmark.avgScore, label: benchmark.scope === "industry" ? "Sector average" : "Cross-industry average", count: benchmark.count || null } : null,
+        headline: scores.headline || "",
+        conclusion: scores.conclusion || "",
+        readouts: { website: assessments.website?.content || "", social: assessments.social?.content || "", ai: assessments.aiReputation?.content || "", earned: assessments.earnedMedia?.content || "" },
+        outsideText,
+        outsideIn: Object.keys(outsideIn).length ? outsideIn : null,
+        convergence: assessments.aiReputation?.engineScores ? convergenceFrom(assessments.aiReputation.engineScores) : null,
+        recommendations: recommendations.slice(0, 6).map((r) => ({ title: r.title, description: r.description, impact: r.impact })),
+        counts: { signals: ATTRIBUTES.reduce((n3, a) => n3 + Object.values(a.signals || {}).flat().length, 0) }
+      };
+      let raw = null;
+      try {
+        raw = await callClaude(draftPrompt(input), apiKey, null, [], 0, true, 4e3);
+      } catch {
+        raw = null;
+      }
+      const draft = normalizeDraft(raw, input);
+      win.document.open();
+      win.document.write(draftHtml({ input, draft, origin: window.location.origin, assessor: profile?.full_name || null }));
+      win.document.close();
+    } catch (e) {
+      win.document.body.textContent = `The report draft could not be made: ${e.message}`;
+    } finally {
+      setDrafting(false);
+    }
+  };
   const generateDocx = async ({ save = true } = {}) => {
     setIsGenerating(true);
     try {
       const { Document: Document2, Packer: Packer2, Paragraph: Paragraph2, TextRun: TextRun2, HeadingLevel: HeadingLevel2, Table: Table2, TableCell: TableCell2, TableRow: TableRow2, WidthType: WidthType2, BorderStyle: BorderStyle2, AlignmentType: AlignmentType2, ShadingType: ShadingType2, ImageRun: ImageRun2, LevelFormat: LevelFormat2, Footer: DocxFooter, Header: DocxHeader, PageNumber: PageNumber2, HeightRule: HeightRule2, TabStopType: TabStopType2 } = await Promise.resolve().then(() => (init_dist(), dist_exports));
       const { default: html2canvas } = await Promise.resolve().then(() => __toESM(require_html2canvas(), 1));
       const SANS = "Hanken Grotesk", SERIF = "Newsreader";
-      const INK = "15171A", MUTED = "5B6068", RUST = "C23B22", POS = "2F6B55", RULE = "DEDAD2";
+      const INK2 = "15171A", MUTED = "5B6068", RUST = "C23B22", POS = "2F6B55", RULE = "DEDAD2";
       const bandHex = (name) => ["Pre-Foundational", "Foundational"].includes(name) ? MUTED : name === "Establishing" ? RUST : POS;
       const clean5 = (text) => (text || "").replace(/\u2014/g, "-").replace(/\u2013/g, "-").replace(/—/g, "-").replace(/–/g, "-");
       const svgToPng = (svgStr, w, h) => new Promise((res, rej) => {
@@ -113676,7 +114096,7 @@ ${content.slice(0, 8e3)}`;
         spacing: { before, after },
         children: [new TextRun2({ text: String(text).toUpperCase(), bold: true, size: 15, font: SANS, color, characterSpacing: 30 })]
       });
-      const bar = (value, width, fill = INK, height = 70) => {
+      const bar = (value, width, fill = INK2, height = 70) => {
         const v = Math.max(0, Math.min(100, Number(value) || 0));
         const w1 = Math.round(width * v / 100), w2 = width - w1;
         const c = (w, f) => new TableCell2({
@@ -113698,7 +114118,7 @@ ${content.slice(0, 8e3)}`;
         eyebrow3(eyebrowText, RUST, { before: 360, after: 40 }),
         new Paragraph2({ heading: HeadingLevel2.HEADING_2, children: [new TextRun2({ text: title })] })
       ];
-      const docxItems = (items) => readSectionItemsDocx(items, { Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2 }, { SANS, SERIF, INK, MUTED, POS, LINE_SPACING, clean: clean5 });
+      const docxItems = (items) => readSectionItemsDocx(items, { Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2 }, { SANS, SERIF, INK: INK2, MUTED, POS, LINE_SPACING, clean: clean5 });
       const furtherSections = (() => {
         const oi = outsideInFrom(assessments);
         const outside = { ...clientOutsideIn(oi) || {}, ...clientMarketSignals(oi) || {} };
@@ -113725,7 +114145,7 @@ ${content.slice(0, 8e3)}`;
           ]
         },
         styles: {
-          default: { document: { run: { font: SANS, size: 20, color: INK }, paragraph: { spacing: { line: 276, lineRule: "auto" } } } },
+          default: { document: { run: { font: SANS, size: 20, color: INK2 }, paragraph: { spacing: { line: 276, lineRule: "auto" } } } },
           paragraphStyles: [
             {
               id: "Heading1",
@@ -113733,7 +114153,7 @@ ${content.slice(0, 8e3)}`;
               basedOn: "Normal",
               next: "Normal",
               quickFormat: true,
-              run: { size: 64, font: SERIF, color: INK },
+              run: { size: 64, font: SERIF, color: INK2 },
               paragraph: { keepNext: true, spacing: { before: 240, after: 120, line: 240, lineRule: "auto" }, outlineLevel: 0 }
             },
             {
@@ -113742,10 +114162,10 @@ ${content.slice(0, 8e3)}`;
               basedOn: "Normal",
               next: "Normal",
               quickFormat: true,
-              run: { size: 44, font: SERIF, color: INK },
+              run: { size: 44, font: SERIF, color: INK2 },
               paragraph: {
                 keepNext: true,
-                border: { bottom: { style: BorderStyle2.SINGLE, size: 6, space: 6, color: INK } },
+                border: { bottom: { style: BorderStyle2.SINGLE, size: 6, space: 6, color: INK2 } },
                 spacing: { before: 0, after: 200, line: 240, lineRule: "auto" },
                 outlineLevel: 1
               }
@@ -113766,10 +114186,10 @@ ${content.slice(0, 8e3)}`;
           // Running header and footer, as the teaser read's (v3.119.0).
           headers: { default: new DocxHeader({ children: [new Paragraph2({
             tabStops: [{ type: TabStopType2.RIGHT, position: CW }],
-            border: { bottom: hair(INK, 6) },
+            border: { bottom: hair(INK2, 6) },
             spacing: { after: 120 },
             children: [
-              new TextRun2({ text: project.brandName.toUpperCase(), bold: true, size: 15, font: SANS, color: INK, characterSpacing: 26 }),
+              new TextRun2({ text: project.brandName.toUpperCase(), bold: true, size: 15, font: SANS, color: INK2, characterSpacing: 26 }),
               new TextRun2({ text: " \u25CF ", size: 15, font: SANS, color: RUST }),
               new TextRun2({ text: "CONSCIOUS COMPASS", bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 26 }),
               new TextRun2({ text: `	Full assessment \xB7 ${new Date(project.date || Date.now()).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`, size: 16, font: SANS, color: MUTED })
@@ -113786,7 +114206,7 @@ ${content.slice(0, 8e3)}`;
             // ── PAGE ONE, as the teaser read's (v3.119.0) ─────────
             eyebrow3("Brand under review"),
             new Paragraph2({ spacing: { before: 0, after: 160 }, tabStops: [{ type: TabStopType2.RIGHT, position: CW }], children: [
-              new TextRun2({ text: project.brandName, font: SERIF, size: 96, color: INK }),
+              new TextRun2({ text: project.brandName, font: SERIF, size: 96, color: INK2 }),
               ...project.websiteUrl ? [new TextRun2({ text: `	${String(project.websiteUrl || "").replace(/^https?:\/\//, "").replace(/\/$/, "")}`, font: SANS, size: 20, color: MUTED })] : []
             ] }),
             // Score | radar
@@ -113802,10 +114222,10 @@ ${content.slice(0, 8e3)}`;
                   children: [
                     new Paragraph2({ spacing: { after: 0 }, children: [
                       new TextRun2({ text: "OVERALL SCORE  ", bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 30 }),
-                      new TextRun2({ text: ` ${stage.name.toUpperCase()} `, bold: true, size: 15, font: SANS, color: "FBFAF7", characterSpacing: 26, shading: { type: ShadingType2.CLEAR, fill: INK, color: "auto" } })
+                      new TextRun2({ text: ` ${stage.name.toUpperCase()} `, bold: true, size: 15, font: SANS, color: "FBFAF7", characterSpacing: 26, shading: { type: ShadingType2.CLEAR, fill: INK2, color: "auto" } })
                     ] }),
                     new Paragraph2({ spacing: { before: 0, after: 80, line: 240, lineRule: "auto" }, children: [
-                      new TextRun2({ text: String(overall), font: SERIF, size: 200, color: INK }),
+                      new TextRun2({ text: String(overall), font: SERIF, size: 200, color: INK2 }),
                       new TextRun2({ text: "  / 100", font: SANS, size: 24, color: MUTED })
                     ] }),
                     bar(overall, 4560, "D9442A", 90),
@@ -113833,13 +114253,13 @@ ${content.slice(0, 8e3)}`;
                 margins: { top: 200, bottom: 200, left: i ? 240 : 0, right: 240 },
                 children: [
                   eyebrow3(p.name, MUTED, { after: 20 }),
-                  new Paragraph2({ spacing: { after: 60 }, children: [new TextRun2({ text: String(p.score ?? "\u2013"), font: SERIF, size: 60, color: INK })] }),
-                  bar(p.score, CW / pillars.length - 480, INK, 40)
+                  new Paragraph2({ spacing: { after: 60 }, children: [new TextRun2({ text: String(p.score ?? "\u2013"), font: SERIF, size: 60, color: INK2 })] }),
+                  bar(p.score, CW / pillars.length - 480, INK2, 40)
                 ]
               })) })]
             })] : [],
             // Headline and narrative
-            ...scores.headline ? [new Paragraph2({ spacing: { before: 320, after: 160, line: 276, lineRule: "auto" }, children: [new TextRun2({ text: clean5(scores.headline), font: SERIF, size: 36, color: INK })] })] : [],
+            ...scores.headline ? [new Paragraph2({ spacing: { before: 320, after: 160, line: 276, lineRule: "auto" }, children: [new TextRun2({ text: clean5(scores.headline), font: SERIF, size: 36, color: INK2 })] })] : [],
             body(clean5(scores.conclusion || `${project.brandName} demonstrates developing brand consciousness across eight dimensions.`), 120),
             new Paragraph2({ spacing: { after: 80, ...LINE_SPACING }, children: [
               new TextRun2({ text: `${project.brandName} demonstrates strength in `, size: 20, font: SANS }),
@@ -113896,11 +114316,11 @@ ${content.slice(0, 8e3)}`;
                     margins: { top: 260, bottom: 240, left: 0, right: 0 },
                     children: [
                       new Paragraph2({ keepNext: true, spacing: { after: 40 }, tabStops: [{ type: TabStopType2.RIGHT, position: CW - 1440 }], children: [
-                        new TextRun2({ text: attr.name, bold: true, size: 26, font: SANS, color: INK }),
+                        new TextRun2({ text: attr.name, bold: true, size: 26, font: SANS, color: INK2 }),
                         new TextRun2({ text: `   ${attr.fullName}`, size: 19, font: SANS, color: MUTED }),
                         new TextRun2({ text: `	${as.name.toUpperCase()}`, bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 26 })
                       ] }),
-                      bar(sc, CW - 1440, INK, 40),
+                      bar(sc, CW - 1440, INK2, 40),
                       new Paragraph2({ spacing: { before: 120, after: 0 }, children: [] }),
                       para3(null, findings),
                       ...imp ? [para3("What's driving it:", imp)] : [],
@@ -113948,7 +114368,7 @@ ${content.slice(0, 8e3)}`;
               ] })),
               new Paragraph2({ spacing: { before: 160, after: 120 }, children: [new ImageRun2({ data: aiChartB64, transformation: { width: 660, height: Math.round(660 * aiChart.height / aiChart.width) }, type: "png" })] }),
               ...aiChart.conv.points.filter((p) => p.agreement === "diverge" && p.note).map((p) => new Paragraph2({ spacing: { after: 60, ...LINE_SPACING }, children: [
-                new TextRun2({ text: `${p.label}: `, bold: true, size: 19, font: SANS, color: INK }),
+                new TextRun2({ text: `${p.label}: `, bold: true, size: 19, font: SANS, color: INK2 }),
                 new TextRun2({ text: clean5(p.note), size: 19, font: SANS, color: "2E3238" })
               ] })),
               ...aiChart.conv.confused.length ? [body(`${aiChart.conv.confused.map((k) => AI_ENGINES.find((e) => e.key === k)?.name || k).join(", ")} confused the brand with another entity.`)] : []
@@ -114010,7 +114430,7 @@ ${content.slice(0, 8e3)}`;
                     return new TableRow2({ children: [
                       cell2([new TextRun2({ text: String(l.level), bold: true, size: 18, font: SANS, color: here ? RUST : "2E3238" })], 780, bg, AlignmentType2.CENTER),
                       cell2([new TextRun2({ text: l.name, bold: here, size: 18, font: SANS })], 1800, bg),
-                      cell2([new TextRun2({ text: clean5(l.summary), size: 18, font: SANS, color: here ? INK : MUTED })], 6780, bg)
+                      cell2([new TextRun2({ text: clean5(l.summary), size: 18, font: SANS, color: here ? INK2 : MUTED })], 6780, bg)
                     ] });
                   })
                 ]
@@ -114070,7 +114490,7 @@ ${content.slice(0, 8e3)}`;
                     const bg = i % 2 === 0 ? "FFFFFF" : "FFFFFF";
                     return new TableRow2({ children: [
                       cell2([new TextRun2({ text: attr.name, size: 18, font: SANS })], 4680, bg),
-                      cell2([new TextRun2({ text: String(s5), bold: true, size: 18, font: SANS, color: INK })], 1560, bg, AlignmentType2.CENTER),
+                      cell2([new TextRun2({ text: String(s5), bold: true, size: 18, font: SANS, color: INK2 })], 1560, bg, AlignmentType2.CENTER),
                       cell2([new TextRun2({ text: String(b), size: 18, font: SANS, color: MUTED })], 1560, bg, AlignmentType2.CENTER),
                       cell2([new TextRun2({ text: `${d > 0 ? "+" : ""}${d}`, bold: true, size: 18, font: SANS, color: d > 0 ? POS : d < 0 ? RUST : MUTED })], 1560, bg, AlignmentType2.CENTER)
                     ] });
@@ -114143,17 +114563,17 @@ ${content.slice(0, 8e3)}`;
               if (!e) return [];
               return [
                 ...secHead("Earned creative", "How earned creative could help"),
-                ...e.opening ? [new Paragraph2({ spacing: { after: 200, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: clean5(e.opening), font: SERIF, size: 30, color: INK })] })] : [],
+                ...e.opening ? [new Paragraph2({ spacing: { after: 200, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: clean5(e.opening), font: SERIF, size: 30, color: INK2 })] })] : [],
                 ...e.opportunities.flatMap((o, i) => [
-                  new Paragraph2({ keepNext: true, spacing: { before: i ? 200 : 0, after: 40 }, border: { top: hair(i ? RULE : INK, i ? 4 : 6) }, children: [
+                  new Paragraph2({ keepNext: true, spacing: { before: i ? 200 : 0, after: 40 }, border: { top: hair(i ? RULE : INK2, i ? 4 : 6) }, children: [
                     new TextRun2({ text: `LIFTS ${String(o.name).toUpperCase()}`, bold: true, size: 15, font: SANS, color: RUST, characterSpacing: 30 }),
                     ...Number.isFinite(Number(o.score)) ? [new TextRun2({ text: `   NOW ${o.score}`, bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 30 })] : []
                   ] }),
                   ...o.truth ? [new Paragraph2({ spacing: { after: 40, ...LINE_SPACING }, children: [new TextRun2({ text: "Built on ", bold: true, size: 18, font: SANS }), new TextRun2({ text: clean5(o.truth), size: 18, font: SANS, color: MUTED })] })] : [],
-                  ...o.idea ? [new Paragraph2({ spacing: { after: 40, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: clean5(o.idea), font: SERIF, size: 26, color: INK })] })] : [],
+                  ...o.idea ? [new Paragraph2({ spacing: { after: 40, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: clean5(o.idea), font: SERIF, size: 26, color: INK2 })] })] : [],
                   ...o.change ? [body(clean5(o.change), 60)] : []
                 ]),
-                new Paragraph2({ spacing: { before: 280, after: 80 }, border: { top: hair(INK, 6) }, children: howlB64 ? [new ImageRun2({ data: howlB64, transformation: { width: 87, height: 26 }, type: "png" }), new TextRun2({ text: "   BY ANTENNA", bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 30 })] : [new TextRun2({ text: "HOWL  BY ANTENNA", bold: true, size: 18, font: SANS })] }),
+                new Paragraph2({ spacing: { before: 280, after: 80 }, border: { top: hair(INK2, 6) }, children: howlB64 ? [new ImageRun2({ data: howlB64, transformation: { width: 87, height: 26 }, type: "png" }), new TextRun2({ text: "   BY ANTENNA", bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 30 })] : [new TextRun2({ text: "HOWL  BY ANTENNA", bold: true, size: 18, font: SANS })] }),
                 body(e.howl?.opener || ECO_COPY.howlOpener, 60),
                 body(ECO_COPY.howlBody, 120)
               ];
@@ -114169,15 +114589,15 @@ ${content.slice(0, 8e3)}`;
                 body(clean5(q.intro), 60),
                 new Paragraph2({ spacing: { after: 200 }, children: [new TextRun2({ text: [aqSource(q.location), gathered].filter(Boolean).join("  \xB7  "), size: 16, font: SANS, color: MUTED })] }),
                 ...q.ideas.flatMap((idea, i) => [
-                  new Paragraph2({ keepNext: true, spacing: { before: i ? 220 : 0, after: 60, line: 280, lineRule: "auto" }, border: { top: hair(i ? RULE : INK, i ? 4 : 6) }, children: [
+                  new Paragraph2({ keepNext: true, spacing: { before: i ? 220 : 0, after: 60, line: 280, lineRule: "auto" }, border: { top: hair(i ? RULE : INK2, i ? 4 : 6) }, children: [
                     new TextRun2({ text: `${String(i + 1).padStart(2, "0")}   `, font: SERIF, size: 30, color: RUST }),
-                    new TextRun2({ text: clean5(idea.title), font: SERIF, size: 28, color: INK })
+                    new TextRun2({ text: clean5(idea.title), font: SERIF, size: 28, color: INK2 })
                   ] }),
                   new Paragraph2({ keepNext: true, spacing: { after: 80 }, children: [
                     new TextRun2({ text: [idea.gapLabel, idea.format, idea.channel, idea.attribute].filter(Boolean).join("  \xB7  ").toUpperCase(), bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 20 }),
                     ...idea.earnedCreative ? [new TextRun2({ text: "  \xB7  EARNED CREATIVE POTENTIAL", bold: true, size: 15, font: SANS, color: RUST, characterSpacing: 20 })] : []
                   ] }),
-                  ...idea.questions.map((qt) => new Paragraph2({ keepNext: true, indent: { left: 200 }, border: { left: { style: BorderStyle2.SINGLE, size: 12, color: RUST, space: 8 } }, spacing: { after: 20, line: 280, lineRule: "auto" }, children: [new TextRun2({ text: clean5(qt), font: SERIF, size: 22, italics: true, color: INK })] })),
+                  ...idea.questions.map((qt) => new Paragraph2({ keepNext: true, indent: { left: 200 }, border: { left: { style: BorderStyle2.SINGLE, size: 12, color: RUST, space: 8 } }, spacing: { after: 20, line: 280, lineRule: "auto" }, children: [new TextRun2({ text: clean5(qt), font: SERIF, size: 22, italics: true, color: INK2 })] })),
                   ...idea.why ? [body(clean5(idea.why), 60)] : []
                 ])
               ];
@@ -114338,6 +114758,18 @@ ${content.slice(0, 8e3)}`;
           /* @__PURE__ */ jsx("button", { type: "button", onClick: saveReport, className: "btn-secondary", disabled: saveState === "saving", "aria-busy": saveState === "saving" || void 0, "aria-live": "polite", "data-field": "save", children: saveState === "saving" ? "Saving\u2026" : saveState === "saved" ? "Saved" : "Save" }),
           /* @__PURE__ */ jsx("button", { onClick: () => setShowClientLink(true), className: "btn-secondary", title: "A read-only web link to share the report with the client", children: "Client link" }),
           /* @__PURE__ */ jsx("button", { onClick: generateDocx, disabled: isGenerating || packing, className: "btn-secondary", "data-field": "export-docx", children: isGenerating && !packing ? "Preparing\u2026" : "Word document" }),
+          /* @__PURE__ */ jsx(
+            "button",
+            {
+              type: "button",
+              onClick: generateReportDraft,
+              disabled: drafting,
+              className: "btn-secondary",
+              "data-field": "report-draft",
+              title: "A nine-page client report in the Antenna template, written from this assessment. Opens in a new tab to edit and save as PDF.",
+              children: drafting ? "Writing\u2026" : "Report draft"
+            }
+          ),
           /* @__PURE__ */ jsx(
             "button",
             {

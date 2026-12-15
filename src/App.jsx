@@ -5,6 +5,7 @@ import { usePerplexityAudit } from './lib/usePerplexityAudit.js';
 import { useGrokAudit } from './lib/useGrokAudit.js';
 import { readinessText, readinessPromptBlock, timelineText, timelinePromptBlock, proofPromptBlock, normalizeProof, categoryText, categoryPromptBlock, clientOutsideIn, CV_SOURCES, STABILITY_WORDS, PROOF_STATUS_WORDS, CHALLENGE_WORDS, proofCounts } from './lib/outsideIn.js';
 import { runAccuracy, teaserAccuracy, accuracyText, accuracyPromptBlock, KIND_WORDS, SEVERITY_WORDS, engineList } from './lib/aiAccuracy.js';
+import { draftPrompt, normalizeDraft, draftHtml } from './lib/reportDraft.js';
 import { readSections, readSectionItemsDocx } from './lib/readSections.js';
 import { teaserChatGPT } from './lib/chatgptView.js';
 import { runReadiness, runTimeline, suggestQuestions, runCategory, teaserCategory, teaserReadiness, teaserTimeline } from './lib/outsideInClient.js';
@@ -29,7 +30,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.7.1';
+const APP_VERSION = '5.8.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -7327,6 +7328,7 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
   const heroRef = useRef(null);
   const [heroError, setHeroError] = useState(null);
   const [packing, setPacking] = useState(false);
+  const [drafting, setDrafting] = useState(false);
   // What the audience is asking (v4.15.0). The run takes a minute, so the
   // scores it saves into are read from a ref when it finishes, never from the
   // snapshot it started with: a challenge or rescore meanwhile is kept.
@@ -8568,6 +8570,44 @@ Return the complete revised readout as prose. No preamble, no notes about what y
 
   // save: false hands the file back instead of downloading it, for the
   // Assessment Pack (v3.119.0). A click passes an event, which reads as save.
+  // Report draft (v5.8.0): a nine-page synthesized client report in the
+  // Antenna magazine template, opened in its own tab to edit and save as PDF.
+  const generateReportDraft = async () => {
+    // The tab opens on the click itself, so a popup blocker lets it through.
+    const win = window.open('', '_blank');
+    if (!win) { alert('Your browser blocked the new tab. Allow pop-ups for this site and try again.'); return; }
+    win.document.write('<!doctype html><title>Report draft</title><body style="font-family:sans-serif;padding:40px;color:#0E161D">Writing the report draft. This takes about a minute.</body>');
+    setDrafting(true);
+    try {
+      const lensData = (() => { try { const t = computeTrustLenses(scores); return t ? [...t.rows, t.foundation].map(l => ({ name: l.name, score: l.score })) : []; } catch { return []; } })();
+      const oi = outsideInFrom(assessments);
+      const outsideIn = { ...(clientOutsideIn(oi) || {}), ...(clientMarketSignals(oi) || {}) };
+      const sections = readSections({ outsideIn: Object.keys(outsideIn).length ? outsideIn : null, channels: channelsFrom(assessments) });
+      const outsideText = sections.map(sec => `${sec.title}: ${sec.items.map(it => [it.kicker, it.figure != null ? `${it.figure}${it.suffix || ''}` : '', it.lede, it.title, it.body, it.mark && it.k === 'row' ? `(${it.mark})` : '', it.label ? `${it.label} ${it.value}` : '', it.text].filter(Boolean).join(' ')).join(' | ')}`).join('\n');
+      const input = {
+        brandName: project.brandName, websiteUrl: project.websiteUrl, overall, stage: getMaturityStage(overall).name, scores,
+        lenses: lensData,
+        benchmark: benchmark ? { avg: benchmark.avgScore, label: benchmark.scope === 'industry' ? 'Sector average' : 'Cross-industry average', count: benchmark.count || null } : null,
+        headline: scores.headline || '', conclusion: scores.conclusion || '',
+        readouts: { website: assessments.website?.content || '', social: assessments.social?.content || '', ai: assessments.aiReputation?.content || '', earned: assessments.earnedMedia?.content || '' },
+        outsideText, outsideIn: Object.keys(outsideIn).length ? outsideIn : null,
+        convergence: assessments.aiReputation?.engineScores ? convergenceFrom(assessments.aiReputation.engineScores) : null,
+        recommendations: recommendations.slice(0, 6).map(r => ({ title: r.title, description: r.description, impact: r.impact })),
+        counts: { signals: ATTRIBUTES.reduce((n, a) => n + Object.values(a.signals || {}).flat().length, 0) },
+      };
+      let raw = null;
+      try { raw = await callClaude(draftPrompt(input), apiKey, null, [], 0, true, 4000); } catch { raw = null; }
+      const draft = normalizeDraft(raw, input);
+      win.document.open();
+      win.document.write(draftHtml({ input, draft, origin: window.location.origin, assessor: profile?.full_name || null }));
+      win.document.close();
+    } catch (e) {
+      win.document.body.textContent = `The report draft could not be made: ${e.message}`;
+    } finally {
+      setDrafting(false);
+    }
+  };
+
   const generateDocx = async ({ save = true } = {}) => {
     setIsGenerating(true);
     try {
@@ -9499,6 +9539,10 @@ ${content.slice(0, 8000)}`;
               <button onClick={() => setShowClientLink(true)} className="btn-secondary" title="A read-only web link to share the report with the client">Client link</button>
               <button onClick={generateDocx} disabled={isGenerating || packing} className="btn-secondary" data-field="export-docx">
                 {isGenerating && !packing ? 'Preparing\u2026' : 'Word document'}
+              </button>
+              <button type="button" onClick={generateReportDraft} disabled={drafting} className="btn-secondary" data-field="report-draft"
+                title="A nine-page client report in the Antenna template, written from this assessment. Opens in a new tab to edit and save as PDF.">
+                {drafting ? 'Writing\u2026' : 'Report draft'}
               </button>
               <button type="button" onClick={downloadPack} disabled={packing || isGenerating} className="btn-primary" data-field="download-pack"
                 title={packStatus.ready ? 'A zip holding the full report, the printed card and the slide' : `A zip holding the full report. For the card and slide, add ${packStatus.missing.join(' and ')}.`}>

@@ -1,0 +1,385 @@
+// Report draft (v5.8.0): a short, synthesized client report written from the
+// finished full assessment and laid out in the Antenna magazine template (the
+// one used for the Dimensional Energy proposal). Nine US Letter pages: cover,
+// what the Compass is, your score, the eight attributes, what we found, the
+// view from outside, where marketing would move the score, Antenna's
+// capabilities, and a back page.
+//
+// Claude writes the words (draftPrompt, normalizeDraft); the app lays them out
+// (draftHtml) as one HTML document that opens in its own tab, where any line
+// can be edited before it is saved as a PDF through the browser's print.
+//
+// The template's look: Inter, ink #0E161D, lime #DDE22F, slate #475B64, sand
+// #EFEDE9, hairlines #D7D8DA, and Antenna's textured panels. No red.
+
+import { ATTRIBUTES, MATURITY_STAGES, getMaturityStage } from '../data/rubric.js';
+
+export const DRAFT_PAGES = 9;
+const INK = '#0E161D', LIME = '#DDE22F', SLATE = '#475B64', SAND = '#EFEDE9', HAIR = '#D7D8DA', POS = '#2F6B55', AMBER = '#9A6A12';
+
+const clip = (s, n) => {
+  const t = String(s ?? '').replace(/[—–]/g, ', ').replace(/\s+/g, ' ').replace(/\s+,/g, ',').trim();
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '));
+  return end > n * 0.6 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}...`;
+};
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// ── What Claude is given, and asked for ──
+export function draftPrompt(input) {
+  const a = input;
+  const attrs = ATTRIBUTES.map(x => {
+    const s = a.scores?.[x.id] || {};
+    return `${x.id} (${x.name}, ${x.fullName}) ${s.score ?? '-'}/100. Findings: ${clip(s.findings || s.summary, 500)} Driving it: ${clip(s.impact, 250)} To improve: ${clip(s.actions, 250)}`;
+  }).join('\n');
+  return `You are a senior brand strategist at Antenna Group writing a short client report from a finished Conscious Compass assessment of ${a.brandName} (${a.websiteUrl}). It will be laid out as a designed nine-page report, so every field has a strict word limit. Write to the client as "you". Plain, confident, specific language. US English. No em dashes or en dashes. No exclamation marks. No figures, names or facts that are not in the material below. Do not mention scores the material does not give.
+
+THE ASSESSMENT
+Overall ${a.overall}/100, ${a.stage}.${a.benchmark ? ` Sector average ${a.benchmark.avg} (${a.benchmark.label}).` : ''}
+Trust lenses: ${(a.lenses || []).map(l => `${l.name} ${l.score}`).join(', ')}.
+Headline from the report: ${clip(a.headline, 200)}
+Conclusion from the report: ${clip(a.conclusion, 700)}
+
+THE EIGHT ATTRIBUTES
+${attrs}
+
+STEP READOUTS
+Website: ${clip(a.readouts?.website, 900)}
+Social: ${clip(a.readouts?.social, 700)}
+AI reputation: ${clip(a.readouts?.ai, 700)}
+Earned media: ${clip(a.readouts?.earned, 700)}
+
+THE VIEW FROM OUTSIDE
+${clip(a.outsideText, 2600) || 'Not gathered.'}
+
+RECOMMENDATIONS IN THE REPORT
+${(a.recommendations || []).slice(0, 6).map((r, i) => `${i + 1}. ${r.title}: ${clip(r.description, 260)} Benefit: ${clip(r.impact, 160)}`).join('\n') || 'None.'}
+
+Return JSON only:
+{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map(x => `"${x.id}":"at most 16 words on what drives this score"`).join(',')}},"strengths":[{"title":"at most 6 words","text":"at most 32 words, with the evidence"}],"priorities":[{"title":"at most 6 words","text":"at most 32 words, with the evidence"}],"outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 30 words: what to do and why"}],"nextSteps":"what a first phase of work would do, at most 40 words"}
+Exactly 3 strengths, 3 priorities and 4 recommendations. The recommendations come from the report's recommendations, in your words.`;
+}
+
+const firstJson = (raw) => {
+  if (raw && typeof raw === 'object') return raw;
+  const t = String(raw || '').replace(/```(?:json)?/gi, '');
+  const a = t.indexOf('{'); const b = t.lastIndexOf('}');
+  const body = a >= 0 && b > a ? t.slice(a, b + 1) : t;
+  try { return JSON.parse(body); } catch { /* repaired below */ }
+  try { return JSON.parse(body.replace(/[\r\n\t]+/g, ' ')); } catch { return null; }
+};
+
+// Claude's words, clipped to what each slot holds, with the report's own text
+// standing in for anything missing, so a draft always lays out.
+export function normalizeDraft(raw, input) {
+  const j = firstJson(raw) || {};
+  const s = input.scores || {};
+  const names = Object.fromEntries(ATTRIBUTES.map(a => [a.name.toLowerCase(), a.name]));
+  const list = (xs, n, fb) => {
+    const out = (Array.isArray(xs) ? xs : []).map(x => ({ title: clip(x?.title, 48), text: clip(x?.text, 230) })).filter(x => x.title && x.text).slice(0, n);
+    return out.length ? out : fb;
+  };
+  const byScore = ATTRIBUTES.map(a => ({ a, sc: Number(s[a.id]?.score) || 0 })).sort((x, y) => y.sc - x.sc);
+  const recs = (Array.isArray(j.recommendations) ? j.recommendations : []).map(r => ({
+    title: clip(r?.title, 40), text: clip(r?.text, 220),
+    attributes: (Array.isArray(r?.attributes) ? r.attributes : []).map(x => names[String(x).toLowerCase()]).filter(Boolean).slice(0, 2),
+  })).filter(r => r.title && r.text).slice(0, 4);
+  return {
+    coverLine: clip(j.coverLine, 90) || 'How you show up means something.',
+    headline: clip(j.headline, 130) || clip(input.headline, 130) || `${input.brandName} scores ${input.overall} out of 100.`,
+    summary: clip(j.summary, 480) || clip(input.conclusion, 480),
+    attributes: Object.fromEntries(ATTRIBUTES.map(a => [a.id, clip(j.attributes?.[a.id], 120) || clip(s[a.id]?.findings || s[a.id]?.summary || a.description, 120)])),
+    strengths: list(j.strengths, 3, byScore.slice(0, 3).map(({ a }) => ({ title: a.name, text: clip(s[a.id]?.findings || a.description, 200) }))),
+    priorities: list(j.priorities, 3, byScore.slice(-3).reverse().map(({ a }) => ({ title: a.name, text: clip(s[a.id]?.actions || s[a.id]?.findings || a.description, 200) }))),
+    outside: clip(j.outside, 360),
+    recommendations: recs.length ? recs : (input.recommendations || []).slice(0, 4).map(r => ({ title: clip(r.title, 40), text: clip(r.description, 220), attributes: [] })),
+    nextSteps: clip(j.nextSteps, 300) || 'In a first phase we validate this read with your team, set the baseline with your channel and analytics data, and agree the priorities that move the score.',
+  };
+}
+
+// ── Charts, as inline SVG ──
+export function radarSvg(scores, { size = 300, dark = true, avg = null } = {}) {
+  const c = size / 2; const r = size / 2 - 58;
+  const n = ATTRIBUTES.length;
+  const pt = (i, v) => { const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [c + Math.cos(ang) * r * v, c + Math.sin(ang) * r * v]; };
+  const line = dark ? 'rgba(255,255,255,0.2)' : HAIR;
+  const text = dark ? '#FFFFFF' : INK;
+  const rings = [1, 0.75, 0.5, 0.25].map(k => `<polygon points="${ATTRIBUTES.map((_, i) => pt(i, k).map(x => x.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${line}" stroke-width="1"/>`).join('');
+  const spokes = ATTRIBUTES.map((_, i) => { const [x, y] = pt(i, 1); return `<line x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${line}" stroke-width="1"/>`; }).join('');
+  const vals = ATTRIBUTES.map(a => Math.max(0, Math.min(100, Number(scores?.[a.id]?.score) || 0)) / 100);
+  const poly = vals.map((v, i) => pt(i, v).map(x => x.toFixed(1)).join(',')).join(' ');
+  const avgPoly = avg != null ? `<polygon points="${ATTRIBUTES.map((_, i) => pt(i, avg / 100).map(x => x.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${text}" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="3 3"/>` : '';
+  const top = [...vals].sort((x, y) => y - x)[1];
+  const labels = ATTRIBUTES.map((a, i) => {
+    const [x, y] = pt(i, 1.22);
+    const anchor = Math.abs(x - c) < 4 ? 'middle' : x > c ? 'start' : 'end';
+    const hi = vals[i] >= top;
+    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" fill="${hi ? (dark ? LIME : INK) : text}"><tspan font-weight="600">${a.name}</tspan> ${Math.round(vals[i] * 100)}</text>`;
+  }).join('');
+  const fill = dark ? LIME : INK;
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="Radar chart of the eight Compass attributes" style="display:block;overflow:visible"><g>${rings}${spokes}${avgPoly}<polygon points="${poly}" fill="${fill}" fill-opacity="${dark ? 0.22 : 0.12}" stroke="${fill}" stroke-width="2" stroke-linejoin="round"/>${vals.map((v, i) => { const [x, y] = pt(i, v); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${fill}"/>`; }).join('')}</g><g font-family="Inter, sans-serif" font-size="11.5">${labels}</g></svg>`;
+}
+
+const bars = (rows, { max = 100, unit = '', w = 300 } = {}) => rows.map(r => {
+  const pct = Math.max(0, Math.min(100, (Number(r.value) || 0) / (max || 1) * 100));
+  return `<div class="bar"><span class="bar-l${r.strong ? ' b' : ''}">${esc(r.label)}</span><span class="bar-t" style="width:${w}px"><span style="width:${pct.toFixed(1)}%;background:${r.strong ? INK : '#A9AEB3'}"></span></span><span class="bar-v">${esc(`${r.value}${unit}`)}</span>${r.note ? `<span class="bar-n">${esc(r.note)}</span>` : ''}</div>`;
+}).join('');
+
+// The six maturity stages as a strip, with the brand marked.
+const maturityStrip = (overall, dark = false) => {
+  return `<div class="mat">${MATURITY_STAGES.map(st => {
+    const on = overall >= st.min && overall <= st.max;
+    return `<div class="mat-s" style="flex:${st.max - st.min + 1};${on ? `background:${LIME};color:${INK}` : `border-top:3px solid ${dark ? 'rgba(255,255,255,0.3)' : HAIR};color:${dark ? 'rgba(255,255,255,0.75)' : SLATE}`}"><span>${esc(st.name)}</span><span>${st.min} to ${st.max}</span></div>`;
+  }).join('')}</div>`;
+};
+
+const LOGO = (h = 30, color = INK) => `<svg viewBox="0 0 196 48" height="${h}" width="${Math.round(h * 196 / 48)}" role="img" aria-label="Antenna Group" style="display:block;color:${color}"><path fill="currentColor" d="M72.5747 23.7376V11.9861H67.0117V6.29013H72.5747V0.0351562H78.1847V6.29013H84.9713V11.9861H78.1847V23.7376C78.1847 25.6258 79.248 26.4937 81.1831 26.4937H84.9713V31.1849H80.5537C75.671 31.1849 72.5747 28.765 72.5747 23.7376Z"/><path fill="currentColor" d="M59.525 11.9856H40.3262V6.03164H45.9361V8.81119C48.0667 6.68059 51.5343 5.54688 55.0175 5.54688C60.3382 5.54688 65.135 8.44762 65.135 14.7378V31.1805H59.525V11.9817V11.9856Z"/><path fill="currentColor" d="M30.963 13.6744C30.963 11.1529 28.0779 10.1443 25.0325 10.1443C22.1787 10.1443 19.3952 11.4969 19.1529 13.6744H13.5898C14.0277 8.25606 19.6611 5.55078 25.0795 5.55078C30.4978 5.55078 36.5222 7.91985 36.5222 13.9168V31.1845H30.963V13.6744Z"/><path fill="currentColor" d="M34.114 19.6593L30.9669 19.3934H19.1685V31.184H13.5938V27.2512C13.5938 19.8039 17.3624 15.8828 25.0599 15.8828C29.2742 15.8828 31.483 17.0204 34.114 19.6514V19.6553V19.6593Z"/><path fill="currentColor" d="M6.4168 25.2852H0.517578V31.1844H6.4168V25.2852Z"/><path fill="currentColor" d="M112.356 19.386C112.372 19.128 112.38 18.87 112.38 18.608C112.38 11.3953 106.602 5.55078 99.4712 5.55078C92.3405 5.55078 86.5625 11.3992 86.5625 18.608C86.5625 25.8169 92.3405 31.6653 99.4712 31.6653H100.144C105.402 31.6653 109.921 28.487 111.934 23.9248H106.352C104.972 25.8325 102.728 27.0757 100.194 27.0757H99.522C95.3273 27.0757 91.9261 23.6746 91.9261 19.4798C91.9261 19.4486 91.9261 19.4173 91.9261 19.386H112.356ZM99.522 10.1443C102.888 10.1443 105.742 12.3335 106.739 15.3672H92.3053C93.3022 12.3335 96.1561 10.1443 99.522 10.1443Z"/><path fill="currentColor" d="M130.258 5.55078C126.415 5.55078 123.303 6.6845 121.176 8.8151V6.03554H115.566V31.1845H121.176V16.3953C121.176 12.0833 125.008 10.3867 128.299 10.3867C132.13 10.3867 134.761 12.0833 134.761 15.9106V31.1845H140.371V14.7417C140.371 8.45544 135.578 5.55078 130.254 5.55078H130.258Z"/><path fill="currentColor" d="M184.117 5.55078C178.699 5.55078 173.061 8.25997 172.627 13.6744H178.19C178.433 11.4969 181.216 10.1443 184.07 10.1443C187.115 10.1443 190 11.1529 190 13.6744V17.1694C187.491 16.2898 185.258 15.8637 182.749 15.8637C175.059 15.8637 172.221 20.1053 172.221 24.3001C172.221 27.9436 174.472 30.0507 177.623 31.0906C178.777 31.4737 180.051 31.6692 181.38 31.6692C184.52 31.6692 187.764 30.6059 190 28.4362V31.1884H195.56V13.9207C195.56 7.92376 189.778 5.55469 184.117 5.55469V5.55078ZM182.713 27.5839C180.063 27.5839 178.089 26.4229 178.018 24.1007C177.983 22.9318 178.495 21.5909 179.539 20.7582C180.86 19.7027 182.037 19.3938 185.915 19.3938H189.997V21.9115C189.856 25.5511 186.072 27.58 182.713 27.58V27.5839Z"/><path fill="currentColor" d="M158.869 5.55078C155.026 5.55078 151.914 6.6845 149.788 8.8151V6.03554H144.178V31.1845H149.788V16.3953C149.788 12.0833 153.619 10.3867 156.911 10.3867C160.742 10.3867 163.373 12.0833 163.373 15.9106V31.1845H168.983V14.7417C168.983 8.45544 164.19 5.55078 158.865 5.55078H158.869Z"/><path fill="currentColor" d="M163.518 45.9196H164.605C164.675 46.377 165.23 46.9087 166.223 46.9087C167.216 46.9087 167.935 46.3301 167.935 45.3176V44.5201C167.49 45.1104 166.825 45.4388 165.934 45.4388C164.339 45.4388 163.205 44.219 163.205 42.194C163.205 40.1689 164.339 38.9492 165.934 38.9492C166.825 38.9492 167.49 39.2737 167.935 39.8679V39.0704H168.999V45.3215C168.999 46.9634 167.744 47.8547 166.223 47.8547C164.702 47.8547 163.639 47.0103 163.522 45.9235L163.518 45.9196ZM166.219 44.4966C166.942 44.4966 167.654 44.0509 167.931 43.3981V40.986C167.654 40.3331 166.942 39.8875 166.219 39.8875C165.062 39.8875 164.288 40.7671 164.288 42.194C164.288 43.6209 165.062 44.5005 166.219 44.5005V44.4966Z"/><path fill="currentColor" d="M170.977 39.0665H172.04V40.1064C172.509 39.3832 173.248 38.9492 174.018 38.9492H174.26V40.036H174.018C173.052 40.036 172.329 40.5677 172.04 41.1697V45.3215H170.977V39.0704V39.0665Z"/><path fill="currentColor" d="M175.043 42.1901C175.043 40.0908 176.345 38.9453 178.038 38.9453C179.73 38.9453 181.032 40.0908 181.032 42.1901C181.032 44.2894 179.73 45.4349 178.038 45.4349C176.345 45.4349 175.043 44.2894 175.043 42.1901ZM179.941 42.1901C179.941 40.6928 179.12 39.8836 178.034 39.8836C176.947 39.8836 176.126 40.6928 176.126 42.1901C176.126 43.6874 176.947 44.4966 178.034 44.4966C179.12 44.4966 179.941 43.6874 179.941 42.1901Z"/><path fill="currentColor" d="M185.156 44.4965C185.88 44.4965 186.556 44.0117 186.822 43.5778V39.0664H187.885V45.3175H186.822V44.5434C186.341 45.0986 185.602 45.4348 184.82 45.4348C183.491 45.4348 182.6 44.7115 182.6 43.14V39.0625H183.663V42.9249C183.663 44.0117 184.265 44.4926 185.16 44.4926L185.156 44.4965Z"/><path fill="currentColor" d="M190.841 44.5201V47.7296H189.777V39.0665H190.841V39.864C191.286 39.2737 191.951 38.9453 192.842 38.9453C194.433 38.9453 195.571 40.165 195.571 42.1901C195.571 44.2151 194.437 45.4348 192.842 45.4348C191.951 45.4348 191.286 45.1104 190.841 44.5162V44.5201ZM192.553 44.4966C193.71 44.4966 194.484 43.617 194.484 42.1901C194.484 40.7632 193.71 39.8836 192.553 39.8836C191.83 39.8836 191.118 40.3292 190.841 40.9821V43.3942C191.118 44.047 191.83 44.4927 192.553 44.4927V44.4966Z"/></svg>`;
+const MARK = `<svg viewBox="0.5 5.5 36.1 25.7" width="300" height="214" aria-hidden="true" style="display:block;color:${INK}"><path fill="currentColor" d="M30.963 13.6744C30.963 11.1529 28.0779 10.1443 25.0325 10.1443C22.1787 10.1443 19.3952 11.4969 19.1529 13.6744H13.5898C14.0277 8.25606 19.6611 5.55078 25.0795 5.55078C30.4978 5.55078 36.5222 7.91985 36.5222 13.9168V31.1845H30.963V13.6744Z"/><path fill="currentColor" d="M34.114 19.6593L30.9669 19.3934H19.1685V31.184H13.5938V27.2512C13.5938 19.8039 17.3624 15.8828 25.0599 15.8828C29.2742 15.8828 31.483 17.0204 34.114 19.6514V19.6553V19.6593Z"/><path fill="currentColor" d="M6.4168 25.2852H0.517578V31.1844H6.4168V25.2852Z"/></svg>`;
+
+// Antenna's capabilities, condensed from the proposal template's appendix.
+export const CAPABILITIES = [
+  ['Integrated strategy', 'One plan that sets how the whole marketing mix connects: annual priorities, quarterly campaigns and a shared storyline every channel supports.'],
+  ['Brand', 'Compass-led diagnostic, then positioning, naming, brand architecture, identity and launch creative.'],
+  ['Strategic comms and earned media', 'An annual PR strategy with defined KPIs, a thought-leadership pitching cadence, rapid-response commentary, crisis preparedness and spokesperson training.'],
+  ['Executive visibility', 'A spokesperson bench, points of view, bylines, podcasts, speaking and LinkedIn programs.'],
+  ['Creative and earned creative', 'Integrated campaigns built around one core idea, plus HOWL earned creative: ideas designed, produced and delivered as media-grabbing moments.'],
+  ['Content production', 'Long-form content, reports and thought leadership written in-house and atomized across channels, plus case studies, video and webinars.'],
+  ['Web and digital', 'Websites from prototype to build, with SEO and AI search optimization so buyers and AI assistants find the right company.'],
+  ['Social media', 'Brand and executive channels on one calendar, with community management and paid.'],
+  ['Demand generation', 'Account-based marketing, paid social and search, and CRM nurture.'],
+  ['Measurement', 'One monthly dashboard covering share of voice, message pull-through, engagement, qualified traffic and pipeline.'],
+];
+const HOW_WE_WORK = [
+  ['Assess', 'Stakeholder interviews, audience and competitor research, a channel audit and a full Conscious Compass assessment set the baseline.'],
+  ['Prioritize', 'For each audience: the desired outcome, the message, the proof points and the channel mix.'],
+  ['Atomize', 'One core idea, adapted across channels, from an executive point of view to a media pitch, a LinkedIn series and a paid asset.'],
+  ['Measure', 'KPIs set by initiative and reviewed monthly. Budget and resources flex to what performs.'],
+];
+export const FOUNDATIONS = [
+  ['Relevance', 'You speak to what your audiences need now.'],
+  ['Authenticity', 'What you say matches what you do.'],
+  ['Trust', 'People believe you, and your claims hold up.'],
+  ['Reputation', 'You are known and respected for the right things.'],
+];
+export const ATTRIBUTE_LINES = { AWAKE: 'leads the conversation', AWARE: 'knows its audiences', REFLECTIVE: 'lives what it claims', ATTENTIVE: 'excellent at every touchpoint', COGENT: 'smart, insight-led marketing', SENTIENT: 'moves people to act', VISIONARY: 'stands for a better future', INTENTIONAL: 'has the substance to be taken seriously' };
+
+// ── The outside-in tiles, only for what the assessment holds ──
+function outsideTiles(o = {}, conv = null) {
+  const tiles = [];
+  if (o.category?.share) {
+    const cv = o.category;
+    const ents = [...cv.entities].sort((x, y) => (cv.share[y.id]?.pct || 0) - (cv.share[x.id]?.pct || 0)).slice(0, 5);
+    tiles.push({ k: 'Category visibility', fig: `${cv.share.brand?.pct ?? 0}%`, lede: 'How often you are named when buyers ask about your market without naming a company.', body: bars(ents.map(e => ({ label: e.name, value: cv.share[e.id]?.pct || 0, strong: e.id === 'brand' })), { unit: '%', max: Math.max(1, ...ents.map(e => cv.share[e.id]?.pct || 0)), w: 150 }) });
+  }
+  if (o.shareOfSearch?.brands?.length) {
+    const t = o.shareOfSearch;
+    tiles.push({ k: 'Share of search', fig: t.measurable ? `${t.brands[0].share}%` : '-', lede: `Your share of Google search interest against named competitors, ${t.geo || 'worldwide'}, over twelve months.`, body: bars(t.brands.slice(0, 5).map((b, i) => ({ label: b.term, value: b.share, strong: i === 0 })), { unit: '%', w: 150 }) });
+  }
+  if (conv?.index != null) {
+    tiles.push({ k: 'AI engines agree', fig: `${conv.index}`, suffix: '/100', lede: `How closely ${conv.engineKeys.length} AI engines agree when they describe you. 100 means they say the same thing.`, body: bars(conv.points.filter(p => p.mean != null).slice(0, 5).map(p => ({ label: p.label, value: Math.round(p.mean * 10), note: p.agreement === 'diverge' ? 'Split' : p.agreement === 'mixed' ? 'Mixed' : 'Agree' })), { w: 110 }) });
+  }
+  if (o.aiAccuracy) {
+    const a = o.aiAccuracy;
+    tiles.push({ k: 'AI accuracy', fig: `${a.errors.length}`, lede: a.errors.length ? 'Things the AI engines get wrong or out of date about you, checked against your own website.' : 'The AI engines describe you the way your website does.', body: a.errors.slice(0, 3).map(e => `<p class="tile-li"><b>${esc({ wrong: 'Wrong', outdated: 'Out of date', confused: 'Mix-up' }[e.kind] || 'Wrong')}.</b> ${esc(clip(e.claim, 110))}</p>`).join('') });
+  }
+  if (o.readiness) {
+    const r = o.readiness;
+    tiles.push({ k: 'AI readiness', fig: `${r.score}`, suffix: '/100', lede: 'Whether your site lets AI engines read it and tells them clearly who you are.', body: r.items.filter(i => i.status !== 'pass').slice(0, 3).map(i => `<p class="tile-li"><b>${esc(i.label)}.</b> ${esc(clip(i.detail, 90))}</p>`).join('') || '<p class="tile-li">Every check passed.</p>' });
+  }
+  if (o.greenClaims) {
+    const g = o.greenClaims;
+    tiles.push({ k: 'Green claims risk', fig: `${g.counts.high}`, suffix: ' high', lede: 'Sustainability claims on your site, screened against FTC, EU and UK rules. A risk screen, not legal advice.', body: `<p class="tile-li">${g.counts.high} high, ${g.counts.medium} medium and ${g.counts.low} low risk.</p>${g.claims.filter(c => c.risk === 'high').slice(0, 2).map(c => `<p class="tile-li">“${esc(clip(c.quote, 90))}”</p>`).join('')}` });
+  }
+  if (o.timeline) {
+    tiles.push({ k: 'Purpose over time', fig: { stable: 'Stable', evolving: 'Evolving', shifted: 'Shifted', unclear: 'Unclear' }[o.timeline.stability] || 'Unclear', lede: clip(o.timeline.summary, 150), body: '' });
+  }
+  if (o.proof) {
+    const regs = (o.proof.registries || []).filter(r => r.status === 'verified').length + (o.proof.certifications || []).length;
+    tiles.push({ k: 'Third-party proof', fig: `${regs}`, suffix: ' verified', lede: clip(o.proof.verdict, 150) || 'Independent registries and certifications behind your claims.', body: '' });
+  }
+  return tiles.slice(0, 6);
+}
+
+// ── The document ──
+export function draftHtml({ input, draft, origin = '', assessor = null, date = new Date() }) {
+  const A = (f) => `${origin}/report-draft/${f}`;
+  const month = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const brand = esc(input.brandName);
+  const stage = getMaturityStage(input.overall);
+  const next = MATURITY_STAGES.find(s => s.min > input.overall);
+  const header = (label) => `<div class="hd">${LOGO(30)}<div class="hd-r"><span class="lbl" style="color:${SLATE}">${brand}</span><span class="vr"></span><span class="lbl">${esc(label)}</span></div></div>`;
+  const footer = (n) => `<div class="ft"><span>Antenna Group · Conscious Compass assessment · ${brand} · ${esc(month)}</span><span class="ft-n">${n}</span></div>`;
+  const page = (n, label, inner) => `<section class="pg">${header(label)}<div class="bd">${inner}</div>${footer(n)}</section>`;
+  const ed = (tag, text, attrs = '') => `<${tag} contenteditable="true" ${attrs}>${esc(text)}</${tag}>`;
+  const sorted = ATTRIBUTES.map(a => ({ a, sc: Number(input.scores?.[a.id]?.score) || 0 })).sort((x, y) => y.sc - x.sc);
+  const topTwo = new Set(sorted.slice(0, 2).map(x => x.a.id));
+  const tiles = outsideTiles(input.outsideIn || {}, input.convergence);
+
+  const contents = [['The Compass', 2], ['Your score', 3], ['Eight attributes', 4], ['What we found', 5], ['From outside', 6], ['What to do', 7], ['About Antenna', 8]];
+
+  const cover = `<section class="pg" style="background:${SAND}">
+<div style="position:absolute;left:48px;right:48px;top:44px;display:flex;justify-content:space-between;align-items:center">${LOGO(37)}<span class="lbl" style="color:${SLATE}">${esc(month)}</span></div>
+<img src="${A('tile-hand.jpg')}" alt="" style="position:absolute;left:528px;top:112px;width:120px;height:120px">
+<span style="position:absolute;left:648px;top:112px;width:120px;height:120px;background:${LIME}"></span>
+<img src="${A('tile-plaza.jpg')}" alt="" style="position:absolute;left:408px;top:232px;width:120px;height:120px">
+<img src="${A('tile-stairs.jpg')}" alt="" style="position:absolute;left:648px;top:232px;width:120px;height:120px">
+<img src="${A('tile-mirror.jpg')}" alt="" style="position:absolute;left:288px;top:352px;width:120px;height:120px">
+<span style="position:absolute;left:408px;top:352px;width:120px;height:120px;background:${LIME}"></span>
+<span style="position:absolute;left:528px;top:352px;width:120px;height:120px;background:${INK}"></span>
+<img src="${A('tile-portrait.jpg')}" alt="" style="position:absolute;left:168px;top:472px;width:120px;height:120px">
+<img src="${A('tile-crossing.jpg')}" alt="" style="position:absolute;left:528px;top:472px;width:120px;height:120px">
+<span style="position:absolute;left:648px;top:472px;width:120px;height:120px;background:${LIME}"></span>
+<div style="position:absolute;left:48px;top:112px;width:330px;display:flex;flex-direction:column;gap:10px"><span class="lbl" style="color:${SLATE}">Integrated marketing and communications</span><span style="font-size:13px;line-height:1.5;color:#353E48">Strategy, brand, creative, web, earned media and performance marketing, from one team.</span></div>
+<div style="position:absolute;left:48px;top:660px;width:720px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:12px"><span style="background:${LIME};padding:5px 10px;font-size:13px;font-weight:600">Conscious Compass</span><span class="lbl" style="color:${SLATE}">Brand assessment</span></div>
+<h1 style="font-size:54px;line-height:1.02;font-weight:600;letter-spacing:-0.025em">${brand}</h1>
+${ed('p', draft.coverLine, 'style="font-size:20px;line-height:1.35;font-weight:300;max-width:620px"')}
+<p style="font-size:13px;color:${SLATE}">Prepared for ${brand}${assessor ? ` by ${esc(assessor)}` : ''} · ${esc(month)}</p>
+</div>
+<div style="position:absolute;left:48px;right:48px;bottom:48px;display:flex;flex-direction:column;gap:12px"><span class="lbl" style="color:${SLATE}">In this report</span>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px">${contents.map(([t, n]) => `<div style="display:flex;flex-direction:column;gap:6px;border-top:2px solid ${INK};padding-top:10px"><span style="font-size:13.5px;font-weight:600;line-height:1.2;min-height:34px">${esc(t)}</span><span style="font-size:10.5px;color:${SLATE}">Page ${n}</span></div>`).join('')}</div></div>
+</section>`;
+
+  const compass = page(2, 'The Conscious Compass', `
+<span class="lbl" style="color:${SLATE}">What the Compass is</span>
+<h1 class="h1">How you show up means something.</h1>
+<p class="lede">The Conscious Compass is Antenna Group's proprietary brand diagnostic. It measures the four foundations of an effective brand through eight conscious attributes, and shows where to act to grow your impact.</p>
+<div class="sec"><span class="sec-t">Four foundations</span><span class="sec-m">Scored from the attributes beneath them</span></div>
+<div class="g4">${FOUNDATIONS.map(([t, d]) => `<div class="fnd"><span class="fnd-t">${esc(t)}</span><span class="fnd-d">${esc(d)}</span></div>`).join('')}</div>
+<div class="sec"><span class="sec-t">Judged by eight conscious attributes</span><span class="sec-m">Each scored out of 100</span></div>
+<div class="g4">${ATTRIBUTES.map(a => `<div class="att0"><span class="att0-t">${esc(a.name)}</span><span class="att0-d">${esc(ATTRIBUTE_LINES[a.id] || a.fullName)}</span></div>`).join('')}</div>
+<div class="sec"><span class="sec-t">How we read a brand</span></div>
+<p style="font-size:12px;line-height:1.5;max-width:700px">Each assessment reads the brand from the outside in: its website, its social and other channels, what six AI engines say about it, its earned media, search behavior, third-party proof and the claims it makes. Every score traces back to a quote, a search, an answer or a source.</p>
+<div class="tx-sky proof">${[[input.counts?.checks ?? 45, 'evidence checks'], [input.counts?.signals ?? 154, 'signals'], [6, 'AI engines'], [input.counts?.sources ?? 13, 'live data sources']].map(([n, l]) => `<div><span class="proof-n">${n}</span><span class="proof-l">${esc(l)}</span></div>`).join('')}</div>`);
+
+  const lensTiles = (input.lenses || []).map(l => `<div style="border-top:3px solid ${LIME};padding-top:6px;display:flex;flex-direction:column;gap:3px"><span style="font-size:22px;font-weight:600;line-height:1">${l.score}</span><span style="font-size:8.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:rgba(255,255,255,0.75)">${esc(l.name)}</span></div>`).join('');
+  const avg = input.benchmark?.avg ?? null;
+  const target = next ? next.min : 100;
+  const score = page(3, 'Your score', `
+<span class="lbl" style="color:${SLATE}">Your Conscious Compass score</span>
+${ed('h1', draft.headline, 'class="h1" style="font-size:32px"')}
+<div class="tx-sky" style="background-color:${INK};color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:270px 1fr;column-gap:20px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:10px">
+<span class="lbl" style="color:${LIME}">Overall score</span>
+<div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:76px;font-weight:600;letter-spacing:-0.03em;line-height:0.9">${input.overall}</span><span style="font-size:16px;color:rgba(255,255,255,0.75)">/ 100</span><span style="margin-left:auto;background:${LIME};color:${INK};padding:3px 7px;font-size:9px;font-weight:700;letter-spacing:0.1em">${esc(stage.name.toUpperCase())}</span></div>
+<div style="position:relative;height:8px;margin-top:26px;background:rgba(255,255,255,0.16)">
+<div style="position:absolute;left:0;top:0;bottom:0;width:${input.overall}%;background:${LIME}"></div>
+${avg != null ? `<div style="position:absolute;left:${avg}%;top:-5px;bottom:-5px;width:2px;background:#FFFFFF"></div>` : ''}
+<div style="position:absolute;left:${target}%;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:${LIME}"></div>
+<span style="position:absolute;left:${Math.min(target, 88)}%;top:-21px;transform:translateX(-50%);white-space:nowrap;font-size:9px;font-weight:700;letter-spacing:0.08em;color:${LIME}">NEXT STAGE ${target}</span>
+</div>
+<span style="font-size:9.5px;color:rgba(255,255,255,0.75)">${next ? `${esc(next.name)} begins at ${target} (yellow).` : 'The top stage.'}${avg != null ? ` ${esc(input.benchmark.label)} ${avg} (white).` : ''}</span>
+<div style="display:grid;grid-template-columns:repeat(${Math.max(1, (input.lenses || []).length)},minmax(0,1fr));gap:8px;margin-top:4px">${lensTiles}</div>
+</div>
+<div style="display:flex;justify-content:center">${radarSvg(input.scores, { size: 330, dark: true, avg })}</div>
+</div>
+<div class="sec"><span class="sec-t">What this read found</span></div>
+${ed('p', draft.summary, 'style="font-size:14px;line-height:1.5;font-weight:300;max-width:720px"')}
+<div class="sec"><span class="sec-t">Where you sit on the maturity scale</span><span class="sec-m">${esc(stage.name)} · ${input.overall} of 100</span></div>
+${maturityStrip(input.overall)}
+<p style="font-size:11px;line-height:1.45;color:${SLATE};max-width:720px">${esc(stage.description)}</p>`);
+
+  const attrs = page(4, 'The eight attributes', `
+<span class="lbl" style="color:${SLATE}">The eight attributes</span>
+<h1 class="h1">What drives each score.</h1>
+<p class="lede">Together they show whether a brand leads its category, earns trust, is authentic, uses data, connects emotionally and has purpose. Your two strongest are marked.</p>
+<div class="g2">${ATTRIBUTES.map(a => {
+    const sc = Number(input.scores?.[a.id]?.score) || 0;
+    return `<div class="att"><div class="att-h"><span class="att-t">${esc(a.name)}</span><span class="att-n"${topTwo.has(a.id) ? ` style="background:${LIME};padding:1px 5px"` : ''}>${sc}</span></div><span class="att-s">${esc(a.fullName)} · ${esc(getMaturityStage(sc).name)}</span><span class="att-b"><span style="width:${sc}%"></span></span>${ed('p', draft.attributes[a.id], 'class="att-d"')}</div>`;
+  }).join('')}</div>
+<div class="sec"><span class="sec-t">From strongest to weakest</span></div>
+${bars(sorted.map(({ a, sc }) => ({ label: a.name, value: sc, strong: topTwo.has(a.id) })), { w: 470 })}`);
+
+  const found = page(5, 'What we found', `
+<span class="lbl" style="color:${SLATE}">What we found</span>
+<h1 class="h1">What is working, and what holds you back.</h1>
+<div class="g2c">
+<div><div class="sec"><span class="sec-t">Strengths to build on</span></div>${draft.strengths.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${LIME}">${i + 1}</span><div>${ed('p', x.title, 'class="pt-t"')}${ed('p', x.text, 'class="pt-d"')}</div></div>`).join('')}</div>
+<div><div class="sec"><span class="sec-t">Priorities to address</span></div>${draft.priorities.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${INK};color:#FFFFFF">${i + 1}</span><div>${ed('p', x.title, 'class="pt-t"')}${ed('p', x.text, 'class="pt-d"')}</div></div>`).join('')}</div>
+</div>
+<div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Out of 100</span></div>
+${bars((input.lenses || []).map(l => ({ label: l.name, value: l.score, strong: true })), { w: 470 })}
+${input.benchmark ? `<div style="background:${SAND};padding:14px 18px;margin-top:6px;display:flex;gap:28px;align-items:center"><div><span class="lbl" style="color:${SLATE}">Against your sector</span><p style="font-size:30px;font-weight:600;letter-spacing:-0.02em;line-height:1.1">${input.overall - input.benchmark.avg > 0 ? '+' : ''}${input.overall - input.benchmark.avg}</p></div><p style="font-size:12px;line-height:1.5;max-width:520px">${brand} scores ${input.overall} against a ${esc(input.benchmark.label.toLowerCase())} of ${input.benchmark.avg}${input.benchmark.count ? `, across ${input.benchmark.count} assessed brands` : ''}.</p></div>` : ''}`);
+
+  const outside = page(6, 'The view from outside', `
+<span class="lbl" style="color:${SLATE}">The view from outside</span>
+<h1 class="h1">How you show up beyond your own channels.</h1>
+${draft.outside ? ed('p', draft.outside, 'class="lede"') : '<p class="lede">What buyers, search engines and AI engines see when they look for you or your category.</p>'}
+${tiles.length ? `<div class="tiles">${tiles.map(t => `<div class="tile"><span class="lbl" style="color:${SLATE}">${esc(t.k)}</span><div style="display:flex;align-items:baseline;gap:6px"><span class="tile-f">${esc(t.fig)}</span>${t.suffix ? `<span style="font-size:13px;color:${SLATE}">${esc(t.suffix)}</span>` : ''}</div><p class="tile-l">${esc(t.lede)}</p>${t.body}</div>`).join('')}</div>` : `<div class="tile" style="margin-top:8px"><p class="tile-l">The outside-in reads were not run for this assessment.</p></div>`}`);
+
+  const recs = page(7, 'What to do next', `
+<span class="lbl" style="color:${SLATE}">Where marketing would move the score</span>
+<h1 class="h1">What to do next.</h1>
+<div class="g2">${draft.recommendations.map((r, i) => `<div class="rec"><span class="rec-n">${String(i + 1).padStart(2, '0')}</span>${ed('p', r.title, 'class="rec-t"')}${r.attributes.length ? `<span class="tag">${esc(r.attributes.join(' · '))}</span>` : ''}${ed('p', r.text, 'class="rec-d"')}</div>`).join('')}</div>
+<div class="tx-teal" style="background-color:#24474A;color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:6px">
+<div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${LIME}">HOWL by Antenna</span><p style="font-size:18px;line-height:1.3;font-weight:600">Most brands have more to say than the world has heard.</p><p style="font-size:11.5px;line-height:1.5;color:rgba(255,255,255,0.85)">HOWL is Antenna Group's sub-brand for bold earned creative: ideas built on what you actually do, designed to make journalists, creators and communities want to talk about you.</p></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${LIME}">Next: we go deeper</span>${ed('p', draft.nextSteps, 'style="font-size:13px;line-height:1.5"')}</div>
+</div>`);
+
+  const caps = page(8, 'About Antenna Group', `
+<span class="lbl" style="color:${SLATE}">Antenna capabilities</span>
+<h1 class="h1">We can work right across the marketing mix.</h1>
+<p class="lede">One integrated strategy informs the whole mix. Brand sets the story, strategic comms and earned media build credibility, creative and content extend reach, and demand generation and measurement tie the work to results.</p>
+<div class="sec"><span class="sec-t">How we work</span></div>
+<div class="g4">${HOW_WE_WORK.map(([t, d], i) => `<div style="border-top:4px solid ${i === 0 ? LIME : INK};padding-top:10px;display:flex;flex-direction:column;gap:5px"><span style="font-size:14px;font-weight:600"><span style="font-size:22px;letter-spacing:-0.02em;margin-right:8px">${i + 1}</span>${esc(t)}.</span><span style="font-size:10.5px;line-height:1.4">${esc(d)}</span></div>`).join('')}</div>
+<div class="cap"><div class="cap-r cap-h"><div class="lbl">Capability</div><div class="lbl">Approach</div></div>${CAPABILITIES.map(([t, d]) => `<div class="cap-r"><div><b>${esc(t)}</b></div><div>${esc(d)}</div></div>`).join('')}</div>`);
+
+  const back = `<section class="pg" style="background:${LIME}">
+<div style="position:absolute;left:48px;right:48px;top:40px;display:flex;justify-content:space-between;align-items:center">${LOGO(30)}<span class="lbl">antennagroup.com</span></div>
+<div style="position:absolute;left:48px;right:48px;top:100px;border-top:1px solid rgba(14,22,29,0.25);padding-top:16px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Thank you for reading. Let's talk.</span>
+${assessor ? `<span style="font-size:13px"><b>${esc(assessor)}</b>, Antenna Group</span>` : ''}
+${ed('span', 'Add contact details here.', 'style="font-size:12px"')}
+</div>
+<div style="position:absolute;left:48px;right:48px;top:236px;border-top:2px solid ${INK}"></div>
+<div style="position:absolute;left:48px;top:262px;width:720px;display:flex;flex-direction:column;gap:20px">
+<span class="lbl">The Conscious Compass</span>
+<p style="font-size:104px;line-height:0.9;font-weight:600;letter-spacing:-0.045em">Are you conscious?</p>
+<p style="font-size:17px;line-height:1.4;font-weight:300;max-width:560px">Consequential brands are conscious brands. Find out where yours stands, and what would move it, at antennagroup.com/conscious-compass.</p>
+</div>
+<div style="position:absolute;left:48px;top:640px;display:flex;align-items:center;gap:14px"><span style="background:#FFFFFF;padding:6px;line-height:0"><img src="${A('qr-compass.png')}" alt="QR code linking to antennagroup.com/conscious-compass" style="width:86px;height:86px;image-rendering:pixelated"></span><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:18px;font-weight:600">Scan to learn more</span><span style="font-size:11.5px">antennagroup.com/conscious-compass</span></span></div>
+<img src="${A('tile-hand.jpg')}" alt="" style="position:absolute;left:304px;top:800px;width:128px;height:128px">
+<span style="position:absolute;left:176px;top:928px;width:128px;height:128px;background:${INK}"></span>
+<img src="${A('tile-plaza.jpg')}" alt="" style="position:absolute;left:48px;top:928px;width:128px;height:128px">
+<div style="position:absolute;right:0;bottom:0;line-height:0">${MARK}</div>
+</section>`;
+
+  const font = (w, style, file) => `@font-face{font-family:'Inter';src:url('${A(file)}') format('woff2');font-weight:${w};font-style:${style};font-display:block}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${brand} · Conscious Compass report draft</title><style>
+${font(300, 'normal', 'inter-latin-300-normal.woff2')}${font(400, 'normal', 'inter-latin-400-normal.woff2')}${font(500, 'normal', 'inter-latin-500-normal.woff2')}${font(600, 'normal', 'inter-latin-600-normal.woff2')}${font(700, 'normal', 'inter-latin-700-normal.woff2')}${font(400, 'italic', 'inter-latin-400-italic.woff2')}
+@page{size:8.5in 11in;margin:0}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK};-webkit-font-smoothing:antialiased}
+.pg{width:816px;height:1056px;position:relative;overflow:hidden;background:#FFFFFF;margin:24px auto;display:flex;flex-direction:column;font-size:12.5px;line-height:1.5;box-shadow:0 2px 18px rgba(0,0,0,0.12);break-after:page;page-break-after:always}
+.pg *{margin:0}
+.pg img{display:block;object-fit:cover}
+.lbl{font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase}
+.tx-sky{background-image:url('${A('texture-sky.jpg')}');background-size:cover;background-position:center}
+.tx-teal{background-image:url('${A('texture-teal.jpg')}');background-size:cover;background-position:center}
+.hd{height:64px;flex-shrink:0;margin:0 48px;border-bottom:1px solid ${HAIR};display:flex;align-items:center;justify-content:space-between}
+.hd-r{display:flex;align-items:center;gap:10px}.vr{width:1px;height:14px;background:${HAIR}}
+.bd{flex:1;min-height:0;overflow:hidden;padding:20px 48px 0;display:flex;flex-direction:column;gap:12px}
+.ft{height:48px;flex-shrink:0;margin:0 48px;border-top:1px solid ${HAIR};display:flex;justify-content:space-between;align-items:center;font-size:10px;color:${SLATE}}.ft-n{font-weight:600;color:${INK}}
+.h1{font-size:34px;line-height:1.06;font-weight:600;letter-spacing:-0.025em}
+.lede{font-size:14px;line-height:1.45;font-weight:300;max-width:720px}
+.sec{display:flex;align-items:baseline;justify-content:space-between;border-top:2px solid ${INK};padding-top:10px;margin-top:4px}.sec-t{font-size:15px;font-weight:600;letter-spacing:-0.01em}.sec-m{font-size:11px;color:${SLATE}}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 18px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}.g2c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.fnd{border-top:4px solid ${LIME};padding-top:9px;display:flex;flex-direction:column;gap:4px}.fnd-t{font-size:15px;font-weight:600}.fnd-d{font-size:11px;line-height:1.4}
+.att0{border-top:1px solid ${HAIR};padding-top:7px;display:flex;flex-direction:column;gap:2px}.att0-t{font-size:13px;font-weight:600}.att0-d{font-size:10.5px;color:${SLATE}}
+.proof{background-color:${INK};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:6px}.proof>div{display:flex;flex-direction:column;gap:4px;border-top:3px solid ${LIME};padding-top:8px}.proof-n{font-size:40px;font-weight:600;letter-spacing:-0.03em;line-height:1}.proof-l{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.8)}
+.mat{display:flex;gap:4px}.mat-s{display:flex;flex-direction:column;gap:2px;padding:7px 8px;font-size:9.5px;font-weight:600;line-height:1.2}.mat-s span+span{font-weight:400}
+.att{display:flex;flex-direction:column;gap:4px;border-top:1px solid ${HAIR};padding-top:9px}.att-h{display:flex;justify-content:space-between;align-items:baseline}.att-t{font-size:15px;font-weight:600}.att-n{font-size:22px;font-weight:600;line-height:1}.att-s{font-size:9.5px;font-weight:600;color:${SLATE};letter-spacing:0.02em}.att-b{height:5px;background:#ECEBE7;position:relative}.att-b span{position:absolute;left:0;top:0;bottom:0;background:${INK}}.att-d{font-size:11px;line-height:1.42}
+.bar{display:flex;align-items:center;gap:12px;font-size:11.5px;min-height:20px}.bar-l{width:150px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar-l.b{font-weight:600}.bar-t{height:7px;background:#ECEBE7;position:relative;flex:none}.bar-t span{position:absolute;left:0;top:0;bottom:0}.bar-v{font-weight:600;width:42px}.bar-n{font-size:10px;color:${SLATE}}
+.pt{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid ${HAIR}}.pt-n{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}.pt-t{font-size:13.5px;font-weight:600;line-height:1.25;margin-bottom:3px}.pt-d{font-size:11.5px;line-height:1.45}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}.tile{border-top:2px solid ${INK};padding-top:9px;display:flex;flex-direction:column;gap:5px}.tile-f{font-size:34px;font-weight:600;letter-spacing:-0.025em;line-height:1}.tile-l{font-size:11px;line-height:1.42;color:${SLATE}}.tile-li{font-size:11px;line-height:1.4}.tiles .bar-l{width:110px}
+.rec{display:flex;flex-direction:column;gap:6px;border-top:1px solid ${HAIR};padding-top:10px}.rec-n{font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:1}.rec-t{font-size:15px;font-weight:600}.rec-d{font-size:11.5px;line-height:1.45}.tag{align-self:flex-start;background:${LIME};padding:1px 6px;font-size:8.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase}
+.cap{display:flex;flex-direction:column;font-size:10.5px;line-height:1.4;margin-top:4px}.cap-r{display:grid;grid-template-columns:200px minmax(0,1fr);border-bottom:1px solid ${HAIR}}.cap-r>div{padding:5px 14px}.cap-r>div:first-child{background:${SAND}}.cap-h{border-bottom:2px solid ${INK}}.cap-h .lbl{color:${SLATE}}
+[contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
+.bar-top{position:sticky;top:0;z-index:5;background:${INK};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK};border:0;padding:8px 14px;cursor:pointer}
+@media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
+</style></head><body>
+<div class="bar-top"><span>Report draft for ${brand}: ${DRAFT_PAGES} pages. Click any text to edit it, then save as PDF.</span><button type="button" onclick="window.print()">Save as PDF</button></div>
+${cover}${compass}${score}${attrs}${found}${outside}${recs}${caps}${back}
+</body></html>`;
+}
