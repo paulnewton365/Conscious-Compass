@@ -126,3 +126,13 @@ test('v5.9.2: client voice, near/mid/longer term, story ideas, coherence and the
   assert.ok(!html.includes('bdi.style.zoom'), 'pages scale with a transform, never zoom');
   assert.ok(!/\d+\s*(days|weeks|months)/i.test(html.replace(/twelve months/g, '')), 'no implementation timings');
 });
+
+test('v5.9.5: the back page invites a conversation, and its QR code opens the contact page', async () => {
+  const m = await import('../src/lib/reportDraft.js');
+  const { ATTRIBUTES } = await import('../src/data/rubric.js');
+  const input = { brandName: 'Acme', overall: 57, scores: Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 50 }])) };
+  const html = m.draftHtml({ input, draft: m.normalizeDraft('{}', input), origin: 'https://compass.test' });
+  ['Let\'s talk about your score.', 'Acme scored 57 out of 100', 'what it would take to improve your score and move into Leading', 'qr-lets-chat.png', 'https://www.antennagroup.com/lets-chat', 'Scan to book a conversation'].forEach(x => assert.ok(html.includes(x), x));
+  assert.ok(!html.includes('qr-compass.png'));
+  assert.ok(existsSync(new URL('../public/report-draft/qr-lets-chat.png', import.meta.url)));
+});

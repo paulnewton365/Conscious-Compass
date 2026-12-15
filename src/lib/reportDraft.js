@@ -471,17 +471,17 @@ ${draft.starters.length ? `<div style="display:grid;grid-template-columns:repeat
   const back = `<section class="pg" style="background:${LIME}">
 <div style="position:absolute;left:48px;right:48px;top:40px;display:flex;justify-content:space-between;align-items:center">${LOGO(30)}<span class="lbl">antennagroup.com</span></div>
 <div style="position:absolute;left:48px;right:48px;top:100px;border-top:1px solid rgba(14,22,29,0.25);padding-top:16px;display:flex;flex-direction:column;gap:6px">
-<span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Thank you for reading. Let's talk.</span>
+<span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Thank you for reading.</span>
 ${assessor ? `<span style="font-size:13px"><b>${esc(assessor)}</b>, Antenna Group</span>` : ''}
 ${ed('span', 'Add contact details here.', 'style="font-size:12px"')}
 </div>
 <div style="position:absolute;left:48px;right:48px;top:236px;border-top:2px solid ${INK}"></div>
 <div style="position:absolute;left:48px;top:262px;width:720px;display:flex;flex-direction:column;gap:20px">
-<span class="lbl">The Conscious Compass</span>
-<p style="font-size:104px;line-height:0.9;font-weight:600;letter-spacing:-0.045em">Are you conscious?</p>
-<p style="font-size:17px;line-height:1.4;font-weight:300;max-width:560px">Consequential brands are conscious brands. Find out where yours stands, and what would move it, at antennagroup.com/conscious-compass.</p>
+<span class="lbl">Your Conscious Compass results</span>
+<p style="font-size:88px;line-height:0.92;font-weight:600;letter-spacing:-0.045em">Let's talk about your score.</p>
+${ed('p', `${input.brandName} scored ${input.overall} out of 100. Talk to us about what your results mean for your business, and what it would take to improve your score${next ? ` and move into ${next.name}` : ''}. Every finding in this report points to something we can act on together.`, 'style="font-size:17px;line-height:1.4;font-weight:300;max-width:600px"')}
 </div>
-<div style="position:absolute;left:48px;top:640px;display:flex;align-items:center;gap:14px"><span style="background:#FFFFFF;padding:6px;line-height:0"><img src="${A('qr-compass.png')}" alt="QR code linking to antennagroup.com/conscious-compass" style="width:86px;height:86px;image-rendering:pixelated"></span><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:18px;font-weight:600">Scan to learn more</span><span style="font-size:11.5px">antennagroup.com/conscious-compass</span></span></div>
+<div style="position:absolute;left:48px;top:640px;display:flex;align-items:center;gap:14px"><span style="background:#FFFFFF;padding:6px;line-height:0"><a href="https://www.antennagroup.com/lets-chat" style="line-height:0"><img src="${A('qr-lets-chat.png')}" alt="QR code linking to antennagroup.com/lets-chat" style="width:86px;height:86px;image-rendering:pixelated"></a></span><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:18px;font-weight:600">Scan to book a conversation</span><a href="https://www.antennagroup.com/lets-chat" style="font-size:11.5px;color:${INK};text-decoration:none">antennagroup.com/lets-chat</a></span></div>
 <img src="${A('tile-hand.jpg')}" alt="" style="position:absolute;left:304px;top:800px;width:128px;height:128px">
 <span style="position:absolute;left:176px;top:928px;width:128px;height:128px;background:${INK}"></span>
 <img src="${A('tile-plaza.jpg')}" alt="" style="position:absolute;left:48px;top:928px;width:128px;height:128px">
