@@ -44,6 +44,9 @@
     },
     "api/channels.js": {
       "maxDuration": 300
+    },
+    "api/copy-audit.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

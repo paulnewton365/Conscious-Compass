@@ -191,8 +191,12 @@ export const SECTORS = ['Climate and clean energy', 'Real estate and placemaking
 export const ATTRIBUTE_LINES = { AWAKE: 'leads the conversation', AWARE: 'knows its audiences', REFLECTIVE: 'lives what it claims', ATTENTIVE: 'excellent at every touchpoint', COGENT: 'smart, insight-led marketing', SENTIENT: 'moves people to act', VISIONARY: 'stands for a better future', INTENTIONAL: 'has the substance to be taken seriously' };
 
 // ── The outside-in tiles, only for what the assessment holds ──
-function outsideTiles(o = {}, conv = null) {
+function outsideTiles(o = {}, conv = null, audit = null) {
   const tiles = [];
+  if (audit?.scores) {
+    const weakest = audit.weakest.map(id => audit.scores.find(x => x.id === id)).filter(Boolean);
+    tiles.push({ k: 'Website copy audit', fig: `${audit.overall}`, suffix: '/10', lede: 'How well your website explains who you are, why you matter, why you are different and why to believe you.', body: barRows(weakest.map(x => ({ label: x.label, value: x.score, strong: false })), { max: 10, w: 110 }) });
+  }
   if (o.category?.share) {
     const cv = o.category;
     const ents = [...cv.entities].sort((x, y) => (cv.share[y.id]?.pct || 0) - (cv.share[x.id]?.pct || 0)).slice(0, 5);
@@ -240,7 +244,7 @@ export function draftHtml({ input, draft, origin = '', assessor = null, date = n
   const ed = (tag, text, attrs = '') => `<${tag} contenteditable="true" ${attrs}>${esc(text)}</${tag}>`;
   const sorted = ATTRIBUTES.map(a => ({ a, sc: Number(input.scores?.[a.id]?.score) || 0 })).sort((x, y) => y.sc - x.sc);
   const topTwo = new Set(sorted.slice(0, 2).map(x => x.a.id));
-  const tiles = outsideTiles(input.outsideIn || {}, input.convergence);
+  const tiles = outsideTiles(input.outsideIn || {}, input.convergence, input.copyAudit);
 
   const contents = [['The Compass', 2], ['Your score', 3], ['Eight attributes', 4], ['What we found', 5], ['From outside', 6], ['What to do', 7], ['About Antenna', 8]];
 

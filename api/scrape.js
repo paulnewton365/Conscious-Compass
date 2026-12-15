@@ -39,6 +39,33 @@ export async function checkJina({ fetchImpl = fetch, key = process.env.JINA_API_
   } catch (e) { return { error: e.message || 'Jina could not be reached.' }; }
 }
 
+// The URLs a site's sitemap lists (v5.9.0): robots.txt's sitemaps, else
+// /sitemap.xml and /sitemap_index.xml; an index is followed one level, page
+// sitemaps first. At most 600 addresses, same host only.
+const SITEMAP_UA = 'Mozilla/5.0 (compatible; ConsciousCompass/1.0; +https://antennagroup.com)';
+async function getXml(u, fetchImpl) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), 12000);
+  try { const r = await fetchImpl(u, { headers: { 'User-Agent': SITEMAP_UA, Accept: 'application/xml,text/xml,*/*' }, signal: c.signal }); return r.ok ? await r.text() : ''; } catch { return ''; } finally { clearTimeout(t); }
+}
+const locs = (xml) => [...String(xml).matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/gi)].map(m => m[1].trim());
+export async function sitemapUrls(origin, fetchImpl = fetch) {
+  const host = new URL(origin).hostname.replace(/^www\./, '');
+  const robots = await getXml(`${origin}/robots.txt`, fetchImpl);
+  const listed = [...robots.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map(m => m[1]);
+  const starts = [...new Set([...listed, `${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`])].slice(0, 4);
+  const out = new Set();
+  for (const sm of starts) {
+    const xml = await getXml(sm, fetchImpl);
+    if (!xml) continue;
+    if (/<sitemapindex/i.test(xml)) {
+      const children = locs(xml).sort((a, b) => (/page|post-type|main|site/i.test(b) ? 1 : 0) - (/page|post-type|main|site/i.test(a) ? 1 : 0)).slice(0, 4);
+      for (const child of children) locs(await getXml(child, fetchImpl)).forEach(u => out.add(u));
+    } else locs(xml).forEach(u => out.add(u));
+    if (out.size) break;
+  }
+  return [...out].filter(u => { try { return new URL(u).hostname.replace(/^www\./, '') === host; } catch { return false; } }).slice(0, 600);
+}
+
 export default async function handler(req, res) {
   // Callers must be signed in (v3.100.1); see api/_auth.js.
   if (!(await requireUser(req, res))) return;
@@ -57,6 +84,15 @@ export default async function handler(req, res) {
     return res.status(out.notConfigured ? 503 : out.error ? 502 : 200).json(out);
   }
   if (!url) return res.status(400).json({ error: 'URL parameter is required' });
+  // sitemap=1 (v5.9.0): the page addresses a site lists in its sitemap, for
+  // the copy audit's page discovery. Read directly, not through Jina.
+  if (req.query.sitemap === '1') {
+    try {
+      const origin = new URL(String(url).startsWith('http') ? String(url) : `https://${url}`).origin;
+      if (/^https?:\/\/(localhost|127\.|10\.|192\.168\.|169\.254\.|\[?::1)/i.test(origin)) return res.status(400).json({ error: 'That address cannot be read.' });
+      return res.status(200).json({ urls: await sitemapUrls(origin) });
+    } catch (e) { return res.status(200).json({ urls: [], error: e.message }); }
+  }
 
   // Reject a non-http scheme before the prefix below disguises it: without
   // this, "file:///etc/passwd" becomes "https://file:///etc/passwd", passes

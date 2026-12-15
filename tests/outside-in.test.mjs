@@ -159,7 +159,7 @@ test('the steps, the reports and the teaser carry it', () => {
   ['oi-run-readiness', 'oi-run-timeline', 'oi-run-proof', 'cv-run', 'cv-questions'].forEach(f => assert.ok(app.includes(`data-field="${f}"`), f));
   assert.ok(app.includes('<SectionHeading order={sectionOrder} label="The view from outside"'));
   assert.ok(app.includes('<SectionHeading order={clientSections} label="The view from outside" />'));
-  assert.ok(app.includes("'how the AI engines see the brand', 'the view from outside',"));
+  assert.ok(app.includes("'website copy and communications', 'the view from outside',"));
   assert.ok(app.includes('outsideIn: outsideInFrom(assessments)') && app.includes('outsideIn: outsideInFrom(src.assessments || {}),'), 'issued and reissued links');
   assert.ok(app.includes('readinessPromptBlock(scoringInputs.website.aiReadiness)') && app.includes('timelinePromptBlock(scoringInputs.website.purposeTimeline)'));
   assert.ok(app.includes('proofPromptBlock(normalizeProof(scoringInputs.earnedMedia.proofAudit.audit))'));

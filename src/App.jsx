@@ -5,6 +5,9 @@ import { usePerplexityAudit } from './lib/usePerplexityAudit.js';
 import { useGrokAudit } from './lib/useGrokAudit.js';
 import { readinessText, readinessPromptBlock, timelineText, timelinePromptBlock, proofPromptBlock, normalizeProof, categoryText, categoryPromptBlock, clientOutsideIn, CV_SOURCES, STABILITY_WORDS, PROOF_STATUS_WORDS, CHALLENGE_WORDS, proofCounts } from './lib/outsideIn.js';
 import { runAccuracy, teaserAccuracy, accuracyText, accuracyPromptBlock, KIND_WORDS, SEVERITY_WORDS, engineList } from './lib/aiAccuracy.js';
+import { auditPromptBlock, auditText, MAX_PAGES, COPY_KIND_WORDS, scoreWord, clientCopyAudit } from './lib/copyAudit.js';
+import { discoverSite, startCopyAudit, waitForCopyAudit } from './lib/copyAuditClient.js';
+import { copyAuditDocument } from './lib/copyAuditDocx.js';
 import { draftPrompt, normalizeDraft, draftHtml } from './lib/reportDraft.js';
 import { readSections, readSectionItemsDocx } from './lib/readSections.js';
 import { teaserChatGPT } from './lib/chatgptView.js';
@@ -30,7 +33,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.8.1';
+const APP_VERSION = '5.9.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -3232,6 +3235,56 @@ function PaidPanel({ p, compact = false }) {
     </div>
   );
 }
+// The website copy audit (v5.9.0): the Corporate Brand and Communications
+// Audit, as a downloadable Word document and as a panel.
+async function downloadCopyAuditDocx(audit, project) {
+  const docx = await import('docx');
+  const doc = copyAuditDocument(docx, audit, { brand: project.brandName, url: project.websiteUrl });
+  const blob = await embedReportFonts(await docx.Packer.toBlob(doc), { JSZip: await loadJSZip() });
+  saveAs(blob, `${project.brandName.replace(/\s+/g, '_')}_Brand_and_Communications_Audit.docx`);
+}
+const CA_VERDICT = { strong: 'is-pass', mixed: 'is-warn', weak: 'is-fail', yes: 'is-pass', partly: 'is-warn', no: 'is-fail' };
+function CopyAuditPanel({ a, compact = false }) {
+  const strong = new Set(a.strongest); const weak = new Set(a.weakest);
+  return (
+    <div className="dc-oi dc-ca" data-field="copy-audit">
+      <div className="dc-oi-head">
+        <div className="dc-oi-score"><strong>{a.overall}</strong><span className="dc-kicker">Out of 10, twelve dimensions</span></div>
+        <p className="dc-oi-lede">{a.summary}</p>
+      </div>
+      <ul className="dc-ca-scores">
+        {a.scores.map(s => (
+          <li key={s.id} className={strong.has(s.id) ? 'is-strong' : weak.has(s.id) ? 'is-weak' : ''}>
+            <span className="dc-ca-l">{s.label}</span>
+            <span className="dc-ca-t"><span style={{ width: `${(s.score || 0) * 10}%` }} /></span>
+            <b>{s.score ?? '-'}</b>
+            <span className="dc-ca-w">{strong.has(s.id) ? 'Strongest' : weak.has(s.id) ? 'Weakest' : scoreWord(s.score)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="dc-ca-prop"><span className="dc-kicker">Central proposition</span> <b>{a.centralProposition}</b> {a.propositionVerdict}</p>
+      {!compact && (
+        <>
+          {a.recommendations.length > 0 && <div className="dc-ca-sec"><span className="dc-kicker">Recommendations</span>
+            <ol>{a.recommendations.map((r, i) => <li key={i}><b>{r.title}</b> <span className="dc-pill">{r.type === 'copy' ? 'Copy' : 'Strategic'} · {r.impact}</span> {r.detail}</li>)}</ol></div>}
+          {a.commercial.length > 0 && <div className="dc-ca-sec"><span className="dc-kicker">Commercial effectiveness</span>
+            <ul className="dc-oi-ledger">{a.commercial.map((c, i) => <li key={i} className={CA_VERDICT[c.verdict]}><span className="dc-oi-mark">{c.verdict}</span><b>{c.question}</b><span>{c.note}</span></li>)}</ul></div>}
+          {a.copy.length > 0 && <div className="dc-ca-sec"><span className="dc-kicker">Illustrative copy</span>
+            {a.copy.map((c, i) => <div key={i} className="dc-ca-copy"><span className="dc-pill">{COPY_KIND_WORDS[c.kind]}</span>{c.original && <p className="dc-ca-was">{c.original}</p>}<p className="dc-ca-new">{c.proposed}</p><p className="dc-meta">{c.why}</p></div>)}</div>}
+          <details className="dc-ca-more"><summary>Dimensions in detail, audiences, competitors, pages and gaps</summary>
+            {a.scores.map(s => <div key={s.id} className="dc-ca-dim"><b>{s.label}: {s.score ?? '-'}/10.</b> {s.rationale}{s.evidence.map((e, i) => <q key={i}>{e.quote}</q>)}</div>)}
+            {a.audiences.length > 0 && <ul className="dc-oi-ledger">{a.audiences.map((x, i) => <li key={i} className={CA_VERDICT[x.answered]}><span className="dc-oi-mark">{x.answered === 'yes' ? 'Answered' : x.answered === 'partly' ? 'Partly' : 'Not answered'}</span><b>{x.audience}</b><span>{x.needs}{x.missing ? ` Missing: ${x.missing}` : ''}</span></li>)}</ul>}
+            {a.competitors.length > 0 && <p><span className="dc-kicker">Competitors</span> {a.competitors.map(c => `${c.name}: ${c.contrast}`).join(' ')}</p>}
+            {a.gaps.length > 0 && <p><span className="dc-kicker">Gaps</span> {a.gaps.join(' ')}</p>}
+            <p className="dc-meta">Pages reviewed: {(a.discovery?.urls || []).map(u => u.url).join(', ')}.{a.discovery?.missing?.length ? ` Not found on the site: ${a.discovery.missing.join(', ')}.` : ''}</p>
+          </details>
+          {a.external.summary && <div className="dc-ca-ext"><span className="dc-kicker">What others say (web search, kept separate from the website scores)</span><p>{a.external.summary}</p>{a.external.linkedin && <p><b>LinkedIn.</b> {a.external.linkedin}</p>}{a.external.media && <p><b>Media.</b> {a.external.media}</p>}</div>}
+        </>
+      )}
+    </div>
+  );
+}
+
 // AI accuracy (v5.6.0): what the engines get wrong against the website.
 function AccuracyPanel({ a, compact = false }) {
   const shown = compact ? a.errors.filter(e => e.severity !== 'low').slice(0, 4) : a.errors;
@@ -4479,6 +4532,39 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
   // The light Grok check: does the X conversation bear out the site's claims (v4.24.0).
   const ga = useGrokAudit({ kind: 'website', data: assessmentData, setData: setAssessmentData,
     input: { brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || '' } });
+  // The website copy audit (v5.9.0): pages discovered across the site, then
+  // a background ChatGPT job. The job id is kept, so leaving the step and
+  // coming back picks the job up again.
+  const [caBusy, setCaBusy] = useState(false);
+  const [caMsg, setCaMsg] = useState('');
+  const [caError, setCaError] = useState(null);
+  const caLive = useRef(true);
+  useEffect(() => () => { caLive.current = false; }, []);
+  const waitCa = async (job) => {
+    setCaBusy(true); setCaError(null);
+    const out = await waitForCopyAudit(job.id, job.discovery, { onProgress: setCaMsg, cancelled: () => !caLive.current });
+    if (!caLive.current) return;
+    setCaBusy(false); setCaMsg('');
+    if (out.audit) setAssessmentData({ copyAudit: out.audit, copyAuditJob: null });
+    else { setCaError(out.error); if (!out.pending) setAssessmentData({ copyAuditJob: null }); }
+  };
+  const runCopyAudit = async () => {
+    if (!project.websiteUrl) return;
+    setCaBusy(true); setCaError(null);
+    try {
+      const discovery = await discoverSite({ websiteUrl: project.websiteUrl }, { onProgress: setCaMsg });
+      setCaMsg('Starting the ChatGPT audit');
+      const start = await startCopyAudit({ brand: project.brandName, url: project.websiteUrl, sector: INDUSTRIES.find(i => i.id === project.industry)?.name || '' }, discovery);
+      if (start.error) throw new Error(start.error);
+      const job = { id: start.id, model: start.model, startedAt: new Date().toISOString(), discovery };
+      setAssessmentData({ copyAuditJob: job });
+      await waitCa(job);
+    } catch (e) { setCaBusy(false); setCaMsg(''); setCaError(e.message); }
+  };
+  useEffect(() => {
+    if (assessmentData.copyAuditJob?.id && !caBusy) waitCa(assessmentData.copyAuditJob);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- resume once, on opening the step
+  }, []);
   // AI readiness and purpose over time (v4.27.0).
   const [oiBusy, setOiBusy] = useState({});
   const [oiError, setOiError] = useState({});
@@ -4723,7 +4809,7 @@ SCREENSHOTS PROVIDED: ${images.length} image(s) showing key pages
 
 ${assessmentData.observations ? `ASSESSOR OBSERVATIONS:\n${assessmentData.observations}` : ''}
 
-${assessmentData.autoAssessContent ? `AUTO-ASSESS WEBSITE ANALYSIS (previously generated - integrate these findings):\n${assessmentData.autoAssessContent}\n` : ''}${pa.latest() ? `\nPERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor; integrate its findings, cite its examples where they hold, and count each finding once with the auto-assessment):\n${pa.latest().slice(0, 16000)}\n` : ''}${ga.latest() ? `\nCLAIMS VERSUS THE X CONVERSATION (Grok's X search, checked by the assessor; a light check of whether what people say on X bears out the site's main claims. Use it where the site's claims are discussed, and count it once):\n${ga.latest().slice(0, 6000)}\n` : ''}${assessmentData.aiReadiness ? `\n${readinessPromptBlock(assessmentData.aiReadiness)}\n` : ''}${assessmentData.greenClaims ? `\n${greenClaimsPromptBlock(assessmentData.greenClaims)}\n` : ''}${assessmentData.purposeTimeline ? `\n${timelinePromptBlock(assessmentData.purposeTimeline)}\n` : ''}
+${assessmentData.autoAssessContent ? `AUTO-ASSESS WEBSITE ANALYSIS (previously generated - integrate these findings):\n${assessmentData.autoAssessContent}\n` : ''}${pa.latest() ? `\nPERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor; integrate its findings, cite its examples where they hold, and count each finding once with the auto-assessment):\n${pa.latest().slice(0, 16000)}\n` : ''}${ga.latest() ? `\nCLAIMS VERSUS THE X CONVERSATION (Grok's X search, checked by the assessor; a light check of whether what people say on X bears out the site's main claims. Use it where the site's claims are discussed, and count it once):\n${ga.latest().slice(0, 6000)}\n` : ''}${assessmentData.aiReadiness ? `\n${readinessPromptBlock(assessmentData.aiReadiness)}\n` : ''}${assessmentData.greenClaims ? `\n${greenClaimsPromptBlock(assessmentData.greenClaims)}\n` : ''}${assessmentData.purposeTimeline ? `\n${timelinePromptBlock(assessmentData.purposeTimeline)}\n` : ''}${assessmentData.copyAudit ? `\n${auditPromptBlock(assessmentData.copyAudit)}\nIn the written analysis, draw on the audit's findings about positioning, writing, narrative, audiences, differentiation, credibility, trust and coherence, and say where you agree or disagree with it.\n` : ''}
 
 ${seoAssessment ? `SEO VISIBILITY ASSESSMENT (previously generated):\n${seoAssessment}\n` : ''}
 
@@ -4972,7 +5058,19 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
             {oiBusy.green ? 'Screening...' : assessmentData.greenClaims ? 'Screen again' : 'Screen green claims'}
           </button>
         </div>
+        <div className="dc-action-foot">
+          <p><strong>Website copy audit.</strong> <span className="dc-row-tag is-recommended">Recommended</span> ChatGPT runs the Corporate Brand and Communications Audit: up to {MAX_PAGES + 1} pages found across the site (about, solutions, industries, insights, sustainability, leadership, careers, investors, case studies), scored on twelve standard dimensions, with competitors and outside reputation kept separate. Feeds the website scores and write-up. Three to ten minutes.</p>
+          <button type="button" onClick={runCopyAudit} disabled={caBusy} aria-busy={caBusy || undefined} className="btn-primary is-on-dark" data-field="ca-run">
+            {caBusy ? (caMsg || 'Working...') : assessmentData.copyAudit ? 'Audit again' : 'Run the copy audit'}
+          </button>
+        </div>
       </section>
+      {caError && <div className="dc-alert is-error" role="alert">Website copy audit: {caError}</div>}
+      {assessmentData.copyAudit && <AssessBlock title="Website copy audit" status="Complete" data-field="ca-result"
+        desc={`Corporate Brand and Communications Audit by ChatGPT, ${new Date(assessmentData.copyAudit.auditedAt).toLocaleDateString('en-US', { dateStyle: 'medium' })}, over ${assessmentData.copyAudit.pagesRead} pages. Its scores feed the website analysis and the Compass scoring.`}
+        actions={<button type="button" className="btn-secondary btn-sm" onClick={() => downloadCopyAuditDocx(assessmentData.copyAudit, project)} data-field="ca-download">Download the audit</button>}>
+        <CopyAuditPanel a={assessmentData.copyAudit} />
+      </AssessBlock>}
       {(oiError.readiness || oiError.timeline) && <div className="dc-alert is-error" role="alert">{[oiError.readiness && `AI readiness: ${oiError.readiness}`, oiError.timeline && `Purpose over time: ${oiError.timeline}`].filter(Boolean).join(' ')}</div>}
       {assessmentData.aiReadiness && <AssessBlock title="AI readiness" status="Complete" desc="Measured from the site's own files."><ReadinessPanel r={assessmentData.aiReadiness} /></AssessBlock>}
       {oiError.green && <div className="dc-alert is-error" role="alert">{oiError.green}</div>}
@@ -7457,6 +7555,7 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
     trust: true,
     aiEngines: true,
     outsideIn: true,
+    copyAudit: true,
     channels: true,
     footprint: true,
     campaign: true,
@@ -7760,7 +7859,7 @@ ${(() => {
   const risk = pd.consistencyAnalysis?.match(/OVERALL RISK RATING:\s*(Low|Medium|High)/i)?.[1] || 'Not assessed';
   return `\nDIGITAL ESTATE (${props.length + 1} properties — consistency risk: ${risk}):\n${table}\n${pd.consistencyAnalysis ? `Consistency analysis:\n${cap(pd.consistencyAnalysis, 800)}` : 'No consistency analysis run.'}`;
 })()}
-${scoringInputs.website?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.website.perplexityAudit.audit, 'website', scoringInputs.website.perplexityContent)}\n` : ''}${scoringInputs.website?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.website.grokAudit.audit, 'website', scoringInputs.website.grokContent)}\n` : ''}${scoringInputs.website?.aiReadiness ? `\n${readinessPromptBlock(scoringInputs.website.aiReadiness)}\n` : ''}${scoringInputs.website?.purposeTimeline ? `\n${timelinePromptBlock(scoringInputs.website.purposeTimeline)}\n` : ''}${scoringInputs.website?.greenClaims ? `\n${greenClaimsPromptBlock(scoringInputs.website.greenClaims)}\n` : ''}
+${scoringInputs.website?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.website.perplexityAudit.audit, 'website', scoringInputs.website.perplexityContent)}\n` : ''}${scoringInputs.website?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.website.grokAudit.audit, 'website', scoringInputs.website.grokContent)}\n` : ''}${scoringInputs.website?.aiReadiness ? `\n${readinessPromptBlock(scoringInputs.website.aiReadiness)}\n` : ''}${scoringInputs.website?.purposeTimeline ? `\n${timelinePromptBlock(scoringInputs.website.purposeTimeline)}\n` : ''}${scoringInputs.website?.greenClaims ? `\n${greenClaimsPromptBlock(scoringInputs.website.greenClaims)}\n` : ''}${scoringInputs.website?.copyAudit ? `\n${auditPromptBlock(scoringInputs.website.copyAudit)}\n` : ''}
 SOCIAL MEDIA:
 ${scoringInputs.social.noSocialPresence ? `CONFIRMED: This brand has NO social media presence. The assessor verified this. What they checked: ${cap(scoringInputs.social.noSocialNote, 400) || 'no detail recorded'}
 This is established fact, not missing data. Score the absence on its consequences rather than withholding judgment or defaulting to a mid-range score. A total absence from social is a material gap in AWARE (no audience relationship or listening) and SENTIENT (no emotional connection being built), and it weakens AWAKE where the category conversation happens on social. If absence is a defensible strategic choice for this business model and sector, credit it in COGENT, whose rubric rewards deliberate channel choices, rather than excusing the gap elsewhere.
@@ -8564,7 +8663,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
     });
   };
 
-  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments), channels: channelsFrom(assessments) });
+  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments), channels: channelsFrom(assessments), copyAudit: assessments.website?.copyAudit || null });
 
 
 
@@ -8589,8 +8688,9 @@ Return the complete revised readout as prose. No preamble, no notes about what y
         lenses: lensData,
         benchmark: benchmark ? { avg: benchmark.avgScore, label: benchmark.scope === 'industry' ? 'Sector average' : 'Cross-industry average', count: benchmark.count || null } : null,
         headline: scores.headline || '', conclusion: scores.conclusion || '',
-        readouts: { website: assessments.website?.content || '', social: assessments.social?.content || '', ai: assessments.aiReputation?.content || '', earned: assessments.earnedMedia?.content || '' },
+        readouts: { website: `${assessments.website?.copyAudit ? `${auditText(assessments.website.copyAudit)}\n\n` : ''}${assessments.website?.content || ''}`, social: assessments.social?.content || '', ai: assessments.aiReputation?.content || '', earned: assessments.earnedMedia?.content || '' },
         outsideText, outsideIn: Object.keys(outsideIn).length ? outsideIn : null,
+        copyAudit: assessments.website?.copyAudit || null,
         convergence: assessments.aiReputation?.engineScores ? convergenceFrom(assessments.aiReputation.engineScores) : null,
         recommendations: recommendations.slice(0, 6).map(r => ({ title: r.title, description: r.description, impact: r.impact })),
         counts: { signals: ATTRIBUTES.reduce((n, a) => n + Object.values(a.signals || {}).flat().length, 0) },
@@ -9126,6 +9226,31 @@ ${content.slice(0, 8000)}`;
             // readiness, third-party proof, share of search with related
             // searches, paid media and green claims; then other channels,
             // leaders and review ratings. As on the report, only what ran.
+            // ── WEBSITE COPY AND COMMUNICATIONS (v5.9.0) ─────────
+            ...(assessments.website?.copyAudit ? (() => {
+              const ca = assessments.website.copyAudit;
+              return [
+                ...secHead(`Copy audit ${ca.overall}/10`, 'Website copy and communications'),
+                body(ca.summary, 120),
+                new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: 'Central proposition: ', bold: true, size: 20, font: SANS }), new TextRun({ text: clean(ca.centralProposition), size: 20, font: SANS })] }),
+                ...ca.scores.map(sc => new Paragraph({ spacing: { after: 30 }, tabStops: [{ type: TabStopType.RIGHT, position: 4200 }], children: [
+                  new TextRun({ text: sc.label, size: 19, font: SANS, bold: ca.strongest.includes(sc.id) || ca.weakest.includes(sc.id), color: INK }),
+                  new TextRun({ text: `\t${sc.score ?? '-'} / 10`, size: 19, font: SANS, color: ca.strongest.includes(sc.id) ? POS : ca.weakest.includes(sc.id) ? INK : MUTED }),
+                ] })),
+                body(`Strongest: ${ca.strongest.map(id => ca.scores.find(x => x.id === id)?.label).filter(Boolean).join(', ')}. Weakest: ${ca.weakest.map(id => ca.scores.find(x => x.id === id)?.label).filter(Boolean).join(', ')}.`, 140),
+                ...ca.recommendations.slice(0, 5).flatMap((r, i) => [
+                  new Paragraph({ spacing: { before: 100, after: 40 }, children: [new TextRun({ text: `${i + 1}. ${clean(r.title)}`, bold: true, size: 20, font: SANS }), new TextRun({ text: `   ${r.type === 'copy' ? 'Copy' : 'Strategic'} · ${r.impact} impact`, size: 17, font: SANS, color: MUTED })] }),
+                  body(clean(r.detail), 60),
+                ]),
+                ...ca.copy.slice(0, 2).flatMap(c => [
+                  new Paragraph({ spacing: { before: 120, after: 40 }, children: [new TextRun({ text: COPY_KIND_WORDS[c.kind].toUpperCase(), bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 20 })] }),
+                  ...(c.original ? [body(`Today: ${clean(c.original)}`, 40)] : []),
+                  new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: clean(c.proposed), bold: true, size: 20, font: SANS })] }),
+                  body(clean(c.why), 80),
+                ]),
+                body('The full audit, with every dimension, the page-by-page review, competitors and what others say, is a separate document.', 120),
+              ];
+            })() : []),
             ...furtherSections.flatMap(sec => [...secHead(sec.eyebrow, sec.title), ...docxItems(sec.items)]),
 
             // ── SUSTAINABILITY NARRATIVE (framework 2.10) ─────────
@@ -9494,6 +9619,7 @@ ${content.slice(0, 8000)}`;
     'Campaign coherence',
     'Trust, reputation and relevance',
     ...(assessments.aiReputation?.engineScores ? ['How the AI engines see the brand'] : []),
+    ...(assessments.website?.copyAudit ? ['Website copy and communications'] : []),
     ...(hasOutsideIn(assessments) ? ['The view from outside'] : []),
     ...(channelsFrom(assessments) ? ['Beyond the main channels'] : []),
     'Sustainability narrative',
@@ -9691,6 +9817,20 @@ ${content.slice(0, 8000)}`;
               {scores.aiConvergence?.applies && Object.keys(scores.aiConvergence.modifiers || {}).length > 0 && (
                 <p className="dc-meta" data-field="ai-convergence-effect">Effect on the scores: {Object.entries(scores.aiConvergence.modifiers).filter(([, v]) => v).map(([a, v]) => `${ATTRIBUTES.find(x => x.id === a)?.name || a} ${v > 0 ? '+' : ''}${v}`).join(', ') || 'none'}, applied after scoring for how far the engines agree.</p>
               )}
+            </>
+          )}
+        </section>
+      )}
+
+      {/* The website copy audit (v5.9.0) */}
+      {assessments.website?.copyAudit && (
+        <section className="dc-section dc-reveal" id="copy-audit">
+          <SectionHeading order={sectionOrder} label="Website copy and communications" open={expandedSections.copyAudit}
+            onToggle={() => toggleSection('copyAudit')} />
+          {expandedSections.copyAudit && (
+            <>
+              <p className="dc-oi-intro">The Corporate Brand and Communications Audit: how well the website explains who the company is, why it matters, why it is different and why audiences should believe it, scored on twelve standard dimensions across {assessments.website.copyAudit.pagesRead} pages.</p>
+              <CopyAuditPanel a={assessments.website.copyAudit} />
             </>
           )}
         </section>
@@ -12296,7 +12436,7 @@ function ElapsedTime({ since }) {
 // heads ClientReportView actually renders, so the two cannot drift.
 const CLIENT_REPORT_SECTIONS = [
   'results at a glance', 'brand maturity', 'attribute analysis', 'brand footprint',
-  'campaign coherence', 'trust, reputation and relevance', 'how the AI engines see the brand', 'the view from outside', 'beyond the main channels', 'the sustainability narrative',
+  'campaign coherence', 'trust, reputation and relevance', 'how the AI engines see the brand', 'website copy and communications', 'the view from outside', 'beyond the main channels', 'the sustainability narrative',
   'how earned creative could help', "what this brand's audience is asking", 'the benchmark comparison', 'the conclusions',
 ];
 const CLIENT_REPORT_SECTIONS_TEXT = `${CLIENT_REPORT_SECTIONS.slice(0, -1).join(', ')} and ${CLIENT_REPORT_SECTIONS.at(-1)}`;
@@ -12430,6 +12570,7 @@ function ClientLinksModal({ assessments, profile, onClose }) {
       engineScores: src.assessments?.aiReputation?.engineScores || null,
       outsideIn: outsideInFrom(src.assessments || {}),
       channels: channelsFrom(src.assessments || {}),
+      copyAudit: src.assessments?.website?.copyAudit || null,
     });
     const { error: err } = await resetClientReportPassword({ token: link.token, payload, password: newPassword });
     if (err) setError('Reset failed: ' + err.message);
@@ -13184,8 +13325,10 @@ const channelsFrom = (a = {}) => {
   return clientChannels({ scan: s.channelsScan || null, audit: normalizeChannelsAudit(s.channelsAudit?.audit), leadersX: normalizeLeadersX(s.channelsLeadersX?.data) });
 };
 
-function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null, channels = null }) {
+function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null, channels = null, copyAudit = null }) {
   return {
+    // The website copy audit (v5.9.0).
+    copyAudit: copyAudit ? clientCopyAudit(copyAudit) : null,
     // Channels beyond the main four (v4.28.0), already whitelisted by clientChannels.
     channels: channels || null,
     // The view from outside (v4.27.0), whitelisted in src/lib/outsideIn.js.
@@ -13452,6 +13595,7 @@ function ClientReportView({ payload }) {
     ...(campaignStage ? ['Campaign coherence'] : []),
     'Trust, reputation and relevance',
     ...(payload.aiEngines ? ['How the AI engines see the brand'] : []),
+    ...(payload.copyAudit ? ['Website copy and communications'] : []),
     ...(payload.outsideIn ? ['The view from outside'] : []),
     ...(payload.channels ? ['Beyond the main channels'] : []),
     ...(scores?.sustainabilityNarrative ? ['Sustainability narrative'] : []),
@@ -13593,6 +13737,15 @@ function ClientReportView({ payload }) {
           <section className="dc-section dc-reveal" id="ai-engines">
             <SectionHeading order={clientSections} label="How the AI engines see the brand" />
             <AiEngineChart engineScores={payload.aiEngines} />
+          </section>
+        )}
+
+        {/* ── The website copy audit (v5.9.0) ── */}
+        {payload.copyAudit && (
+          <section className="dc-section dc-reveal" id="copy-audit">
+            <SectionHeading order={clientSections} label="Website copy and communications" />
+            <p className="dc-oi-intro">How well the website explains who the company is, why it matters, why it is different and why audiences should believe it, scored on twelve standard dimensions.</p>
+            <CopyAuditPanel a={payload.copyAudit} />
           </section>
         )}
 

@@ -1760,7 +1760,7 @@ function geoFor(markets = "") {
 }
 function trendsTerms(brand, competitors = []) {
   const seen = /* @__PURE__ */ new Set();
-  return [brand, ...competitors].map((t) => clip6(t, 60)).filter((t) => {
+  return [brand, ...competitors].map((t) => clip7(t, 60)).filter((t) => {
     const k = t.toLowerCase();
     if (!t || seen.has(k)) return false;
     seen.add(k);
@@ -1804,14 +1804,14 @@ function shapeTrends(body = {}, terms = [], { geo = "" } = {}) {
 function shapeRelated(rel = {}, term = "") {
   const seen = /* @__PURE__ */ new Set([String(term).toLowerCase()]);
   const keep2 = (q) => {
-    const k = clip6(q, 80).toLowerCase();
+    const k = clip7(q, 80).toLowerCase();
     if (!k || seen.has(k)) return false;
     seen.add(k);
     return true;
   };
-  const rising = (Array.isArray(rel?.rising) ? rel.rising : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip6(x.query, 80), growth: /breakout/i.test(String(x.value || "")) || Number(x.extracted_value) >= 5e3 ? "Breakout" : `+${Math.round(Number(x.extracted_value) || 0)}%` }));
-  const top = (Array.isArray(rel?.top) ? rel.top : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip6(x.query, 80), interest: Math.round(Number(x.extracted_value) || 0) }));
-  return { term: clip6(term, 60), top, rising };
+  const rising = (Array.isArray(rel?.rising) ? rel.rising : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip7(x.query, 80), growth: /breakout/i.test(String(x.value || "")) || Number(x.extracted_value) >= 5e3 ? "Breakout" : `+${Math.round(Number(x.extracted_value) || 0)}%` }));
+  const top = (Array.isArray(rel?.top) ? rel.top : []).filter((x) => keep2(x?.query)).slice(0, RELATED_MAX).map((x) => ({ query: clip7(x.query, 80), interest: Math.round(Number(x.extracted_value) || 0) }));
+  return { term: clip7(term, 60), top, rising };
 }
 function relatedLines(rel) {
   if (!rel) return [];
@@ -1899,10 +1899,10 @@ function normalizePaid(raw) {
 function paidPromptBlock({ google = null, social = null } = {}, edited = null) {
   if (!google && !social) return "";
   const parts = [];
-  if (google) parts.push(`Google ads: ${google.total ? `${google.total} in the library, ${google.active} recent, ${google.formats.text} text / ${google.formats.image} image / ${google.formats.video} video` : "none in the library"}${google.messages?.length ? `; recent text ads say: ${google.messages.map((m) => `"${clip6(m, 120)}"`).join("; ")}` : ""}.`);
-  for (const p of social?.platforms || []) parts.push(`${p.platform}: ${PAID_STATUS_WORDS[p.status].toLowerCase()}${p.messages.length ? `; messages: ${p.messages.map((m) => `"${clip6(m, 120)}"`).join("; ")}` : ""}.`);
+  if (google) parts.push(`Google ads: ${google.total ? `${google.total} in the library, ${google.active} recent, ${google.formats.text} text / ${google.formats.image} image / ${google.formats.video} video` : "none in the library"}${google.messages?.length ? `; recent text ads say: ${google.messages.map((m) => `"${clip7(m, 120)}"`).join("; ")}` : ""}.`);
+  for (const p of social?.platforms || []) parts.push(`${p.platform}: ${PAID_STATUS_WORDS[p.status].toLowerCase()}${p.messages.length ? `; messages: ${p.messages.map((m) => `"${clip7(m, 120)}"`).join("; ")}` : ""}.`);
   if (social) parts.push(`${PURPOSE_PAID_WORDS[social.purposeInPaid]}; ${FIT_WORDS[social.messageFit].toLowerCase()}${social.fitNote ? ` (${social.fitNote})` : ""}.`);
-  if (edited && !String(edited).startsWith("[Paid media")) parts.push(`The assessor corrected the read: ${clip6(edited, 1200)}`);
+  if (edited && !String(edited).startsWith("[Paid media")) parts.push(`The assessor corrected the read: ${clip7(edited, 1200)}`);
   return `PAID MEDIA (Google Ads Transparency Center, and a Perplexity read of the Meta and LinkedIn ad libraries, lighter confidence):
 ${parts.join("\n")}
 Use it for COGENT (does what the brand pays to say match what it says everywhere else?), INTENTIONAL (does the purpose survive into paid, where budget shows priorities?) and ATTENTIVE. No paid activity is not a weakness in itself; a paid story that contradicts the website is. Count it once.`;
@@ -1917,7 +1917,7 @@ For each claim (up to 15, most significant first):
 - why: one sentence on what makes it risky or safe.
 - support: what evidence the page itself shows for it (data, a standard, a certification, a link), or "none on the page".
 - fix: one sentence on how to make it safe, in plain words.
-Then: overall: high, medium or low; and summary: two sentences on the brand's claims risk overall. ${businessModel === "b2b" ? "The brand sells mainly to businesses: the EU and UK consumer rules apply less directly, but the same claims still carry reputational and investor risk; say so where it matters." : ""}${markets ? ` Its priority markets are ${clip6(markets, 120)}.` : ""}
+Then: overall: high, medium or low; and summary: two sentences on the brand's claims risk overall. ${businessModel === "b2b" ? "The brand sells mainly to businesses: the EU and UK consumer rules apply less directly, but the same claims still carry reputational and investor risk; say so where it matters." : ""}${markets ? ` Its priority markets are ${clip7(markets, 120)}.` : ""}
 If there are no environmental claims, return an empty list and say so in the summary. This is a risk screen, not legal advice.
 
 Return JSON only: {"claims":[{"quote":"","type":"","risk":"","why":"","support":"","fix":""}],"overall":"","summary":""}
@@ -1952,7 +1952,7 @@ function greenClaimsText(g, { ranAt = null } = {}) {
 function greenClaimsPromptBlock(g) {
   if (!g) return "";
   if (!g.claims.length) return "GREEN CLAIMS RISK: no environmental claims found on the pages read. For a brand whose purpose is environmental, saying little is itself a gap for VISIONARY and COGENT; otherwise neutral.";
-  return `GREEN CLAIMS RISK (screen of the website's own claims, not legal advice): ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk. ${g.claims.slice(0, 6).map((c) => `${c.risk}: "${clip6(c.quote, 100)}" (${c.why})`).join(" ")}
+  return `GREEN CLAIMS RISK (screen of the website's own claims, not legal advice): ${g.counts.high} high, ${g.counts.medium} medium, ${g.counts.low} low risk. ${g.claims.slice(0, 6).map((c) => `${c.risk}: "${clip7(c.quote, 100)}" (${c.why})`).join(" ")}
 Use it for REFLECTIVE (are the claims honest and qualified?), INTENTIONAL (is there a real plan behind targets?) and COGENT (specific and supported, or vague?), and as a reputation risk. Specific, supported claims are a strength. Count it once.`;
 }
 function clientMarketSignals({ trends = null, paid = null, greenClaims = null, accuracy = null } = {}) {
@@ -1975,13 +1975,13 @@ function clientMarketSignals({ trends = null, paid = null, greenClaims = null, a
   if (greenClaims) out.greenClaims = { counts: greenClaims.counts, overall: greenClaims.overall, summary: greenClaims.summary, claims: greenClaims.claims.map((c) => ({ quote: c.quote, type: c.type, risk: c.risk, why: c.why, fix: c.fix })) };
   return Object.keys(out).length ? out : null;
 }
-var clip6, tidy5, link3, DAY, isoDay, plural2, TRENDS_MAX_TERMS, GEOS, RELATED_MAX, categoryTermPrompt, cleanCategoryTerm, TREND_WORDS, s3, ob2, arr, PAID_STATUS, MESSAGE_FIT, PAID_SCHEMA, PAID_STATUS_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS, CLAIM_TYPES, RISK_LEVELS, normQuote, RISK_WORDS;
+var clip7, tidy5, link3, DAY, isoDay, plural2, TRENDS_MAX_TERMS, GEOS, RELATED_MAX, categoryTermPrompt, cleanCategoryTerm, TREND_WORDS, s3, ob2, arr, PAID_STATUS, MESSAGE_FIT, PAID_SCHEMA, PAID_STATUS_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS, CLAIM_TYPES, RISK_LEVELS, normQuote, RISK_WORDS;
 var init_marketSignals = __esm({
   "src/lib/marketSignals.js"() {
     init_outsideIn();
     init_aiAccuracy();
-    clip6 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
-    tidy5 = (s5, n3) => clip6(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
+    clip7 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
+    tidy5 = (s5, n3) => clip7(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
     link3 = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim()) ? String(u).trim().slice(0, 400) : "";
     DAY = 864e5;
     isoDay = (ms) => ms ? new Date(ms).toISOString().slice(0, 10) : null;
@@ -1991,7 +1991,7 @@ var init_marketSignals = __esm({
     RELATED_MAX = 8;
     categoryTermPrompt = (brand, url) => `What 2 to 4 word phrase would a buyer type into Google to find companies like ${brand} (${url}), without naming any company? Answer with the phrase only, lower case, no quotes.`;
     cleanCategoryTerm = (raw) => {
-      const t = clip6(String(raw || "").split("\n")[0].replace(/["'.]/g, ""), 60).toLowerCase();
+      const t = clip7(String(raw || "").split("\n")[0].replace(/["'.]/g, ""), 60).toLowerCase();
       return t.split(" ").length >= 1 && t.split(" ").length <= 5 && t.length >= 3 ? t : "";
     };
     TREND_WORDS = { rising: "Rising", falling: "Falling", steady: "Steady", flat: "Too little to measure" };
@@ -2105,7 +2105,7 @@ function channelRows({ scan = null, audit = null } = {}) {
 }
 function reviewRows({ scan = null, audit = null } = {}) {
   const out = [...scan?.reviews?.sites || []];
-  for (const r of audit?.reviewSites || []) if (!out.some((o) => norm2(o.site) === norm2(r.site))) out.push({ site: r.site, rating: r.rating, count: r.count, url: r.url, praise: r.praise, complaints: r.complaints });
+  for (const r of audit?.reviewSites || []) if (!out.some((o) => norm3(o.site) === norm3(r.site))) out.push({ site: r.site, rating: r.rating, count: r.count, url: r.url, praise: r.praise, complaints: r.complaints });
   return out.slice(0, 6);
 }
 function channelsText({ scan = null, audit = null, leadersX = null } = {}, { ranAt = null } = {}) {
@@ -2144,7 +2144,7 @@ function channelsText({ scan = null, audit = null, leadersX = null } = {}, { ran
   const nl = scan?.newsletter;
   if (nl?.items?.length) {
     lines.push(`${nl.kind === "newsletter" ? "NEWSLETTER" : "BLOG"}: LATEST ISSUES`);
-    nl.items.slice(0, 5).forEach((i) => lines.push(`- ${i.date || "undated"}: ${i.title}${i.summary ? `. ${clip7(i.summary, 160)}` : ""}`));
+    nl.items.slice(0, 5).forEach((i) => lines.push(`- ${i.date || "undated"}: ${i.title}${i.summary ? `. ${clip8(i.summary, 160)}` : ""}`));
     lines.push("");
   } else if (audit?.newsletter?.exists) {
     const n3 = audit.newsletter;
@@ -2189,7 +2189,7 @@ function channelsPromptBlock({ scan = null, audit = null, leadersX = null } = {}
   if (rows.length) out.push(rows.map(describeRow).join("; ") + ".");
   if (leaders.length) out.push(`Leaders: ${leaders.map((l) => `${l.name}${l.role ? ` (${l.role})` : ""} talks about the purpose ${l.purposeTalk === "unknown" ? "(not confirmed)" : l.purposeTalk}${l.x ? `, on X as ${l.x.handle}` : ""}${l.appearances.length ? `, ${plural3(l.appearances.length, "appearance")} found` : ""}`).join("; ")}.`);
   if (reviews.length) out.push(`Reviews: ${reviews.map((r) => `${r.site} ${r.rating}/5${r.count != null ? ` (${r.count})` : ""}`).join("; ")}.`);
-  if (editedText && !editedText.startsWith(AUTO_PREFIX)) out.push(`The assessor corrected the read: ${clip7(editedText, 1500)}`);
+  if (editedText && !editedText.startsWith(AUTO_PREFIX)) out.push(`The assessor corrected the read: ${clip8(editedText, 1500)}`);
   out.push("Use it for ATTENTIVE (does the brand show up and listen where its audiences are?), COGENT (one story across every channel?), VISIONARY and INTENTIONAL (do the leaders carry the purpose in their own voice?), AWARE (what customers, engineers and investors say in reviews and on Hacker News) and AWAKE (is the brand part of its category's conversation?). An absent channel is a gap only where the brand's audience is there; TikTok, Facebook and Threads come from search and are lighter evidence. Count each finding once with the social analysis.");
   return out.join("\n");
 }
@@ -2206,15 +2206,15 @@ function clientChannels({ scan = null, audit = null, leadersX = null } = {}) {
   const reviews = reviewRows({ scan, audit }).map((r) => ({ site: r.site, rating: r.rating, count: r.count }));
   return rows.length || leaders.length || reviews.length ? { rows, leaders, reviews } : null;
 }
-var clip7, tidy6, link4, DAY2, norm2, num2, plural3, AUTO_PREFIX, STATUS_WORDS, s4, ob3, arr2, PURPOSE_TALK, PLATFORM_STATUS, CHANNELS_SCHEMA, PLATFORM_ORDER, LEADERS_X_SCHEMA, surname, describeRow, PURPOSE_WORDS;
+var clip8, tidy6, link4, DAY2, norm3, num2, plural3, AUTO_PREFIX, STATUS_WORDS, s4, ob3, arr2, PURPOSE_TALK, PLATFORM_STATUS, CHANNELS_SCHEMA, PLATFORM_ORDER, LEADERS_X_SCHEMA, surname, describeRow, PURPOSE_WORDS;
 var init_channels = __esm({
   "src/lib/channels.js"() {
     init_outsideIn();
-    clip7 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
-    tidy6 = (s5, n3) => clip7(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
+    clip8 = (s5, n3) => String(s5 ?? "").replace(/\s+/g, " ").trim().slice(0, n3);
+    tidy6 = (s5, n3) => clip8(String(s5 ?? "").replace(/[—–]/g, "-"), n3);
     link4 = (u) => /^https?:\/\/\S+$/i.test(String(u || "").trim()) ? String(u).trim().slice(0, 400) : "";
     DAY2 = 864e5;
-    norm2 = (s5) => String(s5 || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+    norm3 = (s5) => String(s5 || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
     num2 = (v) => {
       if (typeof v === "number" && Number.isFinite(v)) return v;
       const m = String(v ?? "").replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([kKmM])?/);
@@ -2248,7 +2248,7 @@ var init_channels = __esm({
       leaders: arr2(ob3({ name: s4, role: s4, handle: s4, postsLast90: s4, themes: arr2(s4), purposeTalk: { type: "string", enum: PURPOSE_TALK }, engagement: s4, examples: arr2(ob3({ text: s4, url: s4, date: s4 })), note: s4 })),
       summary: s4
     });
-    surname = (n3) => norm2(n3).split(" ").pop();
+    surname = (n3) => norm3(n3).split(" ").pop();
     describeRow = (r) => `${r.label}: ${STATUS_WORDS[r.status] || r.status}${r.figure != null ? `, ${r.figure.toLocaleString("en-US")} ${r.figureLabel}` : ""}${r.last ? `, last ${r.last}` : ""}${r.note ? `. ${r.note}` : ""} (${r.source})`;
     PURPOSE_WORDS = { often: "Often", sometimes: "Sometimes", rarely: "Rarely", never: "Never", unknown: "Not confirmed" };
   }
@@ -26686,12 +26686,12 @@ Rules for this read:
 function parseThesis(raw) {
   if (!raw || typeof raw !== "object") return null;
   const present = raw.present !== false;
-  const out = { present, summary: clean3(raw.summary, 600), tenets: {}, progress: null, voice: null, verdict: null };
+  const out = { present, summary: clean4(raw.summary, 600), tenets: {}, progress: null, voice: null, verdict: null };
   if (!present) return out;
   for (const t of THESIS_TENETS) {
     const e = raw.tenets?.[t.id];
     const level = THESIS_LEVELS.some((l) => l.id === e?.level) ? e.level : null;
-    out.tenets[t.id] = level ? { level, reason: clean3(e.reason, 240) } : null;
+    out.tenets[t.id] = level ? { level, reason: clean4(e.reason, 240) } : null;
   }
   out.progress = PROGRESS_LEVELS.includes(raw.progress) ? raw.progress : null;
   out.voice = VOICE_LEVELS.includes(raw.voice) ? raw.voice : null;
@@ -26707,7 +26707,7 @@ function thesisTextRows(thesis) {
     tenets: THESIS_TENETS.map((t) => ({ name: t.name, level: levelLabel(thesis.tenets?.[t.id]?.level), reason: thesis.tenets?.[t.id]?.reason || "" }))
   };
 }
-var THESIS_NAME, THESIS_STATEMENT, THESIS_TENETS, THESIS_LEVELS, PROGRESS_LEVELS, VOICE_LEVELS, VERDICTS2, THESIS_SCHEMA, clean3, levelLabel;
+var THESIS_NAME, THESIS_STATEMENT, THESIS_TENETS, THESIS_LEVELS, PROGRESS_LEVELS, VOICE_LEVELS, VERDICTS2, THESIS_SCHEMA, clean4, levelLabel;
 var init_thesis = __esm({
   "src/data/thesis.js"() {
     THESIS_NAME = "Sustainability narrative";
@@ -26777,7 +26777,7 @@ var init_thesis = __esm({
 ${THESIS_TENETS.map((t) => `      "${t.id}": { "level": "buried|surfacing|breaking", "reason": "Under 25 words, naming the evidence." }`).join(",\n")}
     }
   }`;
-    clean3 = (v, n3) => String(v || "").trim().slice(0, n3);
+    clean4 = (v, n3) => String(v || "").trim().slice(0, n3);
     levelLabel = (id) => THESIS_LEVELS.find((l) => l.id === id)?.label || "Not rated";
   }
 });
@@ -26809,9 +26809,9 @@ function pickAboutLinks(links, homeUrl, { max: max2 = 3 } = {}) {
     } catch {
       return;
     }
-    if (!/^https?:$/.test(u.protocol) || hostKey(u.hostname) !== hostKey(home.hostname)) return;
+    if (!/^https?:$/.test(u.protocol) || hostKey2(u.hostname) !== hostKey2(home.hostname)) return;
     const path = u.pathname.toLowerCase().replace(/\/$/, "");
-    if (!path || path === homeKey.toLowerCase() || SKIP.test(path)) return;
+    if (!path || path === homeKey.toLowerCase() || SKIP2.test(path)) return;
     if (path.split("/").filter(Boolean).length > 2) return;
     const text = String(l.text || "").toLowerCase();
     let byText = 0;
@@ -26838,7 +26838,7 @@ function aboutNote(about) {
 How the pages were chosen: ${about.via === "guessed" ? "the homepage returned no links, so common addresses were tried; any that did not load or returned an error page were left out and are not evidence of anything." : "by following the links the site itself shows, not by guessing addresses."}
 Do not infer a broken link, a missing page or a functional failure from an address that is not listed here. About content can sit under any name (Our story, Mission, Company, Who we are) or on the homepage. Report a broken link only where the evidence shows the site itself linking to a page that fails.`;
 }
-var ABOUT_TERMS, PATH_TERMS, SKIP, hostKey;
+var ABOUT_TERMS, PATH_TERMS, SKIP2, hostKey2;
 var init_aboutContent = __esm({
   "src/lib/aboutContent.js"() {
     ABOUT_TERMS = [
@@ -26864,8 +26864,8 @@ var init_aboutContent = __esm({
       [/\/(mission|purpose|vision|values|history|story|leadership|team|our-team|approach|why-us)(\/|$)/, 6],
       [/\/(impact|sustainability)(\/|$)/, 2]
     ];
-    SKIP = /\/(blog|news|press|media|events?|careers?|jobs|contact|login|log-in|sign-?in|sign-?up|account|cart|checkout|privacy|terms|legal|cookies?|search|tag|category|author|wp-|feed)(\/|$)|\.(pdf|jpe?g|png|gif|svg|zip|docx?|xlsx?)$/i;
-    hostKey = (h) => String(h || "").toLowerCase().replace(/^www\./, "");
+    SKIP2 = /\/(blog|news|press|media|events?|careers?|jobs|contact|login|log-in|sign-?in|sign-?up|account|cart|checkout|privacy|terms|legal|cookies?|search|tag|category|author|wp-|feed)(\/|$)|\.(pdf|jpe?g|png|gif|svg|zip|docx?|xlsx?)$/i;
+    hostKey2 = (h) => String(h || "").toLowerCase().replace(/^www\./, "");
   }
 });
 
@@ -27175,8 +27175,8 @@ var require_BufferList = __commonJS({
     })();
     if (util2 && util2.inspect && util2.inspect.custom) {
       module.exports.prototype[util2.inspect.custom] = function() {
-        var obj3 = util2.inspect({ length: this.length });
-        return this.constructor.name + " " + obj3;
+        var obj4 = util2.inspect({ length: this.length });
+        return this.constructor.name + " " + obj4;
       };
     }
   }
@@ -27287,8 +27287,8 @@ var require_stream_writable = __commonJS({
     function _uint8ArrayToBuffer(chunk) {
       return Buffer2.from(chunk);
     }
-    function _isUint8Array(obj3) {
-      return Buffer2.isBuffer(obj3) || obj3 instanceof OurUint8Array;
+    function _isUint8Array(obj4) {
+      return Buffer2.isBuffer(obj4) || obj4 instanceof OurUint8Array;
     }
     var destroyImpl = require_destroy();
     util2.inherits(Writable, Stream);
@@ -27703,9 +27703,9 @@ var require_stream_duplex = __commonJS({
   "node_modules/readable-stream/lib/_stream_duplex.js"(exports, module) {
     "use strict";
     var pna = require_process_nextick_args();
-    var objectKeys = Object.keys || function(obj3) {
+    var objectKeys = Object.keys || function(obj4) {
       var keys2 = [];
-      for (var key in obj3) {
+      for (var key in obj4) {
         keys2.push(key);
       }
       return keys2;
@@ -28033,8 +28033,8 @@ var require_stream_readable = __commonJS({
     function _uint8ArrayToBuffer(chunk) {
       return Buffer2.from(chunk);
     }
-    function _isUint8Array(obj3) {
-      return Buffer2.isBuffer(obj3) || obj3 instanceof OurUint8Array;
+    function _isUint8Array(obj4) {
+      return Buffer2.isBuffer(obj4) || obj4 instanceof OurUint8Array;
     }
     var util2 = Object.create(require_util());
     util2.inherits = require_inherits();
@@ -28627,19 +28627,19 @@ var require_stream_readable = __commonJS({
       var ret = p.data;
       n3 -= ret.length;
       while (p = p.next) {
-        var str3 = p.data;
-        var nb = n3 > str3.length ? str3.length : n3;
-        if (nb === str3.length) ret += str3;
-        else ret += str3.slice(0, n3);
+        var str4 = p.data;
+        var nb = n3 > str4.length ? str4.length : n3;
+        if (nb === str4.length) ret += str4;
+        else ret += str4.slice(0, n3);
         n3 -= nb;
         if (n3 === 0) {
-          if (nb === str3.length) {
+          if (nb === str4.length) {
             ++c;
             if (p.next) list2.head = p.next;
             else list2.head = list2.tail = null;
           } else {
             list2.head = p;
-            p.data = str3.slice(nb);
+            p.data = str4.slice(nb);
           }
           break;
         }
@@ -29009,8 +29009,8 @@ var require_nodejsUtils = __commonJS({
       isBuffer: function(b) {
         return Buffer.isBuffer(b);
       },
-      isStream: function(obj3) {
-        return obj3 && typeof obj3.on === "function" && typeof obj3.pause === "function" && typeof obj3.resume === "function";
+      isStream: function(obj4) {
+        return obj4 && typeof obj4.on === "function" && typeof obj4.pause === "function" && typeof obj4.resume === "function";
       }
     };
   }
@@ -29236,11 +29236,11 @@ var require_lib2 = __commonJS({
       }
       return self2;
     };
-    function getThen(obj3) {
-      var then = obj3 && obj3.then;
-      if (obj3 && (typeof obj3 === "object" || typeof obj3 === "function") && typeof then === "function") {
+    function getThen(obj4) {
+      var then = obj4 && obj4.then;
+      if (obj4 && (typeof obj4 === "object" || typeof obj4 === "function") && typeof then === "function") {
         return function appyThen() {
-          then.apply(obj3, arguments);
+          then.apply(obj4, arguments);
         };
       }
     }
@@ -29533,14 +29533,14 @@ var require_utils = __commonJS({
     var nodejsUtils = require_nodejsUtils();
     var external = require_external();
     require_setImmediate();
-    function string2binary(str3) {
+    function string2binary(str4) {
       var result = null;
       if (support.uint8array) {
-        result = new Uint8Array(str3.length);
+        result = new Uint8Array(str4.length);
       } else {
-        result = new Array(str3.length);
+        result = new Array(str4.length);
       }
-      return stringToArrayLike(str3, result);
+      return stringToArrayLike(str4, result);
     }
     exports.newBlob = function(part, type2) {
       exports.checkSupport("blob");
@@ -29562,9 +29562,9 @@ var require_utils = __commonJS({
     function identity(input) {
       return input;
     }
-    function stringToArrayLike(str3, array) {
-      for (var i = 0; i < str3.length; ++i) {
-        array[i] = str3.charCodeAt(i) & 255;
+    function stringToArrayLike(str4, array) {
+      for (var i = 0; i < str4.length; ++i) {
+        array[i] = str4.charCodeAt(i) & 255;
       }
       return array;
     }
@@ -29777,10 +29777,10 @@ var require_utils = __commonJS({
     };
     exports.MAX_VALUE_16BITS = 65535;
     exports.MAX_VALUE_32BITS = -1;
-    exports.pretty = function(str3) {
+    exports.pretty = function(str4) {
       var res = "", code, i;
-      for (i = 0; i < (str3 || "").length; i++) {
-        code = str3.charCodeAt(i);
+      for (i = 0; i < (str4 || "").length; i++) {
+        code = str4.charCodeAt(i);
         res += "\\x" + (code < 16 ? "0" : "") + code.toString(16).toUpperCase();
       }
       return res;
@@ -30090,12 +30090,12 @@ var require_utf8 = __commonJS({
     }
     var i;
     _utf8len[254] = _utf8len[254] = 1;
-    var string2buf = function(str3) {
-      var buf, c, c2, m_pos, i2, str_len = str3.length, buf_len = 0;
+    var string2buf = function(str4) {
+      var buf, c, c2, m_pos, i2, str_len = str4.length, buf_len = 0;
       for (m_pos = 0; m_pos < str_len; m_pos++) {
-        c = str3.charCodeAt(m_pos);
+        c = str4.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str3.charCodeAt(m_pos + 1);
+          c2 = str4.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -30109,9 +30109,9 @@ var require_utf8 = __commonJS({
         buf = new Array(buf_len);
       }
       for (i2 = 0, m_pos = 0; i2 < buf_len; m_pos++) {
-        c = str3.charCodeAt(m_pos);
+        c = str4.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str3.charCodeAt(m_pos + 1);
+          c2 = str4.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -30195,11 +30195,11 @@ var require_utf8 = __commonJS({
       }
       return utils2.applyFromCharCode(utf16buf);
     };
-    exports.utf8encode = function utf8encode(str3) {
+    exports.utf8encode = function utf8encode(str4) {
       if (support.nodebuffer) {
-        return nodejsUtils.newBufferFrom(str3, "utf-8");
+        return nodejsUtils.newBufferFrom(str4, "utf-8");
       }
-      return string2buf(str3);
+      return string2buf(str4);
     };
     exports.utf8decode = function utf8decode(buf) {
       if (support.nodebuffer) {
@@ -30608,11 +30608,11 @@ var require_crc32 = __commonJS({
       }
       return crc ^ -1;
     }
-    function crc32str(crc, str3, len, pos) {
+    function crc32str(crc, str4, len, pos) {
       var t = crcTable, end = pos + len;
       crc = crc ^ -1;
       for (var i = pos; i < end; i++) {
-        crc = crc >>> 8 ^ t[(crc ^ str3.charCodeAt(i)) & 255];
+        crc = crc >>> 8 ^ t[(crc ^ str4.charCodeAt(i)) & 255];
       }
       return crc ^ -1;
     }
@@ -30840,10 +30840,10 @@ var require_common = __commonJS({
   "node_modules/jszip/node_modules/pako/lib/utils/common.js"(exports) {
     "use strict";
     var TYPED_OK = typeof Uint8Array !== "undefined" && typeof Uint16Array !== "undefined" && typeof Int32Array !== "undefined";
-    function _has(obj3, key) {
-      return Object.prototype.hasOwnProperty.call(obj3, key);
+    function _has(obj4, key) {
+      return Object.prototype.hasOwnProperty.call(obj4, key);
     }
-    exports.assign = function(obj3) {
+    exports.assign = function(obj4) {
       var sources = Array.prototype.slice.call(arguments, 1);
       while (sources.length) {
         var source = sources.shift();
@@ -30855,11 +30855,11 @@ var require_common = __commonJS({
         }
         for (var p in source) {
           if (_has(source, p)) {
-            obj3[p] = source[p];
+            obj4[p] = source[p];
           }
         }
       }
-      return obj3;
+      return obj4;
     };
     exports.shrinkBuf = function(buf, size) {
       if (buf.length === size) {
@@ -31809,7 +31809,7 @@ var require_deflate = __commonJS({
     }
     function fill_window(s5) {
       var _w_size = s5.w_size;
-      var p, n3, m, more, str3;
+      var p, n3, m, more, str4;
       do {
         more = s5.window_size - s5.lookahead - s5.strstart;
         if (s5.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD)) {
@@ -31837,14 +31837,14 @@ var require_deflate = __commonJS({
         n3 = read_buf(s5.strm, s5.window, s5.strstart + s5.lookahead, more);
         s5.lookahead += n3;
         if (s5.lookahead + s5.insert >= MIN_MATCH) {
-          str3 = s5.strstart - s5.insert;
-          s5.ins_h = s5.window[str3];
-          s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str3 + 1]) & s5.hash_mask;
+          str4 = s5.strstart - s5.insert;
+          s5.ins_h = s5.window[str4];
+          s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str4 + 1]) & s5.hash_mask;
           while (s5.insert) {
-            s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str3 + MIN_MATCH - 1]) & s5.hash_mask;
-            s5.prev[str3 & s5.w_mask] = s5.head[s5.ins_h];
-            s5.head[s5.ins_h] = str3;
-            str3++;
+            s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str4 + MIN_MATCH - 1]) & s5.hash_mask;
+            s5.prev[str4 & s5.w_mask] = s5.head[s5.ins_h];
+            s5.head[s5.ins_h] = str4;
+            str4++;
             s5.insert--;
             if (s5.lookahead + s5.insert < MIN_MATCH) {
               break;
@@ -32620,7 +32620,7 @@ var require_deflate = __commonJS({
     function deflateSetDictionary(strm, dictionary) {
       var dictLength = dictionary.length;
       var s5;
-      var str3, n3;
+      var str4, n3;
       var wrap;
       var avail;
       var next;
@@ -32658,15 +32658,15 @@ var require_deflate = __commonJS({
       strm.input = dictionary;
       fill_window(s5);
       while (s5.lookahead >= MIN_MATCH) {
-        str3 = s5.strstart;
+        str4 = s5.strstart;
         n3 = s5.lookahead - (MIN_MATCH - 1);
         do {
-          s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str3 + MIN_MATCH - 1]) & s5.hash_mask;
-          s5.prev[str3 & s5.w_mask] = s5.head[s5.ins_h];
-          s5.head[s5.ins_h] = str3;
-          str3++;
+          s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str4 + MIN_MATCH - 1]) & s5.hash_mask;
+          s5.prev[str4 & s5.w_mask] = s5.head[s5.ins_h];
+          s5.head[s5.ins_h] = str4;
+          str4++;
         } while (--n3);
-        s5.strstart = str3;
+        s5.strstart = str4;
         s5.lookahead = MIN_MATCH - 1;
         fill_window(s5);
       }
@@ -32717,12 +32717,12 @@ var require_strings = __commonJS({
     }
     var q;
     _utf8len[254] = _utf8len[254] = 1;
-    exports.string2buf = function(str3) {
-      var buf, c, c2, m_pos, i, str_len = str3.length, buf_len = 0;
+    exports.string2buf = function(str4) {
+      var buf, c, c2, m_pos, i, str_len = str4.length, buf_len = 0;
       for (m_pos = 0; m_pos < str_len; m_pos++) {
-        c = str3.charCodeAt(m_pos);
+        c = str4.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str3.charCodeAt(m_pos + 1);
+          c2 = str4.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -32732,9 +32732,9 @@ var require_strings = __commonJS({
       }
       buf = new utils2.Buf8(buf_len);
       for (i = 0, m_pos = 0; i < buf_len; m_pos++) {
-        c = str3.charCodeAt(m_pos);
+        c = str4.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str3.charCodeAt(m_pos + 1);
+          c2 = str4.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -32773,10 +32773,10 @@ var require_strings = __commonJS({
     exports.buf2binstring = function(buf) {
       return buf2binstring(buf, buf.length);
     };
-    exports.binstring2buf = function(str3) {
-      var buf = new utils2.Buf8(str3.length);
+    exports.binstring2buf = function(str4) {
+      var buf = new utils2.Buf8(str4.length);
       for (var i = 0, len = buf.length; i < len; i++) {
-        buf[i] = str3.charCodeAt(i);
+        buf[i] = str4.charCodeAt(i);
       }
       return buf;
     };
@@ -35674,9 +35674,9 @@ var require_object = __commonJS({
               return !file.dir && regexp.test(relativePath);
             });
           } else {
-            var obj3 = this.files[this.root + name];
-            if (obj3 && !obj3.dir) {
-              return obj3;
+            var obj4 = this.files[this.root + name];
+            if (obj4 && !obj4.dir) {
+              return obj4;
             } else {
               return null;
             }
@@ -36945,9 +36945,9 @@ function parseSubtopics(raw, brandName = "", max2 = 5) {
   const parsed = jsonFrom(raw);
   const brand = normQ(brandName);
   const seen = /* @__PURE__ */ new Set();
-  const subtopics = (Array.isArray(parsed.subtopics) ? parsed.subtopics : []).map((s5) => ({ name: clean4(s5?.name, 60), query: clean4(s5?.query, 120) })).filter((s5) => s5.query && s5.name).filter((s5) => !brand || !normQ(s5.query).includes(brand)).filter((s5) => !seen.has(normQ(s5.query)) && seen.add(normQ(s5.query))).slice(0, max2);
+  const subtopics = (Array.isArray(parsed.subtopics) ? parsed.subtopics : []).map((s5) => ({ name: clean5(s5?.name, 60), query: clean5(s5?.query, 120) })).filter((s5) => s5.query && s5.name).filter((s5) => !brand || !normQ(s5.query).includes(brand)).filter((s5) => !seen.has(normQ(s5.query)) && seen.add(normQ(s5.query))).slice(0, max2);
   if (!subtopics.length) throw new Error("No usable subtopics came back.");
-  return { niche: clean4(parsed.niche || parsed.category, 90).replace(/[.\s]+$/, ""), subtopics, markets: Array.isArray(parsed.markets) ? parsed.markets : [] };
+  return { niche: clean5(parsed.niche || parsed.category, 90).replace(/[.\s]+$/, ""), subtopics, markets: Array.isArray(parsed.markets) ? parsed.markets : [] };
 }
 async function serpCall(params, fetchImpl) {
   const qs = new URLSearchParams({ gl: AQ_LOCATION.gl, hl: AQ_LOCATION.hl, ...params });
@@ -36964,11 +36964,11 @@ async function harvestQuestions(subtopics, { fetchImpl, mode = "full" } = {}) {
   const failures = [];
   let searches = 0;
   const add = (q, subtopic, depth) => {
-    const text = clean4(q?.question, 200);
+    const text = clean5(q?.question, 200);
     const key = normQ(text);
     if (!text || seen.has(key) || questions.length >= m.maxQuestions) return null;
     seen.add(key);
-    const entry = { id: `q${questions.length + 1}`, question: text, subtopic, depth, snippet: clean4(q?.snippet, 280), source: clean4(q?.source, 80), link: String(q?.link || "").slice(0, 300) };
+    const entry = { id: `q${questions.length + 1}`, question: text, subtopic, depth, snippet: clean5(q?.snippet, 280), source: clean5(q?.source, 80), link: String(q?.link || "").slice(0, 300) };
     questions.push(entry);
     return { ...entry, token: q?.token || null };
   };
@@ -37040,14 +37040,14 @@ function parseIdeas(raw, harvest, mode = "full") {
   const ids = new Set(harvest.questions.map((q) => q.id));
   const titles = /* @__PURE__ */ new Set();
   return (Array.isArray(parsed.ideas) ? parsed.ideas : []).map((i) => ({
-    title: clean4(i?.title, 120),
+    title: clean5(i?.title, 120),
     // Real questions only. An idea with none left is dropped below.
     questionIds: [...new Set((Array.isArray(i?.questionIds) ? i.questionIds : []).map((x) => String(x).trim()).filter((x) => ids.has(x)))].slice(0, 3),
     gap: GAPS.includes(i?.gap) ? i.gap : "thin",
     format: FORMATS.find((f) => f.toLowerCase() === String(i?.format || "").trim().toLowerCase()) || "Article",
-    channel: clean4(i?.channel, 40),
+    channel: clean5(i?.channel, 40),
     attribute: ATTR_IDS.includes(String(i?.attribute || "").trim().toUpperCase()) ? String(i.attribute).trim().toUpperCase() : null,
-    why: clean4(i?.why, 220),
+    why: clean5(i?.why, 220),
     earnedCreative: i?.earnedCreative === true
   })).filter((i) => i.title && i.questionIds.length).filter((i) => !titles.has(i.title.toLowerCase()) && titles.add(i.title.toLowerCase())).sort((a, b) => GAP_ORDER[a.gap] - GAP_ORDER[b.gap]).slice(0, m.maxIdeas);
 }
@@ -37217,7 +37217,7 @@ async function buildIdeasWorkbook(brand, record, exportedAt = /* @__PURE__ */ ne
   zip.file("xl/worksheets/sheet2.xml", sheet(qCols, qXml, 1));
   return { zip, rows, filename: ideasFilename(brand, exportedAt) };
 }
-var AQ_VERSION, AQ_LOCATION, AQ_MODES, searchBudget, GAPS, GAP_LABEL, aqSource, FORMATS, AQ_COPY, clean4, normQ, ATTR_IDS, attrName, jsonFrom, brandLine, pagesBlock, MULTI_MARKET_STAGES, GL_CODES, isMultiMarket, NotConfiguredError, GAP_ORDER, introFor, IDEA_COLUMNS, ideasFilename;
+var AQ_VERSION, AQ_LOCATION, AQ_MODES, searchBudget, GAPS, GAP_LABEL, aqSource, FORMATS, AQ_COPY, clean5, normQ, ATTR_IDS, attrName, jsonFrom, brandLine, pagesBlock, MULTI_MARKET_STAGES, GL_CODES, isMultiMarket, NotConfiguredError, GAP_ORDER, introFor, IDEA_COLUMNS, ideasFilename;
 var init_audienceQuestions = __esm({
   "src/lib/audienceQuestions.js"() {
     init_rubric();
@@ -37248,7 +37248,7 @@ var init_audienceQuestions = __esm({
       notConfigured: "Audience questions need the SerpApi key. Add SERPAPI_API_KEY in Vercel and redeploy.",
       none: "Google returned too few questions about this niche to build ideas on. Nothing has been invented to fill the gap."
     };
-    clean4 = (v, n3 = 300) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
+    clean5 = (v, n3 = 300) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
     normQ = (q) => String(q || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
     ATTR_IDS = ATTRIBUTES.map((a) => a.id);
     attrName = (id) => ATTRIBUTES.find((a) => a.id === id)?.name || id;
@@ -37300,8 +37300,8 @@ ${t.length > cap ? `${t.slice(0, cap)}... [truncated]` : t}`;
 
 // src/lib/searchEvidence.js
 function classifySuggestion(text, brand) {
-  const t = ` ${norm3(text)} `;
-  const rest = ` ${norm3(String(text || "").replace(new RegExp(String(brand || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), ""))} `;
+  const t = ` ${norm4(text)} `;
+  const rest = ` ${norm4(String(text || "").replace(new RegExp(String(brand || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), ""))} `;
   const hay = rest.trim() ? rest : t;
   for (const group of ["concern", "evaluation", "engagement"]) {
     if (AUTOCOMPLETE_GROUPS[group].some((w) => hay.includes(` ${w} `))) return group;
@@ -37651,7 +37651,7 @@ COUNT EACH PIECE OF EVIDENCE ONCE. Google News covers the same ground as the ear
 A signal not listed was not available and is unknown.
 ${lines.map((l) => `- ${l.fact} ${l.guide}`).join("\n")}`;
 }
-var SEARCH_VERSION, AIO_FOLLOWUPS_MAX, AUTOCOMPLETE_GROUPS, norm3, domainOf, sameSite, TIERS, ANGLES2, dayMs, normTitle, MARKET_NAME, marketName, listOf2, BEARS, STEP_SIGNALS, gatheredOn, MEASURED_PREFIX, isMeasuredText;
+var SEARCH_VERSION, AIO_FOLLOWUPS_MAX, AUTOCOMPLETE_GROUPS, norm4, domainOf, sameSite, TIERS, ANGLES2, dayMs, normTitle, MARKET_NAME, marketName, listOf2, BEARS, STEP_SIGNALS, gatheredOn, MEASURED_PREFIX, isMeasuredText;
 var init_searchEvidence = __esm({
   "src/lib/searchEvidence.js"() {
     init_audienceQuestions();
@@ -37662,7 +37662,7 @@ var init_searchEvidence = __esm({
       evaluation: ["review", "reviews", "vs", "versus", "alternative", "alternatives", "pricing", "price", "prices", "cost", "worth it", "legit", "comparison"],
       engagement: ["careers", "career", "jobs", "job", "login", "log in", "app", "stock", "investor", "investors", "investor relations", "customer service", "contact", "phone number"]
     };
-    norm3 = (s5) => String(s5 || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    norm4 = (s5) => String(s5 || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
     domainOf = (url) => {
       try {
         return new URL(/^https?:/i.test(url) ? url : `https://${url}`).hostname.replace(/^www\./, "").toLowerCase();
@@ -37674,7 +37674,7 @@ var init_searchEvidence = __esm({
     TIERS = ["national", "business", "trade", "local", "syndicated"];
     ANGLES2 = ["announcement", "feature", "opinion", "mention"];
     dayMs = 864e5;
-    normTitle = (t) => norm3(t).split(" ").slice(0, 12).join(" ");
+    normTitle = (t) => norm4(t).split(" ").slice(0, 12).join(" ");
     MARKET_NAME = { us: "United States", gb: "United Kingdom", ca: "Canada", au: "Australia", de: "Germany", fr: "France", jp: "Japan", in: "India" };
     marketName = (gl) => MARKET_NAME[gl] || gl.toUpperCase();
     listOf2 = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
@@ -37815,7 +37815,7 @@ ${NO_INVENTION}
 Compact factual notes under those headings. No recommendations. Under 550 words.`;
 }
 async function scrapePage(url, fetchImpl) {
-  const r = await fetchImpl(`/api/scrape?url=${encodeURIComponent(url)}&maxChars=${PAGE_CHARS}&links=1`);
+  const r = await fetchImpl(`/api/scrape?url=${encodeURIComponent(url)}&maxChars=${PAGE_CHARS2}&links=1`);
   const body = await r.json().catch(() => ({}));
   if (!r.ok || !body.text) throw new Error(body.error || `Could not read ${url}`);
   const notFound = body.notFound ?? looksNotFound({ title: body.title, text: body.text });
@@ -37835,8 +37835,8 @@ async function gatherWebsite(input, fetchImpl) {
     if (res.status !== "fulfilled") continue;
     const page = res.value;
     if (page.notFound) continue;
-    if (samePage(page.text, homePage.text)) continue;
-    if (kept.some((k) => samePage(k.text, page.text))) continue;
+    if (samePage2(page.text, homePage.text)) continue;
+    if (kept.some((k) => samePage2(k.text, page.text))) continue;
     kept.push(page);
   }
   const about = kept.length ? { found: "page", url: kept[0].url, via, linkText: kept[0].linkText || null } : { found: homepageHasAbout(homePage.text) ? "homepage" : "none", url: homePage.url, via, linkText: null };
@@ -37941,7 +37941,7 @@ function buildTeaserScoringPrompt(input, evidence) {
   const s5 = evidence?.sources || {};
   const sitePages = s5.website?.status === "ok" ? s5.website.pages.filter((p, i) => i === 0 || !looksNotFound({ text: p.text })) : [];
   const pages = sitePages.length ? sitePages.map((p) => `[${p.url}]
-${trimTo(p.text, PAGE_CHARS)}`).join("\n\n") : null;
+${trimTo(p.text, PAGE_CHARS2)}`).join("\n\n") : null;
   const about = s5.website?.about || (sitePages.length ? { found: sitePages.length > 1 ? "page" : "none", url: sitePages[1]?.url || sitePages[0].url, via: "guessed", linkText: null } : null);
   const context = String(input.context || "").trim();
   return `You are producing an INDICATIVE teaser read of ${input.brandName} against the Conscious Compass Framework v${FRAMEWORK_VERSION}. ${brandLine2(input)}
@@ -38261,7 +38261,7 @@ function makeTeaserClientPayload(record) {
     frameworkVersion: r.frameworkVersion
   };
 }
-var TEASER_VERSION, isCurrentMethod, TEASER_SOURCES, SUSTAINABILITY_SOURCE, isCso, MIN_SOURCES_TO_SCORE, SECONDARY_PATHS, PAGE_CHARS, SEARCH_CHARS, NO_INVENTION, brandLine2, trimTo, samePage, KEPT_WHOLE, EXTRA_TEASER_SOURCES, siteTextOf, SERVICE_CATALOGUE, findService, serviceMenu, sourceBlock, CONFIDENCE, LENS_TAGS, lensTag;
+var TEASER_VERSION, isCurrentMethod, TEASER_SOURCES, SUSTAINABILITY_SOURCE, isCso, MIN_SOURCES_TO_SCORE, SECONDARY_PATHS, PAGE_CHARS2, SEARCH_CHARS, NO_INVENTION, brandLine2, trimTo, samePage2, KEPT_WHOLE, EXTRA_TEASER_SOURCES, siteTextOf, SERVICE_CATALOGUE, findService, serviceMenu, sourceBlock, CONFIDENCE, LENS_TAGS, lensTag;
 var init_teaser = __esm({
   "src/lib/teaser.js"() {
     init_aboutContent();
@@ -38291,7 +38291,7 @@ var init_teaser = __esm({
     isCso = (input) => input?.audience === "cso";
     MIN_SOURCES_TO_SCORE = 3;
     SECONDARY_PATHS = ["/about", "/about-us", "/company", "/who-we-are"];
-    PAGE_CHARS = 8e3;
+    PAGE_CHARS2 = 8e3;
     SEARCH_CHARS = 7e3;
     NO_INVENTION = 'Where you cannot find something, write "Not found". Never invent accounts, follower counts, outlets, headlines or ratings. Absence is a finding, report it plainly.';
     brandLine2 = (input) => {
@@ -38302,7 +38302,7 @@ var init_teaser = __esm({
       const t = String(text || "").trim();
       return t.length > n3 ? `${t.slice(0, n3)}... [truncated]` : t;
     };
-    samePage = (a, b) => a.slice(0, 600).replace(/\s+/g, " ") === b.slice(0, 600).replace(/\s+/g, " ");
+    samePage2 = (a, b) => a.slice(0, 600).replace(/\s+/g, " ") === b.slice(0, 600).replace(/\s+/g, " ");
     KEPT_WHOLE = ["audienceQuestions", "searchSignals", "wikipedia", "xPulse", "coverageSnapshot", "aiReadiness", "categoryVisibility", "purposeTimeline", "channels", "shareOfSearch", "greenClaims", "chatgptView", "aiAccuracy"];
     EXTRA_TEASER_SOURCES = [
       { id: "xPulse", label: "X conversation (Grok)" },
@@ -39487,24 +39487,24 @@ function requireBuffer() {
       Object.setPrototypeOf(buf, Buffer2.prototype);
       return buf;
     }
-    function fromObject(obj3) {
-      if (Buffer2.isBuffer(obj3)) {
-        var len = checked(obj3.length) | 0;
+    function fromObject(obj4) {
+      if (Buffer2.isBuffer(obj4)) {
+        var len = checked(obj4.length) | 0;
         var buf = createBuffer(len);
         if (buf.length === 0) {
           return buf;
         }
-        obj3.copy(buf, 0, 0, len);
+        obj4.copy(buf, 0, 0, len);
         return buf;
       }
-      if (obj3.length !== void 0) {
-        if (typeof obj3.length !== "number" || numberIsNaN(obj3.length)) {
+      if (obj4.length !== void 0) {
+        if (typeof obj4.length !== "number" || numberIsNaN(obj4.length)) {
           return createBuffer(0);
         }
-        return fromArrayLike(obj3);
+        return fromArrayLike(obj4);
       }
-      if (obj3.type === "Buffer" && Array.isArray(obj3.data)) {
-        return fromArrayLike(obj3.data);
+      if (obj4.type === "Buffer" && Array.isArray(obj4.data)) {
+        return fromArrayLike(obj4.data);
       }
     }
     function checked(length) {
@@ -39742,11 +39742,11 @@ function requireBuffer() {
       return Buffer2.compare(this, b) === 0;
     };
     Buffer2.prototype.inspect = function inspect() {
-      var str3 = "";
+      var str4 = "";
       var max2 = exports.INSPECT_MAX_BYTES;
-      str3 = this.toString("hex", 0, max2).replace(/(.{2})/g, "$1 ").trim();
-      if (this.length > max2) str3 += " ... ";
-      return "<Buffer " + str3 + ">";
+      str4 = this.toString("hex", 0, max2).replace(/(.{2})/g, "$1 ").trim();
+      if (this.length > max2) str4 += " ... ";
+      return "<Buffer " + str4 + ">";
     };
     if (customInspectSymbol) {
       Buffer2.prototype[customInspectSymbol] = Buffer2.prototype.inspect;
@@ -40551,14 +40551,14 @@ function requireBuffer() {
       return this;
     };
     var INVALID_BASE64_RE = /[^+/0-9A-Za-z-_]/g;
-    function base64clean(str3) {
-      str3 = str3.split("=")[0];
-      str3 = str3.trim().replace(INVALID_BASE64_RE, "");
-      if (str3.length < 2) return "";
-      while (str3.length % 4 !== 0) {
-        str3 = str3 + "=";
+    function base64clean(str4) {
+      str4 = str4.split("=")[0];
+      str4 = str4.trim().replace(INVALID_BASE64_RE, "");
+      if (str4.length < 2) return "";
+      while (str4.length % 4 !== 0) {
+        str4 = str4 + "=";
       }
-      return str3;
+      return str4;
     }
     function utf8ToBytes(string, units) {
       units = units || Infinity;
@@ -40620,19 +40620,19 @@ function requireBuffer() {
       }
       return bytes;
     }
-    function asciiToBytes(str3) {
+    function asciiToBytes(str4) {
       var byteArray = [];
-      for (var i = 0; i < str3.length; ++i) {
-        byteArray.push(str3.charCodeAt(i) & 255);
+      for (var i = 0; i < str4.length; ++i) {
+        byteArray.push(str4.charCodeAt(i) & 255);
       }
       return byteArray;
     }
-    function utf16leToBytes(str3, units) {
+    function utf16leToBytes(str4, units) {
       var c, hi, lo;
       var byteArray = [];
-      for (var i = 0; i < str3.length; ++i) {
+      for (var i = 0; i < str4.length; ++i) {
         if ((units -= 2) < 0) break;
-        c = str3.charCodeAt(i);
+        c = str4.charCodeAt(i);
         hi = c >> 8;
         lo = c % 256;
         byteArray.push(lo);
@@ -40640,8 +40640,8 @@ function requireBuffer() {
       }
       return byteArray;
     }
-    function base64ToBytes(str3) {
-      return base64.toByteArray(base64clean(str3));
+    function base64ToBytes(str4) {
+      return base64.toByteArray(base64clean(str4));
     }
     function blitBuffer(src, dst, offset, length) {
       for (var i = 0; i < length; ++i) {
@@ -40650,11 +40650,11 @@ function requireBuffer() {
       }
       return i;
     }
-    function isInstance(obj3, type2) {
-      return obj3 instanceof type2 || obj3 != null && obj3.constructor != null && obj3.constructor.name != null && obj3.constructor.name === type2.name;
+    function isInstance(obj4, type2) {
+      return obj4 instanceof type2 || obj4 != null && obj4.constructor != null && obj4.constructor.name != null && obj4.constructor.name === type2.name;
     }
-    function numberIsNaN(obj3) {
-      return obj3 !== obj3;
+    function numberIsNaN(obj4) {
+      return obj4 !== obj4;
     }
     var hexSliceLookupTable = (function() {
       var alphabet = "0123456789abcdef";
@@ -40680,7 +40680,7 @@ function requireShams$1() {
     if (typeof Symbol.iterator === "symbol") {
       return true;
     }
-    var obj3 = {};
+    var obj4 = {};
     var sym = /* @__PURE__ */ Symbol("test");
     var symObj = Object(sym);
     if (typeof sym === "string") {
@@ -40693,27 +40693,27 @@ function requireShams$1() {
       return false;
     }
     var symVal = 42;
-    obj3[sym] = symVal;
-    for (var _ in obj3) {
+    obj4[sym] = symVal;
+    for (var _ in obj4) {
       return false;
     }
-    if (typeof Object.keys === "function" && Object.keys(obj3).length !== 0) {
+    if (typeof Object.keys === "function" && Object.keys(obj4).length !== 0) {
       return false;
     }
-    if (typeof Object.getOwnPropertyNames === "function" && Object.getOwnPropertyNames(obj3).length !== 0) {
+    if (typeof Object.getOwnPropertyNames === "function" && Object.getOwnPropertyNames(obj4).length !== 0) {
       return false;
     }
-    var syms = Object.getOwnPropertySymbols(obj3);
+    var syms = Object.getOwnPropertySymbols(obj4);
     if (syms.length !== 1 || syms[0] !== sym) {
       return false;
     }
-    if (!Object.prototype.propertyIsEnumerable.call(obj3, sym)) {
+    if (!Object.prototype.propertyIsEnumerable.call(obj4, sym)) {
       return false;
     }
     if (typeof Object.getOwnPropertyDescriptor === "function") {
       var descriptor = (
         /** @type {PropertyDescriptor} */
-        Object.getOwnPropertyDescriptor(obj3, sym)
+        Object.getOwnPropertyDescriptor(obj4, sym)
       );
       if (descriptor.value !== symVal || descriptor.enumerable !== true) {
         return false;
@@ -40930,14 +40930,14 @@ function requireImplementation() {
     return arr3;
   };
   var joiny = function(arr3, joiner) {
-    var str3 = "";
+    var str4 = "";
     for (var i = 0; i < arr3.length; i += 1) {
-      str3 += arr3[i];
+      str4 += arr3[i];
       if (i + 1 < arr3.length) {
-        str3 += joiner;
+        str4 += joiner;
       }
     }
-    return str3;
+    return str4;
   };
   implementation = function bind(that) {
     var target = this;
@@ -41420,8 +41420,8 @@ function requireDefineDataProperty() {
   var $SyntaxError = /* @__PURE__ */ requireSyntax();
   var $TypeError = /* @__PURE__ */ requireType();
   var gopd2 = /* @__PURE__ */ requireGopd();
-  defineDataProperty = function defineDataProperty2(obj3, property, value) {
-    if (!obj3 || typeof obj3 !== "object" && typeof obj3 !== "function") {
+  defineDataProperty = function defineDataProperty2(obj4, property, value) {
+    if (!obj4 || typeof obj4 !== "object" && typeof obj4 !== "function") {
       throw new $TypeError("`obj` must be an object or a function`");
     }
     if (typeof property !== "string" && typeof property !== "symbol") {
@@ -41443,16 +41443,16 @@ function requireDefineDataProperty() {
     var nonWritable = arguments.length > 4 ? arguments[4] : null;
     var nonConfigurable = arguments.length > 5 ? arguments[5] : null;
     var loose = arguments.length > 6 ? arguments[6] : false;
-    var desc = !!gopd2 && gopd2(obj3, property);
+    var desc = !!gopd2 && gopd2(obj4, property);
     if ($defineProperty) {
-      $defineProperty(obj3, property, {
+      $defineProperty(obj4, property, {
         configurable: nonConfigurable === null && desc ? desc.configurable : !nonConfigurable,
         enumerable: nonEnumerable === null && desc ? desc.enumerable : !nonEnumerable,
         value,
         writable: nonWritable === null && desc ? desc.writable : !nonWritable
       });
     } else if (loose || !nonEnumerable && !nonWritable && !nonConfigurable) {
-      obj3[property] = value;
+      obj4[property] = value;
     } else {
       throw new $SyntaxError("This environment does not support defining a property as non-configurable, non-writable, or non-enumerable.");
     }
@@ -41631,8 +41631,8 @@ function requireIsGeneratorFunction() {
       return true;
     }
     if (!hasToStringTag) {
-      var str3 = toStr.call(fn);
-      return str3 === "[object GeneratorFunction]";
+      var str4 = toStr.call(fn);
+      return str4 === "[object GeneratorFunction]";
     }
     if (!getProto2) {
       return false;
@@ -41709,8 +41709,8 @@ function requireIsCallable() {
       isDDA = function isDocumentDotAll(value) {
         if ((isIE68 || !value) && (typeof value === "undefined" || typeof value === "object")) {
           try {
-            var str3 = toStr.call(value);
-            return (str3 === ddaClass || str3 === ddaClass2 || str3 === ddaClass3 || str3 === objectClass) && value("") == null;
+            var str4 = toStr.call(value);
+            return (str4 === ddaClass || str4 === ddaClass2 || str4 === ddaClass3 || str4 === objectClass) && value("") == null;
           } catch (e) {
           }
         }
@@ -42206,11 +42206,11 @@ function requireUtil() {
   if (hasRequiredUtil) return util;
   hasRequiredUtil = 1;
   (function(exports) {
-    var getOwnPropertyDescriptors = Object.getOwnPropertyDescriptors || function getOwnPropertyDescriptors2(obj3) {
-      var keys = Object.keys(obj3);
+    var getOwnPropertyDescriptors = Object.getOwnPropertyDescriptors || function getOwnPropertyDescriptors2(obj4) {
+      var keys = Object.keys(obj4);
       var descriptors = {};
       for (var i = 0; i < keys.length; i++) {
-        descriptors[keys[i]] = Object.getOwnPropertyDescriptor(obj3, keys[i]);
+        descriptors[keys[i]] = Object.getOwnPropertyDescriptor(obj4, keys[i]);
       }
       return descriptors;
     };
@@ -42226,7 +42226,7 @@ function requireUtil() {
       var i = 1;
       var args = arguments;
       var len = args.length;
-      var str3 = String(f).replace(formatRegExp, function(x2) {
+      var str4 = String(f).replace(formatRegExp, function(x2) {
         if (x2 === "%%") return "%";
         if (i >= len) return x2;
         switch (x2) {
@@ -42246,12 +42246,12 @@ function requireUtil() {
       });
       for (var x = args[i]; i < len; x = args[++i]) {
         if (isNull(x) || !isObject(x)) {
-          str3 += " " + x;
+          str4 += " " + x;
         } else {
-          str3 += " " + inspect(x);
+          str4 += " " + inspect(x);
         }
       }
-      return str3;
+      return str4;
     };
     exports.deprecate = function(fn, msg) {
       if (typeof process$1 !== "undefined" && process$1.noDeprecation === true) {
@@ -42301,7 +42301,7 @@ function requireUtil() {
       }
       return debugs[set];
     };
-    function inspect(obj3, opts) {
+    function inspect(obj4, opts) {
       var ctx = {
         seen: [],
         stylize: stylizeNoColor
@@ -42318,7 +42318,7 @@ function requireUtil() {
       if (isUndefined(ctx.colors)) ctx.colors = false;
       if (isUndefined(ctx.customInspect)) ctx.customInspect = true;
       if (ctx.colors) ctx.stylize = stylizeWithColor;
-      return formatValue(ctx, obj3, ctx.depth);
+      return formatValue(ctx, obj4, ctx.depth);
     }
     exports.inspect = inspect;
     inspect.colors = {
@@ -42347,16 +42347,16 @@ function requireUtil() {
       // "name": intentionally not styling
       "regexp": "red"
     };
-    function stylizeWithColor(str3, styleType) {
+    function stylizeWithColor(str4, styleType) {
       var style = inspect.styles[styleType];
       if (style) {
-        return "\x1B[" + inspect.colors[style][0] + "m" + str3 + "\x1B[" + inspect.colors[style][1] + "m";
+        return "\x1B[" + inspect.colors[style][0] + "m" + str4 + "\x1B[" + inspect.colors[style][1] + "m";
       } else {
-        return str3;
+        return str4;
       }
     }
-    function stylizeNoColor(str3, styleType) {
-      return str3;
+    function stylizeNoColor(str4, styleType) {
+      return str4;
     }
     function arrayToHash(array) {
       var hash2 = {};
@@ -42490,47 +42490,47 @@ function requireUtil() {
       return output;
     }
     function formatProperty(ctx, value, recurseTimes, visibleKeys, key, array) {
-      var name, str3, desc;
+      var name, str4, desc;
       desc = Object.getOwnPropertyDescriptor(value, key) || { value: value[key] };
       if (desc.get) {
         if (desc.set) {
-          str3 = ctx.stylize("[Getter/Setter]", "special");
+          str4 = ctx.stylize("[Getter/Setter]", "special");
         } else {
-          str3 = ctx.stylize("[Getter]", "special");
+          str4 = ctx.stylize("[Getter]", "special");
         }
       } else {
         if (desc.set) {
-          str3 = ctx.stylize("[Setter]", "special");
+          str4 = ctx.stylize("[Setter]", "special");
         }
       }
       if (!hasOwnProperty(visibleKeys, key)) {
         name = "[" + key + "]";
       }
-      if (!str3) {
+      if (!str4) {
         if (ctx.seen.indexOf(desc.value) < 0) {
           if (isNull(recurseTimes)) {
-            str3 = formatValue(ctx, desc.value, null);
+            str4 = formatValue(ctx, desc.value, null);
           } else {
-            str3 = formatValue(ctx, desc.value, recurseTimes - 1);
+            str4 = formatValue(ctx, desc.value, recurseTimes - 1);
           }
-          if (str3.indexOf("\n") > -1) {
+          if (str4.indexOf("\n") > -1) {
             if (array) {
-              str3 = str3.split("\n").map(function(line) {
+              str4 = str4.split("\n").map(function(line) {
                 return "  " + line;
               }).join("\n").slice(2);
             } else {
-              str3 = "\n" + str3.split("\n").map(function(line) {
+              str4 = "\n" + str4.split("\n").map(function(line) {
                 return "   " + line;
               }).join("\n");
             }
           }
         } else {
-          str3 = ctx.stylize("[Circular]", "special");
+          str4 = ctx.stylize("[Circular]", "special");
         }
       }
       if (isUndefined(name)) {
         if (array && key.match(/^\d+$/)) {
-          return str3;
+          return str4;
         }
         name = JSON.stringify("" + key);
         if (name.match(/^"([a-zA-Z_][a-zA-Z_0-9]*)"$/)) {
@@ -42541,7 +42541,7 @@ function requireUtil() {
           name = ctx.stylize(name, "string");
         }
       }
-      return name + ": " + str3;
+      return name + ": " + str4;
     }
     function reduceToSingleString(output, base, braces) {
       var length = output.reduce(function(prev, cur) {
@@ -42657,8 +42657,8 @@ function requireUtil() {
       }
       return origin;
     };
-    function hasOwnProperty(obj3, prop) {
-      return Object.prototype.hasOwnProperty.call(obj3, prop);
+    function hasOwnProperty(obj4, prop) {
+      return Object.prototype.hasOwnProperty.call(obj4, prop);
     }
     var kCustomPromisifiedSymbol = typeof Symbol !== "undefined" ? /* @__PURE__ */ Symbol("util.promisify.custom") : void 0;
     exports.promisify = function promisify(original) {
@@ -42790,13 +42790,13 @@ function requireBuffer_list() {
     }
     return target;
   }
-  function _defineProperty(obj3, key, value) {
-    if (key in obj3) {
-      Object.defineProperty(obj3, key, { value, enumerable: true, configurable: true, writable: true });
+  function _defineProperty(obj4, key, value) {
+    if (key in obj4) {
+      Object.defineProperty(obj4, key, { value, enumerable: true, configurable: true, writable: true });
     } else {
-      obj3[key] = value;
+      obj4[key] = value;
     }
-    return obj3;
+    return obj4;
   }
   function _classCallCheck(instance, Constructor) {
     if (!(instance instanceof Constructor)) {
@@ -42922,19 +42922,19 @@ function requireBuffer_list() {
         var ret = p.data;
         n3 -= ret.length;
         while (p = p.next) {
-          var str3 = p.data;
-          var nb = n3 > str3.length ? str3.length : n3;
-          if (nb === str3.length) ret += str3;
-          else ret += str3.slice(0, n3);
+          var str4 = p.data;
+          var nb = n3 > str4.length ? str4.length : n3;
+          if (nb === str4.length) ret += str4;
+          else ret += str4.slice(0, n3);
           n3 -= nb;
           if (n3 === 0) {
-            if (nb === str3.length) {
+            if (nb === str4.length) {
               ++c;
               if (p.next) this.head = p.next;
               else this.head = this.tail = null;
             } else {
               this.head = p;
-              p.data = str3.slice(nb);
+              p.data = str4.slice(nb);
             }
             break;
           }
@@ -43124,23 +43124,23 @@ function requireErrorsBrowser() {
       return "of ".concat(thing, " ").concat(String(expected));
     }
   }
-  function startsWith(str3, search, pos) {
-    return str3.substr(0, search.length) === search;
+  function startsWith(str4, search, pos) {
+    return str4.substr(0, search.length) === search;
   }
-  function endsWith(str3, search, this_len) {
-    if (this_len === void 0 || this_len > str3.length) {
-      this_len = str3.length;
+  function endsWith(str4, search, this_len) {
+    if (this_len === void 0 || this_len > str4.length) {
+      this_len = str4.length;
     }
-    return str3.substring(this_len - search.length, this_len) === search;
+    return str4.substring(this_len - search.length, this_len) === search;
   }
-  function includes(str3, search, start) {
+  function includes(str4, search, start) {
     if (typeof start !== "number") {
       start = 0;
     }
-    if (start + search.length > str3.length) {
+    if (start + search.length > str4.length) {
       return false;
     } else {
-      return str3.indexOf(search, start) !== -1;
+      return str4.indexOf(search, start) !== -1;
     }
   }
   createErrorType("ERR_INVALID_OPT_VALUE", function(name, value) {
@@ -43266,8 +43266,8 @@ function require_stream_writable2() {
   function _uint8ArrayToBuffer(chunk) {
     return Buffer2.from(chunk);
   }
-  function _isUint8Array(obj3) {
-    return Buffer2.isBuffer(obj3) || obj3 instanceof OurUint8Array;
+  function _isUint8Array(obj4) {
+    return Buffer2.isBuffer(obj4) || obj4 instanceof OurUint8Array;
   }
   var destroyImpl = requireDestroy();
   var _require = requireState(), getHighWaterMark = _require.getHighWaterMark;
@@ -43705,9 +43705,9 @@ function require_stream_writable2() {
 function require_stream_duplex2() {
   if (hasRequired_stream_duplex) return _stream_duplex;
   hasRequired_stream_duplex = 1;
-  var objectKeys = Object.keys || function(obj3) {
+  var objectKeys = Object.keys || function(obj4) {
     var keys2 = [];
-    for (var key in obj3) {
+    for (var key in obj4) {
       keys2.push(key);
     }
     return keys2;
@@ -44177,13 +44177,13 @@ function requireAsync_iterator() {
   if (hasRequiredAsync_iterator) return async_iterator;
   hasRequiredAsync_iterator = 1;
   var _Object$setPrototypeO;
-  function _defineProperty(obj3, key, value) {
-    if (key in obj3) {
-      Object.defineProperty(obj3, key, { value, enumerable: true, configurable: true, writable: true });
+  function _defineProperty(obj4, key, value) {
+    if (key in obj4) {
+      Object.defineProperty(obj4, key, { value, enumerable: true, configurable: true, writable: true });
     } else {
-      obj3[key] = value;
+      obj4[key] = value;
     }
-    return obj3;
+    return obj4;
   }
   var finished = requireEndOfStream();
   var kLastResolve = /* @__PURE__ */ Symbol("lastResolve");
@@ -44364,8 +44364,8 @@ function require_stream_readable2() {
   function _uint8ArrayToBuffer(chunk) {
     return Buffer2.from(chunk);
   }
-  function _isUint8Array(obj3) {
-    return Buffer2.isBuffer(obj3) || obj3 instanceof OurUint8Array;
+  function _isUint8Array(obj4) {
+    return Buffer2.isBuffer(obj4) || obj4 instanceof OurUint8Array;
   }
   var debugUtil = requireUtil();
   var debug;
@@ -51494,7 +51494,7 @@ function requireEscapeForXML() {
     ">": "&gt;"
   };
   function escapeForXML(string) {
-    return string && string.replace ? string.replace(/([&"<>'])/g, function(str3, item) {
+    return string && string.replace ? string.replace(/([&"<>'])/g, function(str4, item) {
       return XML_CHARACTER_MAP[item];
     }) : string;
   }
@@ -51637,10 +51637,10 @@ function requireXml() {
     }
     var attributes = [], content = [];
     var isStringContent;
-    function get_attributes(obj3) {
-      var keys2 = Object.keys(obj3);
+    function get_attributes(obj4) {
+      var keys2 = Object.keys(obj4);
       keys2.forEach(function(key) {
-        attributes.push(attribute(key, obj3[key]));
+        attributes.push(attribute(key, obj4[key]));
       });
     }
     switch (typeof values) {
@@ -51744,7 +51744,7 @@ var init_dist = __esm({
     __getOwnPropSymbols = Object.getOwnPropertySymbols;
     __hasOwnProp2 = Object.prototype.hasOwnProperty;
     __propIsEnum = Object.prototype.propertyIsEnumerable;
-    __defNormalProp = (obj3, key, value) => key in obj3 ? __defProp2(obj3, key, { enumerable: true, configurable: true, writable: true, value }) : obj3[key] = value;
+    __defNormalProp = (obj4, key, value) => key in obj4 ? __defProp2(obj4, key, { enumerable: true, configurable: true, writable: true, value }) : obj4[key] = value;
     __spreadValues = (a, b) => {
       for (var prop in b || (b = {}))
         if (__hasOwnProp2.call(b, prop))
@@ -51769,7 +51769,7 @@ var init_dist = __esm({
         }
       return target;
     };
-    __publicField = (obj3, key, value) => __defNormalProp(obj3, typeof key !== "symbol" ? key + "" : key, value);
+    __publicField = (obj4, key, value) => __defNormalProp(obj4, typeof key !== "symbol" ? key + "" : key, value);
     __async = (__this, __arguments, generator) => {
       return new Promise((resolve, reject) => {
         var fulfilled = (value) => {
@@ -58931,13 +58931,13 @@ var init_dist = __esm({
         const zip = new JSZip();
         const xmlifiedFileMapping = this.xmlifyFile(file, prettifyXml);
         const map = new Map(Object.entries(xmlifiedFileMapping));
-        for (const [, obj3] of map) {
-          if (Array.isArray(obj3)) {
-            for (const subFile of obj3) {
+        for (const [, obj4] of map) {
+          if (Array.isArray(obj4)) {
+            for (const subFile of obj4) {
               zip.file(subFile.path, subFile.data);
             }
           } else {
-            zip.file(obj3.path, obj3.data);
+            zip.file(obj4.path, obj4.data);
           }
         }
         for (const subFile of overrides) {
@@ -59949,7 +59949,7 @@ var init_dist = __esm({
     });
     toXml = (jsonObj) => {
       const output = libExports.js2xml(jsonObj, {
-        attributeValueFn: (str3) => String(str3).replace(/&(?!amp;|lt;|gt;|quot;|apos;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;")
+        attributeValueFn: (str4) => String(str4).replace(/&(?!amp;|lt;|gt;|quot;|apos;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;")
         // cspell:words apos
       });
       return output;
@@ -60172,14 +60172,14 @@ var require_html2canvas = __commonJS({
         var height = Math.max(Math.max(body.scrollHeight, documentElement.scrollHeight), Math.max(body.offsetHeight, documentElement.offsetHeight), Math.max(body.clientHeight, documentElement.clientHeight));
         return new Bounds(0, 0, width, height);
       };
-      var toCodePoints$1 = function(str3) {
+      var toCodePoints$1 = function(str4) {
         var codePoints = [];
         var i2 = 0;
-        var length = str3.length;
+        var length = str4.length;
         while (i2 < length) {
-          var value = str3.charCodeAt(i2++);
+          var value = str4.charCodeAt(i2++);
           if (value >= 55296 && value <= 56319 && i2 < length) {
-            var extra = str3.charCodeAt(i2++);
+            var extra = str4.charCodeAt(i2++);
             if ((extra & 64512) === 56320) {
               codePoints.push(((value & 1023) << 10) + (extra & 1023) + 65536);
             } else {
@@ -60701,8 +60701,8 @@ var require_html2canvas = __commonJS({
           return Break4;
         })()
       );
-      var LineBreaker = function(str3, options) {
-        var codePoints = toCodePoints$1(str3);
+      var LineBreaker = function(str4, options) {
+        var codePoints = toCodePoints$1(str4);
         var _a = cssFormattedClasses(codePoints, options), indicies = _a[0], classTypes = _a[1], forbiddenBreakpoints = _a[2];
         var length = codePoints.length;
         var lastEnd = 0;
@@ -63913,14 +63913,14 @@ var require_html2canvas = __commonJS({
       var ZWJ = 13;
       var Extended_Pictographic = 14;
       var RI = 15;
-      var toCodePoints = function(str3) {
+      var toCodePoints = function(str4) {
         var codePoints = [];
         var i2 = 0;
-        var length = str3.length;
+        var length = str4.length;
         while (i2 < length) {
-          var value = str3.charCodeAt(i2++);
+          var value = str4.charCodeAt(i2++);
           if (value >= 55296 && value <= 56319 && i2 < length) {
-            var extra = str3.charCodeAt(i2++);
+            var extra = str4.charCodeAt(i2++);
             if ((extra & 64512) === 56320) {
               codePoints.push(((value & 1023) << 10) + (extra & 1023) + 65536);
             } else {
@@ -64021,8 +64021,8 @@ var require_html2canvas = __commonJS({
         }
         return BREAK_ALLOWED;
       };
-      var GraphemeBreaker = function(str3) {
-        var codePoints = toCodePoints(str3);
+      var GraphemeBreaker = function(str4) {
+        var codePoints = toCodePoints(str4);
         var length = codePoints.length;
         var index = 0;
         var lastEnd = 0;
@@ -64044,8 +64044,8 @@ var require_html2canvas = __commonJS({
           }
         };
       };
-      var splitGraphemes = function(str3) {
-        var breaker = GraphemeBreaker(str3);
+      var splitGraphemes = function(str4) {
+        var breaker = GraphemeBreaker(str4);
         var graphemes = [];
         var bk;
         while (!(bk = breaker.next()).done) {
@@ -64322,8 +64322,8 @@ var require_html2canvas = __commonJS({
         return styles.letterSpacing !== 0 ? segmentGraphemes(value) : segmentWords(value, styles);
       };
       var wordSeparators = [32, 160, 4961, 65792, 65793, 4153, 4241];
-      var breakWords = function(str3, styles) {
-        var breaker = LineBreaker(str3, {
+      var breakWords = function(str4, styles) {
+        var breaker = LineBreaker(str4, {
           lineBreak: styles.lineBreak,
           wordBreak: styles.overflowWrap === "break-word" ? "break-word" : styles.wordBreak
         });
@@ -65595,24 +65595,24 @@ var require_html2canvas = __commonJS({
         return target;
       };
       var serializeDoctype = function(doctype) {
-        var str3 = "";
+        var str4 = "";
         if (doctype) {
-          str3 += "<!DOCTYPE ";
+          str4 += "<!DOCTYPE ";
           if (doctype.name) {
-            str3 += doctype.name;
+            str4 += doctype.name;
           }
           if (doctype.internalSubset) {
-            str3 += doctype.internalSubset;
+            str4 += doctype.internalSubset;
           }
           if (doctype.publicId) {
-            str3 += '"' + doctype.publicId + '"';
+            str4 += '"' + doctype.publicId + '"';
           }
           if (doctype.systemId) {
-            str3 += '"' + doctype.systemId + '"';
+            str4 += '"' + doctype.systemId + '"';
           }
-          str3 += ">";
+          str4 += ">";
         }
-        return str3;
+        return str4;
       };
       var restoreOwnerScroll = function(ownerDocument, x, y) {
         if (ownerDocument && ownerDocument.defaultView && (x !== ownerDocument.defaultView.pageXOffset || y !== ownerDocument.defaultView.pageYOffset)) {
@@ -67507,8 +67507,8 @@ var require_html2canvas = __commonJS({
         }
         return false;
       };
-      var calculateBackgroundCurvedPaintingArea = function(clip8, curves) {
-        switch (clip8) {
+      var calculateBackgroundCurvedPaintingArea = function(clip9, curves) {
+        switch (clip9) {
           case 0:
             return calculateBorderBoxPath(curves);
           case 2:
@@ -68389,10 +68389,10 @@ var require_node2 = __commonJS({
     };
     var deo = /* @__PURE__ */ new i32([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]);
     var et = /* @__PURE__ */ new u8(0);
-    var dflt = function(dat, lvl, plvl, pre, post3, st) {
+    var dflt = function(dat, lvl, plvl, pre, post4, st) {
       var s5 = st.z || dat.length;
-      var o = new u8(pre + s5 + 5 * (1 + Math.ceil(s5 / 7e3)) + post3);
-      var w = o.subarray(pre, o.length - post3);
+      var o = new u8(pre + s5 + 5 * (1 + Math.ceil(s5 / 7e3)) + post4);
+      var w = o.subarray(pre, o.length - post4);
       var lst = st.l;
       var pos = (st.r || 0) & 7;
       if (lvl) {
@@ -68488,7 +68488,7 @@ var require_node2 = __commonJS({
         }
         st.i = s5;
       }
-      return slc(o, 0, pre + shft(pos) + post3);
+      return slc(o, 0, pre + shft(pos) + post4);
     };
     var crct = /* @__PURE__ */ (function() {
       var t = new Int32Array(256);
@@ -68534,7 +68534,7 @@ var require_node2 = __commonJS({
         }
       };
     };
-    var dopt = function(dat, opt, pre, post3, st) {
+    var dopt = function(dat, opt, pre, post4, st) {
       if (!st) {
         st = { l: 1 };
         if (opt.dictionary) {
@@ -68546,7 +68546,7 @@ var require_node2 = __commonJS({
           st.w = dict.length;
         }
       }
-      return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post3, st);
+      return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post4, st);
     };
     var mrg = function(a, b) {
       var o = {};
@@ -69340,17 +69340,17 @@ var require_node2 = __commonJS({
       return EncodeUTF82;
     })();
     exports.EncodeUTF8 = EncodeUTF8;
-    function strToU8(str3, latin1) {
+    function strToU8(str4, latin1) {
       if (latin1) {
-        var ar_1 = new u8(str3.length);
-        for (var i2 = 0; i2 < str3.length; ++i2)
-          ar_1[i2] = str3.charCodeAt(i2);
+        var ar_1 = new u8(str4.length);
+        for (var i2 = 0; i2 < str4.length; ++i2)
+          ar_1[i2] = str4.charCodeAt(i2);
         return ar_1;
       }
       if (te)
-        return te.encode(str3);
-      var l = str3.length;
-      var ar = new u8(str3.length + (str3.length >> 1));
+        return te.encode(str4);
+      var l = str4.length;
+      var ar = new u8(str4.length + (str4.length >> 1));
       var ai = 0;
       var w = function(v) {
         ar[ai++] = v;
@@ -69361,13 +69361,13 @@ var require_node2 = __commonJS({
           n3.set(ar);
           ar = n3;
         }
-        var c = str3.charCodeAt(i2);
+        var c = str4.charCodeAt(i2);
         if (c < 128 || latin1)
           w(c);
         else if (c < 2048)
           w(192 | c >> 6), w(128 | c & 63);
         else if (c > 55295 && c < 57344)
-          c = 65536 + (c & 1023 << 10) | str3.charCodeAt(++i2) & 1023, w(240 | c >> 18), w(128 | c >> 12 & 63), w(128 | c >> 6 & 63), w(128 | c & 63);
+          c = 65536 + (c & 1023 << 10) | str4.charCodeAt(++i2) & 1023, w(240 | c >> 18), w(128 | c >> 12 & 63), w(128 | c >> 6 & 63), w(128 | c & 63);
         else
           w(224 | c >> 12), w(128 | c >> 6 & 63), w(128 | c & 63);
       }
@@ -70126,8 +70126,8 @@ var require_text = __commonJS({
       return decoder.decode(bytes);
     }
     var encoder = new TextEncoder();
-    function encode(str3) {
-      return encoder.encode(str3);
+    function encode(str4) {
+      return encoder.encode(str4);
     }
   }
 });
@@ -70698,8 +70698,8 @@ var require_IOBuffer = __commonJS({
        * @param str - The character to write.
        * @returns This.
        */
-      writeChar(str3) {
-        return this.writeUint8(str3.charCodeAt(0));
+      writeChar(str4) {
+        return this.writeUint8(str4.charCodeAt(0));
       }
       /**
        * Write the charCodes of all `str`'s characters as 8-bit unsigned integers
@@ -70707,9 +70707,9 @@ var require_IOBuffer = __commonJS({
        * @param str - The characters to write.
        * @returns This.
        */
-      writeChars(str3) {
-        for (let i = 0; i < str3.length; i++) {
-          this.writeUint8(str3.charCodeAt(i));
+      writeChars(str4) {
+        for (let i = 0; i < str4.length; i++) {
+          this.writeUint8(str4.charCodeAt(i));
         }
         return this;
       }
@@ -70719,8 +70719,8 @@ var require_IOBuffer = __commonJS({
        * @param str - The string to write.
        * @returns This.
        */
-      writeUtf8(str3) {
-        return this.writeBytes((0, text_1.encode)(str3));
+      writeUtf8(str4) {
+        return this.writeBytes((0, text_1.encode)(str4));
       }
       /**
        * Export a Uint8Array view of the internal buffer.
@@ -71700,7 +71700,7 @@ var require_deflate3 = __commonJS({
     };
     var fill_window = (s5) => {
       const _w_size = s5.w_size;
-      let n3, more, str3;
+      let n3, more, str4;
       do {
         more = s5.window_size - s5.lookahead - s5.strstart;
         if (s5.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD)) {
@@ -71720,14 +71720,14 @@ var require_deflate3 = __commonJS({
         n3 = read_buf(s5.strm, s5.window, s5.strstart + s5.lookahead, more);
         s5.lookahead += n3;
         if (s5.lookahead + s5.insert >= MIN_MATCH) {
-          str3 = s5.strstart - s5.insert;
-          s5.ins_h = s5.window[str3];
-          s5.ins_h = HASH(s5, s5.ins_h, s5.window[str3 + 1]);
+          str4 = s5.strstart - s5.insert;
+          s5.ins_h = s5.window[str4];
+          s5.ins_h = HASH(s5, s5.ins_h, s5.window[str4 + 1]);
           while (s5.insert) {
-            s5.ins_h = HASH(s5, s5.ins_h, s5.window[str3 + MIN_MATCH - 1]);
-            s5.prev[str3 & s5.w_mask] = s5.head[s5.ins_h];
-            s5.head[s5.ins_h] = str3;
-            str3++;
+            s5.ins_h = HASH(s5, s5.ins_h, s5.window[str4 + MIN_MATCH - 1]);
+            s5.prev[str4 & s5.w_mask] = s5.head[s5.ins_h];
+            s5.head[s5.ins_h] = str4;
+            str4++;
             s5.insert--;
             if (s5.lookahead + s5.insert < MIN_MATCH) {
               break;
@@ -72619,15 +72619,15 @@ var require_deflate3 = __commonJS({
       strm.input = dictionary;
       fill_window(s5);
       while (s5.lookahead >= MIN_MATCH) {
-        let str3 = s5.strstart;
+        let str4 = s5.strstart;
         let n3 = s5.lookahead - (MIN_MATCH - 1);
         do {
-          s5.ins_h = HASH(s5, s5.ins_h, s5.window[str3 + MIN_MATCH - 1]);
-          s5.prev[str3 & s5.w_mask] = s5.head[s5.ins_h];
-          s5.head[s5.ins_h] = str3;
-          str3++;
+          s5.ins_h = HASH(s5, s5.ins_h, s5.window[str4 + MIN_MATCH - 1]);
+          s5.prev[str4 & s5.w_mask] = s5.head[s5.ins_h];
+          s5.head[s5.ins_h] = str4;
+          str4++;
         } while (--n3);
-        s5.strstart = str3;
+        s5.strstart = str4;
         s5.lookahead = MIN_MATCH - 1;
         fill_window(s5);
       }
@@ -72659,10 +72659,10 @@ var require_deflate3 = __commonJS({
 var require_common2 = __commonJS({
   "node_modules/pako/lib/utils/common.js"(exports, module) {
     "use strict";
-    var _has = (obj3, key) => {
-      return Object.prototype.hasOwnProperty.call(obj3, key);
+    var _has = (obj4, key) => {
+      return Object.prototype.hasOwnProperty.call(obj4, key);
     };
-    module.exports.assign = function(obj3) {
+    module.exports.assign = function(obj4) {
       const sources = Array.prototype.slice.call(arguments, 1);
       while (sources.length) {
         const source = sources.shift();
@@ -72674,11 +72674,11 @@ var require_common2 = __commonJS({
         }
         for (const p in source) {
           if (_has(source, p)) {
-            obj3[p] = source[p];
+            obj4[p] = source[p];
           }
         }
       }
-      return obj3;
+      return obj4;
     };
     module.exports.flattenChunks = (chunks) => {
       let len = 0;
@@ -72711,15 +72711,15 @@ var require_strings2 = __commonJS({
       _utf8len[q] = q >= 252 ? 6 : q >= 248 ? 5 : q >= 240 ? 4 : q >= 224 ? 3 : q >= 192 ? 2 : 1;
     }
     _utf8len[254] = _utf8len[254] = 1;
-    module.exports.string2buf = (str3) => {
+    module.exports.string2buf = (str4) => {
       if (typeof TextEncoder === "function" && TextEncoder.prototype.encode) {
-        return new TextEncoder().encode(str3);
+        return new TextEncoder().encode(str4);
       }
-      let buf, c, c2, m_pos, i, str_len = str3.length, buf_len = 0;
+      let buf, c, c2, m_pos, i, str_len = str4.length, buf_len = 0;
       for (m_pos = 0; m_pos < str_len; m_pos++) {
-        c = str3.charCodeAt(m_pos);
+        c = str4.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str3.charCodeAt(m_pos + 1);
+          c2 = str4.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -72729,9 +72729,9 @@ var require_strings2 = __commonJS({
       }
       buf = new Uint8Array(buf_len);
       for (i = 0, m_pos = 0; i < buf_len; m_pos++) {
-        c = str3.charCodeAt(m_pos);
+        c = str4.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str3.charCodeAt(m_pos + 1);
+          c2 = str4.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -78352,8 +78352,8 @@ var require_length_of_array_like = __commonJS({
   "node_modules/core-js/internals/length-of-array-like.js"(exports, module) {
     "use strict";
     var toLength = require_to_length();
-    module.exports = function(obj3) {
-      return toLength(obj3.length);
+    module.exports = function(obj4) {
+      return toLength(obj4.length);
     };
   }
 });
@@ -80744,12 +80744,12 @@ var require_regexp_exec = __commonJS({
       patchedExec = function exec(string) {
         var re = this;
         var state2 = getInternalState(re);
-        var str3 = toString(string);
+        var str4 = toString(string);
         var raw = state2.raw;
         var result, reCopy, lastIndex, match, i, object, group;
         if (raw) {
           raw.lastIndex = re.lastIndex;
-          result = call(patchedExec, raw, str3);
+          result = call(patchedExec, raw, str4);
           re.lastIndex = raw.lastIndex;
           return result;
         }
@@ -80758,14 +80758,14 @@ var require_regexp_exec = __commonJS({
         var flags = call(regexpFlags, re);
         var source = re.source;
         var charsAdded = 0;
-        var strCopy = str3;
+        var strCopy = str4;
         if (sticky) {
           flags = replace(flags, "y", "");
           if (indexOf(flags, "g") === -1) {
             flags += "g";
           }
-          strCopy = stringSlice(str3, re.lastIndex);
-          if (re.lastIndex > 0 && (!re.multiline || re.multiline && charAt(str3, re.lastIndex - 1) !== "\n")) {
+          strCopy = stringSlice(str4, re.lastIndex);
+          if (re.lastIndex > 0 && (!re.multiline || re.multiline && charAt(str4, re.lastIndex - 1) !== "\n")) {
             source = "(?: " + source + ")";
             strCopy = " " + strCopy;
             charsAdded++;
@@ -80862,13 +80862,13 @@ var require_fix_regexp_well_known_symbol_logic = __commonJS({
       });
       if (!DELEGATES_TO_SYMBOL || !DELEGATES_TO_EXEC || FORCED) {
         var nativeRegExpMethod = /./[SYMBOL];
-        var methods = exec(SYMBOL, ""[KEY], function(nativeMethod, regexp, str3, arg2, forceStringMethod) {
+        var methods = exec(SYMBOL, ""[KEY], function(nativeMethod, regexp, str4, arg2, forceStringMethod) {
           var $exec = regexp.exec;
           if ($exec === regexpExec || $exec === RegExpPrototype.exec) {
             if (DELEGATES_TO_SYMBOL && !forceStringMethod) {
-              return { done: true, value: call(nativeRegExpMethod, regexp, str3, arg2) };
+              return { done: true, value: call(nativeRegExpMethod, regexp, str4, arg2) };
             }
-            return { done: true, value: call(nativeMethod, str3, regexp, arg2) };
+            return { done: true, value: call(nativeMethod, str4, regexp, arg2) };
           }
           return { done: false };
         });
@@ -81069,7 +81069,7 @@ var require_get_substitution = __commonJS({
     var stringSlice = uncurryThis("".slice);
     var SUBSTITUTION_SYMBOLS = /\$([$&'`]|\d{1,2}|<[^>]*>)/g;
     var SUBSTITUTION_SYMBOLS_NO_NAMED = /\$([$&'`]|\d{1,2})/g;
-    module.exports = function(matched, str3, position, captures, namedCaptures, replacement) {
+    module.exports = function(matched, str4, position, captures, namedCaptures, replacement) {
       var tailPos = position + matched.length;
       var m = captures.length;
       var symbols = SUBSTITUTION_SYMBOLS_NO_NAMED;
@@ -81085,9 +81085,9 @@ var require_get_substitution = __commonJS({
           case "&":
             return matched;
           case "`":
-            return stringSlice(str3, 0, position);
+            return stringSlice(str4, 0, position);
           case "'":
-            return stringSlice(str3, tailPos);
+            return stringSlice(str4, tailPos);
           case "<":
             capture = namedCaptures[stringSlice(ch, 1, -1)];
             break;
@@ -84105,18 +84105,18 @@ var require_stackblur = __commonJS({
       typeof exports === "object" && typeof module !== "undefined" ? factory(exports) : typeof define === "function" && define.amd ? define(["exports"], factory) : (global2 = typeof globalThis !== "undefined" ? globalThis : global2 || self, factory(global2.StackBlur = {}));
     })(exports, (function(exports2) {
       "use strict";
-      function _typeof(obj3) {
+      function _typeof(obj4) {
         "@babel/helpers - typeof";
         if (typeof Symbol === "function" && typeof Symbol.iterator === "symbol") {
-          _typeof = function(obj4) {
-            return typeof obj4;
+          _typeof = function(obj5) {
+            return typeof obj5;
           };
         } else {
-          _typeof = function(obj4) {
-            return obj4 && typeof Symbol === "function" && obj4.constructor === Symbol && obj4 !== Symbol.prototype ? "symbol" : typeof obj4;
+          _typeof = function(obj5) {
+            return obj5 && typeof Symbol === "function" && obj5.constructor === Symbol && obj5 !== Symbol.prototype ? "symbol" : typeof obj5;
           };
         }
-        return _typeof(obj3);
+        return _typeof(obj4);
       }
       function _classCallCheck(instance, Constructor) {
         if (!(instance instanceof Constructor)) {
@@ -84643,17 +84643,17 @@ var require_lib5 = __commonJS({
       offscreen,
       node
     });
-    function compressSpaces(str3) {
-      return str3.replace(/(?!\u3000)\s+/gm, " ");
+    function compressSpaces(str4) {
+      return str4.replace(/(?!\u3000)\s+/gm, " ");
     }
-    function trimLeft(str3) {
-      return str3.replace(/^[\n \t]+/, "");
+    function trimLeft(str4) {
+      return str4.replace(/^[\n \t]+/, "");
     }
-    function trimRight(str3) {
-      return str3.replace(/[\n \t]+$/, "");
+    function trimRight(str4) {
+      return str4.replace(/[\n \t]+$/, "");
     }
-    function toNumbers(str3) {
-      var matches = (str3 || "").match(/-?(\d+(?:\.\d*(?:[eE][+-]?\d+)?)?|\.\d+)(?=\D|$)/gm) || [];
+    function toNumbers(str4) {
+      var matches = (str4 || "").match(/-?(\d+(?:\.\d*(?:[eE][+-]?\d+)?)?|\.\d+)(?=\D|$)/gm) || [];
       return matches.map(parseFloat);
     }
     var allUppercase = /^[A-Z-]+$/;
@@ -85364,7 +85364,7 @@ var require_lib5 = __commonJS({
       }, {
         key: "setViewBox",
         value: function setViewBox(_ref2) {
-          var document2 = _ref2.document, ctx = _ref2.ctx, aspectRatio = _ref2.aspectRatio, width = _ref2.width, desiredWidth = _ref2.desiredWidth, height = _ref2.height, desiredHeight = _ref2.desiredHeight, _ref2$minX = _ref2.minX, minX = _ref2$minX === void 0 ? 0 : _ref2$minX, _ref2$minY = _ref2.minY, minY = _ref2$minY === void 0 ? 0 : _ref2$minY, refX = _ref2.refX, refY = _ref2.refY, _ref2$clip = _ref2.clip, clip8 = _ref2$clip === void 0 ? false : _ref2$clip, _ref2$clipX = _ref2.clipX, clipX = _ref2$clipX === void 0 ? 0 : _ref2$clipX, _ref2$clipY = _ref2.clipY, clipY = _ref2$clipY === void 0 ? 0 : _ref2$clipY;
+          var document2 = _ref2.document, ctx = _ref2.ctx, aspectRatio = _ref2.aspectRatio, width = _ref2.width, desiredWidth = _ref2.desiredWidth, height = _ref2.height, desiredHeight = _ref2.desiredHeight, _ref2$minX = _ref2.minX, minX = _ref2$minX === void 0 ? 0 : _ref2$minX, _ref2$minY = _ref2.minY, minY = _ref2$minY === void 0 ? 0 : _ref2$minY, refX = _ref2.refX, refY = _ref2.refY, _ref2$clip = _ref2.clip, clip9 = _ref2$clip === void 0 ? false : _ref2$clip, _ref2$clipX = _ref2.clipX, clipX = _ref2$clipX === void 0 ? 0 : _ref2$clipX, _ref2$clipY = _ref2.clipY, clipY = _ref2$clipY === void 0 ? 0 : _ref2$clipY;
           var cleanAspectRatio = compressSpaces(aspectRatio).replace(/^defer\s/, "");
           var _cleanAspectRatio$spl = cleanAspectRatio.split(" "), _cleanAspectRatio$spl2 = _slicedToArray__default["default"](_cleanAspectRatio$spl, 2), aspectRatioAlign = _cleanAspectRatio$spl2[0], aspectRatioMeetOrSlice = _cleanAspectRatio$spl2[1];
           var align = aspectRatioAlign || "xMidYMid";
@@ -85389,7 +85389,7 @@ var require_lib5 = __commonJS({
           if (hasRefs) {
             ctx.translate(-scaleMin * refXProp.getPixels("x"), -scaleMin * refYProp.getPixels("y"));
           }
-          if (clip8) {
+          if (clip9) {
             var scaledClipX = scaleMin * clipX;
             var scaledClipY = scaleMin * clipY;
             ctx.beginPath();
@@ -86194,9 +86194,9 @@ var require_lib5 = __commonJS({
           }
           var clipPathStyleProp = this.getStyle("clip-path", false, true);
           if (clipPathStyleProp.hasValue()) {
-            var clip8 = clipPathStyleProp.getDefinition();
-            if (clip8) {
-              clip8.apply(ctx);
+            var clip9 = clipPathStyleProp.getDefinition();
+            if (clip9) {
+              clip9.apply(ctx);
             }
           }
         }
@@ -87962,7 +87962,7 @@ var require_lib5 = __commonJS({
           var refYAttr = this.getAttribute("refY");
           var viewBoxAttr = this.getAttribute("viewBox");
           var viewBox = viewBoxAttr.hasValue() ? toNumbers(viewBoxAttr.getString()) : null;
-          var clip8 = !this.root && this.getStyle("overflow").getValue("hidden") !== "visible";
+          var clip9 = !this.root && this.getStyle("overflow").getValue("hidden") !== "visible";
           var minX = 0;
           var minY = 0;
           var clipX = 0;
@@ -88002,7 +88002,7 @@ var require_lib5 = __commonJS({
             minY,
             refX: refXAttr.getValue(),
             refY: refYAttr.getValue(),
-            clip: clip8,
+            clip: clip9,
             clipX,
             clipY
           });
@@ -99851,15 +99851,430 @@ function useGrokAudit({ kind, data = {}, setData, input }) {
 init_outsideIn();
 init_aiAccuracy();
 
+// src/lib/copyAudit.js
+var AUDIT_VERSION = "CBCA-1";
+var AREAS = [
+  { id: "home", label: "Homepage", why: "Core proposition, positioning, first impression", quota: 1 },
+  { id: "about", label: "About / who we are", why: "Corporate identity, purpose, differentiation", quota: 2, re: /\b(about|about-us|who-we-are|our-story|our-company|company|history|overview)\b/ },
+  { id: "purpose", label: "Purpose, mission and values", why: "Why the company exists, what it stands for", quota: 1, re: /\b(mission|purpose|vision|values|culture|why-we-exist|what-we-believe)\b/ },
+  { id: "solutions", label: "What we do / solutions", why: "Capabilities, value proposition, customer relevance", quota: 2, re: /\b(solutions?|capabilit\w*|what-we-do|services?|expertise|offerings?|platform|how-it-works|technology|approach)\b/ },
+  { id: "products", label: "Products and services", why: "Benefits, competitive differentiation", quota: 2, re: /\b(products?|portfolio|brands?|catalog)\b/ },
+  { id: "industries", label: "Industries and markets", why: "Audience relevance, sector-specific messaging", quota: 2, re: /\b(industr\w*|markets?|sectors?|segments?|who-we-serve|applications?)\b/ },
+  { id: "insights", label: "News, insights and resources", why: "Thought leadership, expertise, reputation", quota: 2, re: /\b(news|insights?|resources?|blog|press|newsroom|media|thought-leadership|perspectives?|articles?|reports?|research)\b/ },
+  { id: "sustainability", label: "Sustainability and impact", why: "Authenticity, evidence, responsibility", quota: 1, re: /\b(sustainab\w*|esg|impact|responsib\w*|climate|environment\w*|net-zero)\b/ },
+  { id: "leadership", label: "Leadership", why: "Experience, expertise, visibility, credibility", quota: 1, re: /\b(leadership|management|executives?|board|team|our-people)\b/ },
+  { id: "careers", label: "Careers", why: "Employer brand, culture, employee proposition", quota: 1, re: /\b(careers?|jobs|join-us|work-with-us|life-at|working-here)\b/ },
+  { id: "investors", label: "Investor relations", why: "Corporate strategy, financial narrative, value creation", quota: 1, re: /\b(investors?|investor-relations|shareholders?|financials?|annual-report|ir)\b/ },
+  { id: "cases", label: "Case studies and customers", why: "Evidence, customer outcomes, trust and proof", quota: 2, re: /\b(case-stud\w*|case-studies|customers?|success-stories|clients?|testimonials?|references?|customer-stories)\b/ }
+];
+var MATCH_ORDER = ["investors", "careers", "cases", "sustainability", "leadership", "purpose", "insights", "industries", "products", "solutions", "about"];
+var SKIP = /\/(contact|login|log-in|sign-?in|sign-?up|account|cart|checkout|privacy|terms|legal|cookies?|search|tag|tags|category|categories|author|wp-|feed|sitemap|accessibility|imprint|disclaimer|unsubscribe|thank-you|404)(\/|$)|\.(pdf|jpe?g|png|gif|svg|webp|zip|docx?|xlsx?|pptx?|mp4|xml)$/i;
+var MAX_PAGES = 18;
+var hostKey = (h) => String(h || "").toLowerCase().replace(/^www\./, "");
+var slugOf = (s5) => String(s5 || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+function areaOf(url, text = "") {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  const path = u.pathname.toLowerCase().replace(/\/$/, "");
+  if (!path) return "home";
+  if (SKIP.test(path)) return null;
+  const segs = path.split("/").filter(Boolean);
+  if (/^[a-z]{2}(-[a-z]{2})?$/.test(segs[0] || "")) segs.shift();
+  if (!segs.length) return "home";
+  const hay = `${segs.slice(0, 2).join(" ")} ${slugOf(text)}`;
+  for (const id of MATCH_ORDER) {
+    const a = AREAS.find((x) => x.id === id);
+    if (a.re.test(hay.replace(/[-_]/g, "-"))) return id;
+  }
+  return null;
+}
+function pickPages(homeUrl, links = [], sitemap = [], { max: max2 = MAX_PAGES } = {}) {
+  let home;
+  try {
+    home = new URL(homeUrl);
+  } catch {
+    return [];
+  }
+  const cands = /* @__PURE__ */ new Map();
+  const add = (raw, text = "", from = "link") => {
+    let u;
+    try {
+      u = new URL(raw, home);
+    } catch {
+      return;
+    }
+    if (!/^https?:$/.test(u.protocol) || hostKey(u.hostname) !== hostKey(home.hostname)) return;
+    const url = `${u.origin}${u.pathname.replace(/\/$/, "")}`;
+    if (url === `${home.origin}${home.pathname.replace(/\/$/, "")}`) return;
+    const area = areaOf(url, text);
+    if (!area || area === "home") return;
+    const depth = u.pathname.split("/").filter(Boolean).length;
+    const prev = cands.get(url);
+    if (!prev || text && !prev.text) cands.set(url, { url, area, depth, text: String(text || ""), from: prev ? "both" : from });
+  };
+  links.forEach((l) => add(l.url, l.text, "link"));
+  sitemap.forEach((u) => add(u, "", "sitemap"));
+  const chosen = [];
+  for (const a of AREAS.filter((x) => x.id !== "home")) {
+    const inArea = [...cands.values()].filter((c) => c.area === a.id).sort((x, y) => (x.from === "sitemap") - (y.from === "sitemap") || x.depth - y.depth || x.url.length - y.url.length);
+    if (!inArea.length) continue;
+    const take = [inArea[0]];
+    if (a.quota > 1) {
+      const item = ["insights", "cases"].includes(a.id) ? inArea.find((c) => c.depth > inArea[0].depth && c.url.startsWith(inArea[0].url)) || inArea.find((c) => c.depth > inArea[0].depth) : inArea[1];
+      if (item && item !== inArea[0]) take.push(item);
+    }
+    chosen.push(...take.slice(0, a.quota));
+  }
+  return chosen.slice(0, max2);
+}
+var DIMENSIONS = [
+  { id: "positioning", label: "Brand understanding and positioning", attrs: ["AWARE", "COGENT"] },
+  { id: "writing", label: "Writing quality", attrs: ["ATTENTIVE"] },
+  { id: "narrative", label: "Compelling narrative", attrs: ["SENTIENT", "VISIONARY"] },
+  { id: "audience", label: "Audience relevance", attrs: ["AWARE"] },
+  { id: "differentiation", label: "Differentiation", attrs: ["AWAKE"] },
+  { id: "trust", label: "Trust building", attrs: ["REFLECTIVE"] },
+  { id: "credibility", label: "Credibility", attrs: ["INTENTIONAL"] },
+  { id: "reputation", label: "Reputation building", attrs: ["INTENTIONAL", "AWAKE"] },
+  { id: "contemporary", label: "Contemporary relevance", attrs: ["AWAKE", "VISIONARY"] },
+  { id: "authenticity", label: "Authenticity", attrs: ["REFLECTIVE"] },
+  { id: "coherence", label: "Message coherence", attrs: ["ATTENTIVE", "COGENT"] },
+  { id: "thought_leadership", label: "Thought leadership", attrs: ["AWAKE", "INTENTIONAL"] }
+];
+var DIM_IDS = DIMENSIONS.map((d) => d.id);
+function auditBrief({ brand, url, sector = "", pages = [], missing = [], date = /* @__PURE__ */ new Date() }) {
+  const material = pages.map((p, i) => `=== PAGE ${i + 1}: ${p.url} (area: ${p.areaLabel || p.area}) ===
+${p.text}`).join("\n\n");
+  return `# Corporate Brand & Communications Audit (${AUDIT_VERSION})
+
+Company: ${brand}
+Website: ${url}
+Sector: ${sector || "not given; infer it from the site"}
+Assessment date: ${date.toISOString().slice(0, 10)}
+
+You are a senior brand strategist, corporate communications consultant and experienced B2B marketing strategist. Evaluate how effectively this company's website communicates its identity, value, relevance, credibility and reputation to its key audiences, and whether it is doing its job as a strategic brand and communications asset. Be analytical, critical, commercially minded and objective. Do not simply describe what the company says about itself. Be candid: no generic praise, no generic recommendations.
+
+## The material
+Stage 1 has already discovered and read the website. The ${pages.length} pages below are the actual copy of the pages that carry the corporate narrative, sorted into website areas. Evaluate this copy; it is the website assessment's evidence. Do not assume what a page you were not given contains.${missing.length ? `
+Areas the discovery could not find on the site: ${missing.join("; ")}. Treat these as possible gaps, and note that absence on the website is not proof the company lacks the capability.` : ""}
+
+## External research (web search), kept separate
+Use web search only for: 3 to 5 relevant competitors or sector peers and how their positioning differs; the company's LinkedIn presence; recent media coverage, independent recognition, awards and credentials; leadership visibility. Report this in the "external" and "competitors" fields only. Keep what the company says about itself (the website) separate from what the wider world says about it. Cite URLs for external claims.
+
+## The framework
+Score each of the 12 dimensions from 1 to 10, with this calibration. 1 to 2: very weak, significant deficiencies. 3 to 4: below average, generic, incomplete or ineffective. 5 to 6: competent, functional with meaningful opportunities. 7 to 8: strong, effective, credible and reasonably distinctive. 9 to 10: exceptional, highly compelling, differentiated and persuasive. Do not inflate a score because the site is well designed or well maintained.
+1. positioning: is it immediately clear what the company does, for whom, what problem it solves, its role in the industry, and why it matters? Identify the central brand proposition.
+2. writing: clarity, precision, structure, headlines, active language, jargon and buzzwords, ideas versus adjectives, memorability. Quote short passages.
+3. narrative: a coherent corporate story connecting history, expertise, purpose, capabilities and ambition, a distinctive point of view, an emotional or intellectual connection.
+4. audience: how well the messaging addresses customers, investors, employees, partners, regulators, media and communities, from their perspective rather than the company's.
+5. differentiation: genuinely distinctive claims, a defensible advantage, why choose it over alternatives; leader, innovator, follower or conventional participant.
+6. trust: demonstrated reliability and integrity, transparency, accountability, consistency between ambition and evidence.
+7. credibility: having the expertise: evidence, experience, proof points, measurable results.
+8. reputation: being recognized and respected by others: third-party endorsement and validation as the website presents it.
+9. contemporary: a sophisticated understanding of the issues shaping the sector (AI, sustainability, regulation, customer expectations, talent, supply chains), and how its capabilities help, or only fashionable references.
+10. authenticity: tone true to the business, believable ambition, human rather than corporate, a recognizable personality.
+11. coherence: consistent positioning, tone and architecture; pages that reinforce rather than contradict each other.
+12. thought_leadership: original perspectives, research and data, visible executives, content tied to the corporate narrative.
+Assess credibility, trust and reputation separately.
+Also judge commercial effectiveness: does the site make the company easier to understand and buy from, give prospective customers confidence, attract investors and partners, help recruit, and support differentiation and consideration?
+
+## Rules
+Quotes must be copied exactly from the material, with the page URL. Distinguish observed facts, analytical judgments and recommendations. Do not invent capabilities, credentials, performance claims or customer results, including in the illustrative copy. If information is missing, say so. US English. No em dashes or en dashes.
+
+## The website material
+${material}`;
+}
+var str3 = { type: "string" };
+var strArr = { type: "array", items: str3 };
+var obj3 = (props) => ({ type: "object", additionalProperties: false, properties: props, required: Object.keys(props) });
+var AUDIT_SCHEMA = obj3({
+  summary: str3,
+  centralProposition: str3,
+  propositionVerdict: str3,
+  scores: { type: "array", items: obj3({ id: { type: "string", enum: DIM_IDS }, score: { type: "integer" }, rationale: str3, evidence: { type: "array", items: obj3({ quote: str3, url: str3 }) } }) },
+  strongest: { type: "array", items: { type: "string", enum: DIM_IDS } },
+  weakest: { type: "array", items: { type: "string", enum: DIM_IDS } },
+  personality: obj3({ current: str3, recommended: str3 }),
+  audiences: { type: "array", items: obj3({ audience: str3, needs: str3, answered: { type: "string", enum: ["yes", "partly", "no"] }, missing: str3 }) },
+  commercial: { type: "array", items: obj3({ question: str3, verdict: { type: "string", enum: ["strong", "mixed", "weak"] }, note: str3 }) },
+  competitors: { type: "array", items: obj3({ name: str3, positioning: str3, contrast: str3, url: str3 }) },
+  pages: { type: "array", items: obj3({ url: str3, area: str3, verdict: str3 }) },
+  gaps: strArr,
+  recommendations: { type: "array", items: obj3({ title: str3, type: { type: "string", enum: ["strategic", "copy"] }, impact: { type: "string", enum: ["high", "medium", "low"] }, detail: str3 }) },
+  positioning: obj3({ territory: str3, valueProposition: str3, narrative: str3, purpose: str3, messages: strArr, proofPoints: strArr, themes: strArr }),
+  copy: { type: "array", items: obj3({ kind: { type: "string", enum: ["homepage", "positioning", "valueProposition", "rewrite"] }, original: str3, proposed: str3, why: str3 }) },
+  external: obj3({ summary: str3, linkedin: str3, media: str3, recognition: str3, sources: { type: "array", items: obj3({ title: str3, url: str3 }) } }),
+  limitations: strArr,
+  conclusion: str3
+});
+var clip5 = (s5, n3) => String(s5 ?? "").replace(/[—–]/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
+var norm2 = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9% ]+/g, " ").replace(/\s+/g, " ").trim();
+function normalizeAudit2(raw, { pages = [] } = {}) {
+  let j = raw;
+  if (typeof raw === "string") {
+    try {
+      j = JSON.parse(raw);
+    } catch {
+      const a = raw.indexOf("{");
+      const b = raw.lastIndexOf("}");
+      try {
+        j = JSON.parse(raw.slice(a, b + 1));
+      } catch {
+        return null;
+      }
+    }
+  }
+  if (!j || !Array.isArray(j.scores)) return null;
+  const hay = norm2(pages.map((p) => p.text).join(" "));
+  const byId = Object.fromEntries(j.scores.map((s5) => [s5.id, s5]));
+  const scores = DIMENSIONS.map((d) => {
+    const s5 = byId[d.id] || {};
+    const n3 = Math.round(Number(s5.score));
+    return {
+      id: d.id,
+      label: d.label,
+      score: Number.isFinite(n3) ? Math.max(1, Math.min(10, n3)) : null,
+      rationale: clip5(s5.rationale, 900),
+      evidence: (Array.isArray(s5.evidence) ? s5.evidence : []).map((e) => ({ quote: clip5(e?.quote, 300), url: clip5(e?.url, 300) })).filter((e) => e.quote.length >= 6 && (!hay || hay.includes(norm2(e.quote)))).slice(0, 3)
+    };
+  });
+  if (scores.filter((s5) => s5.score != null).length < 10) return null;
+  const valid = scores.filter((s5) => s5.score != null);
+  const overall = Math.round(valid.reduce((a, s5) => a + s5.score, 0) / valid.length * 10) / 10;
+  const ids = (xs) => (Array.isArray(xs) ? xs.filter((x) => DIM_IDS.includes(x)) : []).slice(0, 3);
+  const sortedIds = [...valid].sort((a, b) => b.score - a.score).map((s5) => s5.id);
+  const list2 = (xs, n3, f) => (Array.isArray(xs) ? xs : []).slice(0, n3).map(f);
+  return {
+    version: AUDIT_VERSION,
+    overall,
+    summary: clip5(j.summary, 1500),
+    centralProposition: clip5(j.centralProposition, 400),
+    propositionVerdict: clip5(j.propositionVerdict, 700),
+    scores,
+    strongest: ids(j.strongest).length ? ids(j.strongest) : sortedIds.slice(0, 3),
+    weakest: ids(j.weakest).length ? ids(j.weakest) : sortedIds.slice(-3).reverse(),
+    personality: { current: clip5(j.personality?.current, 400), recommended: clip5(j.personality?.recommended, 400) },
+    audiences: list2(j.audiences, 8, (a) => ({ audience: clip5(a.audience, 80), needs: clip5(a.needs, 300), answered: ["yes", "partly", "no"].includes(a.answered) ? a.answered : "partly", missing: clip5(a.missing, 300) })),
+    commercial: list2(j.commercial, 6, (c) => ({ question: clip5(c.question, 160), verdict: ["strong", "mixed", "weak"].includes(c.verdict) ? c.verdict : "mixed", note: clip5(c.note, 300) })),
+    competitors: list2(j.competitors, 5, (c) => ({ name: clip5(c.name, 80), positioning: clip5(c.positioning, 300), contrast: clip5(c.contrast, 300), url: clip5(c.url, 200) })).filter((c) => c.name),
+    pages: list2(j.pages, 24, (p) => ({ url: clip5(p.url, 300), area: clip5(p.area, 60), verdict: clip5(p.verdict, 500) })).filter((p) => p.url),
+    gaps: list2(j.gaps, 10, (g) => clip5(g, 300)).filter(Boolean),
+    recommendations: list2(j.recommendations, 7, (r) => ({ title: clip5(r.title, 120), type: r.type === "copy" ? "copy" : "strategic", impact: ["high", "medium", "low"].includes(r.impact) ? r.impact : "medium", detail: clip5(r.detail, 700) })).filter((r) => r.title),
+    positioning: {
+      territory: clip5(j.positioning?.territory, 500),
+      valueProposition: clip5(j.positioning?.valueProposition, 500),
+      narrative: clip5(j.positioning?.narrative, 900),
+      purpose: clip5(j.positioning?.purpose, 300),
+      messages: list2(j.positioning?.messages, 6, (m) => clip5(m, 250)).filter(Boolean),
+      proofPoints: list2(j.positioning?.proofPoints, 8, (m) => clip5(m, 250)).filter(Boolean),
+      themes: list2(j.positioning?.themes, 6, (m) => clip5(m, 150)).filter(Boolean)
+    },
+    copy: list2(j.copy, 8, (c) => ({ kind: ["homepage", "positioning", "valueProposition", "rewrite"].includes(c.kind) ? c.kind : "rewrite", original: clip5(c.original, 600), proposed: clip5(c.proposed, 600), why: clip5(c.why, 400) })).filter((c) => c.proposed),
+    external: { summary: clip5(j.external?.summary, 900), linkedin: clip5(j.external?.linkedin, 500), media: clip5(j.external?.media, 600), recognition: clip5(j.external?.recognition, 500), sources: list2(j.external?.sources, 12, (x) => ({ title: clip5(x.title, 140), url: clip5(x.url, 300) })).filter((x) => /^https?:\/\//.test(x.url)) },
+    limitations: list2(j.limitations, 8, (x) => clip5(x, 300)).filter(Boolean),
+    conclusion: clip5(j.conclusion, 1200)
+  };
+}
+var COPY_KIND_WORDS = { homepage: "Homepage headline and introduction", positioning: "Positioning statement", valueProposition: "Value proposition", rewrite: "Rewrite" };
+var scoreWord = (n3) => n3 == null ? "Not scored" : n3 <= 2 ? "Very weak" : n3 <= 4 ? "Below average" : n3 <= 6 ? "Competent" : n3 <= 8 ? "Strong" : "Exceptional";
+var labelOf = (id) => DIMENSIONS.find((d) => d.id === id)?.label || id;
+function auditPromptBlock(a) {
+  if (!a) return "";
+  return `WEBSITE COPY AND COMMUNICATIONS AUDIT (${a.version}, by ChatGPT over ${a.pagesRead || "the"} pages of the site, scored 1 to 10; a separate, standardized read of the same website):
+Overall ${a.overall}/10. ${a.scores.map((s5) => `${s5.label} ${s5.score ?? "-"}`).join("; ")}.
+Strongest: ${a.strongest.map(labelOf).join(", ")}. Weakest: ${a.weakest.map(labelOf).join(", ")}.
+Central proposition: ${a.centralProposition} ${a.propositionVerdict}
+Summary: ${a.summary}
+${a.gaps.length ? `Gaps: ${a.gaps.slice(0, 5).join(" ")}
+` : ""}How to use it: each dimension informs these attributes. ${DIMENSIONS.map((d) => `${d.label} -> ${d.attrs.join("/")}`).join("; ")}. A dimension at 7 or more is evidence for the strong signals of its attributes, 5 to 6 for moderate, 4 or less for weak. Weigh it with the other website evidence and count each finding once. The audit's external reputation section is not website evidence: use it only where it agrees with the external sources already given.`;
+}
+function auditText(a) {
+  if (!a) return "";
+  return [
+    `Corporate brand and communications audit (${a.version}): overall ${a.overall}/10.`,
+    a.summary,
+    `Scores: ${a.scores.map((s5) => `${s5.label} ${s5.score ?? "-"}`).join("; ")}.`,
+    `Central proposition: ${a.centralProposition}`,
+    a.recommendations.length ? `Top recommendations: ${a.recommendations.slice(0, 5).map((r) => r.title).join("; ")}.` : ""
+  ].filter(Boolean).join("\n");
+}
+var clientCopyAudit = (a) => a?.scores ? { ...a } : null;
+
+// src/lib/copyAuditClient.js
+var PAGE_CHARS = 6e3;
+var TOTAL_CHARS = 95e3;
+var samePage = (a, b) => a.slice(0, 600).replace(/\s+/g, " ") === b.slice(0, 600).replace(/\s+/g, " ");
+async function readPage(url, fetchImpl, links = false) {
+  const r = await fetchImpl(`/api/scrape?url=${encodeURIComponent(url)}&maxChars=${PAGE_CHARS + 2e3}${links ? "&links=1" : ""}`);
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok || !b.text || b.notFound) throw new Error(b.error || `Could not read ${url}`);
+  return { url, text: String(b.readable || b.text).slice(0, PAGE_CHARS), links: Array.isArray(b.links) ? b.links : [] };
+}
+async function discoverSite({ websiteUrl }, { fetchImpl = fetch, onProgress = () => {
+}, concurrency = 5 } = {}) {
+  const home = /^https?:\/\//.test(websiteUrl) ? websiteUrl : `https://${websiteUrl}`;
+  onProgress("Reading the homepage");
+  const homePage = await readPage(home, fetchImpl, true);
+  onProgress("Reading the sitemap");
+  const sm = await fetchImpl(`/api/scrape?url=${encodeURIComponent(home)}&sitemap=1`).then((r) => r.json()).catch(() => ({}));
+  const sitemap = Array.isArray(sm.urls) ? sm.urls : [];
+  const picks = pickPages(home, homePage.links, sitemap, { max: MAX_PAGES });
+  const pages = [{ url: home, area: "home", areaLabel: "Homepage", text: homePage.text }];
+  let i = 0;
+  const failed = [];
+  const worker = async () => {
+    while (i < picks.length) {
+      const p = picks[i++];
+      onProgress(`Reading ${pages.length + failed.length} of ${picks.length + 1} pages`);
+      try {
+        const pg = await readPage(p.url, fetchImpl);
+        if (pages.some((x) => samePage(x.text, pg.text))) continue;
+        pages.push({ url: p.url, area: p.area, areaLabel: AREAS.find((a) => a.id === p.area)?.label, text: pg.text });
+      } catch {
+        failed.push(p.url);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: concurrency }, worker));
+  const order = AREAS.map((a) => a.id);
+  pages.sort((a, b) => order.indexOf(a.area) - order.indexOf(b.area));
+  let total = 0;
+  const kept = pages.filter((p) => (total += p.text.length) <= TOTAL_CHARS);
+  const found = [...new Set(kept.map((p) => p.area))];
+  const missing = AREAS.filter((a) => a.id !== "home" && !found.includes(a.id)).map((a) => a.label);
+  return { pages: kept, found, missing, failed, sitemapUrls: sitemap.length, readAt: (/* @__PURE__ */ new Date()).toISOString() };
+}
+var post = async (body, fetchImpl) => {
+  const r = await fetchImpl("/api/copy-audit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  return r.ok ? d : { error: d.notConfigured ? "OPENAI_API_KEY is not set." : d.error || `HTTP ${r.status}` };
+};
+async function startCopyAudit({ brand, url, sector }, discovery, fetchImpl = fetch) {
+  const brief = auditBrief({ brand, url, sector, pages: discovery.pages, missing: discovery.missing });
+  return post({ action: "start", brief }, fetchImpl);
+}
+async function waitForCopyAudit(id, discovery, { fetchImpl = fetch, every = 1e4, limitMs = 20 * 6e4, onProgress = () => {
+}, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), cancelled = () => false } = {}) {
+  const started = Date.now();
+  for (; ; ) {
+    if (cancelled()) return { error: "Stopped." };
+    const d = await post({ action: "status", id }, fetchImpl);
+    if (d.status === "completed") {
+      const a = normalizeAudit2(d.text, { pages: discovery.pages });
+      if (!a) return { error: "The audit came back in a shape that could not be read. Run it again." };
+      return { audit: { ...a, pagesRead: discovery.pages.length, pages: a.pages, discovery: { found: discovery.found, missing: discovery.missing, urls: discovery.pages.map((p) => ({ url: p.url, area: p.areaLabel })) }, model: d.model, auditedAt: (/* @__PURE__ */ new Date()).toISOString() } };
+    }
+    if (d.status === "failed" || d.error && !d.status) return { error: d.error || "The audit failed." };
+    if (Date.now() - started > limitMs) return { error: "The audit is taking longer than expected. Check again later.", pending: true };
+    onProgress(`ChatGPT is auditing ${discovery.pages.length} pages (${Math.round((Date.now() - started) / 6e4)} min)`);
+    await sleep(every);
+  }
+}
+
+// src/lib/copyAuditDocx.js
+var SANS = "Hanken Grotesk";
+var SERIF = "Newsreader";
+var INK = "15171A";
+var MUTED = "5B6068";
+var POS = "2F6B55";
+var AMBER = "9A6A12";
+var RULE = "DEDAD2";
+var SAND = "EFEDE9";
+var clean = (t) => String(t ?? "").replace(/[—–]/g, ", ");
+function copyAuditDocument(docx, a, { brand, url, date = /* @__PURE__ */ new Date() } = {}) {
+  const { Document: Document2, Paragraph: Paragraph2, TextRun: TextRun2, HeadingLevel: HeadingLevel2, Table: Table2, TableRow: TableRow2, TableCell: TableCell2, WidthType: WidthType2, BorderStyle: BorderStyle2, ShadingType: ShadingType2 } = docx;
+  const t = (text, o = {}) => new TextRun2({ text: clean(text), font: SANS, size: 20, color: INK, ...o });
+  const p = (children2, o = {}) => new Paragraph2({ spacing: { after: 100, line: 276, lineRule: "auto" }, children: Array.isArray(children2) ? children2 : [t(children2)], ...o });
+  const h1 = (text) => new Paragraph2({ heading: HeadingLevel2.HEADING_1, spacing: { before: 360, after: 120 }, children: [new TextRun2({ text: clean(text), font: SERIF, size: 36, color: INK })] });
+  const h2 = (text) => new Paragraph2({ heading: HeadingLevel2.HEADING_2, spacing: { before: 220, after: 80 }, children: [new TextRun2({ text: clean(text), font: SANS, size: 24, bold: true, color: INK })] });
+  const bullet = (children2) => new Paragraph2({ bullet: { level: 0 }, spacing: { after: 60, line: 276, lineRule: "auto" }, children: Array.isArray(children2) ? children2 : [t(children2)] });
+  const label = (text) => t(`${String(text).toUpperCase()}  `, { bold: true, size: 15, color: MUTED, characterSpacing: 20 });
+  const quote = (text) => new Paragraph2({ indent: { left: 240 }, border: { left: { style: BorderStyle2.SINGLE, size: 12, color: INK, space: 8 } }, spacing: { after: 60, line: 276, lineRule: "auto" }, children: [new TextRun2({ text: `\u201C${clean(text)}\u201D`, font: SERIF, italics: true, size: 21, color: INK })] });
+  const hair = { style: BorderStyle2.SINGLE, size: 4, color: RULE };
+  const cell2 = (children2, w, fill = null) => new TableCell2({ width: { size: w, type: WidthType2.DXA }, margins: { top: 80, bottom: 80, left: 100, right: 100 }, borders: { top: hair, bottom: hair, left: hair, right: hair }, ...fill ? { shading: { type: ShadingType2.CLEAR, color: "auto", fill } } : {}, children: Array.isArray(children2) ? children2 : [p(children2, { spacing: { after: 0 } })] });
+  const tone = (v) => v === "strong" || v === "yes" ? POS : v === "weak" || v === "no" ? INK : AMBER;
+  const byId = Object.fromEntries(a.scores.map((s5) => [s5.id, s5]));
+  const day3 = new Date(a.auditedAt || date).toLocaleDateString("en-US", { dateStyle: "long" });
+  const children = [
+    new Paragraph2({ spacing: { after: 60 }, children: [label("Corporate Brand and Communications Audit"), t(a.version, { size: 15, color: MUTED })] }),
+    new Paragraph2({ spacing: { after: 120 }, children: [new TextRun2({ text: clean(brand), font: SERIF, size: 56, color: INK })] }),
+    p([t(`${url} \xB7 ${day3} \xB7 ${a.pagesRead} pages reviewed \xB7 audited by ChatGPT${a.model ? ` (${a.model})` : ""}`, { color: MUTED, size: 18 })]),
+    h1("1. Executive summary"),
+    p([t(`${a.overall}`, { font: SERIF, size: 48 }), t(" / 10 overall", { color: MUTED })]),
+    p(a.summary),
+    p([label("Central proposition"), t(a.centralProposition, { bold: true })]),
+    p(a.propositionVerdict),
+    p([label("Strongest"), t(a.strongest.map((id) => byId[id]?.label).filter(Boolean).join(", "))]),
+    p([label("Weakest"), t(a.weakest.map((id) => byId[id]?.label).filter(Boolean).join(", "))]),
+    h1("2. Scorecard"),
+    new Table2({ width: { size: 9360, type: WidthType2.DXA }, columnWidths: [4200, 900, 4260], rows: [
+      new TableRow2({ tableHeader: true, children: [cell2([p([label("Dimension")], { spacing: { after: 0 } })], 4200, SAND), cell2([p([label("Score")], { spacing: { after: 0 } })], 900, SAND), cell2([p([label("Reading")], { spacing: { after: 0 } })], 4260, SAND)] }),
+      ...a.scores.map((s5) => new TableRow2({ children: [cell2([p([t(s5.label, { bold: true })], { spacing: { after: 0 } })], 4200), cell2([p([t(String(s5.score ?? "-"), { font: SERIF, size: 26 })], { spacing: { after: 0 } })], 900), cell2([p([t(scoreWord(s5.score), { color: MUTED })], { spacing: { after: 0 } })], 4260)] }))
+    ] }),
+    p([t("1 to 2 very weak, 3 to 4 below average, 5 to 6 competent, 7 to 8 strong, 9 to 10 exceptional.", { size: 17, color: MUTED })], { spacing: { before: 80, after: 100 } }),
+    h1("3. The twelve dimensions"),
+    ...DIMENSIONS.flatMap((d) => {
+      const s5 = byId[d.id];
+      if (!s5) return [];
+      return [h2(`${s5.label}: ${s5.score ?? "-"} / 10`), p(s5.rationale), ...s5.evidence.flatMap((e) => [quote(e.quote), p([t(e.url, { size: 16, color: MUTED })])])];
+    }),
+    ...a.personality.current ? [h2("Brand personality"), p([label("Projected today"), t(a.personality.current)]), p([label("Worth expressing"), t(a.personality.recommended)])] : [],
+    ...a.audiences.length ? [h2("Audiences"), ...a.audiences.flatMap((x) => [p([t(`${x.audience}: `, { bold: true }), t(x.answered === "yes" ? "answered" : x.answered === "partly" ? "partly answered" : "not answered", { color: tone(x.answered), bold: true })]), p(`Needs: ${x.needs}`), ...x.missing ? [p(`Missing: ${x.missing}`)] : []])] : [],
+    h1("4. Page by page"),
+    ...a.pages.flatMap((pg) => [p([t(pg.area ? `${pg.area}  ` : "", { bold: true }), t(pg.url, { color: MUTED, size: 18 })], { spacing: { after: 30 } }), p(pg.verdict)]),
+    ...a.discovery?.missing?.length ? [p([label("Not found on the site"), t(a.discovery.missing.join(", "))])] : [],
+    h1("5. Messaging gaps and missed opportunities"),
+    ...a.gaps.map((g) => bullet(g)),
+    h1("6. Strategic recommendations"),
+    ...a.recommendations.flatMap((r, i) => [p([t(`${i + 1}. ${r.title}`, { bold: true }), t(`   ${r.type === "copy" ? "Copy improvement" : "Strategic messaging"} \xB7 ${r.impact} impact`, { color: MUTED, size: 17 })], { spacing: { before: 120, after: 40 } }), p(r.detail)]),
+    h1("7. Positioning and narrative"),
+    p([label("Territory"), t(a.positioning.territory)]),
+    p([label("Value proposition"), t(a.positioning.valueProposition)]),
+    p([label("Purpose"), t(a.positioning.purpose)]),
+    p([label("Narrative"), t(a.positioning.narrative)]),
+    ...a.positioning.messages.length ? [h2("Supporting messages"), ...a.positioning.messages.map((m) => bullet(m))] : [],
+    ...a.positioning.proofPoints.length ? [h2("Proof points"), ...a.positioning.proofPoints.map((m) => bullet(m))] : [],
+    ...a.positioning.themes.length ? [h2("Themes to own"), ...a.positioning.themes.map((m) => bullet(m))] : [],
+    h1("8. Illustrative copy improvements"),
+    ...a.copy.flatMap((c) => [h2(COPY_KIND_WORDS[c.kind] || "Rewrite"), ...c.original ? [p([label("Today"), t(c.original, { color: MUTED })])] : [], p([label("Proposed"), t(c.proposed, { bold: true })]), p([label("Why"), t(c.why)])]),
+    h1("9. Commercial effectiveness"),
+    ...a.commercial.flatMap((c) => [p([t(`${c.question}  `, { bold: true }), t(c.verdict.toUpperCase(), { bold: true, size: 16, color: tone(c.verdict) })], { spacing: { after: 30 } }), p(c.note)]),
+    h1("10. Competitive positioning"),
+    ...a.competitors.flatMap((c) => [p([t(c.name, { bold: true }), ...c.url ? [t(`  ${c.url}`, { size: 16, color: MUTED })] : []], { spacing: { after: 30 } }), p(c.positioning), p([label("Contrast"), t(c.contrast)])]),
+    h1("11. What others say"),
+    p([t("From web search, kept separate from the website assessment above: what the wider world says about the company, not what it says about itself.", { color: MUTED, size: 18 })]),
+    p(a.external.summary),
+    ...a.external.linkedin ? [p([label("LinkedIn"), t(a.external.linkedin)])] : [],
+    ...a.external.media ? [p([label("Media"), t(a.external.media)])] : [],
+    ...a.external.recognition ? [p([label("Recognition"), t(a.external.recognition)])] : [],
+    ...a.external.sources.map((x) => bullet([t(`${x.title}: `), t(x.url, { color: MUTED, size: 17 })])),
+    h1("12. Conclusion"),
+    p(a.conclusion),
+    ...a.limitations.length ? [h2("Limitations"), ...a.limitations.map((x) => bullet(x))] : [],
+    h2("Pages reviewed"),
+    ...(a.discovery?.urls || []).map((u) => bullet([t(`${u.area}: `, { bold: true }), t(u.url, { size: 18 })]))
+  ];
+  return new Document2({
+    creator: "Antenna Group",
+    title: `${brand}: Corporate Brand and Communications Audit`,
+    styles: { default: { document: { run: { font: SANS, size: 20, color: INK } } } },
+    sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1300, bottom: 1300, left: 1440, right: 1440 } } }, children }]
+  });
+}
+
 // src/lib/reportDraft.js
 init_rubric();
 var DRAFT_PAGES = 9;
-var INK = "#0E161D";
+var INK2 = "#0E161D";
 var LIME = "#DDE22F";
 var SLATE = "#475B64";
-var SAND = "#EFEDE9";
+var SAND2 = "#EFEDE9";
 var HAIR = "#D7D8DA";
-var clip5 = (s5, n3) => {
+var clip6 = (s5, n3) => {
   const t = String(s5 ?? "").replace(/[—–]/g, ", ").replace(/\s+/g, " ").replace(/\s+,/g, ",").trim();
   if (t.length <= n3) return t;
   const cut = t.slice(0, n3);
@@ -99871,30 +100286,30 @@ function draftPrompt(input) {
   const a = input;
   const attrs = ATTRIBUTES.map((x) => {
     const s5 = a.scores?.[x.id] || {};
-    return `${x.id} (${x.name}, ${x.fullName}) ${s5.score ?? "-"}/100. Findings: ${clip5(s5.findings || s5.summary, 500)} Driving it: ${clip5(s5.impact, 250)} To improve: ${clip5(s5.actions, 250)}`;
+    return `${x.id} (${x.name}, ${x.fullName}) ${s5.score ?? "-"}/100. Findings: ${clip6(s5.findings || s5.summary, 500)} Driving it: ${clip6(s5.impact, 250)} To improve: ${clip6(s5.actions, 250)}`;
   }).join("\n");
   return `You are a senior brand strategist at Antenna Group writing a short report from a finished Conscious Compass assessment of ${a.brandName} (${a.websiteUrl}). It goes to the brand's leadership, who may be a prospect or a client, and it has to be useful on its own: what we found, why it matters to their business, and what to do first. It will be laid out as a designed nine-page report, so every field has a strict word limit. Write to them as "you". Plain, confident, specific language: name the actual channel, claim, competitor or finding rather than speaking in generalities. Constructive, never scolding. US English. No em dashes or en dashes. No exclamation marks. No jargon such as "leverage", "synergy" or "holistic". No figures, names or facts that are not in the material below. Do not mention scores the material does not give.
 
 THE ASSESSMENT
 Overall ${a.overall}/100, ${a.stage}.${a.benchmark ? ` Sector average ${a.benchmark.avg} (${a.benchmark.label}).` : ""}
 Trust lenses: ${(a.lenses || []).map((l) => `${l.name} ${l.score}`).join(", ")}.
-Headline from the report: ${clip5(a.headline, 200)}
-Conclusion from the report: ${clip5(a.conclusion, 700)}
+Headline from the report: ${clip6(a.headline, 200)}
+Conclusion from the report: ${clip6(a.conclusion, 700)}
 
 THE EIGHT ATTRIBUTES
 ${attrs}
 
 STEP READOUTS
-Website: ${clip5(a.readouts?.website, 900)}
-Social: ${clip5(a.readouts?.social, 700)}
-AI reputation: ${clip5(a.readouts?.ai, 700)}
-Earned media: ${clip5(a.readouts?.earned, 700)}
+Website: ${clip6(a.readouts?.website, 900)}
+Social: ${clip6(a.readouts?.social, 700)}
+AI reputation: ${clip6(a.readouts?.ai, 700)}
+Earned media: ${clip6(a.readouts?.earned, 700)}
 
 THE VIEW FROM OUTSIDE
-${clip5(a.outsideText, 2600) || "Not gathered."}
+${clip6(a.outsideText, 2600) || "Not gathered."}
 
 RECOMMENDATIONS IN THE REPORT
-${(a.recommendations || []).slice(0, 6).map((r, i) => `${i + 1}. ${r.title}: ${clip5(r.description, 260)} Benefit: ${clip5(r.impact, 160)}`).join("\n") || "None."}
+${(a.recommendations || []).slice(0, 6).map((r, i) => `${i + 1}. ${r.title}: ${clip6(r.description, 260)} Benefit: ${clip6(r.impact, 160)}`).join("\n") || "None."}
 
 Return JSON only:
 {"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 16 words on what drives this score","move":"at most 12 words on the one thing that would raise it"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","implications":["3 items, each at most 22 words: what the outside view means for you and what to do about it"],"recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"First 30 days | 30 to 90 days | 90 days and beyond","title":"at most 5 words","text":"at most 24 words"}],"nextSteps":"what a first phase of work with Antenna would do, at most 40 words"}
@@ -99921,41 +100336,41 @@ function normalizeDraft(raw, input) {
   const s5 = input.scores || {};
   const names = Object.fromEntries(ATTRIBUTES.map((a) => [a.name.toLowerCase(), a.name]));
   const list2 = (xs, n3, fb) => {
-    const out = (Array.isArray(xs) ? xs : []).map((x) => ({ title: clip5(x?.title, 48), text: clip5(x?.text, 220), soWhat: clip5(x?.soWhat, 100) })).filter((x) => x.title && x.text).slice(0, n3);
+    const out = (Array.isArray(xs) ? xs : []).map((x) => ({ title: clip6(x?.title, 48), text: clip6(x?.text, 220), soWhat: clip6(x?.soWhat, 100) })).filter((x) => x.title && x.text).slice(0, n3);
     return out.length ? out : fb;
   };
   const byScore = ATTRIBUTES.map((a) => ({ a, sc: Number(s5[a.id]?.score) || 0 })).sort((x, y) => y.sc - x.sc);
   const recs = (Array.isArray(j.recommendations) ? j.recommendations : []).map((r) => ({
-    title: clip5(r?.title, 40),
-    text: clip5(r?.text, 200),
-    firstStep: clip5(r?.firstStep, 110),
+    title: clip6(r?.title, 40),
+    text: clip6(r?.text, 200),
+    firstStep: clip6(r?.firstStep, 110),
     attributes: (Array.isArray(r?.attributes) ? r.attributes : []).map((x) => names[String(x).toLowerCase()]).filter(Boolean).slice(0, 2)
   })).filter((r) => r.title && r.text).slice(0, 4);
   return {
-    coverLine: clip5(j.coverLine, 90) || "How you show up means something.",
-    headline: clip5(j.headline, 130) || clip5(input.headline, 130) || `${input.brandName} scores ${input.overall} out of 100.`,
-    summary: clip5(j.summary, 480) || clip5(input.conclusion, 480),
+    coverLine: clip6(j.coverLine, 90) || "How you show up means something.",
+    headline: clip6(j.headline, 130) || clip6(input.headline, 130) || `${input.brandName} scores ${input.overall} out of 100.`,
+    summary: clip6(j.summary, 480) || clip6(input.conclusion, 480),
     attributes: Object.fromEntries(ATTRIBUTES.map((a) => {
       const v = j.attributes?.[a.id];
-      const drives = clip5(typeof v === "string" ? v : v?.drives, 120) || clip5(s5[a.id]?.findings || s5[a.id]?.summary || a.description, 120);
-      const move = clip5(typeof v === "object" ? v?.move : "", 90) || clip5(String(s5[a.id]?.actions || "").replace(/^To improve( the score)?:?\s*/i, ""), 90);
+      const drives = clip6(typeof v === "string" ? v : v?.drives, 120) || clip6(s5[a.id]?.findings || s5[a.id]?.summary || a.description, 120);
+      const move = clip6(typeof v === "object" ? v?.move : "", 90) || clip6(String(s5[a.id]?.actions || "").replace(/^To improve( the score)?:?\s*/i, ""), 90);
       return [a.id, { drives, move }];
     })),
-    strengths: list2(j.strengths, 3, byScore.slice(0, 3).map(({ a }) => ({ title: a.name, text: clip5(s5[a.id]?.findings || a.description, 200) }))),
-    priorities: list2(j.priorities, 3, byScore.slice(-3).reverse().map(({ a }) => ({ title: a.name, text: clip5(s5[a.id]?.actions || s5[a.id]?.findings || a.description, 200) }))),
-    outside: clip5(j.outside, 360),
-    opportunity: clip5(j.opportunity, 320) || clip5(input.opportunity, 320),
-    implications: (Array.isArray(j.implications) ? j.implications : []).map((x) => clip5(x, 160)).filter(Boolean).slice(0, 3),
+    strengths: list2(j.strengths, 3, byScore.slice(0, 3).map(({ a }) => ({ title: a.name, text: clip6(s5[a.id]?.findings || a.description, 200) }))),
+    priorities: list2(j.priorities, 3, byScore.slice(-3).reverse().map(({ a }) => ({ title: a.name, text: clip6(s5[a.id]?.actions || s5[a.id]?.findings || a.description, 200) }))),
+    outside: clip6(j.outside, 360),
+    opportunity: clip6(j.opportunity, 320) || clip6(input.opportunity, 320),
+    implications: (Array.isArray(j.implications) ? j.implications : []).map((x) => clip6(x, 160)).filter(Boolean).slice(0, 3),
     roadmap: (() => {
-      const r = (Array.isArray(j.roadmap) ? j.roadmap : []).map((x) => ({ when: clip5(x?.when, 30), title: clip5(x?.title, 40), text: clip5(x?.text, 170) })).filter((x) => x.title && x.text).slice(0, 3);
+      const r = (Array.isArray(j.roadmap) ? j.roadmap : []).map((x) => ({ when: clip6(x?.when, 30), title: clip6(x?.title, 40), text: clip6(x?.text, 170) })).filter((x) => x.title && x.text).slice(0, 3);
       return r.length === 3 ? r : [
         { when: "First 30 days", title: "Validate and baseline", text: "Validate this read with your team and add your channel, analytics and audience data to set the baseline." },
         { when: "30 to 90 days", title: "Fix the fundamentals", text: "Act on the priorities that hold the score back most, starting with the quickest to change." },
         { when: "90 days and beyond", title: "Build and measure", text: "Build the story into every channel and rescore the Compass to show what moved." }
       ];
     })(),
-    recommendations: recs.length ? recs : (input.recommendations || []).slice(0, 4).map((r) => ({ title: clip5(r.title, 40), text: clip5(r.description, 200), firstStep: "", attributes: [] })),
-    nextSteps: clip5(j.nextSteps, 300) || "In a first phase we validate this read with your team, set the baseline with your channel and analytics data, and agree the priorities that move the score."
+    recommendations: recs.length ? recs : (input.recommendations || []).slice(0, 4).map((r) => ({ title: clip6(r.title, 40), text: clip6(r.description, 200), firstStep: "", attributes: [] })),
+    nextSteps: clip6(j.nextSteps, 300) || "In a first phase we validate this read with your team, set the baseline with your channel and analytics data, and agree the priorities that move the score."
   };
 }
 function radarSvg(scores, { size = 300, dark = true, avg = null } = {}) {
@@ -99967,7 +100382,7 @@ function radarSvg(scores, { size = 300, dark = true, avg = null } = {}) {
     return [c + Math.cos(ang) * r * v, c + Math.sin(ang) * r * v];
   };
   const line = dark ? "rgba(255,255,255,0.2)" : HAIR;
-  const text = dark ? "#FFFFFF" : INK;
+  const text = dark ? "#FFFFFF" : INK2;
   const rings = [1, 0.75, 0.5, 0.25].map((k) => `<polygon points="${ATTRIBUTES.map((_, i) => pt3(i, k).map((x) => x.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${line}" stroke-width="1"/>`).join("");
   const spokes = ATTRIBUTES.map((_, i) => {
     const [x, y] = pt3(i, 1);
@@ -99981,9 +100396,9 @@ function radarSvg(scores, { size = 300, dark = true, avg = null } = {}) {
     const [x, y] = pt3(i, 1.22);
     const anchor = Math.abs(x - c) < 4 ? "middle" : x > c ? "start" : "end";
     const hi = vals[i] >= top;
-    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" fill="${hi ? dark ? LIME : INK : text}"><tspan font-weight="600">${a.name}</tspan> ${Math.round(vals[i] * 100)}</text>`;
+    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" fill="${hi ? dark ? LIME : INK2 : text}"><tspan font-weight="600">${a.name}</tspan> ${Math.round(vals[i] * 100)}</text>`;
   }).join("");
-  const fill = dark ? LIME : INK;
+  const fill = dark ? LIME : INK2;
   return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="Radar chart of the eight Compass attributes" style="display:block;overflow:visible"><g>${rings}${spokes}${avgPoly}<polygon points="${poly}" fill="${fill}" fill-opacity="${dark ? 0.22 : 0.12}" stroke="${fill}" stroke-width="2" stroke-linejoin="round"/>${vals.map((v, i) => {
     const [x, y] = pt3(i, v);
     return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${fill}"/>`;
@@ -99992,16 +100407,16 @@ function radarSvg(scores, { size = 300, dark = true, avg = null } = {}) {
 var bars = (rows, opts) => `<div class="bars">${barRows(rows, opts)}</div>`;
 var barRows = (rows, { max: max2 = 100, unit = "", w = 300 } = {}) => rows.map((r) => {
   const pct5 = Math.max(0, Math.min(100, (Number(r.value) || 0) / (max2 || 1) * 100));
-  return `<div class="bar"><span class="bar-l${r.strong ? " b" : ""}">${esc2(r.label)}</span><span class="bar-t" style="width:${w}px"><span style="width:${pct5.toFixed(1)}%;background:${r.strong ? INK : "#A9AEB3"}"></span></span><span class="bar-v">${esc2(`${r.value}${unit}`)}</span>${r.note ? `<span class="bar-n">${esc2(r.note)}</span>` : ""}</div>`;
+  return `<div class="bar"><span class="bar-l${r.strong ? " b" : ""}">${esc2(r.label)}</span><span class="bar-t" style="width:${w}px"><span style="width:${pct5.toFixed(1)}%;background:${r.strong ? INK2 : "#A9AEB3"}"></span></span><span class="bar-v">${esc2(`${r.value}${unit}`)}</span>${r.note ? `<span class="bar-n">${esc2(r.note)}</span>` : ""}</div>`;
 }).join("");
 var maturityStrip = (overall, dark = false) => {
   return `<div class="mat">${MATURITY_STAGES.map((st) => {
     const on = overall >= st.min && overall <= st.max;
-    return `<div class="mat-s" style="flex:${st.max - st.min + 1};${on ? `background:${LIME};color:${INK}` : `border-top:3px solid ${dark ? "rgba(255,255,255,0.3)" : HAIR};color:${dark ? "rgba(255,255,255,0.75)" : SLATE}`}"><span>${esc2(st.name)}</span><span>${st.min} to ${st.max}</span></div>`;
+    return `<div class="mat-s" style="flex:${st.max - st.min + 1};${on ? `background:${LIME};color:${INK2}` : `border-top:3px solid ${dark ? "rgba(255,255,255,0.3)" : HAIR};color:${dark ? "rgba(255,255,255,0.75)" : SLATE}`}"><span>${esc2(st.name)}</span><span>${st.min} to ${st.max}</span></div>`;
   }).join("")}</div>`;
 };
-var LOGO = (h = 30, color = INK) => `<svg viewBox="0 0 196 48" height="${h}" width="${Math.round(h * 196 / 48)}" role="img" aria-label="Antenna Group" style="display:block;color:${color}"><path fill="currentColor" d="M72.5747 23.7376V11.9861H67.0117V6.29013H72.5747V0.0351562H78.1847V6.29013H84.9713V11.9861H78.1847V23.7376C78.1847 25.6258 79.248 26.4937 81.1831 26.4937H84.9713V31.1849H80.5537C75.671 31.1849 72.5747 28.765 72.5747 23.7376Z"/><path fill="currentColor" d="M59.525 11.9856H40.3262V6.03164H45.9361V8.81119C48.0667 6.68059 51.5343 5.54688 55.0175 5.54688C60.3382 5.54688 65.135 8.44762 65.135 14.7378V31.1805H59.525V11.9817V11.9856Z"/><path fill="currentColor" d="M30.963 13.6744C30.963 11.1529 28.0779 10.1443 25.0325 10.1443C22.1787 10.1443 19.3952 11.4969 19.1529 13.6744H13.5898C14.0277 8.25606 19.6611 5.55078 25.0795 5.55078C30.4978 5.55078 36.5222 7.91985 36.5222 13.9168V31.1845H30.963V13.6744Z"/><path fill="currentColor" d="M34.114 19.6593L30.9669 19.3934H19.1685V31.184H13.5938V27.2512C13.5938 19.8039 17.3624 15.8828 25.0599 15.8828C29.2742 15.8828 31.483 17.0204 34.114 19.6514V19.6553V19.6593Z"/><path fill="currentColor" d="M6.4168 25.2852H0.517578V31.1844H6.4168V25.2852Z"/><path fill="currentColor" d="M112.356 19.386C112.372 19.128 112.38 18.87 112.38 18.608C112.38 11.3953 106.602 5.55078 99.4712 5.55078C92.3405 5.55078 86.5625 11.3992 86.5625 18.608C86.5625 25.8169 92.3405 31.6653 99.4712 31.6653H100.144C105.402 31.6653 109.921 28.487 111.934 23.9248H106.352C104.972 25.8325 102.728 27.0757 100.194 27.0757H99.522C95.3273 27.0757 91.9261 23.6746 91.9261 19.4798C91.9261 19.4486 91.9261 19.4173 91.9261 19.386H112.356ZM99.522 10.1443C102.888 10.1443 105.742 12.3335 106.739 15.3672H92.3053C93.3022 12.3335 96.1561 10.1443 99.522 10.1443Z"/><path fill="currentColor" d="M130.258 5.55078C126.415 5.55078 123.303 6.6845 121.176 8.8151V6.03554H115.566V31.1845H121.176V16.3953C121.176 12.0833 125.008 10.3867 128.299 10.3867C132.13 10.3867 134.761 12.0833 134.761 15.9106V31.1845H140.371V14.7417C140.371 8.45544 135.578 5.55078 130.254 5.55078H130.258Z"/><path fill="currentColor" d="M184.117 5.55078C178.699 5.55078 173.061 8.25997 172.627 13.6744H178.19C178.433 11.4969 181.216 10.1443 184.07 10.1443C187.115 10.1443 190 11.1529 190 13.6744V17.1694C187.491 16.2898 185.258 15.8637 182.749 15.8637C175.059 15.8637 172.221 20.1053 172.221 24.3001C172.221 27.9436 174.472 30.0507 177.623 31.0906C178.777 31.4737 180.051 31.6692 181.38 31.6692C184.52 31.6692 187.764 30.6059 190 28.4362V31.1884H195.56V13.9207C195.56 7.92376 189.778 5.55469 184.117 5.55469V5.55078ZM182.713 27.5839C180.063 27.5839 178.089 26.4229 178.018 24.1007C177.983 22.9318 178.495 21.5909 179.539 20.7582C180.86 19.7027 182.037 19.3938 185.915 19.3938H189.997V21.9115C189.856 25.5511 186.072 27.58 182.713 27.58V27.5839Z"/><path fill="currentColor" d="M158.869 5.55078C155.026 5.55078 151.914 6.6845 149.788 8.8151V6.03554H144.178V31.1845H149.788V16.3953C149.788 12.0833 153.619 10.3867 156.911 10.3867C160.742 10.3867 163.373 12.0833 163.373 15.9106V31.1845H168.983V14.7417C168.983 8.45544 164.19 5.55078 158.865 5.55078H158.869Z"/><path fill="currentColor" d="M163.518 45.9196H164.605C164.675 46.377 165.23 46.9087 166.223 46.9087C167.216 46.9087 167.935 46.3301 167.935 45.3176V44.5201C167.49 45.1104 166.825 45.4388 165.934 45.4388C164.339 45.4388 163.205 44.219 163.205 42.194C163.205 40.1689 164.339 38.9492 165.934 38.9492C166.825 38.9492 167.49 39.2737 167.935 39.8679V39.0704H168.999V45.3215C168.999 46.9634 167.744 47.8547 166.223 47.8547C164.702 47.8547 163.639 47.0103 163.522 45.9235L163.518 45.9196ZM166.219 44.4966C166.942 44.4966 167.654 44.0509 167.931 43.3981V40.986C167.654 40.3331 166.942 39.8875 166.219 39.8875C165.062 39.8875 164.288 40.7671 164.288 42.194C164.288 43.6209 165.062 44.5005 166.219 44.5005V44.4966Z"/><path fill="currentColor" d="M170.977 39.0665H172.04V40.1064C172.509 39.3832 173.248 38.9492 174.018 38.9492H174.26V40.036H174.018C173.052 40.036 172.329 40.5677 172.04 41.1697V45.3215H170.977V39.0704V39.0665Z"/><path fill="currentColor" d="M175.043 42.1901C175.043 40.0908 176.345 38.9453 178.038 38.9453C179.73 38.9453 181.032 40.0908 181.032 42.1901C181.032 44.2894 179.73 45.4349 178.038 45.4349C176.345 45.4349 175.043 44.2894 175.043 42.1901ZM179.941 42.1901C179.941 40.6928 179.12 39.8836 178.034 39.8836C176.947 39.8836 176.126 40.6928 176.126 42.1901C176.126 43.6874 176.947 44.4966 178.034 44.4966C179.12 44.4966 179.941 43.6874 179.941 42.1901Z"/><path fill="currentColor" d="M185.156 44.4965C185.88 44.4965 186.556 44.0117 186.822 43.5778V39.0664H187.885V45.3175H186.822V44.5434C186.341 45.0986 185.602 45.4348 184.82 45.4348C183.491 45.4348 182.6 44.7115 182.6 43.14V39.0625H183.663V42.9249C183.663 44.0117 184.265 44.4926 185.16 44.4926L185.156 44.4965Z"/><path fill="currentColor" d="M190.841 44.5201V47.7296H189.777V39.0665H190.841V39.864C191.286 39.2737 191.951 38.9453 192.842 38.9453C194.433 38.9453 195.571 40.165 195.571 42.1901C195.571 44.2151 194.437 45.4348 192.842 45.4348C191.951 45.4348 191.286 45.1104 190.841 44.5162V44.5201ZM192.553 44.4966C193.71 44.4966 194.484 43.617 194.484 42.1901C194.484 40.7632 193.71 39.8836 192.553 39.8836C191.83 39.8836 191.118 40.3292 190.841 40.9821V43.3942C191.118 44.047 191.83 44.4927 192.553 44.4927V44.4966Z"/></svg>`;
-var MARK = `<svg viewBox="0.5 5.5 36.1 25.7" width="300" height="214" aria-hidden="true" style="display:block;color:${INK}"><path fill="currentColor" d="M30.963 13.6744C30.963 11.1529 28.0779 10.1443 25.0325 10.1443C22.1787 10.1443 19.3952 11.4969 19.1529 13.6744H13.5898C14.0277 8.25606 19.6611 5.55078 25.0795 5.55078C30.4978 5.55078 36.5222 7.91985 36.5222 13.9168V31.1845H30.963V13.6744Z"/><path fill="currentColor" d="M34.114 19.6593L30.9669 19.3934H19.1685V31.184H13.5938V27.2512C13.5938 19.8039 17.3624 15.8828 25.0599 15.8828C29.2742 15.8828 31.483 17.0204 34.114 19.6514V19.6553V19.6593Z"/><path fill="currentColor" d="M6.4168 25.2852H0.517578V31.1844H6.4168V25.2852Z"/></svg>`;
+var LOGO = (h = 30, color = INK2) => `<svg viewBox="0 0 196 48" height="${h}" width="${Math.round(h * 196 / 48)}" role="img" aria-label="Antenna Group" style="display:block;color:${color}"><path fill="currentColor" d="M72.5747 23.7376V11.9861H67.0117V6.29013H72.5747V0.0351562H78.1847V6.29013H84.9713V11.9861H78.1847V23.7376C78.1847 25.6258 79.248 26.4937 81.1831 26.4937H84.9713V31.1849H80.5537C75.671 31.1849 72.5747 28.765 72.5747 23.7376Z"/><path fill="currentColor" d="M59.525 11.9856H40.3262V6.03164H45.9361V8.81119C48.0667 6.68059 51.5343 5.54688 55.0175 5.54688C60.3382 5.54688 65.135 8.44762 65.135 14.7378V31.1805H59.525V11.9817V11.9856Z"/><path fill="currentColor" d="M30.963 13.6744C30.963 11.1529 28.0779 10.1443 25.0325 10.1443C22.1787 10.1443 19.3952 11.4969 19.1529 13.6744H13.5898C14.0277 8.25606 19.6611 5.55078 25.0795 5.55078C30.4978 5.55078 36.5222 7.91985 36.5222 13.9168V31.1845H30.963V13.6744Z"/><path fill="currentColor" d="M34.114 19.6593L30.9669 19.3934H19.1685V31.184H13.5938V27.2512C13.5938 19.8039 17.3624 15.8828 25.0599 15.8828C29.2742 15.8828 31.483 17.0204 34.114 19.6514V19.6553V19.6593Z"/><path fill="currentColor" d="M6.4168 25.2852H0.517578V31.1844H6.4168V25.2852Z"/><path fill="currentColor" d="M112.356 19.386C112.372 19.128 112.38 18.87 112.38 18.608C112.38 11.3953 106.602 5.55078 99.4712 5.55078C92.3405 5.55078 86.5625 11.3992 86.5625 18.608C86.5625 25.8169 92.3405 31.6653 99.4712 31.6653H100.144C105.402 31.6653 109.921 28.487 111.934 23.9248H106.352C104.972 25.8325 102.728 27.0757 100.194 27.0757H99.522C95.3273 27.0757 91.9261 23.6746 91.9261 19.4798C91.9261 19.4486 91.9261 19.4173 91.9261 19.386H112.356ZM99.522 10.1443C102.888 10.1443 105.742 12.3335 106.739 15.3672H92.3053C93.3022 12.3335 96.1561 10.1443 99.522 10.1443Z"/><path fill="currentColor" d="M130.258 5.55078C126.415 5.55078 123.303 6.6845 121.176 8.8151V6.03554H115.566V31.1845H121.176V16.3953C121.176 12.0833 125.008 10.3867 128.299 10.3867C132.13 10.3867 134.761 12.0833 134.761 15.9106V31.1845H140.371V14.7417C140.371 8.45544 135.578 5.55078 130.254 5.55078H130.258Z"/><path fill="currentColor" d="M184.117 5.55078C178.699 5.55078 173.061 8.25997 172.627 13.6744H178.19C178.433 11.4969 181.216 10.1443 184.07 10.1443C187.115 10.1443 190 11.1529 190 13.6744V17.1694C187.491 16.2898 185.258 15.8637 182.749 15.8637C175.059 15.8637 172.221 20.1053 172.221 24.3001C172.221 27.9436 174.472 30.0507 177.623 31.0906C178.777 31.4737 180.051 31.6692 181.38 31.6692C184.52 31.6692 187.764 30.6059 190 28.4362V31.1884H195.56V13.9207C195.56 7.92376 189.778 5.55469 184.117 5.55469V5.55078ZM182.713 27.5839C180.063 27.5839 178.089 26.4229 178.018 24.1007C177.983 22.9318 178.495 21.5909 179.539 20.7582C180.86 19.7027 182.037 19.3938 185.915 19.3938H189.997V21.9115C189.856 25.5511 186.072 27.58 182.713 27.58V27.5839Z"/><path fill="currentColor" d="M158.869 5.55078C155.026 5.55078 151.914 6.6845 149.788 8.8151V6.03554H144.178V31.1845H149.788V16.3953C149.788 12.0833 153.619 10.3867 156.911 10.3867C160.742 10.3867 163.373 12.0833 163.373 15.9106V31.1845H168.983V14.7417C168.983 8.45544 164.19 5.55078 158.865 5.55078H158.869Z"/><path fill="currentColor" d="M163.518 45.9196H164.605C164.675 46.377 165.23 46.9087 166.223 46.9087C167.216 46.9087 167.935 46.3301 167.935 45.3176V44.5201C167.49 45.1104 166.825 45.4388 165.934 45.4388C164.339 45.4388 163.205 44.219 163.205 42.194C163.205 40.1689 164.339 38.9492 165.934 38.9492C166.825 38.9492 167.49 39.2737 167.935 39.8679V39.0704H168.999V45.3215C168.999 46.9634 167.744 47.8547 166.223 47.8547C164.702 47.8547 163.639 47.0103 163.522 45.9235L163.518 45.9196ZM166.219 44.4966C166.942 44.4966 167.654 44.0509 167.931 43.3981V40.986C167.654 40.3331 166.942 39.8875 166.219 39.8875C165.062 39.8875 164.288 40.7671 164.288 42.194C164.288 43.6209 165.062 44.5005 166.219 44.5005V44.4966Z"/><path fill="currentColor" d="M170.977 39.0665H172.04V40.1064C172.509 39.3832 173.248 38.9492 174.018 38.9492H174.26V40.036H174.018C173.052 40.036 172.329 40.5677 172.04 41.1697V45.3215H170.977V39.0704V39.0665Z"/><path fill="currentColor" d="M175.043 42.1901C175.043 40.0908 176.345 38.9453 178.038 38.9453C179.73 38.9453 181.032 40.0908 181.032 42.1901C181.032 44.2894 179.73 45.4349 178.038 45.4349C176.345 45.4349 175.043 44.2894 175.043 42.1901ZM179.941 42.1901C179.941 40.6928 179.12 39.8836 178.034 39.8836C176.947 39.8836 176.126 40.6928 176.126 42.1901C176.126 43.6874 176.947 44.4966 178.034 44.4966C179.12 44.4966 179.941 43.6874 179.941 42.1901Z"/><path fill="currentColor" d="M185.156 44.4965C185.88 44.4965 186.556 44.0117 186.822 43.5778V39.0664H187.885V45.3175H186.822V44.5434C186.341 45.0986 185.602 45.4348 184.82 45.4348C183.491 45.4348 182.6 44.7115 182.6 43.14V39.0625H183.663V42.9249C183.663 44.0117 184.265 44.4926 185.16 44.4926L185.156 44.4965Z"/><path fill="currentColor" d="M190.841 44.5201V47.7296H189.777V39.0665H190.841V39.864C191.286 39.2737 191.951 38.9453 192.842 38.9453C194.433 38.9453 195.571 40.165 195.571 42.1901C195.571 44.2151 194.437 45.4348 192.842 45.4348C191.951 45.4348 191.286 45.1104 190.841 44.5162V44.5201ZM192.553 44.4966C193.71 44.4966 194.484 43.617 194.484 42.1901C194.484 40.7632 193.71 39.8836 192.553 39.8836C191.83 39.8836 191.118 40.3292 190.841 40.9821V43.3942C191.118 44.047 191.83 44.4927 192.553 44.4927V44.4966Z"/></svg>`;
+var MARK = `<svg viewBox="0.5 5.5 36.1 25.7" width="300" height="214" aria-hidden="true" style="display:block;color:${INK2}"><path fill="currentColor" d="M30.963 13.6744C30.963 11.1529 28.0779 10.1443 25.0325 10.1443C22.1787 10.1443 19.3952 11.4969 19.1529 13.6744H13.5898C14.0277 8.25606 19.6611 5.55078 25.0795 5.55078C30.4978 5.55078 36.5222 7.91985 36.5222 13.9168V31.1845H30.963V13.6744Z"/><path fill="currentColor" d="M34.114 19.6593L30.9669 19.3934H19.1685V31.184H13.5938V27.2512C13.5938 19.8039 17.3624 15.8828 25.0599 15.8828C29.2742 15.8828 31.483 17.0204 34.114 19.6514V19.6553V19.6593Z"/><path fill="currentColor" d="M6.4168 25.2852H0.517578V31.1844H6.4168V25.2852Z"/></svg>`;
 var CAPABILITIES = [
   ["Integrated strategy", "One plan that sets how the whole marketing mix connects: annual priorities, quarterly campaigns and a shared storyline every channel supports."],
   ["Brand", "Compass-led diagnostic, then positioning, naming, brand architecture, identity and launch creative."],
@@ -100036,8 +100451,12 @@ var STAGE_LINES = {
 };
 var SECTORS = ["Climate and clean energy", "Real estate and placemaking", "Health and wellness", "B2B technology", "Consumer and impact brands"];
 var ATTRIBUTE_LINES = { AWAKE: "leads the conversation", AWARE: "knows its audiences", REFLECTIVE: "lives what it claims", ATTENTIVE: "excellent at every touchpoint", COGENT: "smart, insight-led marketing", SENTIENT: "moves people to act", VISIONARY: "stands for a better future", INTENTIONAL: "has the substance to be taken seriously" };
-function outsideTiles(o = {}, conv = null) {
+function outsideTiles(o = {}, conv = null, audit = null) {
   const tiles = [];
+  if (audit?.scores) {
+    const weakest = audit.weakest.map((id) => audit.scores.find((x) => x.id === id)).filter(Boolean);
+    tiles.push({ k: "Website copy audit", fig: `${audit.overall}`, suffix: "/10", lede: "How well your website explains who you are, why you matter, why you are different and why to believe you.", body: barRows(weakest.map((x) => ({ label: x.label, value: x.score, strong: false })), { max: 10, w: 110 }) });
+  }
   if (o.category?.share) {
     const cv = o.category;
     const ents = [...cv.entities].sort((x, y) => (cv.share[y.id]?.pct || 0) - (cv.share[x.id]?.pct || 0)).slice(0, 5);
@@ -100052,22 +100471,22 @@ function outsideTiles(o = {}, conv = null) {
   }
   if (o.aiAccuracy) {
     const a = o.aiAccuracy;
-    tiles.push({ k: "AI accuracy", fig: `${a.errors.length}`, lede: a.errors.length ? "Things the AI engines get wrong or out of date about you, checked against your own website." : "The AI engines describe you the way your website does.", body: a.errors.slice(0, 3).map((e) => `<p class="tile-li"><b>${esc2({ wrong: "Wrong", outdated: "Out of date", confused: "Mix-up" }[e.kind] || "Wrong")}.</b> ${esc2(clip5(e.claim, 110))}</p>`).join("") });
+    tiles.push({ k: "AI accuracy", fig: `${a.errors.length}`, lede: a.errors.length ? "Things the AI engines get wrong or out of date about you, checked against your own website." : "The AI engines describe you the way your website does.", body: a.errors.slice(0, 3).map((e) => `<p class="tile-li"><b>${esc2({ wrong: "Wrong", outdated: "Out of date", confused: "Mix-up" }[e.kind] || "Wrong")}.</b> ${esc2(clip6(e.claim, 110))}</p>`).join("") });
   }
   if (o.readiness) {
     const r = o.readiness;
-    tiles.push({ k: "AI readiness", fig: `${r.score}`, suffix: "/100", lede: "Whether your site lets AI engines read it and tells them clearly who you are.", body: r.items.filter((i) => i.status !== "pass").slice(0, 3).map((i) => `<p class="tile-li"><b>${esc2(i.label)}.</b> ${esc2(clip5(i.detail, 90))}</p>`).join("") || '<p class="tile-li">Every check passed.</p>' });
+    tiles.push({ k: "AI readiness", fig: `${r.score}`, suffix: "/100", lede: "Whether your site lets AI engines read it and tells them clearly who you are.", body: r.items.filter((i) => i.status !== "pass").slice(0, 3).map((i) => `<p class="tile-li"><b>${esc2(i.label)}.</b> ${esc2(clip6(i.detail, 90))}</p>`).join("") || '<p class="tile-li">Every check passed.</p>' });
   }
   if (o.greenClaims) {
     const g = o.greenClaims;
-    tiles.push({ k: "Green claims risk", fig: `${g.counts.high}`, suffix: " high", lede: "Sustainability claims on your site, screened against FTC, EU and UK rules. A risk screen, not legal advice.", body: `<p class="tile-li">${g.counts.high} high, ${g.counts.medium} medium and ${g.counts.low} low risk.</p>${g.claims.filter((c) => c.risk === "high").slice(0, 2).map((c) => `<p class="tile-li">\u201C${esc2(clip5(c.quote, 90))}\u201D</p>`).join("")}` });
+    tiles.push({ k: "Green claims risk", fig: `${g.counts.high}`, suffix: " high", lede: "Sustainability claims on your site, screened against FTC, EU and UK rules. A risk screen, not legal advice.", body: `<p class="tile-li">${g.counts.high} high, ${g.counts.medium} medium and ${g.counts.low} low risk.</p>${g.claims.filter((c) => c.risk === "high").slice(0, 2).map((c) => `<p class="tile-li">\u201C${esc2(clip6(c.quote, 90))}\u201D</p>`).join("")}` });
   }
   if (o.timeline) {
-    tiles.push({ k: "Purpose over time", fig: { stable: "Stable", evolving: "Evolving", shifted: "Shifted", unclear: "Unclear" }[o.timeline.stability] || "Unclear", lede: clip5(o.timeline.summary, 150), body: "" });
+    tiles.push({ k: "Purpose over time", fig: { stable: "Stable", evolving: "Evolving", shifted: "Shifted", unclear: "Unclear" }[o.timeline.stability] || "Unclear", lede: clip6(o.timeline.summary, 150), body: "" });
   }
   if (o.proof) {
     const regs = (o.proof.registries || []).filter((r) => r.status === "verified").length + (o.proof.certifications || []).length;
-    tiles.push({ k: "Third-party proof", fig: `${regs}`, suffix: " verified", lede: clip5(o.proof.verdict, 150) || "Independent registries and certifications behind your claims.", body: "" });
+    tiles.push({ k: "Third-party proof", fig: `${regs}`, suffix: " verified", lede: clip6(o.proof.verdict, 150) || "Independent registries and certifications behind your claims.", body: "" });
   }
   return tiles.slice(0, 6);
 }
@@ -100083,9 +100502,9 @@ function draftHtml({ input, draft, origin = "", assessor = null, date = /* @__PU
   const ed = (tag, text, attrs2 = "") => `<${tag} contenteditable="true" ${attrs2}>${esc2(text)}</${tag}>`;
   const sorted = ATTRIBUTES.map((a) => ({ a, sc: Number(input.scores?.[a.id]?.score) || 0 })).sort((x, y) => y.sc - x.sc);
   const topTwo = new Set(sorted.slice(0, 2).map((x) => x.a.id));
-  const tiles = outsideTiles(input.outsideIn || {}, input.convergence);
+  const tiles = outsideTiles(input.outsideIn || {}, input.convergence, input.copyAudit);
   const contents = [["The Compass", 2], ["Your score", 3], ["Eight attributes", 4], ["What we found", 5], ["From outside", 6], ["What to do", 7], ["About Antenna", 8]];
-  const cover = `<section class="pg" style="background:${SAND}">
+  const cover = `<section class="pg" style="background:${SAND2}">
 <div style="position:absolute;left:48px;right:48px;top:44px;display:flex;justify-content:space-between;align-items:center">${LOGO(37)}<span class="lbl" style="color:${SLATE}">${esc2(month)}</span></div>
 <img src="${A2("tile-hand.jpg")}" alt="" style="position:absolute;left:528px;top:112px;width:120px;height:120px">
 <span style="position:absolute;left:648px;top:112px;width:120px;height:120px;background:${LIME}"></span>
@@ -100093,7 +100512,7 @@ function draftHtml({ input, draft, origin = "", assessor = null, date = /* @__PU
 <img src="${A2("tile-stairs.jpg")}" alt="" style="position:absolute;left:648px;top:232px;width:120px;height:120px">
 <img src="${A2("tile-mirror.jpg")}" alt="" style="position:absolute;left:288px;top:352px;width:120px;height:120px">
 <span style="position:absolute;left:408px;top:352px;width:120px;height:120px;background:${LIME}"></span>
-<span style="position:absolute;left:528px;top:352px;width:120px;height:120px;background:${INK}"></span>
+<span style="position:absolute;left:528px;top:352px;width:120px;height:120px;background:${INK2}"></span>
 <img src="${A2("tile-portrait.jpg")}" alt="" style="position:absolute;left:168px;top:472px;width:120px;height:120px">
 <img src="${A2("tile-crossing.jpg")}" alt="" style="position:absolute;left:528px;top:472px;width:120px;height:120px">
 <span style="position:absolute;left:648px;top:472px;width:120px;height:120px;background:${LIME}"></span>
@@ -100105,7 +100524,7 @@ ${ed("p", draft.coverLine, 'style="font-size:20px;line-height:1.35;font-weight:3
 <p style="font-size:13px;color:${SLATE}">Prepared for ${brand}${assessor ? ` by ${esc2(assessor)}` : ""} \xB7 ${esc2(month)}</p>
 </div>
 <div style="position:absolute;left:48px;right:48px;bottom:48px;display:flex;flex-direction:column;gap:12px"><span class="lbl" style="color:${SLATE}">In this report</span>
-<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px">${contents.map(([t, n3]) => `<div style="display:flex;flex-direction:column;gap:6px;border-top:2px solid ${INK};padding-top:10px"><span style="font-size:13.5px;font-weight:600;line-height:1.2;min-height:34px">${esc2(t)}</span><span style="font-size:10.5px;color:${SLATE}">Page ${n3}</span></div>`).join("")}</div></div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px">${contents.map(([t, n3]) => `<div style="display:flex;flex-direction:column;gap:6px;border-top:2px solid ${INK2};padding-top:10px"><span style="font-size:13.5px;font-weight:600;line-height:1.2;min-height:34px">${esc2(t)}</span><span style="font-size:10.5px;color:${SLATE}">Page ${n3}</span></div>`).join("")}</div></div>
 </section>`;
   const compass = page(2, "The Conscious Compass", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">What the Compass is</span>
@@ -100126,10 +100545,10 @@ ${ed("p", draft.coverLine, 'style="font-size:20px;line-height:1.35;font-weight:3
   const score = page(3, "Your score", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Your Conscious Compass score</span>
 ${ed("h1", draft.headline, 'class="h1" style="font-size:32px"')}</div>
-<div class="tx-sky" style="background-color:${INK};color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:270px 1fr;column-gap:20px;align-items:center">
+<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:270px 1fr;column-gap:20px;align-items:center">
 <div style="display:flex;flex-direction:column;gap:10px">
 <span class="lbl" style="color:${LIME}">Overall score</span>
-<div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:76px;font-weight:600;letter-spacing:-0.03em;line-height:0.9">${input.overall}</span><span style="font-size:16px;color:rgba(255,255,255,0.75)">/ 100</span><span style="margin-left:auto;background:${LIME};color:${INK};padding:3px 7px;font-size:9px;font-weight:700;letter-spacing:0.1em">${esc2(stage.name.toUpperCase())}</span></div>
+<div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:76px;font-weight:600;letter-spacing:-0.03em;line-height:0.9">${input.overall}</span><span style="font-size:16px;color:rgba(255,255,255,0.75)">/ 100</span><span style="margin-left:auto;background:${LIME};color:${INK2};padding:3px 7px;font-size:9px;font-weight:700;letter-spacing:0.1em">${esc2(stage.name.toUpperCase())}</span></div>
 <div style="position:relative;height:8px;margin-top:26px;background:rgba(255,255,255,0.16)">
 <div style="position:absolute;left:0;top:0;bottom:0;width:${input.overall}%;background:${LIME}"></div>
 ${avg != null ? `<div style="position:absolute;left:${avg}%;top:-5px;bottom:-5px;width:2px;background:#FFFFFF"></div>` : ""}
@@ -100166,23 +100585,23 @@ ${bars(sorted.map(({ a, sc }) => ({ label: a.name, value: sc, strong: topTwo.has
 <h1 class="h1">What is working, and what holds you back.</h1></div>
 <div class="g2c">
 <div><div class="sec"><span class="sec-t">Strengths to build on</span></div>${draft.strengths.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${LIME}">${i + 1}</span><div>${ed("p", x.title, 'class="pt-t"')}${ed("p", x.text, 'class="pt-d"')}${x.soWhat ? ed("p", x.soWhat, 'class="pt-w"') : ""}</div></div>`).join("")}</div>
-<div><div class="sec"><span class="sec-t">Priorities to address</span></div>${draft.priorities.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${INK};color:#FFFFFF">${i + 1}</span><div>${ed("p", x.title, 'class="pt-t"')}${ed("p", x.text, 'class="pt-d"')}${x.soWhat ? ed("p", x.soWhat, 'class="pt-w"') : ""}</div></div>`).join("")}</div>
+<div><div class="sec"><span class="sec-t">Priorities to address</span></div>${draft.priorities.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${INK2};color:#FFFFFF">${i + 1}</span><div>${ed("p", x.title, 'class="pt-t"')}${ed("p", x.text, 'class="pt-d"')}${x.soWhat ? ed("p", x.soWhat, 'class="pt-w"') : ""}</div></div>`).join("")}</div>
 </div>
 <div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Out of 100</span></div>
 <div class="g4">${(input.lenses || []).map((l) => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc2(l.name)}</span><span class="lens-n">${l.score}</span></div><span class="att-b"><span style="width:${l.score}%"></span></span><span class="lens-d">${esc2((FOUNDATIONS.find((f) => f[0] === l.name) || [])[1] || "")}</span></div>`).join("")}</div>
-${draft.opportunity ? `<div class="tx-sky" style="background-color:${INK};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start"><span class="lbl" style="color:${LIME};padding-top:4px">The biggest opportunity</span>${ed("p", draft.opportunity, 'style="font-size:17px;line-height:1.4;font-weight:500"')}</div>` : ""}`);
+${draft.opportunity ? `<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start"><span class="lbl" style="color:${LIME};padding-top:4px">The biggest opportunity</span>${ed("p", draft.opportunity, 'style="font-size:17px;line-height:1.4;font-weight:500"')}</div>` : ""}`);
   const outside = page(6, "The view from outside", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">The view from outside</span>
 <h1 class="h1">How you show up beyond your own channels.</h1>
 ${draft.outside ? ed("p", draft.outside, 'class="lede"') : '<p class="lede">What buyers, search engines and AI engines see when they look for you or your category.</p>'}</div>
 ${tiles.length ? `<div class="tiles">${tiles.map((t) => `<div class="tile"><span class="lbl" style="color:${SLATE}">${esc2(t.k)}</span><div style="display:flex;align-items:baseline;gap:6px"><span class="tile-f">${esc2(t.fig)}</span>${t.suffix ? `<span style="font-size:13px;color:${SLATE}">${esc2(t.suffix)}</span>` : ""}</div><p class="tile-l">${esc2(t.lede)}</p>${t.body}</div>`).join("")}</div>` : `<div class="tile" style="margin-top:8px"><p class="tile-l">The outside-in reads were not run for this assessment.</p></div>`}
-${draft.implications.length ? `<div style="background:${SAND};padding:16px 20px;display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${SLATE}">What this means for you</span>${draft.implications.map((x, i) => `<div style="display:flex;gap:12px;align-items:baseline"><span style="font-size:15px;font-weight:600">${i + 1}</span>${ed("p", x, 'style="font-size:12.5px;line-height:1.45"')}</div>`).join("")}</div>` : ""}`);
+${draft.implications.length ? `<div style="background:${SAND2};padding:16px 20px;display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${SLATE}">What this means for you</span>${draft.implications.map((x, i) => `<div style="display:flex;gap:12px;align-items:baseline"><span style="font-size:15px;font-weight:600">${i + 1}</span>${ed("p", x, 'style="font-size:12.5px;line-height:1.45"')}</div>`).join("")}</div>` : ""}`);
   const recs = page(7, "What to do next", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Where marketing would move the score</span>
 <h1 class="h1">What to do next.</h1></div>
 <div class="g2">${draft.recommendations.map((r, i) => `<div class="rec"><span class="rec-n">${String(i + 1).padStart(2, "0")}</span>${ed("p", r.title, 'class="rec-t"')}${r.attributes.length ? `<span class="tag">${esc2(r.attributes.join(" \xB7 "))}</span>` : ""}${ed("p", r.text, 'class="rec-d"')}${r.firstStep ? `<p class="rec-f"><b>First step:</b> <span contenteditable="true">${esc2(r.firstStep)}</span></p>` : ""}</div>`).join("")}</div>
 <div class="sec"><span class="sec-t">A roadmap</span><span class="sec-m">How the work would unfold</span></div>
-<div class="g3">${draft.roadmap.map((x, i) => `<div style="border-top:4px solid ${i === 0 ? LIME : INK};padding-top:9px;display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${SLATE}">${esc2(x.when)}</span>${ed("p", x.title, 'style="font-size:14px;font-weight:600"')}${ed("p", x.text, 'style="font-size:11px;line-height:1.42"')}</div>`).join("")}</div>
+<div class="g3">${draft.roadmap.map((x, i) => `<div style="border-top:4px solid ${i === 0 ? LIME : INK2};padding-top:9px;display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${SLATE}">${esc2(x.when)}</span>${ed("p", x.title, 'style="font-size:14px;font-weight:600"')}${ed("p", x.text, 'style="font-size:11px;line-height:1.42"')}</div>`).join("")}</div>
 <div class="tx-teal" style="background-color:#24474A;color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:6px">
 <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${LIME}">HOWL by Antenna</span><p style="font-size:18px;line-height:1.3;font-weight:600">Most brands have more to say than the world has heard.</p><p style="font-size:11.5px;line-height:1.5;color:rgba(255,255,255,0.85)">HOWL is Antenna Group's sub-brand for bold earned creative: ideas built on what you actually do, designed to make journalists, creators and communities want to talk about you.</p></div>
 <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${LIME}">Next: we go deeper</span>${ed("p", draft.nextSteps, 'style="font-size:13px;line-height:1.5"')}</div>
@@ -100192,9 +100611,9 @@ ${draft.implications.length ? `<div style="background:${SAND};padding:16px 20px;
 <h1 class="h1">We can work right across the marketing mix.</h1>
 <p class="lede">One integrated strategy informs the whole mix. Brand sets the story, strategic comms and earned media build credibility, creative and content extend reach, and demand generation and measurement tie the work to results.</p></div>
 <div class="sec"><span class="sec-t">How we work</span></div>
-<div class="g4">${HOW_WE_WORK.map(([t, d], i) => `<div style="border-top:4px solid ${i === 0 ? LIME : INK};padding-top:10px;display:flex;flex-direction:column;gap:5px"><span style="font-size:14px;font-weight:600"><span style="font-size:22px;letter-spacing:-0.02em;margin-right:8px">${i + 1}</span>${esc2(t)}.</span><span style="font-size:10.5px;line-height:1.4">${esc2(d)}</span></div>`).join("")}</div>
+<div class="g4">${HOW_WE_WORK.map(([t, d], i) => `<div style="border-top:4px solid ${i === 0 ? LIME : INK2};padding-top:10px;display:flex;flex-direction:column;gap:5px"><span style="font-size:14px;font-weight:600"><span style="font-size:22px;letter-spacing:-0.02em;margin-right:8px">${i + 1}</span>${esc2(t)}.</span><span style="font-size:10.5px;line-height:1.4">${esc2(d)}</span></div>`).join("")}</div>
 <div class="sec"><span class="sec-t">Where we work</span><span class="sec-m">Integrated marketing and communications</span></div>
-<div style="display:flex;flex-wrap:wrap;gap:8px">${SECTORS.map((x) => `<span style="background:${SAND};padding:6px 12px;font-size:12px;font-weight:600">${esc2(x)}</span>`).join("")}</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">${SECTORS.map((x) => `<span style="background:${SAND2};padding:6px 12px;font-size:12px;font-weight:600">${esc2(x)}</span>`).join("")}</div>
 <div class="cap"><div class="cap-r cap-h"><div class="lbl">Capability</div><div class="lbl">Approach</div></div>${CAPABILITIES.map(([t, d]) => `<div class="cap-r"><div><b>${esc2(t)}</b></div><div>${esc2(d)}</div></div>`).join("")}</div>`);
   const back = `<section class="pg" style="background:${LIME}">
 <div style="position:absolute;left:48px;right:48px;top:40px;display:flex;justify-content:space-between;align-items:center">${LOGO(30)}<span class="lbl">antennagroup.com</span></div>
@@ -100203,7 +100622,7 @@ ${draft.implications.length ? `<div style="background:${SAND};padding:16px 20px;
 ${assessor ? `<span style="font-size:13px"><b>${esc2(assessor)}</b>, Antenna Group</span>` : ""}
 ${ed("span", "Add contact details here.", 'style="font-size:12px"')}
 </div>
-<div style="position:absolute;left:48px;right:48px;top:236px;border-top:2px solid ${INK}"></div>
+<div style="position:absolute;left:48px;right:48px;top:236px;border-top:2px solid ${INK2}"></div>
 <div style="position:absolute;left:48px;top:262px;width:720px;display:flex;flex-direction:column;gap:20px">
 <span class="lbl">The Conscious Compass</span>
 <p style="font-size:104px;line-height:0.9;font-weight:600;letter-spacing:-0.045em">Are you conscious?</p>
@@ -100211,7 +100630,7 @@ ${ed("span", "Add contact details here.", 'style="font-size:12px"')}
 </div>
 <div style="position:absolute;left:48px;top:640px;display:flex;align-items:center;gap:14px"><span style="background:#FFFFFF;padding:6px;line-height:0"><img src="${A2("qr-compass.png")}" alt="QR code linking to antennagroup.com/conscious-compass" style="width:86px;height:86px;image-rendering:pixelated"></span><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:18px;font-weight:600">Scan to learn more</span><span style="font-size:11.5px">antennagroup.com/conscious-compass</span></span></div>
 <img src="${A2("tile-hand.jpg")}" alt="" style="position:absolute;left:304px;top:800px;width:128px;height:128px">
-<span style="position:absolute;left:176px;top:928px;width:128px;height:128px;background:${INK}"></span>
+<span style="position:absolute;left:176px;top:928px;width:128px;height:128px;background:${INK2}"></span>
 <img src="${A2("tile-plaza.jpg")}" alt="" style="position:absolute;left:48px;top:928px;width:128px;height:128px">
 <div style="position:absolute;right:0;bottom:0;line-height:0">${MARK}</div>
 </section>`;
@@ -100220,7 +100639,7 @@ ${ed("span", "Add contact details here.", 'style="font-size:12px"')}
 ${font(300, "normal", "inter-latin-300-normal.woff2")}${font(400, "normal", "inter-latin-400-normal.woff2")}${font(500, "normal", "inter-latin-500-normal.woff2")}${font(600, "normal", "inter-latin-600-normal.woff2")}${font(700, "normal", "inter-latin-700-normal.woff2")}${font(400, "italic", "inter-latin-400-italic.woff2")}
 @page{size:8.5in 11in;margin:0}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
-html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK};-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK2};-webkit-font-smoothing:antialiased}
 .pg{width:816px;height:1056px;position:relative;overflow:hidden;background:#FFFFFF;margin:24px auto;display:flex;flex-direction:column;font-size:12.5px;line-height:1.5;box-shadow:0 2px 18px rgba(0,0,0,0.12);break-after:page;page-break-after:always}
 .pg *{margin:0}
 .pg img{display:block;object-fit:cover}
@@ -100230,31 +100649,31 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .hd{height:64px;flex-shrink:0;margin:0 48px;border-bottom:1px solid ${HAIR};display:flex;align-items:center;justify-content:space-between}
 .hd-r{display:flex;align-items:center;gap:10px}.vr{width:1px;height:14px;background:${HAIR}}
 .bd{flex:1;min-height:0;overflow:hidden;padding:20px 48px 0}.bdi{display:flex;flex-direction:column;gap:12px}
-.ft{height:48px;flex-shrink:0;margin:0 48px;border-top:1px solid ${HAIR};display:flex;justify-content:space-between;align-items:center;font-size:10px;color:${SLATE}}.ft-n{font-weight:600;color:${INK}}
+.ft{height:48px;flex-shrink:0;margin:0 48px;border-top:1px solid ${HAIR};display:flex;justify-content:space-between;align-items:center;font-size:10px;color:${SLATE}}.ft-n{font-weight:600;color:${INK2}}
 .ph{display:flex;flex-direction:column;gap:12px}.bars{display:flex;flex-direction:column;gap:4px}
 .h1{font-size:34px;line-height:1.06;font-weight:600;letter-spacing:-0.025em}
 .lede{font-size:14px;line-height:1.45;font-weight:300;max-width:720px}
-.sec{display:flex;align-items:baseline;justify-content:space-between;border-top:2px solid ${INK};padding-top:10px;margin-top:4px}.sec-t{font-size:15px;font-weight:600;letter-spacing:-0.01em}.sec-m{font-size:11px;color:${SLATE}}
+.sec{display:flex;align-items:baseline;justify-content:space-between;border-top:2px solid ${INK2};padding-top:10px;margin-top:4px}.sec-t{font-size:15px;font-weight:600;letter-spacing:-0.01em}.sec-m{font-size:11px;color:${SLATE}}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 18px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}.g2c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
 .fnd{border-top:4px solid ${LIME};padding-top:9px;display:flex;flex-direction:column;gap:4px}.fnd-t{font-size:15px;font-weight:600}.fnd-d{font-size:11px;line-height:1.4}
 .att0{border-top:1px solid ${HAIR};padding-top:7px;display:flex;flex-direction:column;gap:2px}.att0-t{font-size:13px;font-weight:600}.att0-d{font-size:10.5px;color:${SLATE}}
-.proof{background-color:${INK};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:6px}.proof>div{display:flex;flex-direction:column;gap:4px;border-top:3px solid ${LIME};padding-top:8px}.proof-n{font-size:40px;font-weight:600;letter-spacing:-0.03em;line-height:1}.proof-l{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.8)}
+.proof{background-color:${INK2};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:6px}.proof>div{display:flex;flex-direction:column;gap:4px;border-top:3px solid ${LIME};padding-top:8px}.proof-n{font-size:40px;font-weight:600;letter-spacing:-0.03em;line-height:1}.proof-l{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.8)}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 20px}
 .stg{border-top:1px solid ${HAIR};padding-top:7px;display:flex;flex-direction:column;gap:2px}.stg.on{border-top:3px solid ${LIME}}.stg-t{font-size:13px;font-weight:600}.stg-r{font-size:10px;font-weight:600;color:${SLATE}}.stg-d{font-size:11px;line-height:1.4}
-.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.glance>div{border-top:2px solid ${INK};padding-top:9px;display:flex;flex-direction:column;gap:3px}.gl-f{font-size:21px;font-weight:600;letter-spacing:-0.015em}.gl-f b{font-weight:600;background:${LIME};padding:0 5px}.gl-d{font-size:11px;color:${SLATE}}
-.att-m{font-size:10.5px;line-height:1.4;color:${SLATE}}.att-m b{color:${INK};font-weight:600}
+.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.glance>div{border-top:2px solid ${INK2};padding-top:9px;display:flex;flex-direction:column;gap:3px}.gl-f{font-size:21px;font-weight:600;letter-spacing:-0.015em}.gl-f b{font-weight:600;background:${LIME};padding:0 5px}.gl-d{font-size:11px;color:${SLATE}}
+.att-m{font-size:10.5px;line-height:1.4;color:${SLATE}}.att-m b{color:${INK2};font-weight:600}
 .lens{display:flex;flex-direction:column;gap:6px;border-top:1px solid ${HAIR};padding-top:9px}.lens-t{font-size:14px;font-weight:600}.lens-n{font-size:30px;font-weight:600;letter-spacing:-0.02em;line-height:1}.lens-d{font-size:11px;line-height:1.4;color:${SLATE}}
 .pt-w{font-size:11px;line-height:1.4;font-style:italic;color:${SLATE};margin-top:3px}
-.rec-f{font-size:11px;line-height:1.4;color:${SLATE}}.rec-f b{color:${INK};font-weight:600}
+.rec-f{font-size:11px;line-height:1.4;color:${SLATE}}.rec-f b{color:${INK2};font-weight:600}
 .mat{display:flex;gap:4px}.mat-s{display:flex;flex-direction:column;gap:2px;padding:7px 8px;font-size:9.5px;font-weight:600;line-height:1.2}.mat-s span+span{font-weight:400}
-.att{display:flex;flex-direction:column;gap:4px;border-top:1px solid ${HAIR};padding-top:9px}.att-h{display:flex;justify-content:space-between;align-items:baseline}.att-t{font-size:15px;font-weight:600}.att-n{font-size:22px;font-weight:600;line-height:1}.att-s{font-size:9.5px;font-weight:600;color:${SLATE};letter-spacing:0.02em}.att-b{height:5px;background:#ECEBE7;position:relative}.att-b span{position:absolute;left:0;top:0;bottom:0;background:${INK}}.att-d{font-size:11px;line-height:1.42}
+.att{display:flex;flex-direction:column;gap:4px;border-top:1px solid ${HAIR};padding-top:9px}.att-h{display:flex;justify-content:space-between;align-items:baseline}.att-t{font-size:15px;font-weight:600}.att-n{font-size:22px;font-weight:600;line-height:1}.att-s{font-size:9.5px;font-weight:600;color:${SLATE};letter-spacing:0.02em}.att-b{height:5px;background:#ECEBE7;position:relative}.att-b span{position:absolute;left:0;top:0;bottom:0;background:${INK2}}.att-d{font-size:11px;line-height:1.42}
 .bar{display:flex;align-items:center;gap:12px;font-size:11.5px;min-height:20px}.bar-l{width:150px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar-l.b{font-weight:600}.bar-t{height:7px;background:#ECEBE7;position:relative;flex:none}.bar-t span{position:absolute;left:0;top:0;bottom:0}.bar-v{font-weight:600;width:42px}.bar-n{font-size:10px;color:${SLATE}}
 .pt{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid ${HAIR}}.pt-n{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}.pt-t{font-size:13.5px;font-weight:600;line-height:1.25;margin-bottom:3px}.pt-d{font-size:11.5px;line-height:1.45}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}.tile{border-top:2px solid ${INK};padding-top:9px;display:flex;flex-direction:column;gap:5px}.tile-f{font-size:34px;font-weight:600;letter-spacing:-0.025em;line-height:1}.tile-l{font-size:11px;line-height:1.42;color:${SLATE}}.tile-li{font-size:11px;line-height:1.4}.tiles .bar-l{width:110px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}.tile{border-top:2px solid ${INK2};padding-top:9px;display:flex;flex-direction:column;gap:5px}.tile-f{font-size:34px;font-weight:600;letter-spacing:-0.025em;line-height:1}.tile-l{font-size:11px;line-height:1.42;color:${SLATE}}.tile-li{font-size:11px;line-height:1.4}.tiles .bar-l{width:110px}
 .rec{display:flex;flex-direction:column;gap:6px;border-top:1px solid ${HAIR};padding-top:10px}.rec-n{font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:1}.rec-t{font-size:15px;font-weight:600}.rec-d{font-size:11.5px;line-height:1.45}.tag{align-self:flex-start;background:${LIME};padding:1px 6px;font-size:8.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase}
-.cap{display:flex;flex-direction:column;font-size:10.5px;line-height:1.4;margin-top:4px}.cap-r{display:grid;grid-template-columns:200px minmax(0,1fr);border-bottom:1px solid ${HAIR}}.cap-r>div{padding:7px 14px}.cap-r>div:first-child{background:${SAND}}.cap-h{border-bottom:2px solid ${INK}}.cap-h .lbl{color:${SLATE}}
+.cap{display:flex;flex-direction:column;font-size:10.5px;line-height:1.4;margin-top:4px}.cap-r{display:grid;grid-template-columns:200px minmax(0,1fr);border-bottom:1px solid ${HAIR}}.cap-r>div{padding:7px 14px}.cap-r>div:first-child{background:${SAND2}}.cap-h{border-bottom:2px solid ${INK2}}.cap-h .lbl{color:${SLATE}}
 [contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
-.bar-top{position:sticky;top:0;z-index:5;background:${INK};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK};border:0;padding:8px 14px;cursor:pointer}
+.bar-top{position:sticky;top:0;z-index:5;background:${INK2};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK2};border:0;padding:8px 14px;cursor:pointer}
 @media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
 </style></head><body>
 <div class="bar-top"><span>Report draft for ${brand}: ${DRAFT_PAGES} pages. Click any text to edit it, then save as PDF.</span><button type="button" onclick="window.print()">Save as PDF</button></div>
@@ -100451,35 +100870,35 @@ function readSections(data, { xLine = null } = {}) {
   }
   return out;
 }
-function readSectionItemsDocx(items, { Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2 }, { SANS, SERIF, INK: INK2, MUTED, POS, LINE_SPACING, clean: clean5 = (x) => x }) {
-  const TONE_HEX = { good: POS, mid: "9A6A12", strong: INK2, plain: MUTED };
+function readSectionItemsDocx(items, { Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2 }, { SANS: SANS2, SERIF: SERIF2, INK: INK3, MUTED: MUTED2, POS: POS2, LINE_SPACING, clean: clean6 = (x) => x }) {
+  const TONE_HEX = { good: POS2, mid: "9A6A12", strong: INK3, plain: MUTED2 };
   return items.flatMap((it) => {
-    const t = (text, o = {}) => new TextRun2({ text: clean5(String(text ?? "")), size: 20, font: SANS, ...o });
+    const t = (text, o = {}) => new TextRun2({ text: clean6(String(text ?? "")), size: 20, font: SANS2, ...o });
     const p = (children, o = {}) => new Paragraph2({ spacing: { after: 60, ...LINE_SPACING }, children, ...o });
     switch (it.k) {
       case "subhead":
         return [
-          new Paragraph2({ spacing: { before: 280, after: 60 }, border: { top: { style: BorderStyle2.SINGLE, size: 6, color: INK2, space: 8 } }, children: [t(String(it.kicker).toUpperCase(), { bold: true, size: 16, color: MUTED, characterSpacing: 30 })] }),
-          ...it.figure != null ? [p([t(it.figure, { font: SERIF, size: 44, color: INK2 }), ...it.suffix ? [t(` ${it.suffix}`, { size: 20, color: MUTED })] : []])] : [],
+          new Paragraph2({ spacing: { before: 280, after: 60 }, border: { top: { style: BorderStyle2.SINGLE, size: 6, color: INK3, space: 8 } }, children: [t(String(it.kicker).toUpperCase(), { bold: true, size: 16, color: MUTED2, characterSpacing: 30 })] }),
+          ...it.figure != null ? [p([t(it.figure, { font: SERIF2, size: 44, color: INK3 }), ...it.suffix ? [t(` ${it.suffix}`, { size: 20, color: MUTED2 })] : []])] : [],
           ...it.lede ? [p([t(it.lede)], { spacing: { after: 120, ...LINE_SPACING } })] : []
         ];
       case "figures":
-        return [p(it.cells.flatMap((c, i) => [t(`${i ? "     " : ""}${c.n} `, { font: SERIF, size: 32, color: TONE_HEX[c.tone] || INK2 }), t(c.label, { size: 17, color: MUTED })]), { spacing: { after: 120 } })];
+        return [p(it.cells.flatMap((c, i) => [t(`${i ? "     " : ""}${c.n} `, { font: SERIF2, size: 32, color: TONE_HEX[c.tone] || INK3 }), t(c.label, { size: 17, color: MUTED2 })]), { spacing: { after: 120 } })];
       case "row":
         return [
-          p([t(`${String(it.mark).toUpperCase()}   `, { bold: true, size: 16, color: TONE_HEX[it.tone] || MUTED, characterSpacing: 20 }), ...it.title ? [t(it.title, { bold: true, color: INK2 })] : []], { spacing: { before: 100, after: 30, ...LINE_SPACING } }),
-          ...it.quote ? [p([t(`\u201C${it.quote}\u201D`, { font: SERIF, italics: true, size: 21, color: INK2 })], { spacing: { after: 30, ...LINE_SPACING } })] : [],
+          p([t(`${String(it.mark).toUpperCase()}   `, { bold: true, size: 16, color: TONE_HEX[it.tone] || MUTED2, characterSpacing: 20 }), ...it.title ? [t(it.title, { bold: true, color: INK3 })] : []], { spacing: { before: 100, after: 30, ...LINE_SPACING } }),
+          ...it.quote ? [p([t(`\u201C${it.quote}\u201D`, { font: SERIF2, italics: true, size: 21, color: INK3 })], { spacing: { after: 30, ...LINE_SPACING } })] : [],
           ...it.body ? [p([t(it.body, { color: "2E3238" })], { spacing: { after: 30, ...LINE_SPACING } })] : [],
-          ...it.meta ? [p([t(it.meta, { size: 17, color: MUTED })], { spacing: { after: 40, ...LINE_SPACING } })] : []
+          ...it.meta ? [p([t(it.meta, { size: 17, color: MUTED2 })], { spacing: { after: 40, ...LINE_SPACING } })] : []
         ];
       case "bar":
-        return [p([t(it.label, { bold: !!it.strong, color: INK2 }), t(`   ${it.value}`, { bold: true, color: INK2 }), ...it.note ? [t(`   ${it.note}`, { size: 17, color: MUTED })] : []], { spacing: { after: 30 } })];
+        return [p([t(it.label, { bold: !!it.strong, color: INK3 }), t(`   ${it.value}`, { bold: true, color: INK3 }), ...it.note ? [t(`   ${it.note}`, { size: 17, color: MUTED2 })] : []], { spacing: { after: 30 } })];
       case "para":
-        return it.text ? [p([t(it.text, it.style === "lead" ? { font: SERIF, size: 26, color: INK2 } : it.style === "quote" ? { font: SERIF, italics: true, size: 24, color: INK2 } : it.style === "muted" ? { size: 18, color: MUTED } : {})], { spacing: { before: 60, after: 120, ...LINE_SPACING } })] : [];
+        return it.text ? [p([t(it.text, it.style === "lead" ? { font: SERIF2, size: 26, color: INK3 } : it.style === "quote" ? { font: SERIF2, italics: true, size: 24, color: INK3 } : it.style === "muted" ? { size: 18, color: MUTED2 } : {})], { spacing: { before: 60, after: 120, ...LINE_SPACING } })] : [];
       case "pull":
         return [
-          p([t(it.text, { font: SERIF, italics: true, size: 24, color: INK2 })], { border: { left: { style: BorderStyle2.SINGLE, size: 12, color: INK2, space: 10 } }, indent: { left: 240 }, spacing: { after: 40, ...LINE_SPACING } }),
-          ...it.caption ? [p([t(it.caption, { size: 17, color: MUTED })], { indent: { left: 240 }, spacing: { after: 120 } })] : []
+          p([t(it.text, { font: SERIF2, italics: true, size: 24, color: INK3 })], { border: { left: { style: BorderStyle2.SINGLE, size: 12, color: INK3, space: 10 } }, indent: { left: 240 }, spacing: { after: 40, ...LINE_SPACING } }),
+          ...it.caption ? [p([t(it.caption, { size: 17, color: MUTED2 })], { indent: { left: 240 }, spacing: { after: 120 } })] : []
         ];
       default:
         return [];
@@ -100492,7 +100911,7 @@ init_chatgptView();
 
 // src/lib/outsideInClient.js
 init_outsideIn();
-var post = async (body, fetchImpl) => {
+var post2 = async (body, fetchImpl) => {
   const r = await fetchImpl("/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   return r.ok ? j : { error: j.error || `HTTP ${r.status}`, notConfigured: !!j.notConfigured, rateLimited: r.status === 429 };
@@ -100508,7 +100927,7 @@ async function runReadiness(url, fetchImpl = fetch) {
 }
 async function runTimeline({ brand, url, years }, { callClaude: callClaude2, fetchImpl = fetch } = {}) {
   try {
-    const wb = await post({ check: "wayback", url, years }, fetchImpl);
+    const wb = await post2({ check: "wayback", url, years }, fetchImpl);
     if (wb.error) return { error: wb.error };
     if (!wb.points?.some((p) => p.text)) return { error: `Nothing to compare. ${(wb.notes || []).join(" ") || "No archived copies of the site were found."}` };
     let t = normalizeTimeline(await callClaude2(timelinePrompt({ brand, points: wb.points })), wb.points);
@@ -100534,7 +100953,7 @@ async function runCategory({ questions, entities, sources = CV_SOURCES.map((s5) 
   const jobs = [];
   if (sources.includes("google") || sources.includes("overview")) {
     jobs.push(async () => {
-      const r = await post({ check: "serp", questions }, fetchImpl);
+      const r = await post2({ check: "serp", questions }, fetchImpl);
       questions.forEach((q, i) => {
         const x = r.results?.[i];
         if (sources.includes("google")) {
@@ -100549,10 +100968,10 @@ async function runCategory({ questions, entities, sources = CV_SOURCES.map((s5) 
     });
   }
   ["chatgpt", "perplexity", "grok"].filter((e) => sources.includes(e)).forEach((engine) => questions.forEach((q, i) => jobs.push(async () => {
-    let r = await post({ check: "answer", engine, question: q }, fetchImpl);
+    let r = await post2({ check: "answer", engine, question: q }, fetchImpl);
     if (r.rateLimited) {
       await new Promise((res) => setTimeout(res, 8e3));
-      r = await post({ check: "answer", engine, question: q }, fetchImpl);
+      r = await post2({ check: "answer", engine, question: q }, fetchImpl);
     }
     cells[`${i}:${engine}`] = r.error || !String(r.text || "").trim() ? { ok: false, error: r.error || "Empty answer." } : { ok: true, text: r.text, links: r.links || [] };
     tick();
@@ -100824,7 +101243,7 @@ init_marketSignals();
 // src/lib/marketSignalsClient.js
 init_outsideIn();
 init_marketSignals();
-var post2 = async (body, fetchImpl = fetch) => {
+var post3 = async (body, fetchImpl = fetch) => {
   try {
     const r = await fetchImpl("/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
@@ -100838,7 +101257,7 @@ async function runShareOfSearch({ brand, competitors = [], markets = "", categor
   if (!terms.length) return { error: "No brand name." };
   const geo = geoFor(markets);
   const relTerms = [terms[0], String(category || "").trim()].filter(Boolean);
-  const [d, rel] = await Promise.all([post2({ check: "trends", terms, geo }, fetchImpl), post2({ check: "trendsRelated", terms: relTerms, geo }, fetchImpl)]);
+  const [d, rel] = await Promise.all([post3({ check: "trends", terms, geo }, fetchImpl), post3({ check: "trendsRelated", terms: relTerms, geo }, fetchImpl)]);
   if (d.error) return { error: d.error };
   const t = shapeTrends(d.body, terms, { geo });
   if (!t) return { error: "Google Trends returned no data for these names." };
@@ -100860,7 +101279,7 @@ async function categoryTerm({ brand, url }, callClaude2) {
 async function runGoogleAds({ url }, fetchImpl = fetch) {
   const domain = String(url || "").replace(/^https?:\/\/(www\.)?/i, "").split("/")[0];
   if (!domain) return { error: "No website." };
-  const d = await post2({ check: "ads", domain }, fetchImpl);
+  const d = await post3({ check: "ads", domain }, fetchImpl);
   if (d.error) return { error: d.error };
   const g = shapeGoogleAds(d.body, { domain });
   const messages = (Array.isArray(d.details) ? d.details : []).map(adWords).filter(Boolean);
@@ -101347,8 +101766,8 @@ var esc3 = (s5) => String(s5 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
 function aiEngineChartSvg(engineScores) {
   const conv = convergenceFrom(engineScores);
   if (!conv.engineKeys.length) return null;
-  const SANS = "'Hanken Grotesk', Arial, Helvetica, sans-serif";
-  const INK2 = "#15171A", BODY = "#2E3238", MUTED = "#5B6068", FAINT = "#8A8E95", RULE = "#DEDAD2", SEP = "#C9C4BA", POS = "#2F6B55", WARN = "#8C5A0B", PAPER = "#FBFAF7";
+  const SANS2 = "'Hanken Grotesk', Arial, Helvetica, sans-serif";
+  const INK3 = "#15171A", BODY = "#2E3238", MUTED2 = "#5B6068", FAINT = "#8A8E95", RULE2 = "#DEDAD2", SEP = "#C9C4BA", POS2 = "#2F6B55", WARN = "#8C5A0B", PAPER = "#FBFAF7";
   const W = 1e3, labelW = 270, agreeW = 110, gap = 28;
   const plotL = labelW + gap, plotR = W - agreeW - gap, plotW = plotR - plotL;
   const legendH = 40, axisH = 34, rowH = 58, scaleH = 34;
@@ -101356,42 +101775,42 @@ function aiEngineChartSvg(engineScores) {
   const H = top + conv.points.length * rowH + scaleH;
   const x = (v) => plotL + (v - 1) / 9 * plotW;
   const out = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${SANS}">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${SANS2}">`);
   out.push(`<rect width="${W}" height="${H}" fill="${PAPER}"/>`);
   let lx = 0;
   conv.engineKeys.forEach((k) => {
     const name = engineName(k);
-    out.push(`<circle cx="${lx + 6}" cy="16" r="6" fill="${ENGINE_COLORS[k] || MUTED}"/><text x="${lx + 18}" y="21" font-size="15" fill="${BODY}">${esc3(name)}</text>`);
+    out.push(`<circle cx="${lx + 6}" cy="16" r="6" fill="${ENGINE_COLORS[k] || MUTED2}"/><text x="${lx + 18}" y="21" font-size="15" fill="${BODY}">${esc3(name)}</text>`);
     lx += 44 + name.length * 8.4;
   });
-  out.push(`<text x="0" y="${legendH + 21}" font-size="12" font-weight="600" letter-spacing="1.4" fill="${MUTED}">QUESTION</text>`);
-  out.push(`<text x="${W}" y="${legendH + 21}" text-anchor="end" font-size="12" font-weight="600" letter-spacing="1.4" fill="${MUTED}">AGREEMENT</text>`);
+  out.push(`<text x="0" y="${legendH + 21}" font-size="12" font-weight="600" letter-spacing="1.4" fill="${MUTED2}">QUESTION</text>`);
+  out.push(`<text x="${W}" y="${legendH + 21}" text-anchor="end" font-size="12" font-weight="600" letter-spacing="1.4" fill="${MUTED2}">AGREEMENT</text>`);
   [1, 4, 7, 10].forEach((t) => out.push(`<text x="${x(t)}" y="${legendH + 21}" text-anchor="middle" font-size="13" fill="${FAINT}">${t}</text>`));
-  out.push(`<line x1="0" x2="${W}" y1="${top}" y2="${top}" stroke="${INK2}" stroke-width="1.2"/>`);
+  out.push(`<line x1="0" x2="${W}" y1="${top}" y2="${top}" stroke="${INK3}" stroke-width="1.2"/>`);
   conv.points.forEach((p, i) => {
     const y0 = top + i * rowH, cy = y0 + rowH / 2;
-    [1, 4, 7, 10].forEach((t) => out.push(`<line x1="${x(t)}" x2="${x(t)}" y1="${y0}" y2="${y0 + rowH}" stroke="${RULE}" stroke-width="1"/>`));
+    [1, 4, 7, 10].forEach((t) => out.push(`<line x1="${x(t)}" x2="${x(t)}" y1="${y0}" y2="${y0 + rowH}" stroke="${RULE2}" stroke-width="1"/>`));
     const informs = informsText(p.attrs);
-    out.push(`<text x="0" y="${informs ? cy - 3 : cy + 6}" font-size="16" fill="${INK2}">${esc3(p.label)}</text>`);
+    out.push(`<text x="0" y="${informs ? cy - 3 : cy + 6}" font-size="16" fill="${INK3}">${esc3(p.label)}</text>`);
     if (informs) out.push(`<text x="0" y="${cy + 17}" font-size="13" fill="${FAINT}">${esc3(informs)}</text>`);
     if (p.min != null && p.max != null) out.push(`<rect x="${x(p.min)}" y="${cy - 2.5}" width="${Math.max(0, x(p.max) - x(p.min))}" height="5" rx="2.5" fill="${SEP}"/>`);
     const vals = conv.engineKeys.filter((k) => p.scores[k] != null);
     vals.forEach((k) => {
       const same = vals.filter((o) => p.scores[o] === p.scores[k]);
       const off = (same.indexOf(k) - (same.length - 1) / 2) * 15;
-      out.push(`<circle cx="${(x(p.scores[k]) + off).toFixed(1)}" cy="${cy}" r="6.5" fill="${ENGINE_COLORS[k] || MUTED}" stroke="${PAPER}" stroke-width="2.5"/>`);
+      out.push(`<circle cx="${(x(p.scores[k]) + off).toFixed(1)}" cy="${cy}" r="6.5" fill="${ENGINE_COLORS[k] || MUTED2}" stroke="${PAPER}" stroke-width="2.5"/>`);
     });
-    const color = p.agreement === "converge" ? POS : p.agreement === "diverge" ? WARN : MUTED;
-    if (p.spread == null) out.push(`<text x="${W}" y="${cy + 5}" text-anchor="end" font-size="13" fill="${MUTED}">n/a</text>`);
+    const color = p.agreement === "converge" ? POS2 : p.agreement === "diverge" ? WARN : MUTED2;
+    if (p.spread == null) out.push(`<text x="${W}" y="${cy + 5}" text-anchor="end" font-size="13" fill="${MUTED2}">n/a</text>`);
     else {
       out.push(`<text x="${W}" y="${cy - 3}" text-anchor="end" font-size="13" font-weight="600" letter-spacing="1.3" fill="${color}">${AGREE_WORDS[p.agreement].toUpperCase()}</text>`);
       out.push(`<text x="${W}" y="${cy + 15}" text-anchor="end" font-size="13" fill="${FAINT}">spread ${p.spread}</text>`);
     }
-    out.push(`<line x1="0" x2="${W}" y1="${y0 + rowH}" y2="${y0 + rowH}" stroke="${RULE}" stroke-width="1"/>`);
+    out.push(`<line x1="0" x2="${W}" y1="${y0 + rowH}" y2="${y0 + rowH}" stroke="${RULE2}" stroke-width="1"/>`);
   });
   const ys = top + conv.points.length * rowH + 22;
-  out.push(`<text x="${plotL}" y="${ys}" font-size="13" fill="${MUTED}">${SCALE_ENDS[0]}</text>`);
-  out.push(`<text x="${plotR}" y="${ys}" text-anchor="end" font-size="13" fill="${MUTED}">${SCALE_ENDS[1]}</text>`);
+  out.push(`<text x="${plotL}" y="${ys}" font-size="13" fill="${MUTED2}">${SCALE_ENDS[0]}</text>`);
+  out.push(`<text x="${plotR}" y="${ys}" text-anchor="end" font-size="13" fill="${MUTED2}">${SCALE_ENDS[1]}</text>`);
   out.push("</svg>");
   return { svg: out.join(""), width: W, height: H, conv };
 }
@@ -101486,20 +101905,20 @@ var followUpText = (f) => f ? `Follow-up to Issue ${f.issueNumber ?? ""}${f.head
 var newsletterDocxName = (ns) => `Stay_Conscious_Issue_${ns?.issueNumber ?? ""}_${String(ns?.weekOf || "").replace(/[\s,]+/g, "_")}.docx`;
 function newsletterDocument(docx, ns, { refreshedAt = null, nextUpdate = null, fmtDate = (d) => String(d) } = {}) {
   const { Document: Document2, Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2, AlignmentType: AlignmentType2, Footer: DocxFooter, ExternalHyperlink: ExternalHyperlink2 } = docx;
-  const SANS = "Hanken Grotesk", SERIF = "Newsreader";
-  const INK2 = "15171A", BODY = "2E3238", MUTED = "5B6068", RUST = "C23B22", RULE = "DEDAD2";
+  const SANS2 = "Hanken Grotesk", SERIF2 = "Newsreader";
+  const INK3 = "15171A", BODY = "2E3238", MUTED2 = "5B6068", RUST = "C23B22", RULE2 = "DEDAD2";
   const txt = (t) => noDashes(String(t || ""));
   const paras = (t) => String(t || "").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
-  const run2 = (text, o = {}) => new TextRun2({ text: txt(text), font: SANS, size: 20, color: BODY, ...o });
-  const kicker = (text, color = MUTED, after = 80) => new Paragraph2({ spacing: { after }, children: [run2(text, { size: 16, bold: true, allCaps: true, characterSpacing: 16, color })] });
-  const serif = (text, size, after = 120, o = {}) => new Paragraph2({ spacing: { after, line: 240, lineRule: "auto" }, keepNext: true, children: [new TextRun2({ text: txt(text), font: SERIF, size, color: INK2, ...o })] });
-  const article = (t, size = 22, after = 140) => paras(t).map((x) => new Paragraph2({ spacing: { after, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: txt(x), font: SERIF, size, color: BODY })] }));
+  const run2 = (text, o = {}) => new TextRun2({ text: txt(text), font: SANS2, size: 20, color: BODY, ...o });
+  const kicker = (text, color = MUTED2, after = 80) => new Paragraph2({ spacing: { after }, children: [run2(text, { size: 16, bold: true, allCaps: true, characterSpacing: 16, color })] });
+  const serif = (text, size, after = 120, o = {}) => new Paragraph2({ spacing: { after, line: 240, lineRule: "auto" }, keepNext: true, children: [new TextRun2({ text: txt(text), font: SERIF2, size, color: INK3, ...o })] });
+  const article = (t, size = 22, after = 140) => paras(t).map((x) => new Paragraph2({ spacing: { after, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: txt(x), font: SERIF2, size, color: BODY })] }));
   const why = (t, size = 18) => t ? [
-    new Paragraph2({ spacing: { before: 60, after: 40 }, border: { top: { style: BorderStyle2.SINGLE, size: 4, color: RULE, space: 6 } }, children: [run2("Why it matters", { size: 15, bold: true, allCaps: true, characterSpacing: 16, color: MUTED })] }),
+    new Paragraph2({ spacing: { before: 60, after: 40 }, border: { top: { style: BorderStyle2.SINGLE, size: 4, color: RULE2, space: 6 } }, children: [run2("Why it matters", { size: 15, bold: true, allCaps: true, characterSpacing: 16, color: MUTED2 })] }),
     new Paragraph2({ spacing: { after: 200 }, children: [run2(t, { size })] })
   ] : [];
   const sourcesDocx = (list2) => Array.isArray(list2) && list2.length ? [new Paragraph2({ spacing: { after: 200 }, children: [
-    run2(list2.length > 1 ? "SOURCES  " : "SOURCE  ", { size: 15, bold: true, characterSpacing: 16, color: MUTED }),
+    run2(list2.length > 1 ? "SOURCES  " : "SOURCE  ", { size: 15, bold: true, characterSpacing: 16, color: MUTED2 }),
     ...list2.flatMap((src, k) => [...k ? [run2(", ", { size: 18 })] : [], new ExternalHyperlink2({ link: src.url, children: [run2(src.outlet || src.title || src.url, { size: 18, color: RUST, underline: {} })] })])
   ] })] : [];
   const followUpDocx = (f) => f ? [new Paragraph2({
@@ -101510,34 +101929,34 @@ function newsletterDocument(docx, ns, { refreshedAt = null, nextUpdate = null, f
   const sechead = (text) => new Paragraph2({
     spacing: { before: 480, after: 200 },
     keepNext: true,
-    border: { top: { style: BorderStyle2.DOUBLE, size: 6, color: INK2, space: 8 } },
-    children: [new TextRun2({ text, font: SERIF, size: 36, color: INK2 })]
+    border: { top: { style: BorderStyle2.DOUBLE, size: 6, color: INK3, space: 8 } },
+    children: [new TextRun2({ text, font: SERIF2, size: 36, color: INK3 })]
   });
-  const itemRule = () => new Paragraph2({ spacing: { before: 120, after: 160 }, border: { bottom: { style: BorderStyle2.SINGLE, size: 4, color: RULE, space: 1 } } });
+  const itemRule = () => new Paragraph2({ spacing: { before: 120, after: 160 }, border: { bottom: { style: BorderStyle2.SINGLE, size: 4, color: RULE2, space: 1 } } });
   const la = ns.landscapeAnalysis;
   const avg = la && Number.isFinite(la.averageScore) ? la.averageScore : null;
   return new Document2({
     background: { color: "FBFAF7" },
-    styles: { default: { document: { run: { font: SANS, size: 20, color: BODY }, paragraph: { spacing: { line: 276, lineRule: "auto" } } } } },
+    styles: { default: { document: { run: { font: SANS2, size: 20, color: BODY }, paragraph: { spacing: { line: 276, lineRule: "auto" } } } } },
     sections: [{
       properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1080, right: 1080, bottom: 1440, left: 1080 } } },
       footers: { default: new DocxFooter({ children: [new Paragraph2({ alignment: AlignmentType2.CENTER, children: [
-        run2(`Stay Conscious  |  Issue ${ns.issueNumber}  |  Week of ${ns.weekOf}  |  Antenna Group  |  Conscious Compass`, { size: 16, color: MUTED })
+        run2(`Stay Conscious  |  Issue ${ns.issueNumber}  |  Week of ${ns.weekOf}  |  Antenna Group  |  Conscious Compass`, { size: 16, color: MUTED2 })
       ] })] }) },
       children: [
         // Masthead: 4pt ink rule, italic tagline, the title, a ruled dateline
         new Paragraph2({
           alignment: AlignmentType2.CENTER,
           spacing: { after: 120 },
-          border: { top: { style: BorderStyle2.SINGLE, size: 32, color: INK2, space: 10 } },
-          children: [new TextRun2({ text: "Brand intelligence for assessors. What's shifting, why it matters.", font: SERIF, italics: true, size: 24, color: BODY })]
+          border: { top: { style: BorderStyle2.SINGLE, size: 32, color: INK3, space: 10 } },
+          children: [new TextRun2({ text: "Brand intelligence for assessors. What's shifting, why it matters.", font: SERIF2, italics: true, size: 24, color: BODY })]
         }),
-        new Paragraph2({ alignment: AlignmentType2.CENTER, spacing: { after: 160, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: "Stay Conscious", font: SERIF, size: 120, color: INK2 })] }),
+        new Paragraph2({ alignment: AlignmentType2.CENTER, spacing: { after: 160, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: "Stay Conscious", font: SERIF2, size: 120, color: INK3 })] }),
         new Paragraph2({
           alignment: AlignmentType2.CENTER,
           spacing: { after: 360 },
-          border: { top: { style: BorderStyle2.SINGLE, size: 8, color: INK2, space: 6 }, bottom: { style: BorderStyle2.DOUBLE, size: 6, color: INK2, space: 6 } },
-          children: [run2([`Issue ${ns.issueNumber}`, refreshedAt ? `Updated ${fmtDate(refreshedAt)}` : null, `Next update ${fmtDate(nextUpdate)}`].filter(Boolean).join("     \xB7     "), { size: 17, color: MUTED })]
+          border: { top: { style: BorderStyle2.SINGLE, size: 8, color: INK3, space: 6 }, bottom: { style: BorderStyle2.DOUBLE, size: 6, color: INK3, space: 6 } },
+          children: [run2([`Issue ${ns.issueNumber}`, refreshedAt ? `Updated ${fmtDate(refreshedAt)}` : null, `Next update ${fmtDate(nextUpdate)}`].filter(Boolean).join("     \xB7     "), { size: 17, color: MUTED2 })]
         }),
         // Lead story
         kicker(`${ns.leadStory?.category || ""} \xB7 Lead story`, RUST),
@@ -101549,17 +101968,17 @@ function newsletterDocument(docx, ns, { refreshedAt = null, nextUpdate = null, f
         // Talking point (v4.7.0)
         ...ns.talkingPoint?.point ? [
           kicker("Talking point of the week", RUST, 60),
-          new Paragraph2({ spacing: { after: 60 }, keepNext: true, children: [run2(`If a client asks about ${ns.talkingPoint.topic}`, { bold: true, color: INK2, size: 26 })] }),
+          new Paragraph2({ spacing: { after: 60 }, keepNext: true, children: [run2(`If a client asks about ${ns.talkingPoint.topic}`, { bold: true, color: INK3, size: 26 })] }),
           ...article(ns.talkingPoint.point, 22, 120),
-          new Paragraph2({ spacing: { after: 320 }, border: { bottom: { style: BorderStyle2.SINGLE, size: 4, color: RULE, space: 6 } }, children: [] })
+          new Paragraph2({ spacing: { after: 320 }, border: { bottom: { style: BorderStyle2.SINGLE, size: 4, color: RULE2, space: 6 } }, children: [] })
         ] : [],
         // Landscape insights
         ...la?.summary ? [
           sechead("Landscape insights"),
-          ...avg !== null ? [new Paragraph2({ spacing: { after: 60, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: String(avg), font: SERIF, size: 96, color: INK2 })] })] : [],
+          ...avg !== null ? [new Paragraph2({ spacing: { after: 60, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: String(avg), font: SERIF2, size: 96, color: INK3 })] })] : [],
           ...avg !== null || la.brandCount ? [new Paragraph2({ spacing: { after: 200 }, children: [run2(
             [avg !== null ? "Average score out of 100" : null, la.brandCount ? `Based on ${la.brandCount} brands across ${la.sectorCount} sectors` : null].filter(Boolean).join(" \xB7 "),
-            { size: 17, color: MUTED }
+            { size: 17, color: MUTED2 }
           )] })] : [],
           ...la.headline ? [serif(la.headline, 40, 160)] : [],
           ...article(la.summary),
@@ -101601,8 +102020,8 @@ function newsletterDocument(docx, ns, { refreshedAt = null, nextUpdate = null, f
           kicker(`One thing to lift ${ns.spotlight.name}`, RUST),
           serif(ns.spotlight.headline, 34, 120),
           ...article(ns.spotlight.action, 22, 140),
-          ...why(ns.spotlight.why).map((x, i) => i === 0 ? new Paragraph2({ spacing: { before: 60, after: 40 }, border: { top: { style: BorderStyle2.SINGLE, size: 4, color: RULE, space: 6 } }, children: [run2("Why it lifts the score", { size: 15, bold: true, allCaps: true, characterSpacing: 16, color: MUTED })] }) : x),
-          ...ns.spotlight.figures?.avg != null ? [new Paragraph2({ spacing: { after: 120 }, children: [run2(`Average ${ns.spotlight.name} score across ${ns.spotlight.figures.brands} brands we have assessed: ${ns.spotlight.figures.avg}.${ns.spotlight.figures.belowFifty != null ? ` ${ns.spotlight.figures.belowFifty} score below 50.` : ""}`, { size: 18, color: MUTED })] })] : [],
+          ...why(ns.spotlight.why).map((x, i) => i === 0 ? new Paragraph2({ spacing: { before: 60, after: 40 }, border: { top: { style: BorderStyle2.SINGLE, size: 4, color: RULE2, space: 6 } }, children: [run2("Why it lifts the score", { size: 15, bold: true, allCaps: true, characterSpacing: 16, color: MUTED2 })] }) : x),
+          ...ns.spotlight.figures?.avg != null ? [new Paragraph2({ spacing: { after: 120 }, children: [run2(`Average ${ns.spotlight.name} score across ${ns.spotlight.figures.brands} brands we have assessed: ${ns.spotlight.figures.avg}.${ns.spotlight.figures.belowFifty != null ? ` ${ns.spotlight.figures.belowFifty} score below 50.` : ""}`, { size: 18, color: MUTED2 })] })] : [],
           ...(ns.spotlight.steps || []).map((st, i) => new Paragraph2({ spacing: { after: 60 }, children: [run2(`${i + 1}.  ${st}`)] }))
         ] : [],
         ...ns.prospectPulse?.count > 0 ? [
@@ -101613,7 +102032,7 @@ function newsletterDocument(docx, ns, { refreshedAt = null, nextUpdate = null, f
             ns.prospectPulse.weakest ? `Weakest attribute: ${ns.prospectPulse.weakest.name}, averaging ${ns.prospectPulse.weakest.avg}.` : null,
             ns.prospectPulse.strongest ? `Strongest attribute: ${ns.prospectPulse.strongest.name}, averaging ${ns.prospectPulse.strongest.avg}.` : null
           ].filter(Boolean).map((t) => new Paragraph2({ spacing: { after: 60 }, children: [run2(t)] })),
-          new Paragraph2({ spacing: { before: 80, after: 200 }, children: [run2("Teasers are quick reads of what is publicly visible. They are kept apart from our benchmarks, which count full assessments only.", { size: 16, color: MUTED })] })
+          new Paragraph2({ spacing: { before: 80, after: 200 }, children: [run2("Teasers are quick reads of what is publicly visible. They are kept apart from our benchmarks, which count full assessments only.", { size: 16, color: MUTED2 })] })
         ] : [],
         // Story opportunities
         ...ns.storyOpportunities?.length ? [
@@ -101621,16 +102040,16 @@ function newsletterDocument(docx, ns, { refreshedAt = null, nextUpdate = null, f
           ...ns.storyOpportunities.flatMap((st, i) => [
             ...i > 0 ? [itemRule()] : [],
             new Paragraph2({ spacing: { after: 80, line: 240, lineRule: "auto" }, keepNext: true, children: [
-              new TextRun2({ text: `${i + 1}   `, font: SERIF, size: 40, color: RUST }),
-              new TextRun2({ text: txt(st.headline), font: SERIF, size: 32, color: INK2 })
+              new TextRun2({ text: `${i + 1}   `, font: SERIF2, size: 40, color: RUST }),
+              new TextRun2({ text: txt(st.headline), font: SERIF2, size: 32, color: INK3 })
             ] }),
             ...article(st.body, 21, 120)
           ])
         ] : [],
         new Paragraph2({
           spacing: { before: 480 },
-          border: { top: { style: BorderStyle2.SINGLE, size: 4, color: RULE, space: 8 } },
-          children: [run2("Insights generated by Claude. Always apply your own professional judgment.", { size: 16, color: MUTED })]
+          border: { top: { style: BorderStyle2.SINGLE, size: 4, color: RULE2, space: 8 } },
+          children: [run2("Insights generated by Claude. Always apply your own professional judgment.", { size: 16, color: MUTED2 })]
         })
       ]
     }]
@@ -101700,30 +102119,30 @@ ${body}
 var signalsDocxName = (draft) => `Signals_${String(draft?.month || "").replace(/\s+/g, "_")}_draft.docx`;
 function signalsDocument(docx, draft) {
   const { Document: Document2, Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2, ExternalHyperlink: ExternalHyperlink2 } = docx;
-  const SANS = "Hanken Grotesk", SERIF = "Newsreader";
-  const INK2 = "15171A", BODY = "2E3238", MUTED = "5B6068", RUST = "C23B22";
+  const SANS2 = "Hanken Grotesk", SERIF2 = "Newsreader";
+  const INK3 = "15171A", BODY = "2E3238", MUTED2 = "5B6068", RUST = "C23B22";
   const t = (s5) => noDashes(String(s5 || ""));
-  const runs = (text, size = 22) => signalsRuns(t(text)).map((r) => r.link ? new ExternalHyperlink2({ link: r.link, children: [new TextRun2({ text: r.text, font: SERIF, size, color: RUST, underline: {} })] }) : new TextRun2({ text: r.text, font: SERIF, size, color: BODY, bold: !!r.bold }));
+  const runs = (text, size = 22) => signalsRuns(t(text)).map((r) => r.link ? new ExternalHyperlink2({ link: r.link, children: [new TextRun2({ text: r.text, font: SERIF2, size, color: RUST, underline: {} })] }) : new TextRun2({ text: r.text, font: SERIF2, size, color: BODY, bold: !!r.bold }));
   const words2 = wordCount(draft?.body);
   const children = [
-    new Paragraph2({ spacing: { after: 120 }, children: [new TextRun2({ text: `SIGNALS DRAFT  \xB7  ${t(draft?.month)}  \xB7  ${words2} WORDS, ABOUT ${Math.max(1, Math.round(words2 / 220))} MIN READ`, font: SANS, size: 16, bold: true, color: MUTED, characterSpacing: 16 })] }),
-    new Paragraph2({ spacing: { after: 80 }, children: [new TextRun2({ text: SIGNALS_SERIES.name.toUpperCase(), font: SANS, size: 18, bold: true, color: RUST, characterSpacing: 16 })] }),
-    new Paragraph2({ spacing: { after: 160, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: t(draft?.title), font: SERIF, size: 56, color: INK2 })] }),
-    new Paragraph2({ spacing: { after: 160 }, children: [new TextRun2({ text: t(draft?.dek), font: SERIF, size: 26, italics: true, color: BODY })] }),
-    new Paragraph2({ spacing: { after: 160 }, children: [new TextRun2({ text: `By ${SIGNALS_AUTHOR}`, font: SANS, size: 18, color: MUTED })] }),
-    new Paragraph2({ spacing: { after: 360, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: SIGNALS_SERIES.about, font: SERIF, size: 22, italics: true, color: MUTED })] }),
+    new Paragraph2({ spacing: { after: 120 }, children: [new TextRun2({ text: `SIGNALS DRAFT  \xB7  ${t(draft?.month)}  \xB7  ${words2} WORDS, ABOUT ${Math.max(1, Math.round(words2 / 220))} MIN READ`, font: SANS2, size: 16, bold: true, color: MUTED2, characterSpacing: 16 })] }),
+    new Paragraph2({ spacing: { after: 80 }, children: [new TextRun2({ text: SIGNALS_SERIES.name.toUpperCase(), font: SANS2, size: 18, bold: true, color: RUST, characterSpacing: 16 })] }),
+    new Paragraph2({ spacing: { after: 160, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: t(draft?.title), font: SERIF2, size: 56, color: INK3 })] }),
+    new Paragraph2({ spacing: { after: 160 }, children: [new TextRun2({ text: t(draft?.dek), font: SERIF2, size: 26, italics: true, color: BODY })] }),
+    new Paragraph2({ spacing: { after: 160 }, children: [new TextRun2({ text: `By ${SIGNALS_AUTHOR}`, font: SANS2, size: 18, color: MUTED2 })] }),
+    new Paragraph2({ spacing: { after: 360, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: SIGNALS_SERIES.about, font: SERIF2, size: 22, italics: true, color: MUTED2 })] }),
     ...signalsLayout(draft).flatMap((b) => {
-      if (b.type === "h2") return [new Paragraph2({ spacing: { before: 360, after: 160 }, keepNext: true, children: [new TextRun2({ text: t(b.text), font: SERIF, size: 34, color: INK2 })] })];
+      if (b.type === "h2") return [new Paragraph2({ spacing: { before: 360, after: 160 }, keepNext: true, children: [new TextRun2({ text: t(b.text), font: SERIF2, size: 34, color: INK3 })] })];
       if (b.type === "ul") return b.items.map((i) => new Paragraph2({ bullet: { level: 0 }, spacing: { after: 80 }, children: runs(i) }));
-      if (b.type === "quote") return [new Paragraph2({ spacing: { before: 200, after: 240 }, indent: { left: 400 }, border: { left: { style: BorderStyle2.SINGLE, size: 18, color: RUST, space: 12 } }, children: [new TextRun2({ text: t(b.text), font: SERIF, size: 32, italics: true, color: INK2 })] })];
+      if (b.type === "quote") return [new Paragraph2({ spacing: { before: 200, after: 240 }, indent: { left: 400 }, border: { left: { style: BorderStyle2.SINGLE, size: 18, color: RUST, space: 12 } }, children: [new TextRun2({ text: t(b.text), font: SERIF2, size: 32, italics: true, color: INK3 })] })];
       return [new Paragraph2({ spacing: { after: 160, line: 300, lineRule: "auto" }, children: runs(b.text) })];
     }),
-    new Paragraph2({ spacing: { before: 360, after: 160 }, keepNext: true, children: [new TextRun2({ text: SIGNALS_CLOSE.heading, font: SERIF, size: 34, color: INK2 })] }),
-    new Paragraph2({ spacing: { after: 120, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: SIGNALS_CLOSE.text, font: SERIF, size: 22, color: BODY })] }),
-    new Paragraph2({ spacing: { after: 360 }, children: [new ExternalHyperlink2({ link: SIGNALS_CLOSE.link, children: [new TextRun2({ text: SIGNALS_CLOSE.linkLabel, font: SANS, size: 20, bold: true, color: RUST, underline: {} })] })] })
+    new Paragraph2({ spacing: { before: 360, after: 160 }, keepNext: true, children: [new TextRun2({ text: SIGNALS_CLOSE.heading, font: SERIF2, size: 34, color: INK3 })] }),
+    new Paragraph2({ spacing: { after: 120, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: SIGNALS_CLOSE.text, font: SERIF2, size: 22, color: BODY })] }),
+    new Paragraph2({ spacing: { after: 360 }, children: [new ExternalHyperlink2({ link: SIGNALS_CLOSE.link, children: [new TextRun2({ text: SIGNALS_CLOSE.linkLabel, font: SANS2, size: 20, bold: true, color: RUST, underline: {} })] })] })
   ];
   return new Document2({
-    styles: { default: { document: { run: { font: SERIF, size: 22, color: BODY } } } },
+    styles: { default: { document: { run: { font: SERIF2, size: 22, color: BODY } } } },
     sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1080, right: 1200, bottom: 1440, left: 1200 } } }, children }]
   });
 }
@@ -102744,18 +103163,18 @@ import { createClientReport, fetchClientReport, decryptPayload, listClientReport
 init_rubric();
 var TOP = 5;
 var plural5 = (n3, one, many) => `${n3} ${n3 === 1 ? one : many}`;
-var clean = (v) => typeof v === "string" ? v.trim() : "";
+var clean2 = (v) => typeof v === "string" ? v.trim() : "";
 function normaliseCampaigns(list2) {
   if (!Array.isArray(list2)) return [];
   return list2.filter((c) => c && typeof c === "object").map((c) => ({
-    title: clean(c.name) || "Unnamed campaign",
-    channels: Array.isArray(c.channels) ? c.channels.map(clean).filter(Boolean) : [],
-    idea: clean(c.idea),
-    evidence: clean(c.evidence)
+    title: clean2(c.name) || "Unnamed campaign",
+    channels: Array.isArray(c.channels) ? c.channels.map(clean2).filter(Boolean) : [],
+    idea: clean2(c.idea),
+    evidence: clean2(c.evidence)
   }));
 }
 function confidenceText(confidence, campaigns) {
-  const c = clean(confidence).toLowerCase();
+  const c = clean2(confidence).toLowerCase();
   if (!c) return "";
   const label = c.charAt(0).toUpperCase() + c.slice(1);
   const n3 = campaigns.length;
@@ -102773,9 +103192,9 @@ function campaignCoherenceView(coherence, { showCampaigns = true, showConfidence
   const rung = getCampaignLevel(level);
   const campaigns = normaliseCampaigns(coherence.campaigns);
   const notes = [];
-  const rationale = clean(coherence.rationale);
+  const rationale = clean2(coherence.rationale);
   if (rationale) notes.push({ label: "Why this level", text: rationale });
-  const next = clean(coherence.toNextLevel);
+  const next = clean2(coherence.toNextLevel);
   if (level < TOP && next) notes.push({ label: `To reach level ${level + 1}`, text: next });
   const conf = showConfidence ? confidenceText(coherence.confidence, campaigns) : "";
   if (conf) notes.push({ label: "Confidence", text: conf });
@@ -102784,7 +103203,7 @@ function campaignCoherenceView(coherence, { showCampaigns = true, showConfidence
     kicker: level === 0 ? "Below level 1" : `Level ${level} of ${TOP}`,
     name: rung.name,
     definition: rung.summary,
-    verdict: clean(coherence.verdict),
+    verdict: clean2(coherence.verdict),
     scaleLabel: level === 0 ? `Campaign coherence: below level 1, ${rung.name}` : `Campaign coherence: level ${level} of ${TOP}, ${rung.name}`,
     scale: CAMPAIGN_LADDER.filter((l) => l.level > 0).map((l) => ({
       n: l.level,
@@ -103375,7 +103794,7 @@ var ECO_COPY = {
   scoresOnly: "Built from the scores alone. Rescore to ground these in the brand's own evidence."
 };
 var NAMES = { AWAKE: "Awake", SENTIENT: "Sentient", AWARE: "Aware", VISIONARY: "Visionary", COGENT: "Cogent" };
-var clean2 = (v, n3 = 400) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
+var clean3 = (v, n3 = 400) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
 var num5 = (v) => v === null || v === void 0 || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
 var listJoin = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 function pickLevers(attrs = {}, max2 = 3) {
@@ -103384,9 +103803,9 @@ function pickLevers(attrs = {}, max2 = 3) {
 function parseOpportunity(raw) {
   if (!raw || typeof raw !== "object") return null;
   const seen = /* @__PURE__ */ new Set();
-  const opportunities = (Array.isArray(raw.opportunities) ? raw.opportunities : []).map((o) => ({ attribute: String(o?.attribute || "").trim().toUpperCase(), truth: clean2(o?.truth, 240), idea: clean2(o?.idea, 260), change: clean2(o?.change, 200) })).filter((o) => LEVER_ORDER.includes(o.attribute) && o.idea && !seen.has(o.attribute) && seen.add(o.attribute)).slice(0, 3);
-  const sortFirst = (Array.isArray(raw.sortFirst) ? raw.sortFirst : []).map((s5) => clean2(s5, 240)).filter(Boolean).slice(0, 3);
-  const opening = clean2(raw.opening, 260);
+  const opportunities = (Array.isArray(raw.opportunities) ? raw.opportunities : []).map((o) => ({ attribute: String(o?.attribute || "").trim().toUpperCase(), truth: clean3(o?.truth, 240), idea: clean3(o?.idea, 260), change: clean3(o?.change, 200) })).filter((o) => LEVER_ORDER.includes(o.attribute) && o.idea && !seen.has(o.attribute) && seen.add(o.attribute)).slice(0, 3);
+  const sortFirst = (Array.isArray(raw.sortFirst) ? raw.sortFirst : []).map((s5) => clean3(s5, 240)).filter(Boolean).slice(0, 3);
+  const opening = clean3(raw.opening, 260);
   if (!opportunities.length) return null;
   return { opening, opportunities, sortFirst };
 }
@@ -103500,21 +103919,21 @@ function linkPath(a, b) {
   return `M${f1(a.cx)},${f1(a.cy)} Q${f1(qx)},${f1(qy)} ${f1(b.cx)},${f1(b.cy)}`;
 }
 function coreLines(name) {
-  const clean5 = String(name || "").trim().replace(/\s+/g, " ") || "Brand";
-  const words2 = clean5.split(" ");
+  const clean6 = String(name || "").trim().replace(/\s+/g, " ") || "Brand";
+  const words2 = clean6.split(" ");
   let lines;
   if (words2.length === 1) {
-    lines = [clean5];
+    lines = [clean6];
   } else {
-    const mid = clean5.length / 2;
+    const mid = clean6.length / 2;
     let best = -1, bestDist = Infinity;
-    for (let i = 0; i < clean5.length; i++) {
-      if (clean5[i] === " " && Math.abs(i - mid) < bestDist) {
+    for (let i = 0; i < clean6.length; i++) {
+      if (clean6[i] === " " && Math.abs(i - mid) < bestDist) {
         best = i;
         bestDist = Math.abs(i - mid);
       }
     }
-    lines = [clean5.slice(0, best), clean5.slice(best + 1)];
+    lines = [clean6.slice(0, best), clean6.slice(best + 1)];
   }
   const longest = Math.max(...lines.map((l) => l.length));
   const size = longest > 18 ? "is-longer" : longest > 14 ? "is-long" : "";
@@ -104215,32 +104634,32 @@ function makeDraw(pdf, fontsReady) {
     pdf.setTextColor(color);
     pdf.setCharSpace(spacing ? pt2(spacing) : 0);
   };
-  const text = (str3, x, y, opts = {}) => {
+  const text = (str4, x, y, opts = {}) => {
     set(opts);
-    const s5 = String(str3 ?? "");
+    const s5 = String(str4 ?? "");
     const align = opts.align || "left";
     const w = pdf.getTextWidth(s5);
     pdf.text(s5, align === "right" ? x - w : align === "center" ? x - w / 2 : x, y);
     pdf.setCharSpace(0);
     return w;
   };
-  const width = (str3, opts = {}) => {
+  const width = (str4, opts = {}) => {
     set(opts);
-    const w = pdf.getTextWidth(String(str3 ?? ""));
+    const w = pdf.getTextWidth(String(str4 ?? ""));
     pdf.setCharSpace(0);
     return w;
   };
-  const paragraph = (str3, x, y, maxW, opts = {}) => {
+  const paragraph = (str4, x, y, maxW, opts = {}) => {
     set(opts);
     const lh = opts.lineHeight || 1.6;
-    const lines = pdf.splitTextToSize(String(str3 ?? ""), maxW);
+    const lines = pdf.splitTextToSize(String(str4 ?? ""), maxW);
     lines.forEach((line, i) => pdf.text(line, x, y + i * opts.size * lh));
     pdf.setCharSpace(0);
     return y + (lines.length ? (lines.length - 1) * opts.size * lh : 0);
   };
-  const paragraphHeight = (str3, maxW, opts = {}) => {
+  const paragraphHeight = (str4, maxW, opts = {}) => {
     set(opts);
-    const lines = pdf.splitTextToSize(String(str3 ?? ""), maxW);
+    const lines = pdf.splitTextToSize(String(str4 ?? ""), maxW);
     pdf.setCharSpace(0);
     return lines.length * opts.size * (opts.lineHeight || 1.6);
   };
@@ -104341,7 +104760,7 @@ function pageShell(d, data, pageNo, total) {
   d.text(`${String(pageNo).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, w - padX, footY, { family: "ui-semi", size: 10.5, color: C4.faint, spacing: 1, align: "right" });
   return { top: padTop + 24, left: padX, right: w - padX, width: w - padX * 2, bottom: footY - 26 };
 }
-var eyebrow2 = (d, str3, x, y, color = C4.muted) => d.text(String(str3).toUpperCase(), x, y, { family: "ui-semi", size: 11, color, spacing: 1.5 });
+var eyebrow2 = (d, str4, x, y, color = C4.muted) => d.text(String(str4).toUpperCase(), x, y, { family: "ui-semi", size: 11, color, spacing: 1.5 });
 function pageSummary(d, data) {
   const a = pageShell(d, data, 1, data.totalPages || 5);
   let y = a.top + 28;
@@ -104641,10 +105060,10 @@ function pageAudience(d, data, pageNo, ideaIdx, first) {
     y += aqIdea(d, aq.ideas[i], i + 1, a.left, y, a.width, true) + 12;
   });
 }
-var AMBER = "#9A6A12";
+var AMBER2 = "#9A6A12";
 var TONE = {
   good: { line: C4.positive, text: C4.positive, fill: false },
-  mid: { line: AMBER, text: AMBER, fill: false },
+  mid: { line: AMBER2, text: AMBER2, fill: false },
   strong: { line: C4.ink, text: C4.paper, fill: true },
   plain: { line: C4.separator, text: C4.ink, fill: false }
 };
@@ -104652,11 +105071,11 @@ var FLOW_TOP = PAGE.padTop + 24;
 var FLOW_BOTTOM = PAGE.h - PAGE.padBottom - 6 - 26;
 var MARK_W = 136;
 var keep = (b) => Object.assign(b, { keep: true });
-var para2 = (str3, opts, gap = 0) => (d, x, y, w, draw2) => {
-  if (!str3) return 0;
+var para2 = (str4, opts, gap = 0) => (d, x, y, w, draw2) => {
+  if (!str4) return 0;
   const o = { family: "ui", size: 13.5, color: C4.body, lineHeight: 1.5, ...opts };
-  if (draw2) d.paragraph(str3, x, y + o.size, w, o);
-  return d.paragraphHeight(str3, w, o) + gap;
+  if (draw2) d.paragraph(str4, x, y + o.size, w, o);
+  return d.paragraphHeight(str4, w, o) + gap;
 };
 var subhead = ({ kicker, figure = null, suffix = "", lede = "" }) => keep((d, x, y, w, draw2) => {
   if (draw2) {
@@ -104768,7 +105187,7 @@ var PARA_STYLE = {
   muted: [{ color: C4.muted, size: 12.5 }, 14],
   quote: [{ family: "display-italic", size: 18, color: C4.ink, lineHeight: 1.4 }, 10]
 };
-var TONE_COLOR = { good: C4.positive, mid: AMBER, strong: C4.ink, plain: C4.muted };
+var TONE_COLOR = { good: C4.positive, mid: AMBER2, strong: C4.ink, plain: C4.muted };
 function toBlock(it) {
   switch (it.k) {
     case "subhead":
@@ -108268,6 +108687,124 @@ function PaidPanel({ p, compact = false }) {
     !compact && so?.fitNote && /* @__PURE__ */ jsx("p", { className: "dc-oi-note", children: so.fitNote })
   ] });
 }
+async function downloadCopyAuditDocx(audit, project) {
+  const docx = await Promise.resolve().then(() => (init_dist(), dist_exports));
+  const doc = copyAuditDocument(docx, audit, { brand: project.brandName, url: project.websiteUrl });
+  const blob = await embedReportFonts(await docx.Packer.toBlob(doc), { JSZip: await loadJSZip() });
+  (0, import_file_saver.saveAs)(blob, `${project.brandName.replace(/\s+/g, "_")}_Brand_and_Communications_Audit.docx`);
+}
+var CA_VERDICT = { strong: "is-pass", mixed: "is-warn", weak: "is-fail", yes: "is-pass", partly: "is-warn", no: "is-fail" };
+function CopyAuditPanel({ a, compact = false }) {
+  const strong = new Set(a.strongest);
+  const weak = new Set(a.weakest);
+  return /* @__PURE__ */ jsxs("div", { className: "dc-oi dc-ca", "data-field": "copy-audit", children: [
+    /* @__PURE__ */ jsxs("div", { className: "dc-oi-head", children: [
+      /* @__PURE__ */ jsxs("div", { className: "dc-oi-score", children: [
+        /* @__PURE__ */ jsx("strong", { children: a.overall }),
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Out of 10, twelve dimensions" })
+      ] }),
+      /* @__PURE__ */ jsx("p", { className: "dc-oi-lede", children: a.summary })
+    ] }),
+    /* @__PURE__ */ jsx("ul", { className: "dc-ca-scores", children: a.scores.map((s5) => /* @__PURE__ */ jsxs("li", { className: strong.has(s5.id) ? "is-strong" : weak.has(s5.id) ? "is-weak" : "", children: [
+      /* @__PURE__ */ jsx("span", { className: "dc-ca-l", children: s5.label }),
+      /* @__PURE__ */ jsx("span", { className: "dc-ca-t", children: /* @__PURE__ */ jsx("span", { style: { width: `${(s5.score || 0) * 10}%` } }) }),
+      /* @__PURE__ */ jsx("b", { children: s5.score ?? "-" }),
+      /* @__PURE__ */ jsx("span", { className: "dc-ca-w", children: strong.has(s5.id) ? "Strongest" : weak.has(s5.id) ? "Weakest" : scoreWord(s5.score) })
+    ] }, s5.id)) }),
+    /* @__PURE__ */ jsxs("p", { className: "dc-ca-prop", children: [
+      /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Central proposition" }),
+      " ",
+      /* @__PURE__ */ jsx("b", { children: a.centralProposition }),
+      " ",
+      a.propositionVerdict
+    ] }),
+    !compact && /* @__PURE__ */ jsxs(Fragment, { children: [
+      a.recommendations.length > 0 && /* @__PURE__ */ jsxs("div", { className: "dc-ca-sec", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Recommendations" }),
+        /* @__PURE__ */ jsx("ol", { children: a.recommendations.map((r, i) => /* @__PURE__ */ jsxs("li", { children: [
+          /* @__PURE__ */ jsx("b", { children: r.title }),
+          " ",
+          /* @__PURE__ */ jsxs("span", { className: "dc-pill", children: [
+            r.type === "copy" ? "Copy" : "Strategic",
+            " \xB7 ",
+            r.impact
+          ] }),
+          " ",
+          r.detail
+        ] }, i)) })
+      ] }),
+      a.commercial.length > 0 && /* @__PURE__ */ jsxs("div", { className: "dc-ca-sec", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Commercial effectiveness" }),
+        /* @__PURE__ */ jsx("ul", { className: "dc-oi-ledger", children: a.commercial.map((c, i) => /* @__PURE__ */ jsxs("li", { className: CA_VERDICT[c.verdict], children: [
+          /* @__PURE__ */ jsx("span", { className: "dc-oi-mark", children: c.verdict }),
+          /* @__PURE__ */ jsx("b", { children: c.question }),
+          /* @__PURE__ */ jsx("span", { children: c.note })
+        ] }, i)) })
+      ] }),
+      a.copy.length > 0 && /* @__PURE__ */ jsxs("div", { className: "dc-ca-sec", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Illustrative copy" }),
+        a.copy.map((c, i) => /* @__PURE__ */ jsxs("div", { className: "dc-ca-copy", children: [
+          /* @__PURE__ */ jsx("span", { className: "dc-pill", children: COPY_KIND_WORDS[c.kind] }),
+          c.original && /* @__PURE__ */ jsx("p", { className: "dc-ca-was", children: c.original }),
+          /* @__PURE__ */ jsx("p", { className: "dc-ca-new", children: c.proposed }),
+          /* @__PURE__ */ jsx("p", { className: "dc-meta", children: c.why })
+        ] }, i))
+      ] }),
+      /* @__PURE__ */ jsxs("details", { className: "dc-ca-more", children: [
+        /* @__PURE__ */ jsx("summary", { children: "Dimensions in detail, audiences, competitors, pages and gaps" }),
+        a.scores.map((s5) => /* @__PURE__ */ jsxs("div", { className: "dc-ca-dim", children: [
+          /* @__PURE__ */ jsxs("b", { children: [
+            s5.label,
+            ": ",
+            s5.score ?? "-",
+            "/10."
+          ] }),
+          " ",
+          s5.rationale,
+          s5.evidence.map((e, i) => /* @__PURE__ */ jsx("q", { children: e.quote }, i))
+        ] }, s5.id)),
+        a.audiences.length > 0 && /* @__PURE__ */ jsx("ul", { className: "dc-oi-ledger", children: a.audiences.map((x, i) => /* @__PURE__ */ jsxs("li", { className: CA_VERDICT[x.answered], children: [
+          /* @__PURE__ */ jsx("span", { className: "dc-oi-mark", children: x.answered === "yes" ? "Answered" : x.answered === "partly" ? "Partly" : "Not answered" }),
+          /* @__PURE__ */ jsx("b", { children: x.audience }),
+          /* @__PURE__ */ jsxs("span", { children: [
+            x.needs,
+            x.missing ? ` Missing: ${x.missing}` : ""
+          ] })
+        ] }, i)) }),
+        a.competitors.length > 0 && /* @__PURE__ */ jsxs("p", { children: [
+          /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Competitors" }),
+          " ",
+          a.competitors.map((c) => `${c.name}: ${c.contrast}`).join(" ")
+        ] }),
+        a.gaps.length > 0 && /* @__PURE__ */ jsxs("p", { children: [
+          /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Gaps" }),
+          " ",
+          a.gaps.join(" ")
+        ] }),
+        /* @__PURE__ */ jsxs("p", { className: "dc-meta", children: [
+          "Pages reviewed: ",
+          (a.discovery?.urls || []).map((u) => u.url).join(", "),
+          ".",
+          a.discovery?.missing?.length ? ` Not found on the site: ${a.discovery.missing.join(", ")}.` : ""
+        ] })
+      ] }),
+      a.external.summary && /* @__PURE__ */ jsxs("div", { className: "dc-ca-ext", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "What others say (web search, kept separate from the website scores)" }),
+        /* @__PURE__ */ jsx("p", { children: a.external.summary }),
+        a.external.linkedin && /* @__PURE__ */ jsxs("p", { children: [
+          /* @__PURE__ */ jsx("b", { children: "LinkedIn." }),
+          " ",
+          a.external.linkedin
+        ] }),
+        a.external.media && /* @__PURE__ */ jsxs("p", { children: [
+          /* @__PURE__ */ jsx("b", { children: "Media." }),
+          " ",
+          a.external.media
+        ] })
+      ] })
+    ] })
+  ] });
+}
 function AccuracyPanel({ a, compact = false }) {
   const shown = compact ? a.errors.filter((e) => e.severity !== "low").slice(0, 4) : a.errors;
   const total = a.errors.length;
@@ -109598,6 +110135,47 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
     setData: setAssessmentData,
     input: { brand: project.brandName, url: project.websiteUrl, context: project.assessorContext || "" }
   });
+  const [caBusy, setCaBusy] = useState6(false);
+  const [caMsg, setCaMsg] = useState6("");
+  const [caError, setCaError] = useState6(null);
+  const caLive = useRef7(true);
+  useEffect7(() => () => {
+    caLive.current = false;
+  }, []);
+  const waitCa = async (job) => {
+    setCaBusy(true);
+    setCaError(null);
+    const out = await waitForCopyAudit(job.id, job.discovery, { onProgress: setCaMsg, cancelled: () => !caLive.current });
+    if (!caLive.current) return;
+    setCaBusy(false);
+    setCaMsg("");
+    if (out.audit) setAssessmentData({ copyAudit: out.audit, copyAuditJob: null });
+    else {
+      setCaError(out.error);
+      if (!out.pending) setAssessmentData({ copyAuditJob: null });
+    }
+  };
+  const runCopyAudit = async () => {
+    if (!project.websiteUrl) return;
+    setCaBusy(true);
+    setCaError(null);
+    try {
+      const discovery = await discoverSite({ websiteUrl: project.websiteUrl }, { onProgress: setCaMsg });
+      setCaMsg("Starting the ChatGPT audit");
+      const start = await startCopyAudit({ brand: project.brandName, url: project.websiteUrl, sector: INDUSTRIES.find((i) => i.id === project.industry)?.name || "" }, discovery);
+      if (start.error) throw new Error(start.error);
+      const job = { id: start.id, model: start.model, startedAt: (/* @__PURE__ */ new Date()).toISOString(), discovery };
+      setAssessmentData({ copyAuditJob: job });
+      await waitCa(job);
+    } catch (e) {
+      setCaBusy(false);
+      setCaMsg("");
+      setCaError(e.message);
+    }
+  };
+  useEffect7(() => {
+    if (assessmentData.copyAuditJob?.id && !caBusy) waitCa(assessmentData.copyAuditJob);
+  }, []);
   const [oiBusy, setOiBusy] = useState6({});
   const [oiError, setOiError] = useState6({});
   const runOi = async (kind) => {
@@ -109839,6 +110417,9 @@ ${readinessPromptBlock(assessmentData.aiReadiness)}
 ${greenClaimsPromptBlock(assessmentData.greenClaims)}
 ` : ""}${assessmentData.purposeTimeline ? `
 ${timelinePromptBlock(assessmentData.purposeTimeline)}
+` : ""}${assessmentData.copyAudit ? `
+${auditPromptBlock(assessmentData.copyAudit)}
+In the written analysis, draw on the audit's findings about positioning, writing, narrative, audiences, differentiation, credibility, trust and coherence, and say where you agree or disagree with it.
 ` : ""}
 
 ${seoAssessment ? `SEO VISIBILITY ASSESSMENT (previously generated):
@@ -110105,8 +110686,34 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
               " Every environmental claim in the website text, quoted and rated against the US FTC Green Guides, the EU rules in force since 27 September 2026 and the UK Green Claims Code, with a fix for each. Needs the website text. Under a minute. A risk screen, not legal advice."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: () => runOi("green"), disabled: oiBusy.green || !websiteContent.trim(), "aria-busy": oiBusy.green || void 0, className: "btn-primary is-on-dark", "data-field": "oi-run-green", children: oiBusy.green ? "Screening..." : assessmentData.greenClaims ? "Screen again" : "Screen green claims" })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
+            /* @__PURE__ */ jsxs("p", { children: [
+              /* @__PURE__ */ jsx("strong", { children: "Website copy audit." }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-recommended", children: "Recommended" }),
+              " ChatGPT runs the Corporate Brand and Communications Audit: up to ",
+              MAX_PAGES + 1,
+              " pages found across the site (about, solutions, industries, insights, sustainability, leadership, careers, investors, case studies), scored on twelve standard dimensions, with competitors and outside reputation kept separate. Feeds the website scores and write-up. Three to ten minutes."
+            ] }),
+            /* @__PURE__ */ jsx("button", { type: "button", onClick: runCopyAudit, disabled: caBusy, "aria-busy": caBusy || void 0, className: "btn-primary is-on-dark", "data-field": "ca-run", children: caBusy ? caMsg || "Working..." : assessmentData.copyAudit ? "Audit again" : "Run the copy audit" })
           ] })
         ] }),
+        caError && /* @__PURE__ */ jsxs("div", { className: "dc-alert is-error", role: "alert", children: [
+          "Website copy audit: ",
+          caError
+        ] }),
+        assessmentData.copyAudit && /* @__PURE__ */ jsx(
+          AssessBlock,
+          {
+            title: "Website copy audit",
+            status: "Complete",
+            "data-field": "ca-result",
+            desc: `Corporate Brand and Communications Audit by ChatGPT, ${new Date(assessmentData.copyAudit.auditedAt).toLocaleDateString("en-US", { dateStyle: "medium" })}, over ${assessmentData.copyAudit.pagesRead} pages. Its scores feed the website analysis and the Compass scoring.`,
+            actions: /* @__PURE__ */ jsx("button", { type: "button", className: "btn-secondary btn-sm", onClick: () => downloadCopyAuditDocx(assessmentData.copyAudit, project), "data-field": "ca-download", children: "Download the audit" }),
+            children: /* @__PURE__ */ jsx(CopyAuditPanel, { a: assessmentData.copyAudit })
+          }
+        ),
         (oiError.readiness || oiError.timeline) && /* @__PURE__ */ jsx("div", { className: "dc-alert is-error", role: "alert", children: [oiError.readiness && `AI readiness: ${oiError.readiness}`, oiError.timeline && `Purpose over time: ${oiError.timeline}`].filter(Boolean).join(" ") }),
         assessmentData.aiReadiness && /* @__PURE__ */ jsx(AssessBlock, { title: "AI readiness", status: "Complete", desc: "Measured from the site's own files.", children: /* @__PURE__ */ jsx(ReadinessPanel, { r: assessmentData.aiReadiness }) }),
         oiError.green && /* @__PURE__ */ jsx("div", { className: "dc-alert is-error", role: "alert", children: oiError.green }),
@@ -111946,7 +112553,7 @@ function EarnedMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
   const [error, setError] = useState6(null);
   const [coveragePaste, setCoveragePaste] = useState6(assessmentData.coveragePaste || "");
   const industryName = INDUSTRIES.find((i) => i.id === project.industry)?.name || "their industry";
-  const [auditText, setAuditText] = useState6(assessmentData.mediaAuditContent || "");
+  const [auditText2, setAuditText] = useState6(assessmentData.mediaAuditContent || "");
   const [auditRunning, setAuditRunning] = useState6(false);
   const [auditElapsed, setAuditElapsed] = useState6(0);
   const [auditError, setAuditError] = useState6(null);
@@ -112012,7 +112619,7 @@ function EarnedMediaAssessment({ assessmentData, setAssessmentData, apiKey, proj
     }
   };
   const runMediaAudit = async () => {
-    if (auditText.trim() && !window.confirm("Run the media audit again? This replaces the current audit, including any corrections made to it.")) return;
+    if (auditText2.trim() && !window.confirm("Run the media audit again? This replaces the current audit, including any corrections made to it.")) return;
     setAuditError(null);
     setAuditRunning(true);
     setAuditElapsed(0);
@@ -112141,7 +112748,7 @@ Do not use em-dashes anywhere in your response.`;
 ${stepSearchBlock(search?.evidence, "earnedMedia")}
 
 MEDIA AUDIT (Perplexity web research over the last six months; figures are estimates, and the assessor may have corrected them):
-${auditText ? auditText.slice(0, 14e3) : "Not run"}
+${auditText2 ? auditText2.slice(0, 14e3) : "Not run"}
 
 ADDITIONAL COVERAGE PROVIDED BY THE ASSESSOR (coverage search may not reach):
 ${coveragePaste || "None"}
@@ -112183,7 +112790,7 @@ Provide a comprehensive earned media assessment:
 
 Write in flowing prose with specific examples. End with priority recommendations.`;
       const result = await callClaude(prompt2, apiKey);
-      setAssessmentData({ status: "complete", content: result, coveragePaste, mediaAuditContent: auditText, analyzedAt: (/* @__PURE__ */ new Date()).toISOString(), searchUsedAt: stepSearchBlock(search?.evidence, "earnedMedia") ? search.gatheredAt : null });
+      setAssessmentData({ status: "complete", content: result, coveragePaste, mediaAuditContent: auditText2, analyzedAt: (/* @__PURE__ */ new Date()).toISOString(), searchUsedAt: stepSearchBlock(search?.evidence, "earnedMedia") ? search.gatheredAt : null });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -112191,7 +112798,7 @@ Write in flowing prose with specific examples. End with priority recommendations
     }
   };
   const isComplete = assessmentData.status === "complete";
-  const hasCoverage = !!auditText.trim() || !!coveragePaste.trim();
+  const hasCoverage = !!auditText2.trim() || !!coveragePaste.trim();
   const completionItems = [
     { label: "Media audit", done: hasCoverage },
     { label: "Auto-assess", done: !!assessmentData.autoAssessContent },
@@ -112250,7 +112857,7 @@ Write in flowing prose with specific examples. End with priority recommendations
               peers.length ? `the competitors named in Setup (${peers.join(", ")})` : "peers it identifies. To choose the peers, add them under Key competitors in Setup",
               ". It takes a few minutes and keeps running if you carry on with the step."
             ] }),
-            /* @__PURE__ */ jsx("button", { type: "button", onClick: runMediaAudit, disabled: auditRunning, "aria-busy": auditRunning || void 0, className: "btn-primary is-on-dark", children: auditRunning ? "Researching..." : auditText ? "Run audit again" : "Run media audit" })
+            /* @__PURE__ */ jsx("button", { type: "button", onClick: runMediaAudit, disabled: auditRunning, "aria-busy": auditRunning || void 0, className: "btn-primary is-on-dark", children: auditRunning ? "Researching..." : auditText2 ? "Run audit again" : "Run media audit" })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
@@ -112313,7 +112920,7 @@ Write in flowing prose with specific examples. End with priority recommendations
           " so far."
         ] }),
         auditError && /* @__PURE__ */ jsx("div", { className: "dc-alert is-error", role: "alert", children: auditError }),
-        (auditText || auditFigures) && /* @__PURE__ */ jsxs(
+        (auditText2 || auditFigures) && /* @__PURE__ */ jsxs(
           AssessBlock,
           {
             title: "Media audit",
@@ -112362,7 +112969,7 @@ Write in flowing prose with specific examples. End with priority recommendations
                 {
                   className: "dc-textarea is-tall dc-audit-text",
                   id: "em-audit",
-                  value: auditText,
+                  value: auditText2,
                   onChange: (e) => {
                     setAuditText(e.target.value);
                     setAssessmentData({ mediaAuditContent: e.target.value });
@@ -112875,6 +113482,7 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
     trust: true,
     aiEngines: true,
     outsideIn: true,
+    copyAudit: true,
     channels: true,
     footprint: true,
     campaign: true,
@@ -113149,6 +113757,8 @@ ${readinessPromptBlock(scoringInputs.website.aiReadiness)}
 ${timelinePromptBlock(scoringInputs.website.purposeTimeline)}
 ` : ""}${scoringInputs.website?.greenClaims ? `
 ${greenClaimsPromptBlock(scoringInputs.website.greenClaims)}
+` : ""}${scoringInputs.website?.copyAudit ? `
+${auditPromptBlock(scoringInputs.website.copyAudit)}
 ` : ""}
 SOCIAL MEDIA:
 ${scoringInputs.social.noSocialPresence ? `CONFIRMED: This brand has NO social media presence. The assessor verified this. What they checked: ${cap(scoringInputs.social.noSocialNote, 400) || "no detail recorded"}
@@ -113881,7 +114491,7 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
       alert("Proposal text copied to clipboard!");
     });
   };
-  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments), channels: channelsFrom(assessments) });
+  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments), channels: channelsFrom(assessments), copyAudit: assessments.website?.copyAudit || null });
   const generateReportDraft = async () => {
     const win = window.open("", "_blank");
     if (!win) {
@@ -113913,9 +114523,12 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
         benchmark: benchmark ? { avg: benchmark.avgScore, label: benchmark.scope === "industry" ? "Sector average" : "Cross-industry average", count: benchmark.count || null } : null,
         headline: scores.headline || "",
         conclusion: scores.conclusion || "",
-        readouts: { website: assessments.website?.content || "", social: assessments.social?.content || "", ai: assessments.aiReputation?.content || "", earned: assessments.earnedMedia?.content || "" },
+        readouts: { website: `${assessments.website?.copyAudit ? `${auditText(assessments.website.copyAudit)}
+
+` : ""}${assessments.website?.content || ""}`, social: assessments.social?.content || "", ai: assessments.aiReputation?.content || "", earned: assessments.earnedMedia?.content || "" },
         outsideText,
         outsideIn: Object.keys(outsideIn).length ? outsideIn : null,
+        copyAudit: assessments.website?.copyAudit || null,
         convergence: assessments.aiReputation?.engineScores ? convergenceFrom(assessments.aiReputation.engineScores) : null,
         recommendations: recommendations.slice(0, 6).map((r) => ({ title: r.title, description: r.description, impact: r.impact })),
         counts: { signals: ATTRIBUTES.reduce((n3, a) => n3 + Object.values(a.signals || {}).flat().length, 0) }
@@ -113941,10 +114554,10 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
     try {
       const { Document: Document2, Packer: Packer2, Paragraph: Paragraph2, TextRun: TextRun2, HeadingLevel: HeadingLevel2, Table: Table2, TableCell: TableCell2, TableRow: TableRow2, WidthType: WidthType2, BorderStyle: BorderStyle2, AlignmentType: AlignmentType2, ShadingType: ShadingType2, ImageRun: ImageRun2, LevelFormat: LevelFormat2, Footer: DocxFooter, Header: DocxHeader, PageNumber: PageNumber2, HeightRule: HeightRule2, TabStopType: TabStopType2 } = await Promise.resolve().then(() => (init_dist(), dist_exports));
       const { default: html2canvas } = await Promise.resolve().then(() => __toESM(require_html2canvas(), 1));
-      const SANS = "Hanken Grotesk", SERIF = "Newsreader";
-      const INK2 = "15171A", MUTED = "5B6068", RUST = "C23B22", POS = "2F6B55", RULE = "DEDAD2";
-      const bandHex = (name) => ["Pre-Foundational", "Foundational"].includes(name) ? MUTED : name === "Establishing" ? RUST : POS;
-      const clean5 = (text) => (text || "").replace(/\u2014/g, "-").replace(/\u2013/g, "-").replace(/—/g, "-").replace(/–/g, "-");
+      const SANS2 = "Hanken Grotesk", SERIF2 = "Newsreader";
+      const INK3 = "15171A", MUTED2 = "5B6068", RUST = "C23B22", POS2 = "2F6B55", RULE2 = "DEDAD2";
+      const bandHex = (name) => ["Pre-Foundational", "Foundational"].includes(name) ? MUTED2 : name === "Establishing" ? RUST : POS2;
+      const clean6 = (text) => (text || "").replace(/\u2014/g, "-").replace(/\u2013/g, "-").replace(/—/g, "-").replace(/–/g, "-");
       const svgToPng = (svgStr, w, h) => new Promise((res, rej) => {
         const blob2 = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
         const url = URL.createObjectURL(blob2);
@@ -114085,7 +114698,7 @@ ${content.slice(0, 8e3)}`;
       const assessorName = profile?.full_name || profile?.email || "Antenna Group";
       const parseInline = (text, sz2 = 20) => {
         const parts = text.split(/(\*\*[^*]+\*\*)/);
-        return parts.filter(Boolean).map((p) => p.startsWith("**") && p.endsWith("**") ? new TextRun2({ text: clean5(p.slice(2, -2)), bold: true, size: sz2, font: SANS }) : new TextRun2({ text: clean5(p), size: sz2, font: SANS }));
+        return parts.filter(Boolean).map((p) => p.startsWith("**") && p.endsWith("**") ? new TextRun2({ text: clean6(p.slice(2, -2)), bold: true, size: sz2, font: SANS2 }) : new TextRun2({ text: clean6(p), size: sz2, font: SANS2 }));
       };
       const mdParas = (md) => {
         if (!md) return [];
@@ -114095,9 +114708,9 @@ ${content.slice(0, 8e3)}`;
           if (!t) continue;
           if (t.startsWith("# ") || t === "---") continue;
           if (t.startsWith("### ")) {
-            out.push(new Paragraph2({ spacing: { before: 120, after: 40, ...LINE_SPACING }, children: [new TextRun2({ text: clean5(t.slice(4)), bold: true, size: 21, font: SANS })] }));
+            out.push(new Paragraph2({ spacing: { before: 120, after: 40, ...LINE_SPACING }, children: [new TextRun2({ text: clean6(t.slice(4)), bold: true, size: 21, font: SANS2 })] }));
           } else if (t.startsWith("## ")) {
-            out.push(new Paragraph2({ spacing: { before: 160, after: 60, ...LINE_SPACING }, children: [new TextRun2({ text: clean5(t.slice(3)), bold: true, size: 22, font: SANS })] }));
+            out.push(new Paragraph2({ spacing: { before: 160, after: 60, ...LINE_SPACING }, children: [new TextRun2({ text: clean6(t.slice(3)), bold: true, size: 22, font: SANS2 })] }));
           } else if (/^[-*]\s+/.test(t)) {
             out.push(new Paragraph2({ numbering: { reference: "bullets", level: 0 }, spacing: { after: 40, ...LINE_SPACING }, children: parseInline(t.replace(/^[-*]\s+/, "")) }));
           } else if (/^\d+\.\s/.test(t)) {
@@ -114140,7 +114753,7 @@ ${content.slice(0, 8e3)}`;
         if (priority.length) parts.push("**Priority Improvements**\n\n" + priority.join("\n").trim());
         return parts.join("\n\n");
       };
-      const bdr = { style: BorderStyle2.SINGLE, size: 4, color: RULE };
+      const bdr = { style: BorderStyle2.SINGLE, size: 4, color: RULE2 };
       const bdrs = { top: bdr, bottom: bdr, left: bdr, right: bdr };
       const cell2 = (runs, w, fill = "FFFFFF", align = AlignmentType2.LEFT) => new TableCell2({
         borders: bdrs,
@@ -114149,7 +114762,7 @@ ${content.slice(0, 8e3)}`;
         margins: { top: 80, bottom: 80, left: 120, right: 120 },
         children: [new Paragraph2({ alignment: align, children: Array.isArray(runs) ? runs : [runs] })]
       });
-      const th = (text, w, align = AlignmentType2.LEFT) => cell2([new TextRun2({ text: String(text).toUpperCase(), bold: true, size: 16, font: SANS, color: MUTED, characterSpacing: 12 })], w, "FFFFFF", align);
+      const th = (text, w, align = AlignmentType2.LEFT) => cell2([new TextRun2({ text: String(text).toUpperCase(), bold: true, size: 16, font: SANS2, color: MUTED2, characterSpacing: 12 })], w, "FFFFFF", align);
       const LINE_SPACING = { line: 276, lineRule: "auto" };
       const h3 = (text) => new Paragraph2({
         heading: HeadingLevel2.HEADING_3,
@@ -114158,19 +114771,19 @@ ${content.slice(0, 8e3)}`;
       });
       const body = (text, after = 80) => new Paragraph2({
         spacing: { after, ...LINE_SPACING },
-        children: [new TextRun2({ text: clean5(text), size: 20, font: SANS })]
+        children: [new TextRun2({ text: clean6(text), size: 20, font: SANS2 })]
       });
       const CW = 10080, TRACK = "E7E3DB", FAINT = "8A8E95";
       const NONE = { style: BorderStyle2.NONE, size: 0, color: "FFFFFF" };
       const noBorders = { top: NONE, bottom: NONE, left: NONE, right: NONE, insideHorizontal: NONE, insideVertical: NONE };
       const cellNone = { top: NONE, bottom: NONE, left: NONE, right: NONE };
-      const hair = (color = RULE, size = 4) => ({ style: BorderStyle2.SINGLE, size, color, space: 0 });
-      const eyebrow3 = (text, color = MUTED, { before = 0, after = 60 } = {}) => new Paragraph2({
+      const hair = (color = RULE2, size = 4) => ({ style: BorderStyle2.SINGLE, size, color, space: 0 });
+      const eyebrow3 = (text, color = MUTED2, { before = 0, after = 60 } = {}) => new Paragraph2({
         keepNext: true,
         spacing: { before, after },
-        children: [new TextRun2({ text: String(text).toUpperCase(), bold: true, size: 15, font: SANS, color, characterSpacing: 30 })]
+        children: [new TextRun2({ text: String(text).toUpperCase(), bold: true, size: 15, font: SANS2, color, characterSpacing: 30 })]
       });
-      const bar = (value, width, fill = INK2, height = 70) => {
+      const bar = (value, width, fill = INK3, height = 70) => {
         const v = Math.max(0, Math.min(100, Number(value) || 0));
         const w1 = Math.round(width * v / 100), w2 = width - w1;
         const c = (w, f) => new TableCell2({
@@ -114192,7 +114805,7 @@ ${content.slice(0, 8e3)}`;
         eyebrow3(eyebrowText, RUST, { before: 360, after: 40 }),
         new Paragraph2({ heading: HeadingLevel2.HEADING_2, children: [new TextRun2({ text: title })] })
       ];
-      const docxItems = (items) => readSectionItemsDocx(items, { Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2 }, { SANS, SERIF, INK: INK2, MUTED, POS, LINE_SPACING, clean: clean5 });
+      const docxItems = (items) => readSectionItemsDocx(items, { Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2 }, { SANS: SANS2, SERIF: SERIF2, INK: INK3, MUTED: MUTED2, POS: POS2, LINE_SPACING, clean: clean6 });
       const furtherSections = (() => {
         const oi = outsideInFrom(assessments);
         const outside = { ...clientOutsideIn(oi) || {}, ...clientMarketSignals(oi) || {} };
@@ -114214,12 +114827,12 @@ ${content.slice(0, 8e3)}`;
         background: { color: "FBFAF7" },
         numbering: {
           config: [
-            { reference: "bullets", levels: [{ level: 0, format: LevelFormat2.BULLET, text: "\u2022", alignment: AlignmentType2.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } }, run: { font: SANS, size: 20 } } }] },
-            { reference: "recs", levels: [{ level: 0, format: LevelFormat2.DECIMAL, text: "%1.", alignment: AlignmentType2.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } }, run: { font: SANS, size: 20, bold: true } } }] }
+            { reference: "bullets", levels: [{ level: 0, format: LevelFormat2.BULLET, text: "\u2022", alignment: AlignmentType2.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } }, run: { font: SANS2, size: 20 } } }] },
+            { reference: "recs", levels: [{ level: 0, format: LevelFormat2.DECIMAL, text: "%1.", alignment: AlignmentType2.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } }, run: { font: SANS2, size: 20, bold: true } } }] }
           ]
         },
         styles: {
-          default: { document: { run: { font: SANS, size: 20, color: INK2 }, paragraph: { spacing: { line: 276, lineRule: "auto" } } } },
+          default: { document: { run: { font: SANS2, size: 20, color: INK3 }, paragraph: { spacing: { line: 276, lineRule: "auto" } } } },
           paragraphStyles: [
             {
               id: "Heading1",
@@ -114227,7 +114840,7 @@ ${content.slice(0, 8e3)}`;
               basedOn: "Normal",
               next: "Normal",
               quickFormat: true,
-              run: { size: 64, font: SERIF, color: INK2 },
+              run: { size: 64, font: SERIF2, color: INK3 },
               paragraph: { keepNext: true, spacing: { before: 240, after: 120, line: 240, lineRule: "auto" }, outlineLevel: 0 }
             },
             {
@@ -114236,10 +114849,10 @@ ${content.slice(0, 8e3)}`;
               basedOn: "Normal",
               next: "Normal",
               quickFormat: true,
-              run: { size: 44, font: SERIF, color: INK2 },
+              run: { size: 44, font: SERIF2, color: INK3 },
               paragraph: {
                 keepNext: true,
-                border: { bottom: { style: BorderStyle2.SINGLE, size: 6, space: 6, color: INK2 } },
+                border: { bottom: { style: BorderStyle2.SINGLE, size: 6, space: 6, color: INK3 } },
                 spacing: { before: 0, after: 200, line: 240, lineRule: "auto" },
                 outlineLevel: 1
               }
@@ -114250,7 +114863,7 @@ ${content.slice(0, 8e3)}`;
               basedOn: "Normal",
               next: "Normal",
               quickFormat: true,
-              run: { size: 17, bold: true, font: SANS, allCaps: true, characterSpacing: 16, color: RUST },
+              run: { size: 17, bold: true, font: SANS2, allCaps: true, characterSpacing: 16, color: RUST },
               paragraph: { keepNext: true, spacing: { before: 320, after: 100 }, outlineLevel: 2 }
             }
           ]
@@ -114260,57 +114873,57 @@ ${content.slice(0, 8e3)}`;
           // Running header and footer, as the teaser read's (v3.119.0).
           headers: { default: new DocxHeader({ children: [new Paragraph2({
             tabStops: [{ type: TabStopType2.RIGHT, position: CW }],
-            border: { bottom: hair(INK2, 6) },
+            border: { bottom: hair(INK3, 6) },
             spacing: { after: 120 },
             children: [
-              new TextRun2({ text: project.brandName.toUpperCase(), bold: true, size: 15, font: SANS, color: INK2, characterSpacing: 26 }),
-              new TextRun2({ text: " \u25CF ", size: 15, font: SANS, color: RUST }),
-              new TextRun2({ text: "CONSCIOUS COMPASS", bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 26 }),
-              new TextRun2({ text: `	Full assessment \xB7 ${new Date(project.date || Date.now()).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`, size: 16, font: SANS, color: MUTED })
+              new TextRun2({ text: project.brandName.toUpperCase(), bold: true, size: 15, font: SANS2, color: INK3, characterSpacing: 26 }),
+              new TextRun2({ text: " \u25CF ", size: 15, font: SANS2, color: RUST }),
+              new TextRun2({ text: "CONSCIOUS COMPASS", bold: true, size: 15, font: SANS2, color: MUTED2, characterSpacing: 26 }),
+              new TextRun2({ text: `	Full assessment \xB7 ${new Date(project.date || Date.now()).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`, size: 16, font: SANS2, color: MUTED2 })
             ]
           })] }) },
           footers: { default: new DocxFooter({ children: [new Paragraph2({
             tabStops: [{ type: TabStopType2.RIGHT, position: CW }],
             children: [
-              new TextRun2({ text: `ANTENNA GROUP \xB7 CONSCIOUS COMPASS \xB7 FULL ASSESSMENT \xB7 ASSESSED BY ${String(assessorName).toUpperCase()}`, bold: true, size: 14, font: SANS, color: FAINT, characterSpacing: 20 }),
-              new TextRun2({ children: ["	", PageNumber2.CURRENT], bold: true, size: 14, font: SANS, color: FAINT })
+              new TextRun2({ text: `ANTENNA GROUP \xB7 CONSCIOUS COMPASS \xB7 FULL ASSESSMENT \xB7 ASSESSED BY ${String(assessorName).toUpperCase()}`, bold: true, size: 14, font: SANS2, color: FAINT, characterSpacing: 20 }),
+              new TextRun2({ children: ["	", PageNumber2.CURRENT], bold: true, size: 14, font: SANS2, color: FAINT })
             ]
           })] }) },
           children: [
             // ── PAGE ONE, as the teaser read's (v3.119.0) ─────────
             eyebrow3("Brand under review"),
             new Paragraph2({ spacing: { before: 0, after: 160 }, tabStops: [{ type: TabStopType2.RIGHT, position: CW }], children: [
-              new TextRun2({ text: project.brandName, font: SERIF, size: 96, color: INK2 }),
-              ...project.websiteUrl ? [new TextRun2({ text: `	${String(project.websiteUrl || "").replace(/^https?:\/\//, "").replace(/\/$/, "")}`, font: SANS, size: 20, color: MUTED })] : []
+              new TextRun2({ text: project.brandName, font: SERIF2, size: 96, color: INK3 }),
+              ...project.websiteUrl ? [new TextRun2({ text: `	${String(project.websiteUrl || "").replace(/^https?:\/\//, "").replace(/\/$/, "")}`, font: SANS2, size: 20, color: MUTED2 })] : []
             ] }),
             // Score | radar
             new Table2({
               width: { size: CW, type: WidthType2.DXA },
               columnWidths: [5040, 5040],
-              borders: { ...noBorders, top: hair(RULE), bottom: hair(RULE), insideVertical: hair(RULE) },
+              borders: { ...noBorders, top: hair(RULE2), bottom: hair(RULE2), insideVertical: hair(RULE2) },
               rows: [new TableRow2({ children: [
                 new TableCell2({
                   width: { size: 5040, type: WidthType2.DXA },
-                  borders: { top: hair(RULE), bottom: hair(RULE), left: NONE, right: hair(RULE) },
+                  borders: { top: hair(RULE2), bottom: hair(RULE2), left: NONE, right: hair(RULE2) },
                   margins: { top: 240, bottom: 200, left: 0, right: 240 },
                   children: [
                     new Paragraph2({ spacing: { after: 0 }, children: [
-                      new TextRun2({ text: "OVERALL SCORE  ", bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 30 }),
-                      new TextRun2({ text: ` ${stage.name.toUpperCase()} `, bold: true, size: 15, font: SANS, color: "FBFAF7", characterSpacing: 26, shading: { type: ShadingType2.CLEAR, fill: INK2, color: "auto" } })
+                      new TextRun2({ text: "OVERALL SCORE  ", bold: true, size: 15, font: SANS2, color: MUTED2, characterSpacing: 30 }),
+                      new TextRun2({ text: ` ${stage.name.toUpperCase()} `, bold: true, size: 15, font: SANS2, color: "FBFAF7", characterSpacing: 26, shading: { type: ShadingType2.CLEAR, fill: INK3, color: "auto" } })
                     ] }),
                     new Paragraph2({ spacing: { before: 0, after: 80, line: 240, lineRule: "auto" }, children: [
-                      new TextRun2({ text: String(overall), font: SERIF, size: 200, color: INK2 }),
-                      new TextRun2({ text: "  / 100", font: SANS, size: 24, color: MUTED })
+                      new TextRun2({ text: String(overall), font: SERIF2, size: 200, color: INK3 }),
+                      new TextRun2({ text: "  / 100", font: SANS2, size: 24, color: MUTED2 })
                     ] }),
                     bar(overall, 4560, "D9442A", 90),
                     new Paragraph2({ spacing: { before: 60, after: 0 }, tabStops: [{ type: TabStopType2.CENTER, position: 2280 }, { type: TabStopType2.RIGHT, position: 4560 }], children: [
-                      new TextRun2({ text: "0	50	100", size: 15, font: SANS, color: FAINT })
+                      new TextRun2({ text: "0	50	100", size: 15, font: SANS2, color: FAINT })
                     ] })
                   ]
                 }),
                 new TableCell2({
                   width: { size: 5040, type: WidthType2.DXA },
-                  borders: { top: hair(RULE), bottom: hair(RULE), left: hair(RULE), right: NONE },
+                  borders: { top: hair(RULE2), bottom: hair(RULE2), left: hair(RULE2), right: NONE },
                   margins: { top: 120, bottom: 120, left: 240, right: 0 },
                   children: radarB64 ? [new Paragraph2({ alignment: AlignmentType2.CENTER, children: [new ImageRun2({ data: radarB64, transformation: { width: 300, height: 254 }, type: "png" })] })] : [new Paragraph2({ children: [] })]
                 })
@@ -114320,38 +114933,38 @@ ${content.slice(0, 8e3)}`;
             ...pillars.length ? [new Table2({
               width: { size: CW, type: WidthType2.DXA },
               columnWidths: pillars.map(() => CW / pillars.length),
-              borders: { ...noBorders, bottom: hair(RULE), insideVertical: hair(RULE) },
+              borders: { ...noBorders, bottom: hair(RULE2), insideVertical: hair(RULE2) },
               rows: [new TableRow2({ children: pillars.map((p, i) => new TableCell2({
                 width: { size: CW / pillars.length, type: WidthType2.DXA },
-                borders: { top: NONE, bottom: hair(RULE), left: i ? hair(RULE) : NONE, right: NONE },
+                borders: { top: NONE, bottom: hair(RULE2), left: i ? hair(RULE2) : NONE, right: NONE },
                 margins: { top: 200, bottom: 200, left: i ? 240 : 0, right: 240 },
                 children: [
-                  eyebrow3(p.name, MUTED, { after: 20 }),
-                  new Paragraph2({ spacing: { after: 60 }, children: [new TextRun2({ text: String(p.score ?? "\u2013"), font: SERIF, size: 60, color: INK2 })] }),
-                  bar(p.score, CW / pillars.length - 480, INK2, 40)
+                  eyebrow3(p.name, MUTED2, { after: 20 }),
+                  new Paragraph2({ spacing: { after: 60 }, children: [new TextRun2({ text: String(p.score ?? "\u2013"), font: SERIF2, size: 60, color: INK3 })] }),
+                  bar(p.score, CW / pillars.length - 480, INK3, 40)
                 ]
               })) })]
             })] : [],
             // Headline and narrative
-            ...scores.headline ? [new Paragraph2({ spacing: { before: 320, after: 160, line: 276, lineRule: "auto" }, children: [new TextRun2({ text: clean5(scores.headline), font: SERIF, size: 36, color: INK2 })] })] : [],
-            body(clean5(scores.conclusion || `${project.brandName} demonstrates developing brand consciousness across eight dimensions.`), 120),
+            ...scores.headline ? [new Paragraph2({ spacing: { before: 320, after: 160, line: 276, lineRule: "auto" }, children: [new TextRun2({ text: clean6(scores.headline), font: SERIF2, size: 36, color: INK3 })] })] : [],
+            body(clean6(scores.conclusion || `${project.brandName} demonstrates developing brand consciousness across eight dimensions.`), 120),
             new Paragraph2({ spacing: { after: 80, ...LINE_SPACING }, children: [
-              new TextRun2({ text: `${project.brandName} demonstrates strength in `, size: 20, font: SANS }),
-              new TextRun2({ text: summaryPicks(sortedAttrs).strengths.join(" and "), size: 20, font: SANS, bold: true }),
-              new TextRun2({ text: ", with opportunities to grow in ", size: 20, font: SANS }),
-              new TextRun2({ text: summaryPicks(sortedAttrs).growth.join(" and "), size: 20, font: SANS, bold: true }),
-              new TextRun2({ text: ".", size: 20, font: SANS })
+              new TextRun2({ text: `${project.brandName} demonstrates strength in `, size: 20, font: SANS2 }),
+              new TextRun2({ text: summaryPicks(sortedAttrs).strengths.join(" and "), size: 20, font: SANS2, bold: true }),
+              new TextRun2({ text: ", with opportunities to grow in ", size: 20, font: SANS2 }),
+              new TextRun2({ text: summaryPicks(sortedAttrs).growth.join(" and "), size: 20, font: SANS2, bold: true }),
+              new TextRun2({ text: ".", size: 20, font: SANS2 })
             ] }),
-            new Paragraph2({ spacing: { after: 0 }, children: [new TextRun2({ text: `${INDUSTRIES.find((i) => i.id === project.industry)?.name || project.industry}  \xB7  ${String(project.businessModel || "").toUpperCase()}  \xB7  Framework v${FRAMEWORK_VERSION}`, size: 17, font: SANS, color: MUTED })] }),
+            new Paragraph2({ spacing: { after: 0 }, children: [new TextRun2({ text: `${INDUSTRIES.find((i) => i.id === project.industry)?.name || project.industry}  \xB7  ${String(project.businessModel || "").toUpperCase()}  \xB7  Framework v${FRAMEWORK_VERSION}`, size: 17, font: SANS2, color: MUTED2 })] }),
             // ── BRAND CONSCIOUSNESS MATURITY ─────────────────────
             ...secHead("Where the score sits", "Brand maturity"),
             ...matB64 ? [
               new Paragraph2({ spacing: { after: 80 }, children: [new ImageRun2({ data: matB64, transformation: { width: 540, height: 54 }, type: "png" })] })
             ] : [],
             new Paragraph2({ spacing: { after: 60 }, children: [
-              new TextRun2({ text: `${stage.name}  (${overall}/100)`, bold: true, size: 22, font: SANS, color: bandHex(stage.name) })
+              new TextRun2({ text: `${stage.name}  (${overall}/100)`, bold: true, size: 22, font: SANS2, color: bandHex(stage.name) })
             ] }),
-            body(clean5(stage.description)),
+            body(clean6(stage.description)),
             ...overall < 100 ? [body(`${Math.min(100, MATURITY_STAGES.find((s5) => s5.min > overall)?.min || 100) - overall} points to next level.`, 60)] : [],
             // ── WHAT WE EVALUATED ─────────────────────────────────
             ...secHead("Method", "What we evaluated"),
@@ -114363,46 +114976,46 @@ ${content.slice(0, 8e3)}`;
             ...ATTRIBUTES.map((attr) => {
               const sc = scores[attr.id]?.score || 0;
               const as = getMaturityStage(sc);
-              const findings = clean5(scores[attr.id]?.findings || scores[attr.id]?.summary || attr.description);
-              const imp = clean5(scores[attr.id]?.impact || "").replace(/^What'?s driving it:?\s*/i, "");
-              const act = clean5(scores[attr.id]?.actions || "").replace(/^To improve( the score)?:?\s*/i, "");
-              const opp = clean5(scores[attr.id]?.opportunity || "");
+              const findings = clean6(scores[attr.id]?.findings || scores[attr.id]?.summary || attr.description);
+              const imp = clean6(scores[attr.id]?.impact || "").replace(/^What'?s driving it:?\s*/i, "");
+              const act = clean6(scores[attr.id]?.actions || "").replace(/^To improve( the score)?:?\s*/i, "");
+              const opp = clean6(scores[attr.id]?.opportunity || "");
               const para3 = (label, text, after = 100) => new Paragraph2({ spacing: { after, ...LINE_SPACING }, children: [
-                ...label ? [new TextRun2({ text: `${label} `, bold: true, size: 20, font: SANS })] : [],
-                new TextRun2({ text, size: 20, font: SANS })
+                ...label ? [new TextRun2({ text: `${label} `, bold: true, size: 20, font: SANS2 })] : [],
+                new TextRun2({ text, size: 20, font: SANS2 })
               ] });
               return new Table2({
                 width: { size: CW, type: WidthType2.DXA },
                 columnWidths: [1440, CW - 1440],
-                borders: { ...noBorders, bottom: hair(RULE) },
+                borders: { ...noBorders, bottom: hair(RULE2) },
                 rows: [new TableRow2({ children: [
                   new TableCell2({
                     width: { size: 1440, type: WidthType2.DXA },
-                    borders: { top: NONE, left: NONE, right: NONE, bottom: hair(RULE) },
+                    borders: { top: NONE, left: NONE, right: NONE, bottom: hair(RULE2) },
                     margins: { top: 240, bottom: 240, left: 0, right: 120 },
                     children: [
-                      new Paragraph2({ spacing: { after: 0, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: String(sc), font: SERIF, size: 72, color: RUST })] })
+                      new Paragraph2({ spacing: { after: 0, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: String(sc), font: SERIF2, size: 72, color: RUST })] })
                     ]
                   }),
                   new TableCell2({
                     width: { size: CW - 1440, type: WidthType2.DXA },
-                    borders: { top: NONE, left: NONE, right: NONE, bottom: hair(RULE) },
+                    borders: { top: NONE, left: NONE, right: NONE, bottom: hair(RULE2) },
                     margins: { top: 260, bottom: 240, left: 0, right: 0 },
                     children: [
                       new Paragraph2({ keepNext: true, spacing: { after: 40 }, tabStops: [{ type: TabStopType2.RIGHT, position: CW - 1440 }], children: [
-                        new TextRun2({ text: attr.name, bold: true, size: 26, font: SANS, color: INK2 }),
-                        new TextRun2({ text: `   ${attr.fullName}`, size: 19, font: SANS, color: MUTED }),
-                        new TextRun2({ text: `	${as.name.toUpperCase()}`, bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 26 })
+                        new TextRun2({ text: attr.name, bold: true, size: 26, font: SANS2, color: INK3 }),
+                        new TextRun2({ text: `   ${attr.fullName}`, size: 19, font: SANS2, color: MUTED2 }),
+                        new TextRun2({ text: `	${as.name.toUpperCase()}`, bold: true, size: 15, font: SANS2, color: MUTED2, characterSpacing: 26 })
                       ] }),
-                      bar(sc, CW - 1440, INK2, 40),
+                      bar(sc, CW - 1440, INK3, 40),
                       new Paragraph2({ spacing: { before: 120, after: 0 }, children: [] }),
                       para3(null, findings),
                       ...imp ? [para3("What's driving it:", imp)] : [],
                       ...act ? [new Paragraph2({ spacing: { after: 100, ...LINE_SPACING }, indent: { left: 200 }, border: { left: { style: BorderStyle2.SINGLE, size: 18, color: "D9442A", space: 8 } }, children: [
-                        new TextRun2({ text: "To improve: ", bold: true, size: 20, font: SANS }),
-                        new TextRun2({ text: act, size: 20, font: SANS })
+                        new TextRun2({ text: "To improve: ", bold: true, size: 20, font: SANS2 }),
+                        new TextRun2({ text: act, size: 20, font: SANS2 })
                       ] })] : [],
-                      ...opp ? [new Paragraph2({ spacing: { after: 0 }, children: [new TextRun2({ text: opp, size: 17, font: SANS, color: MUTED })] })] : []
+                      ...opp ? [new Paragraph2({ spacing: { after: 0 }, children: [new TextRun2({ text: opp, size: 17, font: SANS2, color: MUTED2 })] })] : []
                     ]
                   })
                 ] })]
@@ -114413,11 +115026,11 @@ ${content.slice(0, 8e3)}`;
               const list2 = Array.isArray(scores.trustFindings) ? scores.trustFindings.filter((f) => f && f.text) : [];
               if (!list2.length) return [];
               const col = (items, title, color) => [
-                new Paragraph2({ spacing: { after: 100 }, border: { bottom: hair(color, 12) }, children: [new TextRun2({ text: title.toUpperCase(), bold: true, size: 16, font: SANS, color, characterSpacing: 30 })] }),
+                new Paragraph2({ spacing: { after: 100 }, border: { bottom: hair(color, 12) }, children: [new TextRun2({ text: title.toUpperCase(), bold: true, size: 16, font: SANS2, color, characterSpacing: 30 })] }),
                 ...items.length ? items.flatMap((f, i) => [
-                  new Paragraph2({ spacing: { before: i ? 160 : 60, after: 40, ...LINE_SPACING }, border: i ? { top: hair(RULE) } : void 0, children: [new TextRun2({ text: clean5(f.text), size: 20, font: SANS, color: "2E3238" })] }),
-                  ...Array.isArray(f.tags) && f.tags.length ? [new Paragraph2({ spacing: { after: 60 }, children: [new TextRun2({ text: f.tags.join(", ").toUpperCase(), size: 15, font: SANS, color: MUTED, characterSpacing: 10 })] })] : []
-                ]) : [new Paragraph2({ children: [new TextRun2({ text: "None found.", size: 19, font: SANS, color: MUTED })] })]
+                  new Paragraph2({ spacing: { before: i ? 160 : 60, after: 40, ...LINE_SPACING }, border: i ? { top: hair(RULE2) } : void 0, children: [new TextRun2({ text: clean6(f.text), size: 20, font: SANS2, color: "2E3238" })] }),
+                  ...Array.isArray(f.tags) && f.tags.length ? [new Paragraph2({ spacing: { after: 60 }, children: [new TextRun2({ text: f.tags.join(", ").toUpperCase(), size: 15, font: SANS2, color: MUTED2, characterSpacing: 10 })] })] : []
+                ]) : [new Paragraph2({ children: [new TextRun2({ text: "None found.", size: 19, font: SANS2, color: MUTED2 })] })]
               ];
               return [
                 ...secHead(lensHeadingFor(lensKeysOf(scores)), "The evidence"),
@@ -114426,7 +115039,7 @@ ${content.slice(0, 8e3)}`;
                   columnWidths: [CW / 2, CW / 2],
                   borders: noBorders,
                   rows: [new TableRow2({ children: [
-                    new TableCell2({ width: { size: CW / 2, type: WidthType2.DXA }, borders: cellNone, margins: { top: 0, bottom: 0, left: 0, right: 220 }, children: col(list2.filter((f) => f.supports), "+ Supporting", POS) }),
+                    new TableCell2({ width: { size: CW / 2, type: WidthType2.DXA }, borders: cellNone, margins: { top: 0, bottom: 0, left: 0, right: 220 }, children: col(list2.filter((f) => f.supports), "+ Supporting", POS2) }),
                     new TableCell2({ width: { size: CW / 2, type: WidthType2.DXA }, borders: cellNone, margins: { top: 0, bottom: 0, left: 220, right: 0 }, children: col(list2.filter((f) => !f.supports), "\u2013 Weighing against", RUST) })
                   ] })]
                 })
@@ -114437,13 +115050,13 @@ ${content.slice(0, 8e3)}`;
               ...secHead(`Convergence ${aiChart.conv.index ?? "n/a"}/100`, "How the AI engines see the brand"),
               body(AI_CHART_CAPTION, 160),
               ...AI_CHART_KEY.map(([t, d]) => new Paragraph2({ spacing: { after: 80, ...LINE_SPACING }, children: [
-                new TextRun2({ text: `${t.toUpperCase()}  `, bold: true, size: 16, font: SANS, color: MUTED, characterSpacing: 30 }),
-                new TextRun2({ text: clean5(d), size: 19, font: SANS, color: "2E3238" })
+                new TextRun2({ text: `${t.toUpperCase()}  `, bold: true, size: 16, font: SANS2, color: MUTED2, characterSpacing: 30 }),
+                new TextRun2({ text: clean6(d), size: 19, font: SANS2, color: "2E3238" })
               ] })),
               new Paragraph2({ spacing: { before: 160, after: 120 }, children: [new ImageRun2({ data: aiChartB64, transformation: { width: 660, height: Math.round(660 * aiChart.height / aiChart.width) }, type: "png" })] }),
               ...aiChart.conv.points.filter((p) => p.agreement === "diverge" && p.note).map((p) => new Paragraph2({ spacing: { after: 60, ...LINE_SPACING }, children: [
-                new TextRun2({ text: `${p.label}: `, bold: true, size: 19, font: SANS, color: INK2 }),
-                new TextRun2({ text: clean5(p.note), size: 19, font: SANS, color: "2E3238" })
+                new TextRun2({ text: `${p.label}: `, bold: true, size: 19, font: SANS2, color: INK3 }),
+                new TextRun2({ text: clean6(p.note), size: 19, font: SANS2, color: "2E3238" })
               ] })),
               ...aiChart.conv.confused.length ? [body(`${aiChart.conv.confused.map((k) => AI_ENGINES.find((e) => e.key === k)?.name || k).join(", ")} confused the brand with another entity.`)] : []
             ] : [],
@@ -114452,6 +115065,31 @@ ${content.slice(0, 8e3)}`;
             // readiness, third-party proof, share of search with related
             // searches, paid media and green claims; then other channels,
             // leaders and review ratings. As on the report, only what ran.
+            // ── WEBSITE COPY AND COMMUNICATIONS (v5.9.0) ─────────
+            ...assessments.website?.copyAudit ? (() => {
+              const ca = assessments.website.copyAudit;
+              return [
+                ...secHead(`Copy audit ${ca.overall}/10`, "Website copy and communications"),
+                body(ca.summary, 120),
+                new Paragraph2({ spacing: { after: 100 }, children: [new TextRun2({ text: "Central proposition: ", bold: true, size: 20, font: SANS2 }), new TextRun2({ text: clean6(ca.centralProposition), size: 20, font: SANS2 })] }),
+                ...ca.scores.map((sc) => new Paragraph2({ spacing: { after: 30 }, tabStops: [{ type: TabStopType2.RIGHT, position: 4200 }], children: [
+                  new TextRun2({ text: sc.label, size: 19, font: SANS2, bold: ca.strongest.includes(sc.id) || ca.weakest.includes(sc.id), color: INK3 }),
+                  new TextRun2({ text: `	${sc.score ?? "-"} / 10`, size: 19, font: SANS2, color: ca.strongest.includes(sc.id) ? POS2 : ca.weakest.includes(sc.id) ? INK3 : MUTED2 })
+                ] })),
+                body(`Strongest: ${ca.strongest.map((id) => ca.scores.find((x) => x.id === id)?.label).filter(Boolean).join(", ")}. Weakest: ${ca.weakest.map((id) => ca.scores.find((x) => x.id === id)?.label).filter(Boolean).join(", ")}.`, 140),
+                ...ca.recommendations.slice(0, 5).flatMap((r, i) => [
+                  new Paragraph2({ spacing: { before: 100, after: 40 }, children: [new TextRun2({ text: `${i + 1}. ${clean6(r.title)}`, bold: true, size: 20, font: SANS2 }), new TextRun2({ text: `   ${r.type === "copy" ? "Copy" : "Strategic"} \xB7 ${r.impact} impact`, size: 17, font: SANS2, color: MUTED2 })] }),
+                  body(clean6(r.detail), 60)
+                ]),
+                ...ca.copy.slice(0, 2).flatMap((c) => [
+                  new Paragraph2({ spacing: { before: 120, after: 40 }, children: [new TextRun2({ text: COPY_KIND_WORDS[c.kind].toUpperCase(), bold: true, size: 15, font: SANS2, color: MUTED2, characterSpacing: 20 })] }),
+                  ...c.original ? [body(`Today: ${clean6(c.original)}`, 40)] : [],
+                  new Paragraph2({ spacing: { after: 40 }, children: [new TextRun2({ text: clean6(c.proposed), bold: true, size: 20, font: SANS2 })] }),
+                  body(clean6(c.why), 80)
+                ]),
+                body("The full audit, with every dimension, the page-by-page review, competitors and what others say, is a separate document.", 120)
+              ];
+            })() : [],
             ...furtherSections.flatMap((sec) => [...secHead(sec.eyebrow, sec.title), ...docxItems(sec.items)]),
             // ── SUSTAINABILITY NARRATIVE (framework 2.10) ─────────
             ...(() => {
@@ -114459,11 +115097,11 @@ ${content.slice(0, 8e3)}`;
               if (!tr) return [];
               return [
                 ...secHead("Six principles", "Sustainability narrative"),
-                ...tr.verdict ? [body(clean5(tr.verdict))] : [],
-                ...tr.summary ? [body(clean5(tr.summary))] : [],
+                ...tr.verdict ? [body(clean6(tr.verdict))] : [],
+                ...tr.summary ? [body(clean6(tr.summary))] : [],
                 ...tr.tenets.map((t) => new Paragraph2({ spacing: { after: 80, ...LINE_SPACING }, children: [
-                  new TextRun2({ text: `${t.level}: `, bold: true, size: 20, font: SANS }),
-                  new TextRun2({ text: `${t.name}${t.reason ? `. ${clean5(t.reason)}` : ""}`, size: 20, font: SANS })
+                  new TextRun2({ text: `${t.level}: `, bold: true, size: 20, font: SANS2 }),
+                  new TextRun2({ text: `${t.name}${t.reason ? `. ${clean6(t.reason)}` : ""}`, size: 20, font: SANS2 })
                 ] }))
               ];
             })(),
@@ -114471,21 +115109,21 @@ ${content.slice(0, 8e3)}`;
             ...campaignStage ? [
               ...secHead("Strategy or activity", "Campaign coherence"),
               new Paragraph2({ spacing: { before: 0, after: 80, ...LINE_SPACING }, children: [
-                new TextRun2({ text: campaignStage.level === 0 ? "No tier reached" : `Level ${campaignStage.level} of 5`, bold: true, size: 24, font: SANS, color: RUST }),
-                new TextRun2({ text: `  ${campaignStage.name}`, bold: true, size: 24, font: SANS })
+                new TextRun2({ text: campaignStage.level === 0 ? "No tier reached" : `Level ${campaignStage.level} of 5`, bold: true, size: 24, font: SANS2, color: RUST }),
+                new TextRun2({ text: `  ${campaignStage.name}`, bold: true, size: 24, font: SANS2 })
               ] }),
               ...campaign.verdict ? [new Paragraph2({ spacing: { after: 100, ...LINE_SPACING }, children: [
-                new TextRun2({ text: clean5(campaign.verdict), size: 22, font: SANS, italics: true, color: "2E3238" })
+                new TextRun2({ text: clean6(campaign.verdict), size: 22, font: SANS2, italics: true, color: "2E3238" })
               ] })] : [],
-              body(clean5(campaignStage.summary)),
-              body(clean5(campaignStage.description)),
+              body(clean6(campaignStage.summary)),
+              body(clean6(campaignStage.description)),
               ...campaign.rationale ? [new Paragraph2({ spacing: { after: 80, ...LINE_SPACING }, children: [
-                new TextRun2({ text: "Why this level: ", bold: true, size: 20, font: SANS }),
-                new TextRun2({ text: clean5(campaign.rationale), size: 20, font: SANS })
+                new TextRun2({ text: "Why this level: ", bold: true, size: 20, font: SANS2 }),
+                new TextRun2({ text: clean6(campaign.rationale), size: 20, font: SANS2 })
               ] })] : [],
               ...campaign.toNextLevel ? [new Paragraph2({ spacing: { after: 120, ...LINE_SPACING }, children: [
-                new TextRun2({ text: `To reach level ${Math.min(5, campaignStage.level + 1)}: `, bold: true, size: 20, font: SANS }),
-                new TextRun2({ text: clean5(campaign.toNextLevel), size: 20, font: SANS })
+                new TextRun2({ text: `To reach level ${Math.min(5, campaignStage.level + 1)}: `, bold: true, size: 20, font: SANS2 }),
+                new TextRun2({ text: clean6(campaign.toNextLevel), size: 20, font: SANS2 })
               ] })] : [],
               // Ladder reference table
               h3("The coherence ladder"),
@@ -114502,9 +115140,9 @@ ${content.slice(0, 8e3)}`;
                     const here = l.level === campaignStage.level;
                     const bg = here ? "FDECEA" : l.level % 2 === 0 ? "FFFFFF" : "FFFFFF";
                     return new TableRow2({ children: [
-                      cell2([new TextRun2({ text: String(l.level), bold: true, size: 18, font: SANS, color: here ? RUST : "2E3238" })], 780, bg, AlignmentType2.CENTER),
-                      cell2([new TextRun2({ text: l.name, bold: here, size: 18, font: SANS })], 1800, bg),
-                      cell2([new TextRun2({ text: clean5(l.summary), size: 18, font: SANS, color: here ? INK2 : MUTED })], 6780, bg)
+                      cell2([new TextRun2({ text: String(l.level), bold: true, size: 18, font: SANS2, color: here ? RUST : "2E3238" })], 780, bg, AlignmentType2.CENTER),
+                      cell2([new TextRun2({ text: l.name, bold: here, size: 18, font: SANS2 })], 1800, bg),
+                      cell2([new TextRun2({ text: clean6(l.summary), size: 18, font: SANS2, color: here ? INK3 : MUTED2 })], 6780, bg)
                     ] });
                   })
                 ]
@@ -114514,14 +115152,14 @@ ${content.slice(0, 8e3)}`;
                 h3("Campaigns identified"),
                 ...campaign.campaigns.flatMap((c) => [
                   new Paragraph2({ spacing: { before: 160, after: 40, ...LINE_SPACING }, children: [
-                    new TextRun2({ text: clean5(c.name), bold: true, size: 21, font: SANS }),
-                    ...Array.isArray(c.channels) && c.channels.length ? [new TextRun2({ text: `  ${c.channels.join(", ")}`, size: 18, font: SANS, color: MUTED })] : []
+                    new TextRun2({ text: clean6(c.name), bold: true, size: 21, font: SANS2 }),
+                    ...Array.isArray(c.channels) && c.channels.length ? [new TextRun2({ text: `  ${c.channels.join(", ")}`, size: 18, font: SANS2, color: MUTED2 })] : []
                   ] }),
                   ...c.idea ? [new Paragraph2({ spacing: { after: 40, ...LINE_SPACING }, children: [
-                    new TextRun2({ text: "Idea: ", bold: true, size: 20, font: SANS }),
-                    new TextRun2({ text: clean5(c.idea), size: 20, font: SANS })
+                    new TextRun2({ text: "Idea: ", bold: true, size: 20, font: SANS2 }),
+                    new TextRun2({ text: clean6(c.idea), size: 20, font: SANS2 })
                   ] })] : [],
-                  ...c.evidence ? [body(clean5(c.evidence), 120)] : []
+                  ...c.evidence ? [body(clean6(c.evidence), 120)] : []
                 ])
               ] : []
               // The score adjustment is not in the Word file (v3.120.0): it is
@@ -114531,15 +115169,15 @@ ${content.slice(0, 8e3)}`;
             ...benchmark ? [
               ...secHead("Against the portfolio", "Benchmark comparison"),
               new Paragraph2({ spacing: { before: 0, after: 120, ...LINE_SPACING }, children: [
-                new TextRun2({ text: "Benchmark basis: ", bold: true, size: 18, font: SANS, color: MUTED }),
+                new TextRun2({ text: "Benchmark basis: ", bold: true, size: 18, font: SANS2, color: MUTED2 }),
                 new TextRun2({
-                  text: clean5(`${benchmark.cohortLabel}, n=${benchmark.count}${benchmark.rubricVersions?.length ? `, framework v${benchmark.rubricVersions.join(", v")}` : ""}.${benchmark.fallbackReason ? ` ${benchmark.fallbackReason}` : ""}`),
+                  text: clean6(`${benchmark.cohortLabel}, n=${benchmark.count}${benchmark.rubricVersions?.length ? `, framework v${benchmark.rubricVersions.join(", v")}` : ""}.${benchmark.fallbackReason ? ` ${benchmark.fallbackReason}` : ""}`),
                   size: 18,
-                  font: SANS,
-                  color: MUTED
+                  font: SANS2,
+                  color: MUTED2
                 })
               ] }),
-              body(clean5(`${project.brandName} scores ${overall} against a ${benchmark.scope === "industry" ? "sector" : "cross-industry"} average of ${benchmark.avgScore}, a difference of ${overall - benchmark.avgScore > 0 ? "+" : ""}${overall - benchmark.avgScore} points. ${benchmark.rank ? `That ranks it ${ordinal(benchmark.rank)} of ${benchmark.count}` : ""}${benchmark.percentile != null ? `, in the ${ordinal(benchmark.percentile)} percentile` : ""}. The average across all assessed brands is ${benchmark.allBrandsAvg}.`), 140),
+              body(clean6(`${project.brandName} scores ${overall} against a ${benchmark.scope === "industry" ? "sector" : "cross-industry"} average of ${benchmark.avgScore}, a difference of ${overall - benchmark.avgScore > 0 ? "+" : ""}${overall - benchmark.avgScore} points. ${benchmark.rank ? `That ranks it ${ordinal(benchmark.rank)} of ${benchmark.count}` : ""}${benchmark.percentile != null ? `, in the ${ordinal(benchmark.percentile)} percentile` : ""}. The average across all assessed brands is ${benchmark.allBrandsAvg}.`), 140),
               ...bmPositionImg ? [new Paragraph2({ spacing: { after: 160 }, children: [
                 new ImageRun2({ data: bmPositionImg.data, transformation: { width: bmPositionImg.w, height: bmPositionImg.h }, type: "png" })
               ] })] : [],
@@ -114563,10 +115201,10 @@ ${content.slice(0, 8e3)}`;
                     const d = s5 - b;
                     const bg = i % 2 === 0 ? "FFFFFF" : "FFFFFF";
                     return new TableRow2({ children: [
-                      cell2([new TextRun2({ text: attr.name, size: 18, font: SANS })], 4680, bg),
-                      cell2([new TextRun2({ text: String(s5), bold: true, size: 18, font: SANS, color: INK2 })], 1560, bg, AlignmentType2.CENTER),
-                      cell2([new TextRun2({ text: String(b), size: 18, font: SANS, color: MUTED })], 1560, bg, AlignmentType2.CENTER),
-                      cell2([new TextRun2({ text: `${d > 0 ? "+" : ""}${d}`, bold: true, size: 18, font: SANS, color: d > 0 ? POS : d < 0 ? RUST : MUTED })], 1560, bg, AlignmentType2.CENTER)
+                      cell2([new TextRun2({ text: attr.name, size: 18, font: SANS2 })], 4680, bg),
+                      cell2([new TextRun2({ text: String(s5), bold: true, size: 18, font: SANS2, color: INK3 })], 1560, bg, AlignmentType2.CENTER),
+                      cell2([new TextRun2({ text: String(b), size: 18, font: SANS2, color: MUTED2 })], 1560, bg, AlignmentType2.CENTER),
+                      cell2([new TextRun2({ text: `${d > 0 ? "+" : ""}${d}`, bold: true, size: 18, font: SANS2, color: d > 0 ? POS2 : d < 0 ? RUST : MUTED2 })], 1560, bg, AlignmentType2.CENTER)
                     ] });
                   })
                 ]
@@ -114582,41 +115220,41 @@ ${content.slice(0, 8e3)}`;
               if (props.length === 0) return [];
               const allProps = [{ url: project.websiteUrl, type: "primary", label: "Primary" }, ...props];
               const risk = pd.consistencyAnalysis?.match(/OVERALL RISK RATING:\s*(Low|Medium|High)/i)?.[1] || null;
-              const riskHex = risk === "Low" ? POS : risk === "Medium" ? "F59E0B" : risk === "High" ? RUST : MUTED;
+              const riskHex = risk === "Low" ? POS2 : risk === "Medium" ? "F59E0B" : risk === "High" ? RUST : MUTED2;
               return [
                 ...secHead("Readout", "Digital estate consistency"),
                 new Paragraph2({ spacing: { before: 0, after: 80 }, children: [
-                  new TextRun2({ text: `${allProps.length} registered properties`, font: SANS, size: 18, color: MUTED }),
-                  ...risk ? [new TextRun2({ text: `  \xB7  ${risk} consistency risk`, font: SANS, size: 18, bold: true, color: riskHex })] : []
+                  new TextRun2({ text: `${allProps.length} registered properties`, font: SANS2, size: 18, color: MUTED2 }),
+                  ...risk ? [new TextRun2({ text: `  \xB7  ${risk} consistency risk`, font: SANS2, size: 18, bold: true, color: riskHex })] : []
                 ] }),
                 // Property table
                 new Table2({
                   width: { size: 100, type: WidthType2.PERCENTAGE },
                   rows: [
                     new TableRow2({ children: [
-                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "Property", bold: true, font: SANS, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } }),
-                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "URL", bold: true, font: SANS, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } }),
-                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "Type", bold: true, font: SANS, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } }),
-                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "Language", bold: true, font: SANS, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } }),
-                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "Perf", bold: true, font: SANS, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } }),
-                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "SEO", bold: true, font: SANS, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } })
+                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "Property", bold: true, font: SANS2, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } }),
+                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "URL", bold: true, font: SANS2, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } }),
+                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "Type", bold: true, font: SANS2, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } }),
+                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "Language", bold: true, font: SANS2, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } }),
+                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "Perf", bold: true, font: SANS2, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } }),
+                      new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: "SEO", bold: true, font: SANS2, size: 18 })] })], shading: { type: ShadingType2.SOLID, color: "F3F1EC" } })
                     ] }),
                     ...allProps.map((p) => {
                       const d = pd[p.url] || {};
                       return new TableRow2({ children: [
-                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: p.label || p.type || "Property", font: SANS, size: 18 })] })] }),
-                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: p.url, font: SANS, size: 16, color: MUTED })] })] }),
-                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: p.type || "\u2014", font: SANS, size: 18 })] })] }),
-                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: p.language || "\u2014", font: SANS, size: 18 })] })] }),
-                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: d.performance != null ? String(d.performance) : "\u2014", font: SANS, size: 18 })] })] }),
-                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: d.seo != null ? String(d.seo) : "\u2014", font: SANS, size: 18 })] })] })
+                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: p.label || p.type || "Property", font: SANS2, size: 18 })] })] }),
+                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: p.url, font: SANS2, size: 16, color: MUTED2 })] })] }),
+                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: p.type || "\u2014", font: SANS2, size: 18 })] })] }),
+                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: p.language || "\u2014", font: SANS2, size: 18 })] })] }),
+                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: d.performance != null ? String(d.performance) : "\u2014", font: SANS2, size: 18 })] })] }),
+                        new TableCell2({ children: [new Paragraph2({ children: [new TextRun2({ text: d.seo != null ? String(d.seo) : "\u2014", font: SANS2, size: 18 })] })] })
                       ] });
                     })
                   ]
                 }),
                 ...pd.consistencyAnalysis ? [
-                  new Paragraph2({ spacing: { before: 160, after: 60 }, children: [new TextRun2({ text: "Consistency Analysis", bold: true, font: SANS, size: 20 })] }),
-                  ...mdParas(clean5(pd.consistencyAnalysis))
+                  new Paragraph2({ spacing: { before: 160, after: 60 }, children: [new TextRun2({ text: "Consistency Analysis", bold: true, font: SANS2, size: 20 })] }),
+                  ...mdParas(clean6(pd.consistencyAnalysis))
                 ] : []
               ];
             })(),
@@ -114625,10 +115263,10 @@ ${content.slice(0, 8e3)}`;
             ...mdParas(extractSummary(assessments.social?.content || "")),
             // ── AI REPUTATION ASSESSMENT ─────────────────────────
             ...secHead("Readout", "AI reputation and discoverability"),
-            ...mdParas(clean5(aiSummary)),
+            ...mdParas(clean6(aiSummary)),
             // ── EARNED MEDIA ASSESSMENT ──────────────────────────
             ...secHead("Readout", "Earned media"),
-            ...mdParas(clean5(earnedSummary)),
+            ...mdParas(clean6(earnedSummary)),
             // ── RECOMMENDATIONS ──────────────────────────────────
             // ── HOW EARNED CREATIVE COULD HELP (ECO v2.0) ─────────
             // The client-safe version: no internal sort-first list.
@@ -114637,17 +115275,17 @@ ${content.slice(0, 8e3)}`;
               if (!e) return [];
               return [
                 ...secHead("Earned creative", "How earned creative could help"),
-                ...e.opening ? [new Paragraph2({ spacing: { after: 200, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: clean5(e.opening), font: SERIF, size: 30, color: INK2 })] })] : [],
+                ...e.opening ? [new Paragraph2({ spacing: { after: 200, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: clean6(e.opening), font: SERIF2, size: 30, color: INK3 })] })] : [],
                 ...e.opportunities.flatMap((o, i) => [
-                  new Paragraph2({ keepNext: true, spacing: { before: i ? 200 : 0, after: 40 }, border: { top: hair(i ? RULE : INK2, i ? 4 : 6) }, children: [
-                    new TextRun2({ text: `LIFTS ${String(o.name).toUpperCase()}`, bold: true, size: 15, font: SANS, color: RUST, characterSpacing: 30 }),
-                    ...Number.isFinite(Number(o.score)) ? [new TextRun2({ text: `   NOW ${o.score}`, bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 30 })] : []
+                  new Paragraph2({ keepNext: true, spacing: { before: i ? 200 : 0, after: 40 }, border: { top: hair(i ? RULE2 : INK3, i ? 4 : 6) }, children: [
+                    new TextRun2({ text: `LIFTS ${String(o.name).toUpperCase()}`, bold: true, size: 15, font: SANS2, color: RUST, characterSpacing: 30 }),
+                    ...Number.isFinite(Number(o.score)) ? [new TextRun2({ text: `   NOW ${o.score}`, bold: true, size: 15, font: SANS2, color: MUTED2, characterSpacing: 30 })] : []
                   ] }),
-                  ...o.truth ? [new Paragraph2({ spacing: { after: 40, ...LINE_SPACING }, children: [new TextRun2({ text: "Built on ", bold: true, size: 18, font: SANS }), new TextRun2({ text: clean5(o.truth), size: 18, font: SANS, color: MUTED })] })] : [],
-                  ...o.idea ? [new Paragraph2({ spacing: { after: 40, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: clean5(o.idea), font: SERIF, size: 26, color: INK2 })] })] : [],
-                  ...o.change ? [body(clean5(o.change), 60)] : []
+                  ...o.truth ? [new Paragraph2({ spacing: { after: 40, ...LINE_SPACING }, children: [new TextRun2({ text: "Built on ", bold: true, size: 18, font: SANS2 }), new TextRun2({ text: clean6(o.truth), size: 18, font: SANS2, color: MUTED2 })] })] : [],
+                  ...o.idea ? [new Paragraph2({ spacing: { after: 40, line: 300, lineRule: "auto" }, children: [new TextRun2({ text: clean6(o.idea), font: SERIF2, size: 26, color: INK3 })] })] : [],
+                  ...o.change ? [body(clean6(o.change), 60)] : []
                 ]),
-                new Paragraph2({ spacing: { before: 280, after: 80 }, border: { top: hair(INK2, 6) }, children: howlB64 ? [new ImageRun2({ data: howlB64, transformation: { width: 87, height: 26 }, type: "png" }), new TextRun2({ text: "   BY ANTENNA", bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 30 })] : [new TextRun2({ text: "HOWL  BY ANTENNA", bold: true, size: 18, font: SANS })] }),
+                new Paragraph2({ spacing: { before: 280, after: 80 }, border: { top: hair(INK3, 6) }, children: howlB64 ? [new ImageRun2({ data: howlB64, transformation: { width: 87, height: 26 }, type: "png" }), new TextRun2({ text: "   BY ANTENNA", bold: true, size: 15, font: SANS2, color: MUTED2, characterSpacing: 30 })] : [new TextRun2({ text: "HOWL  BY ANTENNA", bold: true, size: 18, font: SANS2 })] }),
                 body(e.howl?.opener || ECO_COPY.howlOpener, 60),
                 body(ECO_COPY.howlBody, 120)
               ];
@@ -114660,35 +115298,35 @@ ${content.slice(0, 8e3)}`;
               const gathered = q.gatheredAt ? new Date(q.gatheredAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
               return [
                 ...secHead("The audience", AQ_COPY.title),
-                body(clean5(q.intro), 60),
-                new Paragraph2({ spacing: { after: 200 }, children: [new TextRun2({ text: [aqSource(q.location), gathered].filter(Boolean).join("  \xB7  "), size: 16, font: SANS, color: MUTED })] }),
+                body(clean6(q.intro), 60),
+                new Paragraph2({ spacing: { after: 200 }, children: [new TextRun2({ text: [aqSource(q.location), gathered].filter(Boolean).join("  \xB7  "), size: 16, font: SANS2, color: MUTED2 })] }),
                 ...q.ideas.flatMap((idea, i) => [
-                  new Paragraph2({ keepNext: true, spacing: { before: i ? 220 : 0, after: 60, line: 280, lineRule: "auto" }, border: { top: hair(i ? RULE : INK2, i ? 4 : 6) }, children: [
-                    new TextRun2({ text: `${String(i + 1).padStart(2, "0")}   `, font: SERIF, size: 30, color: RUST }),
-                    new TextRun2({ text: clean5(idea.title), font: SERIF, size: 28, color: INK2 })
+                  new Paragraph2({ keepNext: true, spacing: { before: i ? 220 : 0, after: 60, line: 280, lineRule: "auto" }, border: { top: hair(i ? RULE2 : INK3, i ? 4 : 6) }, children: [
+                    new TextRun2({ text: `${String(i + 1).padStart(2, "0")}   `, font: SERIF2, size: 30, color: RUST }),
+                    new TextRun2({ text: clean6(idea.title), font: SERIF2, size: 28, color: INK3 })
                   ] }),
                   new Paragraph2({ keepNext: true, spacing: { after: 80 }, children: [
-                    new TextRun2({ text: [idea.gapLabel, idea.format, idea.channel, idea.attribute].filter(Boolean).join("  \xB7  ").toUpperCase(), bold: true, size: 15, font: SANS, color: MUTED, characterSpacing: 20 }),
-                    ...idea.earnedCreative ? [new TextRun2({ text: "  \xB7  EARNED CREATIVE POTENTIAL", bold: true, size: 15, font: SANS, color: RUST, characterSpacing: 20 })] : []
+                    new TextRun2({ text: [idea.gapLabel, idea.format, idea.channel, idea.attribute].filter(Boolean).join("  \xB7  ").toUpperCase(), bold: true, size: 15, font: SANS2, color: MUTED2, characterSpacing: 20 }),
+                    ...idea.earnedCreative ? [new TextRun2({ text: "  \xB7  EARNED CREATIVE POTENTIAL", bold: true, size: 15, font: SANS2, color: RUST, characterSpacing: 20 })] : []
                   ] }),
-                  ...idea.questions.map((qt) => new Paragraph2({ keepNext: true, indent: { left: 200 }, border: { left: { style: BorderStyle2.SINGLE, size: 12, color: RUST, space: 8 } }, spacing: { after: 20, line: 280, lineRule: "auto" }, children: [new TextRun2({ text: clean5(qt), font: SERIF, size: 22, italics: true, color: INK2 })] })),
-                  ...idea.why ? [body(clean5(idea.why), 60)] : []
+                  ...idea.questions.map((qt) => new Paragraph2({ keepNext: true, indent: { left: 200 }, border: { left: { style: BorderStyle2.SINGLE, size: 12, color: RUST, space: 8 } }, spacing: { after: 20, line: 280, lineRule: "auto" }, children: [new TextRun2({ text: clean6(qt), font: SERIF2, size: 22, italics: true, color: INK3 })] })),
+                  ...idea.why ? [body(clean6(idea.why), 60)] : []
                 ])
               ];
             })(),
             ...secHead("What to do next", "Recommendations"),
             body(`Across all four assessment areas, these are the highest-priority actions for moving ${project.brandName} toward the next maturity stage.`, 160),
             ...topRecs.flatMap((r) => [
-              new Paragraph2({ numbering: { reference: "recs", level: 0 }, spacing: { before: 160, after: 60 }, children: [new TextRun2({ text: clean5(r.title), bold: true, size: 22, font: SANS })] }),
-              body(clean5(r.description), 60),
+              new Paragraph2({ numbering: { reference: "recs", level: 0 }, spacing: { before: 160, after: 60 }, children: [new TextRun2({ text: clean6(r.title), bold: true, size: 22, font: SANS2 })] }),
+              body(clean6(r.description), 60),
               new Paragraph2({ spacing: { after: 160 }, children: [
-                new TextRun2({ text: "Benefit: ", bold: true, size: 20, font: SANS }),
-                new TextRun2({ text: clean5(r.impact), size: 20, font: SANS, italics: true })
+                new TextRun2({ text: "Benefit: ", bold: true, size: 20, font: SANS2 }),
+                new TextRun2({ text: clean6(r.impact), size: 20, font: SANS2, italics: true })
               ] })
             ]),
             // ── CONCLUSION ───────────────────────────────────────
             ...secHead("In short", "Conclusion"),
-            body(clean5(scores.conclusion || `${project.brandName} has demonstrated ${overall >= 60 ? "strong potential" : "a foundation"} for building a more conscious brand presence. By focusing on the recommendations outlined above, the brand can elevate its market position and create deeper connections with its audience.`), 200),
+            body(clean6(scores.conclusion || `${project.brandName} has demonstrated ${overall >= 60 ? "strong potential" : "a foundation"} for building a more conscious brand presence. By focusing on the recommendations outlined above, the brand can elevate its market position and create deeper connections with its audience.`), 200),
             // ── CHALLENGE HISTORY ────────────────────────────────
             // Internal document only. A rescored report must not leave the
             // building without the record of what moved it.
@@ -114714,14 +115352,14 @@ ${content.slice(0, 8e3)}`;
                 ].filter(([, v]) => v && v.trim());
                 return [
                   new Paragraph2({ spacing: { before: 200, after: 60 }, children: [
-                    new TextRun2({ text: `Challenge ${i + 1}${c.author ? `, ${clean5(c.author)}` : ""}${when ? `, ${when}` : ""}`, bold: true, size: 22, font: SANS })
+                    new TextRun2({ text: `Challenge ${i + 1}${c.author ? `, ${clean6(c.author)}` : ""}${when ? `, ${when}` : ""}`, bold: true, size: 22, font: SANS2 })
                   ] }),
                   body(`Overall score ${c.beforeOverall} to ${c.afterOverall}${delta === 0 ? " (no change)" : ` (${delta > 0 ? "+" : ""}${delta})`}.${moved.length ? ` Attributes moved: ${moved.join("; ")}.` : " No individual attribute changed."}${c.sectionsRevised?.length ? ` Readouts revised: ${c.sectionsRevised.join(", ")}.` : ""}`, 60),
                   ...fields.flatMap(([label, v]) => [
                     new Paragraph2({ spacing: { before: 100, after: 40 }, children: [
-                      new TextRun2({ text: label, bold: true, size: 20, font: SANS })
+                      new TextRun2({ text: label, bold: true, size: 20, font: SANS2 })
                     ] }),
-                    body(clean5(v), 40)
+                    body(clean6(v), 40)
                   ])
                 ];
               })
@@ -114797,6 +115435,7 @@ ${content.slice(0, 8e3)}`;
     "Campaign coherence",
     "Trust, reputation and relevance",
     ...assessments.aiReputation?.engineScores ? ["How the AI engines see the brand"] : [],
+    ...assessments.website?.copyAudit ? ["Website copy and communications"] : [],
     ...hasOutsideIn(assessments) ? ["The view from outside"] : [],
     ...channelsFrom(assessments) ? ["Beyond the main channels"] : [],
     "Sustainability narrative",
@@ -115034,6 +115673,25 @@ ${content.slice(0, 8e3)}`;
           Object.entries(scores.aiConvergence.modifiers).filter(([, v]) => v).map(([a, v]) => `${ATTRIBUTES.find((x) => x.id === a)?.name || a} ${v > 0 ? "+" : ""}${v}`).join(", ") || "none",
           ", applied after scoring for how far the engines agree."
         ] })
+      ] })
+    ] }),
+    assessments.website?.copyAudit && /* @__PURE__ */ jsxs("section", { className: "dc-section dc-reveal", id: "copy-audit", children: [
+      /* @__PURE__ */ jsx(
+        SectionHeading,
+        {
+          order: sectionOrder,
+          label: "Website copy and communications",
+          open: expandedSections.copyAudit,
+          onToggle: () => toggleSection("copyAudit")
+        }
+      ),
+      expandedSections.copyAudit && /* @__PURE__ */ jsxs(Fragment, { children: [
+        /* @__PURE__ */ jsxs("p", { className: "dc-oi-intro", children: [
+          "The Corporate Brand and Communications Audit: how well the website explains who the company is, why it matters, why it is different and why audiences should believe it, scored on twelve standard dimensions across ",
+          assessments.website.copyAudit.pagesRead,
+          " pages."
+        ] }),
+        /* @__PURE__ */ jsx(CopyAuditPanel, { a: assessments.website.copyAudit })
       ] })
     ] }),
     hasOutsideIn(assessments) && /* @__PURE__ */ jsxs("section", { className: "dc-section dc-reveal", id: "outside-in", children: [
@@ -117574,6 +118232,7 @@ var CLIENT_REPORT_SECTIONS = [
   "campaign coherence",
   "trust, reputation and relevance",
   "how the AI engines see the brand",
+  "website copy and communications",
   "the view from outside",
   "beyond the main channels",
   "the sustainability narrative",
@@ -117702,7 +118361,8 @@ function ClientLinksModal({ assessments, profile, onClose }) {
       assessedBy: clientAssessedBy(src.assessments?.quality, null, src.project?.date),
       engineScores: src.assessments?.aiReputation?.engineScores || null,
       outsideIn: outsideInFrom(src.assessments || {}),
-      channels: channelsFrom(src.assessments || {})
+      channels: channelsFrom(src.assessments || {}),
+      copyAudit: src.assessments?.website?.copyAudit || null
     });
     const { error: err } = await resetClientReportPassword({ token: link5.token, payload, password: newPassword });
     if (err) setError("Reset failed: " + err.message);
@@ -118434,8 +119094,10 @@ var channelsFrom = (a = {}) => {
   const s5 = a.social || {};
   return clientChannels({ scan: s5.channelsScan || null, audit: normalizeChannelsAudit(s5.channelsAudit?.audit), leadersX: normalizeLeadersX(s5.channelsLeadersX?.data) });
 };
-function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null, channels = null }) {
+function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null, channels = null, copyAudit = null }) {
   return {
+    // The website copy audit (v5.9.0).
+    copyAudit: copyAudit ? clientCopyAudit(copyAudit) : null,
     // Channels beyond the main four (v4.28.0), already whitelisted by clientChannels.
     channels: channels || null,
     // The view from outside (v4.27.0), whitelisted in src/lib/outsideIn.js.
@@ -118678,6 +119340,7 @@ function ClientReportView({ payload }) {
     ...campaignStage ? ["Campaign coherence"] : [],
     "Trust, reputation and relevance",
     ...payload.aiEngines ? ["How the AI engines see the brand"] : [],
+    ...payload.copyAudit ? ["Website copy and communications"] : [],
     ...payload.outsideIn ? ["The view from outside"] : [],
     ...payload.channels ? ["Beyond the main channels"] : [],
     ...scores?.sustainabilityNarrative ? ["Sustainability narrative"] : [],
@@ -118793,6 +119456,11 @@ function ClientReportView({ payload }) {
       payload.aiEngines && /* @__PURE__ */ jsxs("section", { className: "dc-section dc-reveal", id: "ai-engines", children: [
         /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: "How the AI engines see the brand" }),
         /* @__PURE__ */ jsx(AiEngineChart, { engineScores: payload.aiEngines })
+      ] }),
+      payload.copyAudit && /* @__PURE__ */ jsxs("section", { className: "dc-section dc-reveal", id: "copy-audit", children: [
+        /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: "Website copy and communications" }),
+        /* @__PURE__ */ jsx("p", { className: "dc-oi-intro", children: "How well the website explains who the company is, why it matters, why it is different and why audiences should believe it, scored on twelve standard dimensions." }),
+        /* @__PURE__ */ jsx(CopyAuditPanel, { a: payload.copyAudit })
       ] }),
       payload.outsideIn && /* @__PURE__ */ jsxs("section", { className: "dc-section dc-reveal", id: "outside-in", children: [
         /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: "The view from outside" }),
@@ -119870,7 +120538,7 @@ function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
   }, []);
   const nextSunday = () => nextIssueAt();
   const fmtDate = (d) => d ? d.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" }) + " at " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
-  const clean5 = (t) => noDashes(t || "");
+  const clean6 = (t) => noDashes(t || "");
   const buildPlainText = () => {
     if (!newsletter) return "";
     const ns2 = shownIssue;
@@ -119951,7 +120619,7 @@ function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
       "",
       "Generated by Conscious Compass \xB7 Antenna Group"
     );
-    return clean5(lines.join("\n"));
+    return clean6(lines.join("\n"));
   };
   const handleCopyText = () => {
     navigator.clipboard.writeText(buildPlainText()).then(() => {
@@ -122946,6 +123614,7 @@ export {
   ClientReportView,
   ComparisonPage,
   CompassResultsPage,
+  CopyAuditPanel,
   Dialog,
   EarnedMediaAssessment,
   EcoSection,
