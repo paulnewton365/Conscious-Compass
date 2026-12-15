@@ -99873,7 +99873,7 @@ function draftPrompt(input) {
     const s5 = a.scores?.[x.id] || {};
     return `${x.id} (${x.name}, ${x.fullName}) ${s5.score ?? "-"}/100. Findings: ${clip5(s5.findings || s5.summary, 500)} Driving it: ${clip5(s5.impact, 250)} To improve: ${clip5(s5.actions, 250)}`;
   }).join("\n");
-  return `You are a senior brand strategist at Antenna Group writing a short client report from a finished Conscious Compass assessment of ${a.brandName} (${a.websiteUrl}). It will be laid out as a designed nine-page report, so every field has a strict word limit. Write to the client as "you". Plain, confident, specific language. US English. No em dashes or en dashes. No exclamation marks. No figures, names or facts that are not in the material below. Do not mention scores the material does not give.
+  return `You are a senior brand strategist at Antenna Group writing a short report from a finished Conscious Compass assessment of ${a.brandName} (${a.websiteUrl}). It goes to the brand's leadership, who may be a prospect or a client, and it has to be useful on its own: what we found, why it matters to their business, and what to do first. It will be laid out as a designed nine-page report, so every field has a strict word limit. Write to them as "you". Plain, confident, specific language: name the actual channel, claim, competitor or finding rather than speaking in generalities. Constructive, never scolding. US English. No em dashes or en dashes. No exclamation marks. No jargon such as "leverage", "synergy" or "holistic". No figures, names or facts that are not in the material below. Do not mention scores the material does not give.
 
 THE ASSESSMENT
 Overall ${a.overall}/100, ${a.stage}.${a.benchmark ? ` Sector average ${a.benchmark.avg} (${a.benchmark.label}).` : ""}
@@ -99897,8 +99897,8 @@ RECOMMENDATIONS IN THE REPORT
 ${(a.recommendations || []).slice(0, 6).map((r, i) => `${i + 1}. ${r.title}: ${clip5(r.description, 260)} Benefit: ${clip5(r.impact, 160)}`).join("\n") || "None."}
 
 Return JSON only:
-{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":"at most 16 words on what drives this score"`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 32 words, with the evidence"}],"priorities":[{"title":"at most 6 words","text":"at most 32 words, with the evidence"}],"outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 30 words: what to do and why"}],"nextSteps":"what a first phase of work would do, at most 40 words"}
-Exactly 3 strengths, 3 priorities and 4 recommendations. The recommendations come from the report's recommendations, in your words.`;
+{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 16 words on what drives this score","move":"at most 12 words on the one thing that would raise it"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","outside":"how the brand shows up beyond its own channels, 2 sentences, at most 50 words; empty if not gathered","implications":["3 items, each at most 22 words: what the outside view means for you and what to do about it"],"recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"First 30 days | 30 to 90 days | 90 days and beyond","title":"at most 5 words","text":"at most 24 words"}],"nextSteps":"what a first phase of work with Antenna would do, at most 40 words"}
+Exactly 3 strengths, 3 priorities, 3 implications, 4 recommendations and 3 roadmap phases in that order of time. The recommendations come from the report's recommendations, in your words, most valuable first.`;
 }
 var firstJson = (raw) => {
   if (raw && typeof raw === "object") return raw;
@@ -99921,24 +99921,40 @@ function normalizeDraft(raw, input) {
   const s5 = input.scores || {};
   const names = Object.fromEntries(ATTRIBUTES.map((a) => [a.name.toLowerCase(), a.name]));
   const list2 = (xs, n3, fb) => {
-    const out = (Array.isArray(xs) ? xs : []).map((x) => ({ title: clip5(x?.title, 48), text: clip5(x?.text, 230) })).filter((x) => x.title && x.text).slice(0, n3);
+    const out = (Array.isArray(xs) ? xs : []).map((x) => ({ title: clip5(x?.title, 48), text: clip5(x?.text, 220), soWhat: clip5(x?.soWhat, 100) })).filter((x) => x.title && x.text).slice(0, n3);
     return out.length ? out : fb;
   };
   const byScore = ATTRIBUTES.map((a) => ({ a, sc: Number(s5[a.id]?.score) || 0 })).sort((x, y) => y.sc - x.sc);
   const recs = (Array.isArray(j.recommendations) ? j.recommendations : []).map((r) => ({
     title: clip5(r?.title, 40),
-    text: clip5(r?.text, 220),
+    text: clip5(r?.text, 200),
+    firstStep: clip5(r?.firstStep, 110),
     attributes: (Array.isArray(r?.attributes) ? r.attributes : []).map((x) => names[String(x).toLowerCase()]).filter(Boolean).slice(0, 2)
   })).filter((r) => r.title && r.text).slice(0, 4);
   return {
     coverLine: clip5(j.coverLine, 90) || "How you show up means something.",
     headline: clip5(j.headline, 130) || clip5(input.headline, 130) || `${input.brandName} scores ${input.overall} out of 100.`,
     summary: clip5(j.summary, 480) || clip5(input.conclusion, 480),
-    attributes: Object.fromEntries(ATTRIBUTES.map((a) => [a.id, clip5(j.attributes?.[a.id], 120) || clip5(s5[a.id]?.findings || s5[a.id]?.summary || a.description, 120)])),
+    attributes: Object.fromEntries(ATTRIBUTES.map((a) => {
+      const v = j.attributes?.[a.id];
+      const drives = clip5(typeof v === "string" ? v : v?.drives, 120) || clip5(s5[a.id]?.findings || s5[a.id]?.summary || a.description, 120);
+      const move = clip5(typeof v === "object" ? v?.move : "", 90) || clip5(String(s5[a.id]?.actions || "").replace(/^To improve( the score)?:?\s*/i, ""), 90);
+      return [a.id, { drives, move }];
+    })),
     strengths: list2(j.strengths, 3, byScore.slice(0, 3).map(({ a }) => ({ title: a.name, text: clip5(s5[a.id]?.findings || a.description, 200) }))),
     priorities: list2(j.priorities, 3, byScore.slice(-3).reverse().map(({ a }) => ({ title: a.name, text: clip5(s5[a.id]?.actions || s5[a.id]?.findings || a.description, 200) }))),
     outside: clip5(j.outside, 360),
-    recommendations: recs.length ? recs : (input.recommendations || []).slice(0, 4).map((r) => ({ title: clip5(r.title, 40), text: clip5(r.description, 220), attributes: [] })),
+    opportunity: clip5(j.opportunity, 320) || clip5(input.opportunity, 320),
+    implications: (Array.isArray(j.implications) ? j.implications : []).map((x) => clip5(x, 160)).filter(Boolean).slice(0, 3),
+    roadmap: (() => {
+      const r = (Array.isArray(j.roadmap) ? j.roadmap : []).map((x) => ({ when: clip5(x?.when, 30), title: clip5(x?.title, 40), text: clip5(x?.text, 170) })).filter((x) => x.title && x.text).slice(0, 3);
+      return r.length === 3 ? r : [
+        { when: "First 30 days", title: "Validate and baseline", text: "Validate this read with your team and add your channel, analytics and audience data to set the baseline." },
+        { when: "30 to 90 days", title: "Fix the fundamentals", text: "Act on the priorities that hold the score back most, starting with the quickest to change." },
+        { when: "90 days and beyond", title: "Build and measure", text: "Build the story into every channel and rescore the Compass to show what moved." }
+      ];
+    })(),
+    recommendations: recs.length ? recs : (input.recommendations || []).slice(0, 4).map((r) => ({ title: clip5(r.title, 40), text: clip5(r.description, 200), firstStep: "", attributes: [] })),
     nextSteps: clip5(j.nextSteps, 300) || "In a first phase we validate this read with your team, set the baseline with your channel and analytics data, and agree the priorities that move the score."
   };
 }
@@ -99973,7 +99989,8 @@ function radarSvg(scores, { size = 300, dark = true, avg = null } = {}) {
     return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${fill}"/>`;
   }).join("")}</g><g font-family="Inter, sans-serif" font-size="11.5">${labels}</g></svg>`;
 }
-var bars = (rows, { max: max2 = 100, unit = "", w = 300 } = {}) => rows.map((r) => {
+var bars = (rows, opts) => `<div class="bars">${barRows(rows, opts)}</div>`;
+var barRows = (rows, { max: max2 = 100, unit = "", w = 300 } = {}) => rows.map((r) => {
   const pct5 = Math.max(0, Math.min(100, (Number(r.value) || 0) / (max2 || 1) * 100));
   return `<div class="bar"><span class="bar-l${r.strong ? " b" : ""}">${esc2(r.label)}</span><span class="bar-t" style="width:${w}px"><span style="width:${pct5.toFixed(1)}%;background:${r.strong ? INK : "#A9AEB3"}"></span></span><span class="bar-v">${esc2(`${r.value}${unit}`)}</span>${r.note ? `<span class="bar-n">${esc2(r.note)}</span>` : ""}</div>`;
 }).join("");
@@ -100009,6 +100026,15 @@ var FOUNDATIONS = [
   ["Trust", "People believe you, and your claims hold up."],
   ["Reputation", "You are known and respected for the right things."]
 ];
+var STAGE_LINES = {
+  "Pre-Foundational": "Largely invisible or incoherent to its audiences.",
+  Foundational: "Some elements in place, but execution is inconsistent.",
+  Establishing: "Identity forming. Functional, not yet distinctive.",
+  Differentiating: "Stands out on purpose. Noticed and remembered.",
+  Leading: "Shapes the narratives and standards of its category.",
+  Transforming: "Redefines what audiences expect of every brand in the space."
+};
+var SECTORS = ["Climate and clean energy", "Real estate and placemaking", "Health and wellness", "B2B technology", "Consumer and impact brands"];
 var ATTRIBUTE_LINES = { AWAKE: "leads the conversation", AWARE: "knows its audiences", REFLECTIVE: "lives what it claims", ATTENTIVE: "excellent at every touchpoint", COGENT: "smart, insight-led marketing", SENTIENT: "moves people to act", VISIONARY: "stands for a better future", INTENTIONAL: "has the substance to be taken seriously" };
 function outsideTiles(o = {}, conv = null) {
   const tiles = [];
@@ -100053,7 +100079,7 @@ function draftHtml({ input, draft, origin = "", assessor = null, date = /* @__PU
   const next = MATURITY_STAGES.find((s5) => s5.min > input.overall);
   const header = (label) => `<div class="hd">${LOGO(30)}<div class="hd-r"><span class="lbl" style="color:${SLATE}">${brand}</span><span class="vr"></span><span class="lbl">${esc2(label)}</span></div></div>`;
   const footer = (n3) => `<div class="ft"><span>Antenna Group \xB7 Conscious Compass assessment \xB7 ${brand} \xB7 ${esc2(month)}</span><span class="ft-n">${n3}</span></div>`;
-  const page = (n3, label, inner) => `<section class="pg">${header(label)}<div class="bd">${inner}</div>${footer(n3)}</section>`;
+  const page = (n3, label, inner) => `<section class="pg">${header(label)}<div class="bd"><div class="bdi">${inner}</div></div>${footer(n3)}</section>`;
   const ed = (tag, text, attrs2 = "") => `<${tag} contenteditable="true" ${attrs2}>${esc2(text)}</${tag}>`;
   const sorted = ATTRIBUTES.map((a) => ({ a, sc: Number(input.scores?.[a.id]?.score) || 0 })).sort((x, y) => y.sc - x.sc);
   const topTwo = new Set(sorted.slice(0, 2).map((x) => x.a.id));
@@ -100082,22 +100108,24 @@ ${ed("p", draft.coverLine, 'style="font-size:20px;line-height:1.35;font-weight:3
 <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px">${contents.map(([t, n3]) => `<div style="display:flex;flex-direction:column;gap:6px;border-top:2px solid ${INK};padding-top:10px"><span style="font-size:13.5px;font-weight:600;line-height:1.2;min-height:34px">${esc2(t)}</span><span style="font-size:10.5px;color:${SLATE}">Page ${n3}</span></div>`).join("")}</div></div>
 </section>`;
   const compass = page(2, "The Conscious Compass", `
-<span class="lbl" style="color:${SLATE}">What the Compass is</span>
+<div class="ph"><span class="lbl" style="color:${SLATE}">What the Compass is</span>
 <h1 class="h1">How you show up means something.</h1>
-<p class="lede">The Conscious Compass is Antenna Group's proprietary brand diagnostic. It measures the four foundations of an effective brand through eight conscious attributes, and shows where to act to grow your impact.</p>
+<p class="lede">The Conscious Compass is Antenna Group's proprietary brand diagnostic. It measures the four foundations of an effective brand through eight conscious attributes, and shows where to act to grow your impact.</p></div>
 <div class="sec"><span class="sec-t">Four foundations</span><span class="sec-m">Scored from the attributes beneath them</span></div>
 <div class="g4">${FOUNDATIONS.map(([t, d]) => `<div class="fnd"><span class="fnd-t">${esc2(t)}</span><span class="fnd-d">${esc2(d)}</span></div>`).join("")}</div>
 <div class="sec"><span class="sec-t">Judged by eight conscious attributes</span><span class="sec-m">Each scored out of 100</span></div>
 <div class="g4">${ATTRIBUTES.map((a) => `<div class="att0"><span class="att0-t">${esc2(a.name)}</span><span class="att0-d">${esc2(ATTRIBUTE_LINES[a.id] || a.fullName)}</span></div>`).join("")}</div>
 <div class="sec"><span class="sec-t">How we read a brand</span></div>
 <p style="font-size:12px;line-height:1.5;max-width:700px">Each assessment reads the brand from the outside in: its website, its social and other channels, what six AI engines say about it, its earned media, search behavior, third-party proof and the claims it makes. Every score traces back to a quote, a search, an answer or a source.</p>
-<div class="tx-sky proof">${[[input.counts?.checks ?? 45, "evidence checks"], [input.counts?.signals ?? 154, "signals"], [6, "AI engines"], [input.counts?.sources ?? 13, "live data sources"]].map(([n3, l]) => `<div><span class="proof-n">${n3}</span><span class="proof-l">${esc2(l)}</span></div>`).join("")}</div>`);
+<div class="tx-sky proof">${[[input.counts?.checks ?? 45, "evidence checks"], [input.counts?.signals ?? 154, "signals"], [6, "AI engines"], [input.counts?.sources ?? 13, "live data sources"]].map(([n3, l]) => `<div><span class="proof-n">${n3}</span><span class="proof-l">${esc2(l)}</span></div>`).join("")}</div>
+<div class="sec"><span class="sec-t">What the scores mean</span><span class="sec-m">Six stages of brand maturity</span></div>
+<div class="g3">${MATURITY_STAGES.map((st) => `<div class="stg${st.name === stage.name ? " on" : ""}"><span class="stg-t">${esc2(st.name)}</span><span class="stg-r">${st.min} to ${st.max}</span><span class="stg-d">${esc2(STAGE_LINES[st.name] || "")}</span></div>`).join("")}</div>`);
   const lensTiles = (input.lenses || []).map((l) => `<div style="border-top:3px solid ${LIME};padding-top:6px;display:flex;flex-direction:column;gap:3px"><span style="font-size:22px;font-weight:600;line-height:1">${l.score}</span><span style="font-size:8.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:rgba(255,255,255,0.75)">${esc2(l.name)}</span></div>`).join("");
   const avg = input.benchmark?.avg ?? null;
   const target = next ? next.min : 100;
   const score = page(3, "Your score", `
-<span class="lbl" style="color:${SLATE}">Your Conscious Compass score</span>
-${ed("h1", draft.headline, 'class="h1" style="font-size:32px"')}
+<div class="ph"><span class="lbl" style="color:${SLATE}">Your Conscious Compass score</span>
+${ed("h1", draft.headline, 'class="h1" style="font-size:32px"')}</div>
 <div class="tx-sky" style="background-color:${INK};color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:270px 1fr;column-gap:20px;align-items:center">
 <div style="display:flex;flex-direction:column;gap:10px">
 <span class="lbl" style="color:${LIME}">Overall score</span>
@@ -100115,48 +100143,58 @@ ${avg != null ? `<div style="position:absolute;left:${avg}%;top:-5px;bottom:-5px
 </div>
 <div class="sec"><span class="sec-t">What this read found</span></div>
 ${ed("p", draft.summary, 'style="font-size:14px;line-height:1.5;font-weight:300;max-width:720px"')}
+<div class="glance">
+<div><span class="lbl" style="color:${SLATE}">Strongest attribute</span><span class="gl-f">${esc2(sorted[0].a.name)} <b>${sorted[0].sc}</b></span><span class="gl-d">${esc2(sorted[0].a.fullName)}</span></div>
+<div><span class="lbl" style="color:${SLATE}">Biggest gap</span><span class="gl-f">${esc2(sorted.at(-1).a.name)} <b>${sorted.at(-1).sc}</b></span><span class="gl-d">${esc2(sorted.at(-1).a.fullName)}</span></div>
+<div><span class="lbl" style="color:${SLATE}">${input.benchmark ? "Against your sector" : "To the next stage"}</span><span class="gl-f"><b>${input.benchmark ? `${input.overall - input.benchmark.avg > 0 ? "+" : ""}${input.overall - input.benchmark.avg}` : next ? next.min - input.overall : 0}</b> ${input.benchmark ? "points" : "points"}</span><span class="gl-d">${input.benchmark ? `${esc2(input.benchmark.label)} ${input.benchmark.avg}` : next ? `${esc2(next.name)} begins at ${next.min}` : "The top stage"}</span></div>
+</div>
 <div class="sec"><span class="sec-t">Where you sit on the maturity scale</span><span class="sec-m">${esc2(stage.name)} \xB7 ${input.overall} of 100</span></div>
 ${maturityStrip(input.overall)}
 <p style="font-size:11px;line-height:1.45;color:${SLATE};max-width:720px">${esc2(stage.description)}</p>`);
   const attrs = page(4, "The eight attributes", `
-<span class="lbl" style="color:${SLATE}">The eight attributes</span>
+<div class="ph"><span class="lbl" style="color:${SLATE}">The eight attributes</span>
 <h1 class="h1">What drives each score.</h1>
-<p class="lede">Together they show whether a brand leads its category, earns trust, is authentic, uses data, connects emotionally and has purpose. Your two strongest are marked.</p>
+<p class="lede">Together they show whether a brand leads its category, earns trust, is authentic, uses data, connects emotionally and has purpose. Your two strongest are marked.</p></div>
 <div class="g2">${ATTRIBUTES.map((a) => {
     const sc = Number(input.scores?.[a.id]?.score) || 0;
-    return `<div class="att"><div class="att-h"><span class="att-t">${esc2(a.name)}</span><span class="att-n"${topTwo.has(a.id) ? ` style="background:${LIME};padding:1px 5px"` : ""}>${sc}</span></div><span class="att-s">${esc2(a.fullName)} \xB7 ${esc2(getMaturityStage(sc).name)}</span><span class="att-b"><span style="width:${sc}%"></span></span>${ed("p", draft.attributes[a.id], 'class="att-d"')}</div>`;
+    return `<div class="att"><div class="att-h"><span class="att-t">${esc2(a.name)}</span><span class="att-n"${topTwo.has(a.id) ? ` style="background:${LIME};padding:1px 5px"` : ""}>${sc}</span></div><span class="att-s">${esc2(a.fullName)} \xB7 ${esc2(getMaturityStage(sc).name)}</span><span class="att-b"><span style="width:${sc}%"></span></span>${ed("p", draft.attributes[a.id].drives, 'class="att-d"')}${draft.attributes[a.id].move ? `<p class="att-m"><b>To raise it:</b> <span contenteditable="true">${esc2(draft.attributes[a.id].move)}</span></p>` : ""}</div>`;
   }).join("")}</div>
 <div class="sec"><span class="sec-t">From strongest to weakest</span></div>
 ${bars(sorted.map(({ a, sc }) => ({ label: a.name, value: sc, strong: topTwo.has(a.id) })), { w: 470 })}`);
   const found = page(5, "What we found", `
-<span class="lbl" style="color:${SLATE}">What we found</span>
-<h1 class="h1">What is working, and what holds you back.</h1>
+<div class="ph"><span class="lbl" style="color:${SLATE}">What we found</span>
+<h1 class="h1">What is working, and what holds you back.</h1></div>
 <div class="g2c">
-<div><div class="sec"><span class="sec-t">Strengths to build on</span></div>${draft.strengths.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${LIME}">${i + 1}</span><div>${ed("p", x.title, 'class="pt-t"')}${ed("p", x.text, 'class="pt-d"')}</div></div>`).join("")}</div>
-<div><div class="sec"><span class="sec-t">Priorities to address</span></div>${draft.priorities.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${INK};color:#FFFFFF">${i + 1}</span><div>${ed("p", x.title, 'class="pt-t"')}${ed("p", x.text, 'class="pt-d"')}</div></div>`).join("")}</div>
+<div><div class="sec"><span class="sec-t">Strengths to build on</span></div>${draft.strengths.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${LIME}">${i + 1}</span><div>${ed("p", x.title, 'class="pt-t"')}${ed("p", x.text, 'class="pt-d"')}${x.soWhat ? ed("p", x.soWhat, 'class="pt-w"') : ""}</div></div>`).join("")}</div>
+<div><div class="sec"><span class="sec-t">Priorities to address</span></div>${draft.priorities.map((x, i) => `<div class="pt"><span class="pt-n" style="background:${INK};color:#FFFFFF">${i + 1}</span><div>${ed("p", x.title, 'class="pt-t"')}${ed("p", x.text, 'class="pt-d"')}${x.soWhat ? ed("p", x.soWhat, 'class="pt-w"') : ""}</div></div>`).join("")}</div>
 </div>
 <div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Out of 100</span></div>
-${bars((input.lenses || []).map((l) => ({ label: l.name, value: l.score, strong: true })), { w: 470 })}
-${input.benchmark ? `<div style="background:${SAND};padding:14px 18px;margin-top:6px;display:flex;gap:28px;align-items:center"><div><span class="lbl" style="color:${SLATE}">Against your sector</span><p style="font-size:30px;font-weight:600;letter-spacing:-0.02em;line-height:1.1">${input.overall - input.benchmark.avg > 0 ? "+" : ""}${input.overall - input.benchmark.avg}</p></div><p style="font-size:12px;line-height:1.5;max-width:520px">${brand} scores ${input.overall} against a ${esc2(input.benchmark.label.toLowerCase())} of ${input.benchmark.avg}${input.benchmark.count ? `, across ${input.benchmark.count} assessed brands` : ""}.</p></div>` : ""}`);
+<div class="g4">${(input.lenses || []).map((l) => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc2(l.name)}</span><span class="lens-n">${l.score}</span></div><span class="att-b"><span style="width:${l.score}%"></span></span><span class="lens-d">${esc2((FOUNDATIONS.find((f) => f[0] === l.name) || [])[1] || "")}</span></div>`).join("")}</div>
+${draft.opportunity ? `<div class="tx-sky" style="background-color:${INK};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start"><span class="lbl" style="color:${LIME};padding-top:4px">The biggest opportunity</span>${ed("p", draft.opportunity, 'style="font-size:17px;line-height:1.4;font-weight:500"')}</div>` : ""}`);
   const outside = page(6, "The view from outside", `
-<span class="lbl" style="color:${SLATE}">The view from outside</span>
+<div class="ph"><span class="lbl" style="color:${SLATE}">The view from outside</span>
 <h1 class="h1">How you show up beyond your own channels.</h1>
-${draft.outside ? ed("p", draft.outside, 'class="lede"') : '<p class="lede">What buyers, search engines and AI engines see when they look for you or your category.</p>'}
-${tiles.length ? `<div class="tiles">${tiles.map((t) => `<div class="tile"><span class="lbl" style="color:${SLATE}">${esc2(t.k)}</span><div style="display:flex;align-items:baseline;gap:6px"><span class="tile-f">${esc2(t.fig)}</span>${t.suffix ? `<span style="font-size:13px;color:${SLATE}">${esc2(t.suffix)}</span>` : ""}</div><p class="tile-l">${esc2(t.lede)}</p>${t.body}</div>`).join("")}</div>` : `<div class="tile" style="margin-top:8px"><p class="tile-l">The outside-in reads were not run for this assessment.</p></div>`}`);
+${draft.outside ? ed("p", draft.outside, 'class="lede"') : '<p class="lede">What buyers, search engines and AI engines see when they look for you or your category.</p>'}</div>
+${tiles.length ? `<div class="tiles">${tiles.map((t) => `<div class="tile"><span class="lbl" style="color:${SLATE}">${esc2(t.k)}</span><div style="display:flex;align-items:baseline;gap:6px"><span class="tile-f">${esc2(t.fig)}</span>${t.suffix ? `<span style="font-size:13px;color:${SLATE}">${esc2(t.suffix)}</span>` : ""}</div><p class="tile-l">${esc2(t.lede)}</p>${t.body}</div>`).join("")}</div>` : `<div class="tile" style="margin-top:8px"><p class="tile-l">The outside-in reads were not run for this assessment.</p></div>`}
+${draft.implications.length ? `<div style="background:${SAND};padding:16px 20px;display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${SLATE}">What this means for you</span>${draft.implications.map((x, i) => `<div style="display:flex;gap:12px;align-items:baseline"><span style="font-size:15px;font-weight:600">${i + 1}</span>${ed("p", x, 'style="font-size:12.5px;line-height:1.45"')}</div>`).join("")}</div>` : ""}`);
   const recs = page(7, "What to do next", `
-<span class="lbl" style="color:${SLATE}">Where marketing would move the score</span>
-<h1 class="h1">What to do next.</h1>
-<div class="g2">${draft.recommendations.map((r, i) => `<div class="rec"><span class="rec-n">${String(i + 1).padStart(2, "0")}</span>${ed("p", r.title, 'class="rec-t"')}${r.attributes.length ? `<span class="tag">${esc2(r.attributes.join(" \xB7 "))}</span>` : ""}${ed("p", r.text, 'class="rec-d"')}</div>`).join("")}</div>
+<div class="ph"><span class="lbl" style="color:${SLATE}">Where marketing would move the score</span>
+<h1 class="h1">What to do next.</h1></div>
+<div class="g2">${draft.recommendations.map((r, i) => `<div class="rec"><span class="rec-n">${String(i + 1).padStart(2, "0")}</span>${ed("p", r.title, 'class="rec-t"')}${r.attributes.length ? `<span class="tag">${esc2(r.attributes.join(" \xB7 "))}</span>` : ""}${ed("p", r.text, 'class="rec-d"')}${r.firstStep ? `<p class="rec-f"><b>First step:</b> <span contenteditable="true">${esc2(r.firstStep)}</span></p>` : ""}</div>`).join("")}</div>
+<div class="sec"><span class="sec-t">A roadmap</span><span class="sec-m">How the work would unfold</span></div>
+<div class="g3">${draft.roadmap.map((x, i) => `<div style="border-top:4px solid ${i === 0 ? LIME : INK};padding-top:9px;display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${SLATE}">${esc2(x.when)}</span>${ed("p", x.title, 'style="font-size:14px;font-weight:600"')}${ed("p", x.text, 'style="font-size:11px;line-height:1.42"')}</div>`).join("")}</div>
 <div class="tx-teal" style="background-color:#24474A;color:#FFFFFF;padding:22px 24px;display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:6px">
 <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${LIME}">HOWL by Antenna</span><p style="font-size:18px;line-height:1.3;font-weight:600">Most brands have more to say than the world has heard.</p><p style="font-size:11.5px;line-height:1.5;color:rgba(255,255,255,0.85)">HOWL is Antenna Group's sub-brand for bold earned creative: ideas built on what you actually do, designed to make journalists, creators and communities want to talk about you.</p></div>
 <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:${LIME}">Next: we go deeper</span>${ed("p", draft.nextSteps, 'style="font-size:13px;line-height:1.5"')}</div>
 </div>`);
   const caps = page(8, "About Antenna Group", `
-<span class="lbl" style="color:${SLATE}">Antenna capabilities</span>
+<div class="ph"><span class="lbl" style="color:${SLATE}">Antenna capabilities</span>
 <h1 class="h1">We can work right across the marketing mix.</h1>
-<p class="lede">One integrated strategy informs the whole mix. Brand sets the story, strategic comms and earned media build credibility, creative and content extend reach, and demand generation and measurement tie the work to results.</p>
+<p class="lede">One integrated strategy informs the whole mix. Brand sets the story, strategic comms and earned media build credibility, creative and content extend reach, and demand generation and measurement tie the work to results.</p></div>
 <div class="sec"><span class="sec-t">How we work</span></div>
 <div class="g4">${HOW_WE_WORK.map(([t, d], i) => `<div style="border-top:4px solid ${i === 0 ? LIME : INK};padding-top:10px;display:flex;flex-direction:column;gap:5px"><span style="font-size:14px;font-weight:600"><span style="font-size:22px;letter-spacing:-0.02em;margin-right:8px">${i + 1}</span>${esc2(t)}.</span><span style="font-size:10.5px;line-height:1.4">${esc2(d)}</span></div>`).join("")}</div>
+<div class="sec"><span class="sec-t">Where we work</span><span class="sec-m">Integrated marketing and communications</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">${SECTORS.map((x) => `<span style="background:${SAND};padding:6px 12px;font-size:12px;font-weight:600">${esc2(x)}</span>`).join("")}</div>
 <div class="cap"><div class="cap-r cap-h"><div class="lbl">Capability</div><div class="lbl">Approach</div></div>${CAPABILITIES.map(([t, d]) => `<div class="cap-r"><div><b>${esc2(t)}</b></div><div>${esc2(d)}</div></div>`).join("")}</div>`);
   const back = `<section class="pg" style="background:${LIME}">
 <div style="position:absolute;left:48px;right:48px;top:40px;display:flex;justify-content:space-between;align-items:center">${LOGO(30)}<span class="lbl">antennagroup.com</span></div>
@@ -100191,8 +100229,9 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .tx-teal{background-image:url('${A2("texture-teal.jpg")}');background-size:cover;background-position:center}
 .hd{height:64px;flex-shrink:0;margin:0 48px;border-bottom:1px solid ${HAIR};display:flex;align-items:center;justify-content:space-between}
 .hd-r{display:flex;align-items:center;gap:10px}.vr{width:1px;height:14px;background:${HAIR}}
-.bd{flex:1;min-height:0;overflow:hidden;padding:20px 48px 0;display:flex;flex-direction:column;gap:12px}
+.bd{flex:1;min-height:0;overflow:hidden;padding:20px 48px 0}.bdi{display:flex;flex-direction:column;gap:12px}
 .ft{height:48px;flex-shrink:0;margin:0 48px;border-top:1px solid ${HAIR};display:flex;justify-content:space-between;align-items:center;font-size:10px;color:${SLATE}}.ft-n{font-weight:600;color:${INK}}
+.ph{display:flex;flex-direction:column;gap:12px}.bars{display:flex;flex-direction:column;gap:4px}
 .h1{font-size:34px;line-height:1.06;font-weight:600;letter-spacing:-0.025em}
 .lede{font-size:14px;line-height:1.45;font-weight:300;max-width:720px}
 .sec{display:flex;align-items:baseline;justify-content:space-between;border-top:2px solid ${INK};padding-top:10px;margin-top:4px}.sec-t{font-size:15px;font-weight:600;letter-spacing:-0.01em}.sec-m{font-size:11px;color:${SLATE}}
@@ -100200,19 +100239,54 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .fnd{border-top:4px solid ${LIME};padding-top:9px;display:flex;flex-direction:column;gap:4px}.fnd-t{font-size:15px;font-weight:600}.fnd-d{font-size:11px;line-height:1.4}
 .att0{border-top:1px solid ${HAIR};padding-top:7px;display:flex;flex-direction:column;gap:2px}.att0-t{font-size:13px;font-weight:600}.att0-d{font-size:10.5px;color:${SLATE}}
 .proof{background-color:${INK};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:6px}.proof>div{display:flex;flex-direction:column;gap:4px;border-top:3px solid ${LIME};padding-top:8px}.proof-n{font-size:40px;font-weight:600;letter-spacing:-0.03em;line-height:1}.proof-l{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.8)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 20px}
+.stg{border-top:1px solid ${HAIR};padding-top:7px;display:flex;flex-direction:column;gap:2px}.stg.on{border-top:3px solid ${LIME}}.stg-t{font-size:13px;font-weight:600}.stg-r{font-size:10px;font-weight:600;color:${SLATE}}.stg-d{font-size:11px;line-height:1.4}
+.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.glance>div{border-top:2px solid ${INK};padding-top:9px;display:flex;flex-direction:column;gap:3px}.gl-f{font-size:21px;font-weight:600;letter-spacing:-0.015em}.gl-f b{font-weight:600;background:${LIME};padding:0 5px}.gl-d{font-size:11px;color:${SLATE}}
+.att-m{font-size:10.5px;line-height:1.4;color:${SLATE}}.att-m b{color:${INK};font-weight:600}
+.lens{display:flex;flex-direction:column;gap:6px;border-top:1px solid ${HAIR};padding-top:9px}.lens-t{font-size:14px;font-weight:600}.lens-n{font-size:30px;font-weight:600;letter-spacing:-0.02em;line-height:1}.lens-d{font-size:11px;line-height:1.4;color:${SLATE}}
+.pt-w{font-size:11px;line-height:1.4;font-style:italic;color:${SLATE};margin-top:3px}
+.rec-f{font-size:11px;line-height:1.4;color:${SLATE}}.rec-f b{color:${INK};font-weight:600}
 .mat{display:flex;gap:4px}.mat-s{display:flex;flex-direction:column;gap:2px;padding:7px 8px;font-size:9.5px;font-weight:600;line-height:1.2}.mat-s span+span{font-weight:400}
 .att{display:flex;flex-direction:column;gap:4px;border-top:1px solid ${HAIR};padding-top:9px}.att-h{display:flex;justify-content:space-between;align-items:baseline}.att-t{font-size:15px;font-weight:600}.att-n{font-size:22px;font-weight:600;line-height:1}.att-s{font-size:9.5px;font-weight:600;color:${SLATE};letter-spacing:0.02em}.att-b{height:5px;background:#ECEBE7;position:relative}.att-b span{position:absolute;left:0;top:0;bottom:0;background:${INK}}.att-d{font-size:11px;line-height:1.42}
 .bar{display:flex;align-items:center;gap:12px;font-size:11.5px;min-height:20px}.bar-l{width:150px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar-l.b{font-weight:600}.bar-t{height:7px;background:#ECEBE7;position:relative;flex:none}.bar-t span{position:absolute;left:0;top:0;bottom:0}.bar-v{font-weight:600;width:42px}.bar-n{font-size:10px;color:${SLATE}}
 .pt{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid ${HAIR}}.pt-n{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}.pt-t{font-size:13.5px;font-weight:600;line-height:1.25;margin-bottom:3px}.pt-d{font-size:11.5px;line-height:1.45}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}.tile{border-top:2px solid ${INK};padding-top:9px;display:flex;flex-direction:column;gap:5px}.tile-f{font-size:34px;font-weight:600;letter-spacing:-0.025em;line-height:1}.tile-l{font-size:11px;line-height:1.42;color:${SLATE}}.tile-li{font-size:11px;line-height:1.4}.tiles .bar-l{width:110px}
 .rec{display:flex;flex-direction:column;gap:6px;border-top:1px solid ${HAIR};padding-top:10px}.rec-n{font-size:26px;font-weight:600;letter-spacing:-0.02em;line-height:1}.rec-t{font-size:15px;font-weight:600}.rec-d{font-size:11.5px;line-height:1.45}.tag{align-self:flex-start;background:${LIME};padding:1px 6px;font-size:8.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase}
-.cap{display:flex;flex-direction:column;font-size:10.5px;line-height:1.4;margin-top:4px}.cap-r{display:grid;grid-template-columns:200px minmax(0,1fr);border-bottom:1px solid ${HAIR}}.cap-r>div{padding:5px 14px}.cap-r>div:first-child{background:${SAND}}.cap-h{border-bottom:2px solid ${INK}}.cap-h .lbl{color:${SLATE}}
+.cap{display:flex;flex-direction:column;font-size:10.5px;line-height:1.4;margin-top:4px}.cap-r{display:grid;grid-template-columns:200px minmax(0,1fr);border-bottom:1px solid ${HAIR}}.cap-r>div{padding:7px 14px}.cap-r>div:first-child{background:${SAND}}.cap-h{border-bottom:2px solid ${INK}}.cap-h .lbl{color:${SLATE}}
 [contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
 .bar-top{position:sticky;top:0;z-index:5;background:${INK};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK};border:0;padding:8px 14px;cursor:pointer}
 @media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
 </style></head><body>
 <div class="bar-top"><span>Report draft for ${brand}: ${DRAFT_PAGES} pages. Click any text to edit it, then save as PDF.</span><button type="button" onclick="window.print()">Save as PDF</button></div>
 ${cover}${compass}${score}${attrs}${found}${outside}${recs}${caps}${back}
+<script>
+// Balance each page: spare space is shared between its sections, up to a
+// limit, rather than left at the foot; a page that runs over (after an edit)
+// is scaled down a little until it fits.
+(function () {
+  function balance() {
+    document.querySelectorAll('.bd').forEach(function (bd) {
+      var bdi = bd.firstElementChild;
+      var kids = Array.prototype.slice.call(bdi.children);
+      bdi.style.zoom = ''; bdi.style.width = '';
+      kids.forEach(function (c) { c.style.marginTop = ''; });
+      var avail = bd.clientHeight - 20 - 16;
+      // A heading stays with what follows it: space opens only before a
+      // section, never between a heading and its content.
+      var slots = kids.filter(function (c, i) { return i > 0 && !kids[i - 1].classList.contains('sec'); });
+      var room = avail - bdi.scrollHeight;
+      if (room > 0 && slots.length) {
+        var extra = Math.min(44, room / slots.length);
+        slots.forEach(function (c) { c.style.marginTop = extra + 'px'; });
+      }
+      var k = 1;
+      while (bdi.scrollHeight * k > avail + 1 && k > 0.84) { k -= 0.02; bdi.style.zoom = k; bdi.style.width = (100 / k) + '%'; }
+    });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(balance); else window.addEventListener('load', balance);
+  document.addEventListener('input', function () { clearTimeout(window.__bal); window.__bal = setTimeout(balance, 400); });
+})();
+</script>
 </body></html>`;
 }
 
@@ -105247,7 +105321,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.8.0";
+var APP_VERSION = "5.8.1";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));

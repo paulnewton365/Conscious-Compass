@@ -20,7 +20,8 @@ test('the prompt carries the whole assessment and asks for a fixed shape', () =>
   const p = draftPrompt(input);
   ['REPORT_HEADLINE', 'REPORT_CONCLUSION', 'FINDING_AWAKE', 'ACTION_COGENT', 'WEBSITE_READOUT', 'OUTSIDE_TEXT', 'REC_TITLE', 'Sector average 48'].forEach(x => assert.ok(p.includes(x), x));
   assert.match(p, /No em dashes or en dashes/);
-  assert.match(p, /Exactly 3 strengths, 3 priorities and 4 recommendations/);
+  assert.match(p, /Exactly 3 strengths, 3 priorities, 3 implications, 4 recommendations and 3 roadmap phases/);
+  assert.match(p, /may be a prospect or a client/);
 });
 
 test('the draft is clipped to its slots, and falls back to the report when Claude gives nothing', () => {
@@ -28,11 +29,11 @@ test('the draft is clipped to its slots, and falls back to the report when Claud
   const d = normalizeDraft(JSON.stringify({ headline: long, summary: 'A — dash.', attributes: { AWAKE: long }, recommendations: [{ title: 'Fix search', attributes: ['cogent', 'Nonsense'], text: 'Do it.' }] }), input);
   assert.ok(d.headline.length <= 133);
   assert.ok(!/[—–]/.test(d.summary));
-  assert.ok(d.attributes.AWAKE.length <= 123);
+  assert.ok(d.attributes.AWAKE.drives.length <= 123);
   assert.deepEqual(d.recommendations[0].attributes, ['Cogent']);
   const empty = normalizeDraft('not json', input);
   assert.equal(empty.headline, 'REPORT_HEADLINE');
-  assert.equal(empty.attributes.COGENT, 'FINDING_COGENT');
+  assert.equal(empty.attributes.COGENT.drives, 'FINDING_COGENT');
   assert.equal(empty.strengths.length, 3);
   assert.equal(empty.priorities.length, 3);
   assert.equal(empty.recommendations[0].title, 'REC_TITLE');
@@ -67,4 +68,25 @@ test('the report page offers the draft next to the Word document', () => {
   assert.ok(app.includes('data-field="report-draft"'));
   assert.ok(app.includes("const win = window.open('', '_blank');"), 'the tab opens on the click');
   assert.ok(app.includes('draftHtml({ input, draft, origin: window.location.origin'));
+});
+
+test('v5.8.1: the more useful fields, with fallbacks so every page still fills', () => {
+  const d = normalizeDraft(JSON.stringify({
+    attributes: { AWAKE: { drives: 'DRIVES', move: 'MOVE' }, AWARE: 'A plain string still works.' },
+    strengths: [{ title: 'S', text: 'T', soWhat: 'SO_WHAT' }],
+    opportunity: 'THE_OPPORTUNITY', implications: ['I1', 'I2', 'I3', 'I4'],
+    recommendations: [{ title: 'R', text: 'T', firstStep: 'FIRST_STEP', attributes: ['Aware'] }],
+    roadmap: [{ when: 'First 30 days', title: 'One', text: 'x' }],
+  }), input);
+  assert.deepEqual(d.attributes.AWAKE, { drives: 'DRIVES', move: 'MOVE' });
+  assert.equal(d.attributes.AWARE.drives, 'A plain string still works.');
+  assert.equal(d.attributes.COGENT.move, 'ACTION_COGENT', 'the report\'s action stands in');
+  assert.equal(d.strengths[0].soWhat, 'SO_WHAT');
+  assert.equal(d.implications.length, 3);
+  assert.equal(d.recommendations[0].firstStep, 'FIRST_STEP');
+  assert.equal(d.roadmap.length, 3, 'a short roadmap falls back to three phases');
+  const html = draftHtml({ input, draft: d, origin: 'https://compass.test' });
+  ['THE_OPPORTUNITY', 'SO_WHAT', 'FIRST_STEP', 'MOVE', 'What the scores mean', 'Strongest attribute', 'Biggest gap', 'A roadmap', 'What this means for you', 'Where we work'].forEach(x => assert.ok(html.includes(x), x));
+  assert.match(html, /function balance\(\)/, 'the page balance runs in the draft');
+  assert.ok(!/[—–]/.test(html));
 });
