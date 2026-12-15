@@ -461,3 +461,54 @@ ${cover}${compass}${score}${attrs}${found}${outside}${recs}${caps}${back}
 </script>
 </body></html>`;
 }
+
+// v5.9.1: the page the new tab shows while the draft is written. A moving
+// ring, a running clock and a line that changes as the stages pass, so a
+// minute of waiting never looks like a frozen app. The script stops itself
+// once the draft (or an error) replaces the page.
+export const WAIT_STEPS = [
+  [0, 'Reading the full report'],
+  [8, 'Weighing the scores and the evidence'],
+  [20, 'Writing the summary and the attribute pages'],
+  [38, 'Writing the view from outside and the recommendations'],
+  [55, 'Laying out the pages'],
+  [80, 'Taking a little longer than usual. Still working'],
+  [150, 'Still working. Long reports can take up to three minutes'],
+];
+export function draftWaitingHtml() {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Writing the report draft</title>
+<style>
+  html,body{margin:0;height:100%;background:#0E161D;color:#EDEFF0;font-family:Inter,system-ui,sans-serif}
+  .w{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:40px;box-sizing:border-box}
+  .ring{width:56px;height:56px;border-radius:50%;border:3px solid rgba(237,239,240,.15);border-top-color:#5FD1C4;animation:spin 1s linear infinite}
+  h1{font-size:22px;font-weight:600;margin:0}
+  #step{font-size:15px;color:#B9C2C8;min-height:1.4em;transition:opacity .3s}
+  .bar{width:280px;height:4px;border-radius:2px;background:rgba(237,239,240,.12);overflow:hidden}
+  #fill{height:100%;width:0;background:#5FD1C4;border-radius:2px;transition:width 1s linear}
+  #clock{font-variant-numeric:tabular-nums;font-size:13px;color:#8A959C}
+  .note{font-size:12px;color:#8A959C;max-width:340px;line-height:1.5}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.ring{animation-duration:3s}}
+</style></head><body><div class="w" id="wait">
+  <div class="ring" aria-hidden="true"></div>
+  <h1>Writing the report draft</h1>
+  <div id="step" role="status" aria-live="polite">${WAIT_STEPS[0][1]}</div>
+  <div class="bar"><div id="fill"></div></div>
+  <div id="clock">0:00</div>
+  <div class="note">This usually takes about a minute. Keep this tab open; the draft appears here by itself.</div>
+</div>
+<script>
+  (function(){
+    var steps=${JSON.stringify(WAIT_STEPS)}, t0=Date.now(), last='';
+    var id=setInterval(function(){
+      var step=document.getElementById('step'), fill=document.getElementById('fill'), clock=document.getElementById('clock');
+      if(!step||!fill||!clock){clearInterval(id);return;}
+      var s=Math.floor((Date.now()-t0)/1000), line=steps[0][1];
+      for(var i=0;i<steps.length;i++){if(s>=steps[i][0])line=steps[i][1];}
+      if(line!==last){step.textContent=line+(s>=80?'.':'\\u2026');last=line;}
+      clock.textContent=Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);
+      fill.style.width=Math.min(95,100*(1-Math.exp(-s/45)))+'%';
+    },1000);
+  })();
+</script></body></html>`;
+}

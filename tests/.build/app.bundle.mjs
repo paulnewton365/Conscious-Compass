@@ -100708,6 +100708,52 @@ ${cover}${compass}${score}${attrs}${found}${outside}${recs}${caps}${back}
 </script>
 </body></html>`;
 }
+var WAIT_STEPS = [
+  [0, "Reading the full report"],
+  [8, "Weighing the scores and the evidence"],
+  [20, "Writing the summary and the attribute pages"],
+  [38, "Writing the view from outside and the recommendations"],
+  [55, "Laying out the pages"],
+  [80, "Taking a little longer than usual. Still working"],
+  [150, "Still working. Long reports can take up to three minutes"]
+];
+function draftWaitingHtml() {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Writing the report draft</title>
+<style>
+  html,body{margin:0;height:100%;background:#0E161D;color:#EDEFF0;font-family:Inter,system-ui,sans-serif}
+  .w{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:40px;box-sizing:border-box}
+  .ring{width:56px;height:56px;border-radius:50%;border:3px solid rgba(237,239,240,.15);border-top-color:#5FD1C4;animation:spin 1s linear infinite}
+  h1{font-size:22px;font-weight:600;margin:0}
+  #step{font-size:15px;color:#B9C2C8;min-height:1.4em;transition:opacity .3s}
+  .bar{width:280px;height:4px;border-radius:2px;background:rgba(237,239,240,.12);overflow:hidden}
+  #fill{height:100%;width:0;background:#5FD1C4;border-radius:2px;transition:width 1s linear}
+  #clock{font-variant-numeric:tabular-nums;font-size:13px;color:#8A959C}
+  .note{font-size:12px;color:#8A959C;max-width:340px;line-height:1.5}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.ring{animation-duration:3s}}
+</style></head><body><div class="w" id="wait">
+  <div class="ring" aria-hidden="true"></div>
+  <h1>Writing the report draft</h1>
+  <div id="step" role="status" aria-live="polite">${WAIT_STEPS[0][1]}</div>
+  <div class="bar"><div id="fill"></div></div>
+  <div id="clock">0:00</div>
+  <div class="note">This usually takes about a minute. Keep this tab open; the draft appears here by itself.</div>
+</div>
+<script>
+  (function(){
+    var steps=${JSON.stringify(WAIT_STEPS)}, t0=Date.now(), last='';
+    var id=setInterval(function(){
+      var step=document.getElementById('step'), fill=document.getElementById('fill'), clock=document.getElementById('clock');
+      if(!step||!fill||!clock){clearInterval(id);return;}
+      var s=Math.floor((Date.now()-t0)/1000), line=steps[0][1];
+      for(var i=0;i<steps.length;i++){if(s>=steps[i][0])line=steps[i][1];}
+      if(line!==last){step.textContent=line+(s>=80?'.':'\\u2026');last=line;}
+      clock.textContent=Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);
+      fill.style.width=Math.min(95,100*(1-Math.exp(-s/45)))+'%';
+    },1000);
+  })();
+</script></body></html>`;
+}
 
 // src/lib/readSections.js
 init_outsideIn();
@@ -105740,7 +105786,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.8.1";
+var APP_VERSION = "5.9.1";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -114498,7 +114544,8 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
       alert("Your browser blocked the new tab. Allow pop-ups for this site and try again.");
       return;
     }
-    win.document.write('<!doctype html><title>Report draft</title><body style="font-family:sans-serif;padding:40px;color:#0E161D">Writing the report draft. This takes about a minute.</body>');
+    win.document.write(draftWaitingHtml());
+    win.document.close();
     setDrafting(true);
     try {
       const lensData = (() => {
@@ -114544,7 +114591,8 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
       win.document.write(draftHtml({ input, draft, origin: window.location.origin, assessor: profile?.full_name || null }));
       win.document.close();
     } catch (e) {
-      win.document.body.textContent = `The report draft could not be made: ${e.message}`;
+      win.document.body.innerHTML = '<div style="font-family:Inter,system-ui,sans-serif;padding:60px 40px;max-width:520px;margin:0 auto;color:#EDEFF0"><h1 style="font-size:20px">The report draft could not be made</h1><p id="err" style="color:#B9C2C8;line-height:1.5"></p><p style="color:#8A959C;font-size:13px">Close this tab and try Report draft again.</p></div>';
+      win.document.getElementById("err").textContent = e.message;
     } finally {
       setDrafting(false);
     }

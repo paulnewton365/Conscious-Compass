@@ -8,7 +8,7 @@ import { runAccuracy, teaserAccuracy, accuracyText, accuracyPromptBlock, KIND_WO
 import { auditPromptBlock, auditText, MAX_PAGES, COPY_KIND_WORDS, scoreWord, clientCopyAudit } from './lib/copyAudit.js';
 import { discoverSite, startCopyAudit, waitForCopyAudit } from './lib/copyAuditClient.js';
 import { copyAuditDocument } from './lib/copyAuditDocx.js';
-import { draftPrompt, normalizeDraft, draftHtml } from './lib/reportDraft.js';
+import { draftPrompt, normalizeDraft, draftHtml, draftWaitingHtml } from './lib/reportDraft.js';
 import { readSections, readSectionItemsDocx } from './lib/readSections.js';
 import { teaserChatGPT } from './lib/chatgptView.js';
 import { runReadiness, runTimeline, suggestQuestions, runCategory, teaserCategory, teaserReadiness, teaserTimeline } from './lib/outsideInClient.js';
@@ -33,7 +33,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.9.0';
+const APP_VERSION = '5.9.1';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -8675,7 +8675,8 @@ Return the complete revised readout as prose. No preamble, no notes about what y
     // The tab opens on the click itself, so a popup blocker lets it through.
     const win = window.open('', '_blank');
     if (!win) { alert('Your browser blocked the new tab. Allow pop-ups for this site and try again.'); return; }
-    win.document.write('<!doctype html><title>Report draft</title><body style="font-family:sans-serif;padding:40px;color:#0E161D">Writing the report draft. This takes about a minute.</body>');
+    win.document.write(draftWaitingHtml());
+    win.document.close();
     setDrafting(true);
     try {
       const lensData = (() => { try { const t = computeTrustLenses(scores); return t ? [...t.rows, t.foundation].map(l => ({ name: l.name, score: l.score })) : []; } catch { return []; } })();
@@ -8702,7 +8703,8 @@ Return the complete revised readout as prose. No preamble, no notes about what y
       win.document.write(draftHtml({ input, draft, origin: window.location.origin, assessor: profile?.full_name || null }));
       win.document.close();
     } catch (e) {
-      win.document.body.textContent = `The report draft could not be made: ${e.message}`;
+      win.document.body.innerHTML = '<div style="font-family:Inter,system-ui,sans-serif;padding:60px 40px;max-width:520px;margin:0 auto;color:#EDEFF0"><h1 style="font-size:20px">The report draft could not be made</h1><p id="err" style="color:#B9C2C8;line-height:1.5"></p><p style="color:#8A959C;font-size:13px">Close this tab and try Report draft again.</p></div>';
+        win.document.getElementById('err').textContent = e.message;
     } finally {
       setDrafting(false);
     }

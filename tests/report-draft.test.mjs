@@ -90,3 +90,13 @@ test('v5.8.1: the more useful fields, with fallbacks so every page still fills',
   assert.match(html, /function balance\(\)/, 'the page balance runs in the draft');
   assert.ok(!/[—–]/.test(html));
 });
+
+test('v5.9.1: the waiting tab shows live progress so it never looks frozen', async () => {
+  const { draftWaitingHtml, WAIT_STEPS } = await import('../src/lib/reportDraft.js');
+  const html = draftWaitingHtml();
+  ['class="ring"', 'id="clock"', 'id="fill"', 'aria-live="polite"', 'clearInterval', 'Keep this tab open'].forEach(x => assert.ok(html.includes(x), x));
+  assert.ok(WAIT_STEPS.every((s, i) => i === 0 || s[0] > WAIT_STEPS[i - 1][0]), 'stages in order');
+  assert.ok(!/[—–]/.test(html));
+  const app = (await import('node:fs')).readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.ok(app.includes('win.document.write(draftWaitingHtml());'));
+});
