@@ -2272,3 +2272,28 @@ button { font: inherit; color: inherit; }
 .dc-ca-ext { background: var(--cc-sand, #EFEDE9); padding: 14px 16px; }
 .dc-ca-ext p { margin: 6px 0 0; }
 @media (max-width: 640px) { .dc-ca-scores li { grid-template-columns: minmax(0, 1fr) 60px 24px; } .dc-ca-w { display: none; } }
+
+/* The Impact Voice Index (v5.11.0) */
+.dc-iv-flag { color: var(--cc-ink); font-weight: 600; }
+.dc-iv-found { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.dc-iv-found > div { display: grid; gap: 4px; }
+.dc-iv-found b { font-size: 22px; }
+.dc-iv-tests { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.dc-iv-tests li { display: grid; grid-template-columns: minmax(0, 220px) minmax(60px, 1fr) 32px 120px; gap: 4px 12px; align-items: center; font-size: var(--cc-fs-meta); }
+.dc-iv-tn { display: flex; flex-direction: column; }
+.dc-iv-tests li > b { text-align: right; }
+.dc-iv-lv { font-size: 12px; font-weight: 600; }
+.dc-iv-lv.is-good { color: var(--cc-pos); }
+.dc-iv-lv.is-strong { color: var(--cc-ink); }
+.dc-iv-ms { grid-column: 1 / -1; color: var(--cc-muted); font-size: 12px; }
+.dc-iv-adj { margin-top: 12px; }
+.dc-iv-split { display: flex; margin: 8px 0; font-size: 12px; font-weight: 600; }
+.dc-iv-split span { padding: 6px 8px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dc-iv-split span:first-child { background: var(--cc-pos); color: #fff; }
+.dc-iv-split span:last-child { background: var(--cc-sand, #EFEDE9); }
+.dc-iv-q { display: block; margin: 4px 0 0 12px; font-style: italic; color: var(--cc-ink); }
+.dc-iv-q.is-brake { color: var(--cc-muted); }
+.dc-iv-ladder { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.dc-iv-ladder li { padding: 4px 10px; font-size: 12px; background: var(--cc-sand, #EFEDE9); color: var(--cc-muted); }
+.dc-iv-ladder li.is-on { background: var(--cc-ink); color: #fff; }
+@media (max-width: 720px) { .dc-iv-found { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dc-iv-tests li { grid-template-columns: minmax(0, 1fr) 60px 32px; } .dc-iv-lv { display: none; } }

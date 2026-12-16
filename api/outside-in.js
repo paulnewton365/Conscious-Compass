@@ -153,6 +153,20 @@ export async function wayback(url, { years = [3, 2, 1, 0], fetchImpl = fetch, no
   return { points, url: origin, notes };
 }
 
+// ── Google News for a brand between two dates (v5.11.0, the Impact Voice
+// Index): up to 100 articles, for the impact share by year and the outlets.
+const usDay = (d) => `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
+export async function newsBetween(q, { fromDays, toDays = 0, key = process.env.SERPAPI_API_KEY, fetchImpl = fetch, now = new Date() } = {}) {
+  if (!key) return { error: 'SERPAPI_API_KEY is not set.', notConfigured: true };
+  const from = new Date(now.getTime() - fromDays * 86400000), to = new Date(now.getTime() - toDays * 86400000);
+  const qs = new URLSearchParams({ engine: 'google', tbm: 'nws', q, gl: 'us', hl: 'en', num: '100', tbs: `cdr:1,cd_min:${usDay(from)},cd_max:${usDay(to)}`, api_key: key });
+  const r = await withTimeout(fetchImpl, `https://serpapi.com/search.json?${qs}`, {}, 45000);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok || body.error) return { error: body.error || `SerpApi said HTTP ${r.status}` };
+  const items = (Array.isArray(body.news_results) ? body.news_results : []).map(x => ({ title: clip(x.title, 240), snippet: clip(x.snippet, 300), source: clip(typeof x.source === 'string' ? x.source : x.source?.name, 80), link: clip(x.link, 500), date: clip(x.date, 40) })).filter(x => x.title);
+  return { items };
+}
+
 // ── Google page one and the AI Overview, per question ──
 export async function serp(questions, { key, fetchImpl = fetch, gl = 'us', hl = 'en' }) {
   const one = async (q) => {
@@ -348,6 +362,13 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
       const qs = (Array.isArray(b.questions) ? b.questions : []).map(q => clip(q, 200)).filter(Boolean).slice(0, 12);
       if (!qs.length) return res.status(400).json({ error: 'No questions.' });
       return res.status(200).json({ results: await serp(qs, { key, fetchImpl, gl: b.gl || 'us', hl: b.hl || 'en' }) });
+    }
+    if (check === 'news') {
+      const q = clip(b.q, 200);
+      if (!q) return res.status(400).json({ error: 'No query.' });
+      const fromDays = Math.max(1, Math.min(1500, Number(b.fromDays) || 365)), toDays = Math.max(0, Math.min(fromDays - 1, Number(b.toDays) || 0));
+      const out = await newsBetween(q, { fromDays, toDays, fetchImpl });
+      return res.status(out.error ? (out.notConfigured ? 503 : 502) : 200).json(out);
     }
     if (check === 'answer') {
       const out = await answer(b.engine, clip(b.question, 300), { fetchImpl });

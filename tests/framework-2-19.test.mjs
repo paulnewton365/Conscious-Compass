@@ -10,7 +10,7 @@ import * as ac from '../src/lib/aiConvergence.js';
 const sc = Object.fromEntries(rubric.ATTRIBUTES.map((a, i) => [a.id, { score: 40 + i * 5 }]));
 
 test('the new lenses: Reputation, Trust and Relevance, each weighted to 100', () => {
-  assert.equal(rubric.FRAMEWORK_VERSION, '2.19');
+  assert.equal(rubric.FRAMEWORK_VERSION, '2.20');
   assert.deepEqual(rubric.TRUST_LENSES.map(l => l.id), ['reputation', 'trust', 'relevance']);
   rubric.TRUST_LENSES.forEach(l => assert.equal(Object.values(l.weights).reduce((a, b) => a + b, 0), 100, l.id));
   assert.deepEqual(rubric.TRUST_LENSES.find(l => l.id === 'relevance').weights, { AWARE: 25, AWAKE: 20, VISIONARY: 15, SENTIENT: 15, COGENT: 15, ATTENTIVE: 10 });

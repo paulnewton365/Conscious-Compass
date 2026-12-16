@@ -259,7 +259,7 @@ test('a campaign read returned by the model never moves a score, at any level', 
 
 test('results carry the method version; earlier results are recognised as outdated', () => {
   const r = finaliseTeaser(parseTeaserScoring(modelJson()));
-  assert.equal(TEASER_VERSION, '2.16', 'v5.6.0: AI accuracy and related searches');
+  assert.equal(TEASER_VERSION, '2.17', 'v5.11.0: the Impact Voice Index');
   assert.equal(r.teaserVersion, TEASER_VERSION);
   assert.equal(isCurrentMethod(r), true);
   assert.equal(isCurrentMethod({ ...r, teaserVersion: '1.0' }), false);
@@ -312,7 +312,7 @@ test('client payload is a whitelist: no context, evidence, author, history, basi
   const payload = makeTeaserClientPayload(sentinelRecord());
   const json = JSON.stringify(payload);
   SENTINELS.forEach(s => assert.ok(!json.includes(s), `${s} leaked into the client payload`));
-  assert.deepEqual(Object.keys(payload).sort(), ['brandName', 'frameworkVersion', 'fullAssessmentWouldResolve', 'headline', 'lensScores', 'overall', 'scoredAt', 'scores', 'stage', 'summary', 'thesis', 'thinRecord', 'websiteUrl', 'opportunity', 'services', 'lensEvidence', 'negativeTriggers', 'audienceQuestions', 'xPulse', 'chatgptView', 'outsideIn', 'channels'].sort());
+  assert.deepEqual(Object.keys(payload).sort(), ['brandName', 'frameworkVersion', 'fullAssessmentWouldResolve', 'headline', 'lensScores', 'overall', 'scoredAt', 'scores', 'stage', 'summary', 'thesis', 'thinRecord', 'websiteUrl', 'opportunity', 'services', 'lensEvidence', 'negativeTriggers', 'audienceQuestions', 'xPulse', 'chatgptView', 'outsideIn', 'channels', 'impactVoice'].sort());
   assert.equal(payload.audienceQuestions, null, 'no ideas, no section (v4.15.0)');
   assert.equal(payload.thesis, null, 'no thesis read on a general-audience teaser');
   ATTRIBUTES.forEach(a => assert.deepEqual(Object.keys(payload.scores[a.id]).sort(), ['confidence', 'rationale', 'score']));

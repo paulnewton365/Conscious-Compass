@@ -11,11 +11,22 @@
 import { requireUser } from './_auth.js';
 import { openaiText } from './outside-in.js';
 import { AUDIT_SCHEMA } from '../src/lib/copyAudit.js';
+import { IMPACT_SCHEMA } from '../src/lib/impactVoice.js';
+
+// The kinds of background job this runs: the copy audit (v5.9.0) and the
+// Impact Voice Index pass (v5.11.0). The index searches the web only in the
+// full assessment; the quick read's pass classifies what was gathered.
+export const JOBS = {
+  audit: { name: 'corporate_brand_audit', schema: AUDIT_SCHEMA, tokens: 40000, search: true },
+  impact: { name: 'impact_voice_index', schema: IMPACT_SCHEMA, tokens: 30000, search: false },
+  'impact-full': { name: 'impact_voice_index', schema: IMPACT_SCHEMA, tokens: 30000, search: true },
+};
 
 export const AUDIT_MODELS = (env = process.env) => [...new Set([env.OPENAI_AUDIT_MODEL, 'gpt-6.2-astra', env.OPENAI_MODEL, 'chat-latest'].filter(Boolean))];
 const refused = (status, body) => (status === 400 || status === 404) && /model|not supported|does not exist|unsupported|background/i.test(String(body?.error?.message || ''));
 
-export async function startAudit(brief, { fetchImpl = fetch, env = process.env } = {}) {
+export async function startAudit(brief, { fetchImpl = fetch, env = process.env, kind = 'audit' } = {}) {
+  const job = JOBS[kind] || JOBS.audit;
   const key = env.OPENAI_API_KEY;
   if (!key) return { error: 'OPENAI_API_KEY is not set.', notConfigured: true };
   let last = null;
@@ -25,9 +36,9 @@ export async function startAudit(brief, { fetchImpl = fetch, env = process.env }
       body: JSON.stringify({
         model, background: true, store: true,
         input: [{ role: 'user', content: brief }],
-        tools: [{ type: 'web_search' }],
-        text: { format: { type: 'json_schema', name: 'corporate_brand_audit', schema: AUDIT_SCHEMA, strict: true } },
-        max_output_tokens: 40000,
+        ...(job.search ? { tools: [{ type: 'web_search' }] } : {}),
+        text: { format: { type: 'json_schema', name: job.name, schema: job.schema, strict: true } },
+        max_output_tokens: job.tokens,
       }),
     });
     const body = await r.json().catch(() => ({}));
@@ -64,7 +75,7 @@ export default async function handler(req, res) {
     if (b.action === 'start') {
       const brief = String(b.brief || '');
       if (brief.length < 500) return res.status(400).json({ error: 'The brief is missing.' });
-      const out = await startAudit(brief.slice(0, 160000));
+      const out = await startAudit(brief.slice(0, 160000), { kind: JOBS[b.kind] ? b.kind : 'audit' });
       return res.status(out.notConfigured ? 503 : out.error ? (out.rateLimited ? 429 : 502) : 200).json(out);
     }
     if (b.action === 'status') {

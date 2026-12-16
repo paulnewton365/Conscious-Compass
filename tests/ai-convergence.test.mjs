@@ -10,7 +10,7 @@ const all = (n) => Object.fromEntries(ac.QUERY_POINTS.map(p => [p.id, n]));
 const es = (map) => ({ engines: Object.fromEntries(Object.entries(map).map(([k, scores]) => [k, { scores, discoverability: null, confused: false, headline: `${k} says x.` }])), notes: {} });
 
 test('framework 2.19; every attribute the questions map to exists', () => {
-  assert.equal(FRAMEWORK_VERSION, '2.19');
+  assert.equal(FRAMEWORK_VERSION, '2.20');
   const ids = ATTRIBUTES.map(a => a.id);
   ac.QUERY_POINTS.forEach(p => p.attrs.forEach(a => assert.ok(ids.includes(a), `${p.id} -> ${a}`)));
   assert.equal(ac.QUERY_POINTS.length, 9, 'the nine questions of the engine prompt');

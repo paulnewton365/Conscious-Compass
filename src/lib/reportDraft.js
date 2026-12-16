@@ -19,6 +19,7 @@ import { DEFAULT_CONTACT } from './draftContact.js';
 import { THESIS_TENETS, levelLabel } from '../data/thesis.js';
 import { AI_ENGINES } from './aiConvergence.js';
 import { COPY_KIND_WORDS } from './copyAudit.js';
+import { impactText, levelWord as ivLevel, AUDIENCE_WORDS as IV_AUDIENCE } from './impactVoice.js';
 
 export const DRAFT_PAGES = 9;
 const INK = '#0E161D', LIME = '#DDE22F', SLATE = '#475B64', SAND = '#EFEDE9', HAIR = '#D7D8DA', POS = '#2F6B55', AMBER = '#9A6A12';
@@ -66,6 +67,9 @@ ${AI_ENGINES.filter(e => a.aiAnswers?.[e.key]).map(e => `${e.name}: ${clip(a.aiA
 THE SUSTAINABILITY NARRATIVE
 ${a.sustainability?.present ? `${clip(a.sustainability.summary, 500)}${a.sustainability.verdict ? ` Verdict: ${a.sustainability.verdict.label}, ${a.sustainability.verdict.meaning}` : ''} Principles: ${THESIS_TENETS.map(t => `${t.name} ${levelLabel(a.sustainability.tenets?.[t.id]?.level)}`).join('; ')}.` : 'Not gathered.'}
 
+THE IMPACT VOICE INDEX
+${a.impactVoice?.tests ? impactText(a.impactVoice) : 'Not run.'}
+
 STORY MATERIAL
 Ideas from what the brand's audiences are asking: ${(a.audienceIdeas || []).slice(0, 6).map(x => `${x.title} (${[x.format, x.channel].filter(Boolean).join(', ')}). Questions: ${(x.questions || []).slice(0, 2).join(' / ')}. Why: ${clip(x.why, 160)}`).join(' | ') || 'Not gathered.'}
 Earned creative starters: ${(a.eco?.opportunities || []).map(o => `Idea: ${clip(o.idea, 200)} Built on: ${clip(o.truth, 160)} Changes: ${clip(o.change, 140)}`).join(' | ') || 'Not gathered.'}
@@ -74,7 +78,7 @@ RECOMMENDATIONS IN THE REPORT
 ${(a.recommendations || []).slice(0, 6).map((r, i) => `${i + 1}. ${r.title}: ${clip(r.description, 260)} Benefit: ${clip(r.impact, 160)}`).join('\n') || 'None.'}
 
 Return JSON only:
-{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map(x => `"${x.id}":{"drives":"at most 40 words: what drives this score, citing the evidence we found","move":"at most 22 words: the one thing that would raise it, and why it would work"}`).join(',')}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"Near term | Mid term | Longer term","title":"at most 5 words","text":"at most 24 words, with no timings"}],"stories":[{"title":"at most 9 words: a story or content idea","format":"at most 3 words, such as Explainer, Case study or Op-ed","channel":"at most 3 words","text":"at most 30 words: the angle and why the audience cares"}],"starters":[{"idea":"at most 28 words: an earned creative thought starter, an early idea to explore together, not a finished campaign","builtOn":"at most 16 words: the brand truth it builds on","change":"at most 14 words: what it would change for you"}],"aiLede":"how the AI engines describe you and what that means when buyers ask them, at most 40 words; empty if no engine answers are given","aiSynthesis":"at most 70 words: the synthesis of what the engines conclude, where they agree, where they differ and what that means when buyers ask them","aiViews":[{"engine":"the engine's name as given above","concludes":"at most 28 words: the conclusion this engine reaches about you"}],"reddit":{"summary":"at most 50 words: what people on Reddit say about you, or that there is little discussion","tone":"positive | mixed | negative | quiet"},"aiIdeal":"at most 30 words: what you would want the engines to say about you, in your own voice","webLede":"at most 45 words: what your website and messaging do well and where they fall short; empty if no copy audit is given","sustainLede":"at most 45 words on how you tell your sustainability story; empty if not gathered","nextSteps":"how we would start working together, at most 40 words, with no timings"}
+{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map(x => `"${x.id}":{"drives":"at most 40 words: what drives this score, citing the evidence we found","move":"at most 22 words: the one thing that would raise it, and why it would work"}`).join(',')}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"Near term | Mid term | Longer term","title":"at most 5 words","text":"at most 24 words, with no timings"}],"stories":[{"title":"at most 9 words: a story or content idea","format":"at most 3 words, such as Explainer, Case study or Op-ed","channel":"at most 3 words","text":"at most 30 words: the angle and why the audience cares"}],"starters":[{"idea":"at most 28 words: an earned creative thought starter, an early idea to explore together, not a finished campaign","builtOn":"at most 16 words: the brand truth it builds on","change":"at most 14 words: what it would change for you"}],"aiLede":"how the AI engines describe you and what that means when buyers ask them, at most 40 words; empty if no engine answers are given","aiSynthesis":"at most 70 words: the synthesis of what the engines conclude, where they agree, where they differ and what that means when buyers ask them","aiViews":[{"engine":"the engine's name as given above","concludes":"at most 28 words: the conclusion this engine reaches about you"}],"reddit":{"summary":"at most 50 words: what people on Reddit say about you, or that there is little discussion","tone":"positive | mixed | negative | quiet"},"aiIdeal":"at most 30 words: what you would want the engines to say about you, in your own voice","webLede":"at most 45 words: what your website and messaging do well and where they fall short; empty if no copy audit is given","sustainLede":"at most 45 words on how you tell your sustainability story; empty if not gathered","ivLede":"at most 45 words: how well your impact story is heard, from the Impact Voice Index; empty if it was not run","nextSteps":"how we would start working together, at most 40 words, with no timings"}
 Exactly 3 strengths, 3 priorities, 4 recommendations, 3 roadmap phases (near term, mid term, longer term, in that order), 4 stories and 3 starters. The recommendations come from the report's recommendations, in your words, most valuable first. Stories come from the story material where it is given, otherwise from the findings; each must be something this brand can credibly tell. Starters come from the earned creative starters where given. aiViews: one per engine whose answer is given above, at most 6. reddit: empty summary if Reddit was not gathered.`;
 }
 
@@ -90,7 +94,8 @@ const CLIENT_WORDS = [
   [/\bteaser\b/gi, 'assessment'], [/\bassessor\b/gi, 'Antenna team'],
   // Nothing absolute: "zero" as a judgement becomes "few" (a figure stays).
   [/\bregister zero\b/gi, 'barely register'], [/\bregisters zero\b/gi, 'barely registers'],
-  [/\bzero\b(?!\s*(?:percent|%|out of|\/))/gi, 'few'],
+  // Never the names of things: net zero, zero waste, zero emissions, zero carbon.
+  [/(?<!net[- ])\bzero\b(?![- ]?(?:percent|%|out of|\/|waste|emission|carbon|-))/gi, 'few'],
 ];
 export const clientVoice = (t) => CLIENT_WORDS.reduce((x, [re, to]) => x.replace(re, to), String(t ?? ''));
 const voiced = (v) => typeof v === 'string' ? clientVoice(v) : Array.isArray(v) ? v.map(voiced) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, voiced(x)])) : v;
@@ -174,6 +179,7 @@ export function normalizeDraft(raw, input) {
     aiIdeal: clip(j.aiIdeal, 220),
     webLede: clip(j.webLede, 340),
     sustainLede: clip(j.sustainLede, 340),
+    ivLede: clip(j.ivLede, 340),
     compareLede: clip(j.compareLede, 300),
     nextSteps: (!TIMING.test(String(j.nextSteps || '')) && clip(j.nextSteps, 300)) || 'We would start by confirming these findings with your team, setting the baseline with your channel and analytics data, and agreeing the priorities that matter most to your business.',
   };
@@ -408,10 +414,12 @@ export function draftHtml({ input, draft, origin = '', assessor = null, contact 
   const thesis = input.sustainability?.present ? input.sustainability : null;
   const green = o.greenClaims?.claims?.length ? o.greenClaims : null;
   const cmp = compareRows(input);
-  const has = { outside: SHOW_OUTSIDE, ai: !!(draft.aiViews?.length || draft.aiSynthesis || conv || o.aiAccuracy || draft.reddit), web: !!audit, web2: !!(audit?.recommendations?.length || audit?.copy?.length), sus: !!(thesis || green) };
+  // The Impact Voice Index replaces the sustainability page when run (v5.11.0).
+  const iv = input.impactVoice?.tests ? input.impactVoice : null;
+  const has = { iv: !!iv, outside: SHOW_OUTSIDE, ai: !!(draft.aiViews?.length || draft.aiSynthesis || conv || o.aiAccuracy || draft.reddit), web: !!audit, web2: !!(audit?.recommendations?.length || audit?.copy?.length), sus: !iv && !!(thesis || green) };
   // The pages this assessment can fill, numbered in order (cover is 1).
   const plan = [['compass', 'The Compass'], ['score', 'Your score'], ['attrs', 'Eight attributes'], ['found', 'What we found'], ...(has.outside ? [['outside', 'From outside']] : []),
-    ...(has.ai ? [['ai', 'What AI says']] : []), ...(has.web ? [['web', 'Your website']] : []), ...(has.web2 ? [['web2', 'Sharpen it']] : []), ...(has.sus ? [['sus', 'Sustainability']] : []),
+    ...(has.ai ? [['ai', 'What AI says']] : []), ...(has.web ? [['web', 'Your website']] : []), ...(has.web2 ? [['web2', 'Sharpen it']] : []), ...(has.iv ? [['iv', 'Impact voice'], ['iv2', 'Make it heard']] : has.sus ? [['sus', 'Sustainability']] : []),
     ['recs', 'What to do'], ['stories', 'Story ideas'], ['caps', 'About Antenna']];
   const num = Object.fromEntries(plan.map(([id], i) => [id, i + 2]));
   const contents = plan.map(([id, t]) => [t, num[id]]);
@@ -593,6 +601,44 @@ ${(audit?.copy || []).length ? `<div class="sec"><span class="sec-t">How it coul
 <div class="g2">${audit.copy.slice(0, 2).map(c => `<div class="rw"><span class="lbl" style="color:${SLATE}">${esc(COPY_KIND_WORDS[c.kind] || 'Rewrite')}</span>${c.original ? `<p class="rw-o"><b>Today:</b> ${esc(clip(c.original, 170))}</p>` : ''}${ed('p', clip(c.proposed, 220), 'class="rw-p"')}${c.why ? `<p class="rw-w">${esc(clip(clientVoice(c.why), 160))}</p>` : ''}</div>`).join('')}</div>` : ''}
 ${(audit?.gaps || []).length ? `<div style="background:${SAND};padding:14px 18px;display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${SLATE}">What your website does not yet say</span>${audit.gaps.slice(0, 3).map(g => `<p style="font-size:11.5px;line-height:1.42">${esc(clip(clientVoice(g), 170))}</p>`).join('')}</div>` : ''}`);
 
+  const ivAdj = input.scores?.impactVoice?.adjustments || null;
+  const ivPage = !iv ? '' : page(num.iv, 'Your impact voice', `
+<div class="ph"><span class="lbl" style="color:${SLATE}">Your impact voice</span>
+<h1 class="h1">How your impact story is heard.</h1>
+${ed('p', draft.ivLede || clip(clientVoice(iv.summary), 340), 'class="lede"')}</div>
+<div class="tx-sky" style="background-color:${INK};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${LIME}">Impact Voice Index</span><span style="font-size:60px;font-weight:600;line-height:1;letter-spacing:-0.03em">${iv.index ?? '-'}<span style="font-size:16px;font-weight:400;color:rgba(255,255,255,0.7)"> /100</span></span><span style="font-size:13px;font-weight:600">${esc(ivLevel(iv.level))}</span></div>
+<div style="display:flex;flex-direction:column;gap:8px">${iv.verdict ? `<p style="font-size:20px;font-weight:600;line-height:1.2">${esc(iv.verdict.label)}</p><p style="font-size:13px;line-height:1.45;color:rgba(255,255,255,0.85)">${esc(iv.verdict.meaning)}</p>` : ''}${iv.goingQuiet ? `<p style="font-size:11.5px;color:${LIME};font-weight:600">Going quiet: impact mentions are falling while the progress behind them is real.</p>` : ''}<p style="font-size:10.5px;line-height:1.45;color:rgba(255,255,255,0.7)">How well real sustainability and impact progress becomes a story people hear and believe: eight tests from Antenna's Impact Leaders thesis.</p></div>
+</div>
+<div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Relevance, Authenticity and Reputation 30 points each, Trust 10</span></div>
+<div class="g4">${iv.foundations.map(f => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc(f.name)}</span><span class="lens-n">${f.score ?? '-'}</span></div><span class="att-b"><span style="width:${f.score || 0}%"></span></span><span class="lens-d">${esc(f.line)}</span></div>`).join('')}</div>
+<div class="sec"><span class="sec-t">The eight tests</span><span class="sec-m">Out of 100 · Buried, Surfacing, Breaking through</span></div>
+<div class="ivt">${iv.tests.map(t => `<span class="ivt-n">${esc(t.name)}<i>${t.weight} points</i></span><span class="ivt-b"><span style="width:${t.score || 0}%"></span></span><b>${t.score ?? '-'}</b><span class="ivt-l">${t.score == null ? 'Not measured' : esc(ivLevel(t.level))}</span>`).join('')}</div>
+${ivAdj ? `<p style="font-size:10.5px;line-height:1.45;color:${SLATE}"><b style="color:${INK}">What it moved in your Compass score:</b> ${ATTRIBUTES.map(a => `${esc(a.name)} ${ivAdj[a.id] > 0 ? '+' : ''}${ivAdj[a.id] || 0}`).join(' · ')}. Each attribute moves by up to 5 points from the tests that inform it.</p>` : ''}`);
+
+  const ivF = iv?.framing?.counts || {};
+  const ivEng = ['innovation', 'exploration', 'integrity'].reduce((t, k) => t + (ivF[k] || 0), 0);
+  const ivBrake = ['obligation', 'complexity', 'compromise'].reduce((t, k) => t + (ivF[k] || 0), 0);
+  const ivSeg = { advocates: 0, middle: 1, skeptics: 2 }[iv?.audience];
+  const ivArch = (iv?.trend?.archive || []).filter(p => p.density != null).sort((a, b) => b.yearsAgo - a.yearsAgo);
+  const check = (ok, label, note = '') => `<p class="ivc"><b class="${ok ? 'on' : ''}">${ok ? 'Yes' : 'Not yet'}</b><span>${esc(label)}${note ? `<i>${esc(clip(note, 140))}</i>` : ''}</span></p>`;
+  const iv2Page = !iv ? '' : page(num.iv2, 'Making your impact heard', `
+<div class="ph"><span class="lbl" style="color:${SLATE}">Making your impact heard</span>
+<h1 class="h1">Where your impact story breaks through, and where it stalls.</h1>
+<p class="lede">The evidence behind the index, and the moves that would raise it.</p></div>
+${ivEng + ivBrake > 0 ? `<div class="sec"><span class="sec-t">Engine, not brake</span><span class="sec-m">${iv.framing.engineShare ?? Math.round(ivEng / (ivEng + ivBrake) * 100)}% framed as innovation, exploration or integrity</span></div>
+<div class="ivs"><span style="flex:${ivEng || 0.001};background:${LIME}">Innovation, exploration, integrity · ${ivEng}</span><span style="flex:${ivBrake || 0.001};background:${SAND}">Obligation, complexity, compromise · ${ivBrake}</span></div>
+<div class="g2" style="gap:6px 24px">${[...(iv.quotes?.engine || []).map(q => [q, true]), ...(iv.quotes?.brake || []).map(q => [q, false])].slice(0, 4).map(([q, e]) => `<p style="font-size:11px;line-height:1.42;font-style:italic;border-left:3px solid ${e ? LIME : '#C9C4BA'};padding-left:9px;color:${e ? INK : SLATE}">“${esc(clip(q.text, 170))}”</p>`).join('')}</div>` : ''}
+<div class="sec"><span class="sec-t">The missing middle</span><span class="sec-m">US audiences, Yale Program on Climate Change Communication, Fall 2025</span></div>
+<div class="ivm">${[['Advocates', 25], ['The persuadable middle', 64], ['Skeptics', 11]].map(([l, n], i) => `<div style="flex:${n}" class="${ivSeg === i ? 'on' : ''}"><b>${n}%</b><span>${l}</span>${ivSeg === i ? '<i>Your impact copy is written for this group</i>' : ''}</div>`).join('')}</div>
+<p style="font-size:11px;line-height:1.45;color:${SLATE}">${ivSeg == null ? `<b style="color:${INK}">Your impact copy is written for: ${esc(IV_AUDIENCE[iv.audience] || 'no clear audience')}.</b> ` : ''}Reading level ${iv.readingGrade ?? '-'} (grade 10 or below reaches the middle) · ESG jargon ${iv.jargonPer1000 ?? '-'} per 1,000 words (5 or fewer).</p>
+<div class="g2c" style="gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px"><div class="sec"><span class="sec-t">One brand, one story</span></div>${(iv.ladder || []).length ? `<div class="ivl">${iv.ladder.map(l => `<span class="${l.proof ? 'on' : ''}">${esc({ home: 'Homepage', products: 'Products', solutions: 'Solutions', industries: 'Industries', cases: 'Case studies' }[l.area] || l.area)}</span>`).join('')}</div><p style="font-size:10.5px;color:${SLATE}">Dark: commercial pages that carry an impact proof point.</p>` : ''}${iv.commercialStory ? `<p style="font-size:11px;line-height:1.42"><b>You sell:</b> ${esc(clip(clientVoice(iv.commercialStory), 160))}</p><p style="font-size:11px;line-height:1.42"><b>Your impact story:</b> ${esc(clip(clientVoice(iv.impactStory), 160))}</p>` : ''}</div>
+<div style="display:flex;flex-direction:column;gap:6px"><div class="sec"><span class="sec-t">Show your scars</span></div>${iv.scars ? `${check(iv.scars.datedTargets, 'Dated targets')}${check(iv.scars.progressReported, 'Progress reported against them')}${check(iv.scars.candour !== 'none', 'Candour about misses and hard areas', iv.scars.candourQuote ? `“${iv.scars.candourQuote}”` : '')}${(iv.verification || []).slice(0, 3).map(v => check(true, `${v.scheme} ${v.status ? `(${v.status})` : ''}`)).join('')}` : ''}${ivArch.length >= 2 ? `<p style="font-size:10.5px;line-height:1.45;color:${SLATE}"><b style="color:${INK}">Not going quiet:</b> impact mentions per 1,000 words ${ivArch.map(p => `${esc(p.label)} ${p.density}`).join(', ')}.</p>` : ''}</div>
+</div>
+${(iv.recommendations || []).length ? `<div class="sec"><span class="sec-t">What would raise it</span></div>
+<div class="g3">${iv.recommendations.slice(0, 3).map((r, i) => `<div style="border-top:3px solid ${i === 0 ? LIME : INK};padding-top:8px;display:flex;flex-direction:column;gap:4px">${ed('p', clip(clientVoice(r.title), 80), 'style="font-size:13px;font-weight:600;line-height:1.25"')}${ed('p', clip(clientVoice(r.detail), 220), 'style="font-size:10.5px;line-height:1.42"')}</div>`).join('')}</div>` : ''}`);
+
   const susPage = !has.sus ? '' : page(num.sus, 'Your sustainability story', `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Your sustainability story</span>
 <h1 class="h1">How you tell your sustainability story.</h1>
@@ -711,12 +757,17 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .ls{display:grid;grid-template-columns:18px 1fr;gap:8px;font-size:11.5px;line-height:1.42;padding:6px 0;border-bottom:1px solid ${HAIR}}.ls b{font-weight:700}
 .hm{display:grid;gap:2px;align-items:stretch}.hm-h{font-size:9px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:${SLATE};text-align:center;padding-bottom:4px;align-self:end}.hm-l{font-size:11px;display:flex;align-items:center;padding-right:8px}.hm-c{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11.5px;min-height:25px;color:${INK}}.hm-ol{border-top:1px solid ${INK};margin-top:4px;font-weight:600}.hm-o{margin-top:4px;font-weight:700}.hm-a{display:flex;align-items:center;gap:7px;padding-left:8px;font-size:11px}.hm-t{flex:1;height:5px;background:#ECEBE7;position:relative}.hm-t span{position:absolute;left:0;top:0;bottom:0;background:#E83B30}.hm-a b{width:24px;font-weight:600}.hm-g{display:flex;align-items:center;justify-content:center}.hm-chip{font-size:8.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:3px 7px}
 .hm-k{display:flex;align-items:center;gap:3px;font-size:9.5px;color:${SLATE}}.hm-k i{display:inline-block;width:18px;height:9px}.hm-k span:first-child{margin-right:5px}.hm-k span:nth-child(7){margin-left:5px}
+.ivt{display:grid;grid-template-columns:200px 1fr 34px 110px;gap:7px 12px;align-items:center}.ivt-n{font-size:12px;font-weight:600;display:flex;flex-direction:column}.ivt-n i{font-style:normal;font-weight:400;font-size:10px;color:${SLATE}}.ivt-b{height:7px;background:#ECEBE7;position:relative}.ivt-b span{position:absolute;left:0;top:0;bottom:0;background:${INK}}.ivt b{font-size:13px;text-align:right}.ivt-l{font-size:10.5px;color:${SLATE}}
+.ivs{display:flex;font-size:10.5px;font-weight:600}.ivs span{padding:7px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ivm{display:flex;gap:3px}.ivm>div{display:flex;flex-direction:column;gap:2px;padding:9px 10px;background:#ECEBE7;min-width:0}.ivm>div.on{background:${INK};color:#FFFFFF}.ivm b{font-size:18px}.ivm span{font-size:10.5px}.ivm i{font-size:9.5px;font-style:normal;color:${LIME};font-weight:600}
+.ivl{display:flex;flex-wrap:wrap;gap:4px}.ivl span{padding:4px 9px;font-size:10.5px;background:#ECEBE7;color:${SLATE}}.ivl span.on{background:${INK};color:#FFFFFF}
+.ivc{display:grid;grid-template-columns:58px 1fr;gap:8px;font-size:11px;line-height:1.4;border-top:1px solid ${HAIR};padding-top:5px}.ivc b{font-size:9px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${SLATE};padding-top:2px}.ivc b.on{color:${INK}}.ivc i{display:block;font-size:10px;color:${SLATE}}
 [contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
 .bar-top{position:sticky;top:0;z-index:5;background:${INK};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK};border:0;padding:8px 14px;cursor:pointer}
 @media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
 </style></head><body>
 <div class="bar-top"><span>Report draft for ${brand}: ${plan.length + 2} pages. Click any text to edit it, then save as PDF.</span><button type="button" onclick="window.print()">Save as PDF</button></div>
-${cover}${compass}${score}${attrs}${found}${has.outside ? outside : ''}${aiPage}${webPage}${web2Page}${susPage}${recs}${stories}${caps}${back}
+${cover}${compass}${score}${attrs}${found}${has.outside ? outside : ''}${aiPage}${webPage}${web2Page}${ivPage}${iv2Page}${susPage}${recs}${stories}${caps}${back}
 <script>
 // Balance each page: spare space is shared between its sections, up to a
 // limit, rather than left at the foot; a page that runs over (after an edit)

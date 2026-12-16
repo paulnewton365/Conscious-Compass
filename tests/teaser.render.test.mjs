@@ -216,7 +216,7 @@ test('full run: evidence saved before scoring, then scored result saved and show
   assert.equal(fullWrites.length, 0, 'a teaser run must never write to full assessment results');
 
   const claudeCalls = log.filter(l => l.url === '/api/claude');
-  assert.equal(claudeCalls.filter(c => c.body.useWebSearch).length, 4, 'four web-searched evidence calls');
+  assert.equal(claudeCalls.filter(c => c.body.useWebSearch).length, 5, 'four web-searched evidence calls, and Claude asked about impact for the Impact Voice Index');
   // v4.27.0: the view from outside adds optional calls of its own (category
   // questions, purpose over time); they are not the scoring call.
   const outsideIn = (c) => /Name the 3 companies it most directly competes with|Name the 3 companies .* most directly competes with|own website at four moments|careful sustainability-communications reviewer/.test(JSON.stringify(c.body));
@@ -697,7 +697,7 @@ test('running a teaser in a CSO campaign adds the sustainability scan and record
   await click(btn(container, b => b.textContent.includes('Run teaser')));
   for (let i = 0; i < 20; i++) await act(flush);
   const searches = log.filter(l => l.url === '/api/claude' && l.body.useWebSearch);
-  assert.equal(searches.length, 5, 'four standard scans plus sustainability');
+  assert.equal(searches.length, 6, 'four standard scans, sustainability, and Claude asked about impact for the Impact Voice Index');
   const saved = stub.calls.filter(c => c[0] === 'saveTeaser').at(-1)[1];
   assert.equal(saved.result.audience, 'cso');
   assert.equal(saved.evidence.sources.sustainability.status, 'ok');

@@ -7,6 +7,8 @@ import { readinessText, readinessPromptBlock, timelineText, timelinePromptBlock,
 import { runAccuracy, teaserAccuracy, accuracyText, accuracyPromptBlock, KIND_WORDS, SEVERITY_WORDS, engineList } from './lib/aiAccuracy.js';
 import { auditPromptBlock, auditText, MAX_PAGES, COPY_KIND_WORDS, scoreWord, clientCopyAudit } from './lib/copyAudit.js';
 import { discoverSite, startCopyAudit, waitForCopyAudit } from './lib/copyAuditClient.js';
+import { runImpactVoice, gatherImpact, startImpactJob, waitForImpact } from './lib/impactVoiceClient.js';
+import { impactPromptBlock, impactText, applyImpactVoice, clientImpactVoice, levelWord as impactLevelWord, AUDIENCE_WORDS as IMPACT_AUDIENCE_WORDS, IMPACT_NAME, MAX_ADJUSTMENT } from './lib/impactVoice.js';
 import { copyAuditDocument } from './lib/copyAuditDocx.js';
 import { draftPrompt, normalizeDraft, draftHtml, draftWaitingHtml } from './lib/reportDraft.js';
 import { readSections, readSectionItemsDocx } from './lib/readSections.js';
@@ -33,7 +35,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.10.4';
+const APP_VERSION = '5.11.1';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -3244,6 +3246,75 @@ async function downloadCopyAuditDocx(audit, project) {
   saveAs(blob, `${project.brandName.replace(/\s+/g, '_')}_Brand_and_Communications_Audit.docx`);
 }
 const CA_VERDICT = { strong: 'is-pass', mixed: 'is-warn', weak: 'is-fail', yes: 'is-pass', partly: 'is-warn', no: 'is-fail' };
+// The Impact Voice Index (v5.11.0): the index, its verdict, the four
+// foundations, the eight tests and the evidence. `adjustments` shows what it
+// moved in the attribute scores, when a report passes them.
+const IV_TONE = { breaking: 'is-good', surfacing: 'is-mid', buried: 'is-strong' };
+function ImpactVoicePanel({ v, compact = false, adjustments = null }) {
+  if (!v?.tests) return null;
+  const fr = v.framing || {};
+  const brake = ['obligation', 'complexity', 'compromise'].reduce((t, k) => t + (fr.counts?.[k] || 0), 0);
+  const eng = ['innovation', 'exploration', 'integrity'].reduce((t, k) => t + (fr.counts?.[k] || 0), 0);
+  return (
+    <div className="dc-oi dc-iv" data-field="impact-voice">
+      <div className="dc-oi-head">
+        <div className="dc-oi-score"><strong>{v.index ?? '-'}</strong><span className="dc-kicker">Out of 100 · {impactLevelWord(v.level)}</span></div>
+        <div className="dc-oi-lede">
+          {v.verdict && <p><b>{v.verdict.label}.</b> {v.verdict.meaning}</p>}
+          {v.summary && <p>{v.summary}</p>}
+          {v.goingQuiet && <p className="dc-iv-flag">Going quiet: impact mentions are falling while the progress behind them is real.</p>}
+        </div>
+      </div>
+      <div className="dc-iv-found">
+        {v.foundations.map(f => (
+          <div key={f.id}><span className="dc-kicker">{f.name} · {f.points} points</span><b>{f.score ?? '-'}</b><span className="dc-ca-t"><span style={{ width: `${f.score || 0}%` }} /></span></div>
+        ))}
+      </div>
+      <ul className="dc-iv-tests">
+        {v.tests.map(t => (
+          <li key={t.id}>
+            <span className="dc-iv-tn"><b>{t.name}</b><span className="dc-meta">{t.weight} points</span></span>
+            <span className="dc-ca-t"><span style={{ width: `${t.score || 0}%` }} /></span>
+            <b>{t.score ?? '-'}</b>
+            <span className={`dc-iv-lv ${IV_TONE[t.level] || ''}`}>{t.score == null ? 'Not measured' : impactLevelWord(t.level)}</span>
+            {!compact && <span className="dc-iv-ms">{t.measures.map(x => `${x.label}: ${x.na ? 'not found' : x.value ?? `${Math.round(x.points / x.max * 100)}%`}`).join(' · ')}{t.penalty ? ` · Impact kept apart from the brand (${t.separation === 'other-host' ? 'a separate site' : 'a report only'}), minus ${t.penalty}` : ''}</span>}
+          </li>
+        ))}
+      </ul>
+      {adjustments && <p className="dc-meta dc-iv-adj"><span className="dc-kicker">Moved in the Compass score</span> {ATTRIBUTES.map(a => `${a.name} ${adjustments[a.id] > 0 ? '+' : ''}${adjustments[a.id] || 0}`).join(' · ')}</p>}
+      {!compact && (
+        <>
+          {brake + eng > 0 && <div className="dc-ca-sec"><span className="dc-kicker">Engine, not brake</span>
+            <div className="dc-iv-split"><span style={{ flex: eng || 0.0001 }}>Innovation, exploration, integrity {eng}</span><span style={{ flex: brake || 0.0001 }}>Obligation, complexity, compromise {brake}</span></div>
+            {(v.quotes?.engine || []).map((q, i) => <q key={`e${i}`} className="dc-iv-q">{q.text}</q>)}
+            {(v.quotes?.brake || []).map((q, i) => <q key={`b${i}`} className="dc-iv-q is-brake">{q.text}</q>)}
+            {fr.flagged && <p className="dc-meta">ChatGPT's tags and the word-list check differ by more than 25 points: check the framing by eye.</p>}
+          </div>}
+          <div className="dc-ca-sec"><span className="dc-kicker">The missing middle</span>
+            <p>Written for: <b>{IMPACT_AUDIENCE_WORDS[v.audience] || 'Not judged'}</b>. Reading level {v.readingGrade ?? '-'} · ESG jargon {v.jargonPer1000 ?? '-'} per 1,000 words. Against US audiences of 25% advocates, 64% persuadable middle and 11% skeptics (Yale, Fall 2025).</p></div>
+          {v.ladder?.length > 0 && <div className="dc-ca-sec"><span className="dc-kicker">One brand, one story: the ladder</span>
+            <ul className="dc-iv-ladder">{v.ladder.map(l => <li key={l.url} className={l.proof ? 'is-on' : ''} title={l.url}>{l.area}</li>)}</ul>
+            {v.commercialStory && <p className="dc-meta"><b>Commercial story:</b> {v.commercialStory} <b>Impact story:</b> {v.impactStory}</p>}</div>}
+          {v.trend?.archive?.some(p => p.density != null) && <div className="dc-ca-sec"><span className="dc-kicker">Not going quiet: impact mentions per 1,000 words</span>
+            <p>{v.trend.archive.filter(p => p.density != null).sort((x, y) => y.yearsAgo - x.yearsAgo).map(p => `${p.label} ${p.density}`).join(' · ')}{v.trend.change != null ? ` · change ${v.trend.change >= 0 ? '+' : ''}${Math.round(v.trend.change * 100)}%` : ''}</p></div>}
+          {v.scars && <div className="dc-ca-sec"><span className="dc-kicker">Show your scars</span>
+            <ul className="dc-oi-ledger">
+              <li className={v.scars.datedTargets ? 'is-good' : 'is-strong'}><span className="dc-oi-mark">{v.scars.datedTargets ? 'Yes' : 'No'}</span><b>Dated targets</b><span /></li>
+              <li className={v.scars.progressReported ? 'is-good' : 'is-strong'}><span className="dc-oi-mark">{v.scars.progressReported ? 'Yes' : 'No'}</span><b>Progress reported against them</b><span /></li>
+              <li className={v.scars.candour === 'strong' ? 'is-good' : v.scars.candour === 'some' ? 'is-mid' : 'is-strong'}><span className="dc-oi-mark">{v.scars.candour}</span><b>Candour about misses and hard areas</b><span>{v.scars.candourQuote ? `“${v.scars.candourQuote}”` : ''}</span></li>
+              {(v.verification || []).map((x, i) => <li key={i} className="is-good"><span className="dc-oi-mark">Found</span><b>{x.scheme}</b><span><a href={x.url} target="_blank" rel="noreferrer">{x.status || 'source'}</a></span></li>)}
+            </ul></div>}
+          {(v.outlets?.length > 0 || v.recognition?.length > 0) && <div className="dc-ca-sec"><span className="dc-kicker">Earned</span>
+            {v.outlets?.length > 0 && <p>{v.outlets.map(o => o.source).filter(Boolean).join(', ')}</p>}
+            {v.recognition?.length > 0 && <p>{v.recognition.map((r, i) => <a key={i} href={r.url} target="_blank" rel="noreferrer">{r.name}{i < v.recognition.length - 1 ? ', ' : ''}</a>)}</p>}</div>}
+          {v.recommendations?.length > 0 && <div className="dc-ca-sec"><span className="dc-kicker">What to do</span>
+            <ol>{v.recommendations.map((r, i) => <li key={i}><b>{r.title}</b> {r.detail}</li>)}</ol></div>}
+        </>
+      )}
+    </div>
+  );
+}
+
 function CopyAuditPanel({ a, compact = false }) {
   const strong = new Set(a.strongest); const weak = new Set(a.weakest);
   return (
@@ -4565,6 +4636,41 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
     if (assessmentData.copyAuditJob?.id && !caBusy) waitCa(assessmentData.copyAuditJob);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- resume once, on opening the step
   }, []);
+  // The Impact Voice Index (v5.11.0): material gathered, then a background
+  // ChatGPT job with web search for verification and investor mentions. The
+  // job and its material are kept, so leaving the step picks it up again.
+  const [ivBusy, setIvBusy] = useState(false);
+  const [ivMsg, setIvMsg] = useState('');
+  const [ivError, setIvError] = useState(null);
+  const waitIv = async (job) => {
+    setIvBusy(true); setIvError(null);
+    const out = await waitForImpact(job.id, job.gathered, { full: true, onProgress: setIvMsg, cancelled: () => !caLive.current });
+    if (!caLive.current) return;
+    setIvBusy(false); setIvMsg('');
+    if (out.impactVoice) setAssessmentData({ impactVoice: out.impactVoice, impactVoiceJob: null });
+    else { setIvError(out.error); if (!out.pending) setAssessmentData({ impactVoiceJob: null }); }
+  };
+  const runImpact = async () => {
+    if (!project.websiteUrl) return;
+    setIvBusy(true); setIvError(null);
+    try {
+      const gathered = await gatherImpact({ brand: project.brandName, websiteUrl: project.websiteUrl }, {
+        onProgress: setIvMsg, greenClaims: assessmentData.greenClaims || null,
+        askClaude: (q) => callClaude(q, apiKey, null, [], 0, false, 2500, { webSearch: true, searchUses: 3 }),
+      });
+      if (!gathered.pages.length) throw new Error('The website could not be read.');
+      setIvMsg('Starting the ChatGPT pass');
+      const start = await startImpactJob({ brand: project.brandName, url: project.websiteUrl, sector: INDUSTRIES.find(i => i.id === project.industry)?.name || '' }, gathered, { full: true });
+      if (start.error) throw new Error(start.error);
+      const job = { id: start.id, model: start.model, startedAt: new Date().toISOString(), gathered };
+      setAssessmentData({ impactVoiceJob: job });
+      await waitIv(job);
+    } catch (e) { setIvBusy(false); setIvMsg(''); setIvError(e.message); }
+  };
+  useEffect(() => {
+    if (assessmentData.impactVoiceJob?.id && !ivBusy) waitIv(assessmentData.impactVoiceJob);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- resume once, on opening the step
+  }, []);
   // AI readiness and purpose over time (v4.27.0).
   const [oiBusy, setOiBusy] = useState({});
   const [oiError, setOiError] = useState({});
@@ -4809,7 +4915,7 @@ SCREENSHOTS PROVIDED: ${images.length} image(s) showing key pages
 
 ${assessmentData.observations ? `ASSESSOR OBSERVATIONS:\n${assessmentData.observations}` : ''}
 
-${assessmentData.autoAssessContent ? `AUTO-ASSESS WEBSITE ANALYSIS (previously generated - integrate these findings):\n${assessmentData.autoAssessContent}\n` : ''}${pa.latest() ? `\nPERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor; integrate its findings, cite its examples where they hold, and count each finding once with the auto-assessment):\n${pa.latest().slice(0, 16000)}\n` : ''}${ga.latest() ? `\nCLAIMS VERSUS THE X CONVERSATION (Grok's X search, checked by the assessor; a light check of whether what people say on X bears out the site's main claims. Use it where the site's claims are discussed, and count it once):\n${ga.latest().slice(0, 6000)}\n` : ''}${assessmentData.aiReadiness ? `\n${readinessPromptBlock(assessmentData.aiReadiness)}\n` : ''}${assessmentData.greenClaims ? `\n${greenClaimsPromptBlock(assessmentData.greenClaims)}\n` : ''}${assessmentData.purposeTimeline ? `\n${timelinePromptBlock(assessmentData.purposeTimeline)}\n` : ''}${assessmentData.copyAudit ? `\n${auditPromptBlock(assessmentData.copyAudit)}\nIn the written analysis, draw on the audit's findings about positioning, writing, narrative, audiences, differentiation, credibility, trust and coherence, and say where you agree or disagree with it.\n` : ''}
+${assessmentData.autoAssessContent ? `AUTO-ASSESS WEBSITE ANALYSIS (previously generated - integrate these findings):\n${assessmentData.autoAssessContent}\n` : ''}${pa.latest() ? `\nPERPLEXITY WEBSITE AUDIT (web research by Perplexity, checked and possibly corrected by the assessor; integrate its findings, cite its examples where they hold, and count each finding once with the auto-assessment):\n${pa.latest().slice(0, 16000)}\n` : ''}${ga.latest() ? `\nCLAIMS VERSUS THE X CONVERSATION (Grok's X search, checked by the assessor; a light check of whether what people say on X bears out the site's main claims. Use it where the site's claims are discussed, and count it once):\n${ga.latest().slice(0, 6000)}\n` : ''}${assessmentData.aiReadiness ? `\n${readinessPromptBlock(assessmentData.aiReadiness)}\n` : ''}${assessmentData.greenClaims ? `\n${greenClaimsPromptBlock(assessmentData.greenClaims)}\n` : ''}${assessmentData.purposeTimeline ? `\n${timelinePromptBlock(assessmentData.purposeTimeline)}\n` : ''}${assessmentData.copyAudit ? `\n${auditPromptBlock(assessmentData.copyAudit)}\nIn the written analysis, draw on the audit's findings about positioning, writing, narrative, audiences, differentiation, credibility, trust and coherence, and say where you agree or disagree with it.\n` : ''}${assessmentData.impactVoice ? `\n${impactPromptBlock(assessmentData.impactVoice)}\n` : ''}
 
 ${seoAssessment ? `SEO VISIBILITY ASSESSMENT (previously generated):\n${seoAssessment}\n` : ''}
 
@@ -5064,7 +5170,18 @@ ${seoAssessment ? '- SEO READINESS RATING (1-10): Based on the SEO assessment, r
             {caBusy ? (caMsg || 'Working...') : assessmentData.copyAudit ? 'Audit again' : 'Run the copy audit'}
           </button>
         </div>
+        <div className="dc-action-foot">
+          <p><strong>{IMPACT_NAME}.</strong> <span className="dc-row-tag is-recommended">Recommended</span> How well the brand turns real sustainability and impact progress into a story people hear and believe: eight tests from the Impact Leaders thesis, out of 100, across the site, its sustainability report, three years of news, the Internet Archive and four AI engines, with verification and investor mentions looked up by ChatGPT. Moves each attribute by up to {MAX_ADJUSTMENT} points at scoring. Run the green claims screen first so it counts. Five to fifteen minutes.</p>
+          <button type="button" onClick={runImpact} disabled={ivBusy} aria-busy={ivBusy || undefined} className="btn-primary is-on-dark" data-field="iv-run">
+            {ivBusy ? (ivMsg || 'Working...') : assessmentData.impactVoice ? 'Run again' : 'Run the Impact Voice Index'}
+          </button>
+        </div>
       </section>
+      {ivError && <div className="dc-alert is-error" role="alert">{IMPACT_NAME}: {ivError}</div>}
+      {assessmentData.impactVoice && <AssessBlock title={IMPACT_NAME} status="Complete" data-field="iv-result"
+        desc={`Run ${new Date(assessmentData.impactVoice.ranAt).toLocaleDateString('en-US', { dateStyle: 'medium' })} over ${assessmentData.impactVoice.found?.pages ?? '-'} pages${assessmentData.impactVoice.found?.report ? ' and the sustainability report' : ''}. It feeds the Compass scoring and moves each attribute by up to ${MAX_ADJUSTMENT} points.`}>
+        <ImpactVoicePanel v={assessmentData.impactVoice} />
+      </AssessBlock>}
       {caError && <div className="dc-alert is-error" role="alert">Website copy audit: {caError}</div>}
       {assessmentData.copyAudit && <AssessBlock title="Website copy audit" status="Complete" data-field="ca-result"
         desc={`Corporate Brand and Communications Audit by ChatGPT, ${new Date(assessmentData.copyAudit.auditedAt).toLocaleDateString('en-US', { dateStyle: 'medium' })}, over ${assessmentData.copyAudit.pagesRead} pages. Its scores feed the website analysis and the Compass scoring.`}
@@ -7859,7 +7976,7 @@ ${(() => {
   const risk = pd.consistencyAnalysis?.match(/OVERALL RISK RATING:\s*(Low|Medium|High)/i)?.[1] || 'Not assessed';
   return `\nDIGITAL ESTATE (${props.length + 1} properties — consistency risk: ${risk}):\n${table}\n${pd.consistencyAnalysis ? `Consistency analysis:\n${cap(pd.consistencyAnalysis, 800)}` : 'No consistency analysis run.'}`;
 })()}
-${scoringInputs.website?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.website.perplexityAudit.audit, 'website', scoringInputs.website.perplexityContent)}\n` : ''}${scoringInputs.website?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.website.grokAudit.audit, 'website', scoringInputs.website.grokContent)}\n` : ''}${scoringInputs.website?.aiReadiness ? `\n${readinessPromptBlock(scoringInputs.website.aiReadiness)}\n` : ''}${scoringInputs.website?.purposeTimeline ? `\n${timelinePromptBlock(scoringInputs.website.purposeTimeline)}\n` : ''}${scoringInputs.website?.greenClaims ? `\n${greenClaimsPromptBlock(scoringInputs.website.greenClaims)}\n` : ''}${scoringInputs.website?.copyAudit ? `\n${auditPromptBlock(scoringInputs.website.copyAudit)}\n` : ''}
+${scoringInputs.website?.perplexityAudit?.audit ? `\n${webAuditPromptBlock(scoringInputs.website.perplexityAudit.audit, 'website', scoringInputs.website.perplexityContent)}\n` : ''}${scoringInputs.website?.grokAudit?.audit ? `\n${grokPromptBlock(scoringInputs.website.grokAudit.audit, 'website', scoringInputs.website.grokContent)}\n` : ''}${scoringInputs.website?.aiReadiness ? `\n${readinessPromptBlock(scoringInputs.website.aiReadiness)}\n` : ''}${scoringInputs.website?.purposeTimeline ? `\n${timelinePromptBlock(scoringInputs.website.purposeTimeline)}\n` : ''}${scoringInputs.website?.greenClaims ? `\n${greenClaimsPromptBlock(scoringInputs.website.greenClaims)}\n` : ''}${scoringInputs.website?.copyAudit ? `\n${auditPromptBlock(scoringInputs.website.copyAudit)}\n` : ''}${scoringInputs.website?.impactVoice ? `\n${impactPromptBlock(scoringInputs.website.impactVoice)}\n` : ''}
 SOCIAL MEDIA:
 ${scoringInputs.social.noSocialPresence ? `CONFIRMED: This brand has NO social media presence. The assessor verified this. What they checked: ${cap(scoringInputs.social.noSocialNote, 400) || 'no detail recorded'}
 This is established fact, not missing data. Score the absence on its consequences rather than withholding judgment or defaulting to a mid-range score. A total absence from social is a material gap in AWARE (no audience relationship or listening) and SENTIENT (no emotional connection being built), and it weakens AWAKE where the category conversation happens on social. If absence is a defensible strategic choice for this business model and sector, credit it in COGENT, whose rubric rewards deliberate channel choices, rather than excusing the gap elsewhere.
@@ -8179,7 +8296,9 @@ ${FOOTPRINT_CHANNELS.map(c => `      "${c.id}": { "level": 0-10, "evidence": "ma
             // Campaign modifiers first, then the earned creative lift, which
             // stacks on them (framework 2.11).
             // Then agreement between the AI engines (framework 2.18).
-            const adjusted = applyAiConvergence(applyEarnedCreativeLift(applyCampaignModifiers(parsed, level), FRAMEWORK_VERSION), scoringInputs.aiReputation?.engineScores, FRAMEWORK_VERSION);
+            // Then the Impact Voice Index, capped at 5 points an attribute
+            // (framework 2.20).
+            const adjusted = applyImpactVoice(applyAiConvergence(applyEarnedCreativeLift(applyCampaignModifiers(parsed, level), FRAMEWORK_VERSION), scoringInputs.aiReputation?.engineScores, FRAMEWORK_VERSION), scoringInputs.website?.impactVoice, FRAMEWORK_VERSION);
             // How earned creative could help, cleaned (v3.115.0). Null when the
             // pass wrote nothing usable: the section then builds from the scores.
             adjusted.earnedCreativeOpportunity = parseOpportunity(parsed.earnedCreativeOpportunity);
@@ -8663,7 +8782,7 @@ Return the complete revised readout as prose. No preamble, no notes about what y
     });
   };
 
-  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments), channels: channelsFrom(assessments), copyAudit: assessments.website?.copyAudit || null });
+  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments), channels: channelsFrom(assessments), copyAudit: assessments.website?.copyAudit || null, impactVoice: assessments.website?.impactVoice || null });
 
 
 
@@ -8689,12 +8808,13 @@ Return the complete revised readout as prose. No preamble, no notes about what y
         lenses: lensData,
         benchmark: benchmark ? { avg: benchmark.avgScore, label: benchmark.scope === 'industry' ? 'Sector average' : 'Cross-industry average', count: benchmark.count || null } : null,
         headline: scores.headline || '', conclusion: scores.conclusion || '',
-        readouts: { website: `${assessments.website?.copyAudit ? `${auditText(assessments.website.copyAudit)}\n\n` : ''}${assessments.website?.content || ''}`, social: assessments.social?.content || '', ai: assessments.aiReputation?.content || '', earned: assessments.earnedMedia?.content || '' },
+        readouts: { website: `${assessments.website?.copyAudit ? `${auditText(assessments.website.copyAudit)}\n\n` : ''}${assessments.website?.impactVoice ? `${impactText(assessments.website.impactVoice)}\n\n` : ''}${assessments.website?.content || ''}`, social: assessments.social?.content || '', ai: assessments.aiReputation?.content || '', earned: assessments.earnedMedia?.content || '' },
         outsideText, outsideIn: Object.keys(outsideIn).length ? outsideIn : null,
         copyAudit: assessments.website?.copyAudit || null,
         audienceIdeas: clientAudienceQuestions(scores?.audienceQuestions)?.ideas || [],
         aiAnswers: Object.fromEntries(AI_ENGINES.map(e => [e.key, assessments.aiReputation?.[`${e.key}Manual`] || ''])),
         sustainability: scores?.sustainabilityNarrative || null,
+        impactVoice: assessments.website?.impactVoice || null,
         reddit: assessments.aiReputation?.redditAnswersContent || '',
         eco: scores?.earnedCreativeOpportunity || null,
         convergence: assessments.aiReputation?.engineScores ? convergenceFrom(assessments.aiReputation.engineScores) : null,
@@ -9012,7 +9132,7 @@ ${content.slice(0, 8000)}`;
       const furtherSections = (() => {
         const oi = outsideInFrom(assessments);
         const outside = { ...(clientOutsideIn(oi) || {}), ...(clientMarketSignals(oi) || {}) };
-        return readSections({ outsideIn: Object.keys(outside).length ? outside : null, channels: channelsFrom(assessments) });
+        return readSections({ outsideIn: Object.keys(outside).length ? outside : null, channels: channelsFrom(assessments), impactVoice: assessments.website?.impactVoice || null });
       })();
       const lensRows = (() => { try { return computeTrustLenses(scores); } catch { return null; } })();
       const pillars = lensRows ? [
@@ -9261,7 +9381,10 @@ ${content.slice(0, 8000)}`;
             ...furtherSections.flatMap(sec => [...secHead(sec.eyebrow, sec.title), ...docxItems(sec.items)]),
 
             // ── SUSTAINABILITY NARRATIVE (framework 2.10) ─────────
+            // The Impact Voice Index replaces it when run (v5.11.0): it comes
+            // through the shared sections above.
             ...(() => {
+              if (assessments.website?.impactVoice?.tests) return [];
               const tr = thesisTextRows(scores.sustainabilityNarrative);
               if (!tr) return [];
               return [
@@ -9629,7 +9752,7 @@ ${content.slice(0, 8000)}`;
     ...(assessments.website?.copyAudit ? ['Website copy and communications'] : []),
     ...(hasOutsideIn(assessments) ? ['The view from outside'] : []),
     ...(channelsFrom(assessments) ? ['Beyond the main channels'] : []),
-    'Sustainability narrative',
+    assessments.website?.impactVoice?.tests ? IMPACT_NAME : 'Sustainability narrative',
     'Benchmark comparison',
     'How earned creative could help',
     "What this brand's audience is asking",
@@ -9873,12 +9996,15 @@ ${content.slice(0, 8000)}`;
 
       {/* Sustainability narrative (framework 2.10) - Collapsible */}
       <div className="dc-reveal" data-section="thesis">
-        <SectionHeading order={sectionOrder} label="Sustainability narrative" open={expandedSections.thesis}
+        <SectionHeading order={sectionOrder} label={assessments.website?.impactVoice?.tests ? IMPACT_NAME : 'Sustainability narrative'} open={expandedSections.thesis}
           onToggle={() => toggleSection('thesis')} />
         {expandedSections.thesis && (
           <div style={{ marginTop: 32 }}>
-            <ThesisPanel thesis={scores.sustainabilityNarrative}
-              onRegenerate={() => { setScores(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+            {/* The Impact Voice Index replaces the narrative read when it has run (v5.11.0). */}
+            {assessments.website?.impactVoice?.tests
+              ? <ImpactVoicePanel v={assessments.website.impactVoice} adjustments={scores.impactVoice?.adjustments || null} />
+              : <ThesisPanel thesis={scores.sustainabilityNarrative}
+                  onRegenerate={() => { setScores(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
           </div>
         )}
       </div>
@@ -12578,6 +12704,7 @@ function ClientLinksModal({ assessments, profile, onClose }) {
       outsideIn: outsideInFrom(src.assessments || {}),
       channels: channelsFrom(src.assessments || {}),
       copyAudit: src.assessments?.website?.copyAudit || null,
+      impactVoice: src.assessments?.website?.impactVoice || null,
     });
     const { error: err } = await resetClientReportPassword({ token: link.token, payload, password: newPassword });
     if (err) setError('Reset failed: ' + err.message);
@@ -13332,8 +13459,10 @@ const channelsFrom = (a = {}) => {
   return clientChannels({ scan: s.channelsScan || null, audit: normalizeChannelsAudit(s.channelsAudit?.audit), leadersX: normalizeLeadersX(s.channelsLeadersX?.data) });
 };
 
-function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null, channels = null, copyAudit = null }) {
+function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null, channels = null, copyAudit = null, impactVoice = null }) {
   return {
+    // The Impact Voice Index (v5.11.0), whitelisted in its own module.
+    impactVoice: impactVoice ? clientImpactVoice(impactVoice) : null,
     // The website copy audit (v5.9.0).
     copyAudit: copyAudit ? clientCopyAudit(copyAudit) : null,
     // Channels beyond the main four (v4.28.0), already whitelisted by clientChannels.
@@ -13605,7 +13734,7 @@ function ClientReportView({ payload }) {
     ...(payload.copyAudit ? ['Website copy and communications'] : []),
     ...(payload.outsideIn ? ['The view from outside'] : []),
     ...(payload.channels ? ['Beyond the main channels'] : []),
-    ...(scores?.sustainabilityNarrative ? ['Sustainability narrative'] : []),
+    ...(payload.impactVoice ? [IMPACT_NAME] : scores?.sustainabilityNarrative ? ['Sustainability narrative'] : []),
     ...(payload.eco?.opportunities?.length ? ['How earned creative could help'] : []),
     ...(payload.audienceQuestions ? ["What this brand's audience is asking"] : []),
     ...(benchmark ? ['Benchmark comparison'] : []),
@@ -13775,7 +13904,14 @@ function ClientReportView({ payload }) {
         )}
 
         {/* ── Sustainability narrative (framework 2.10) ───────── */}
-        {scores?.sustainabilityNarrative && (
+        {payload.impactVoice ? (
+          <div className="dc-reveal" data-section="thesis">
+            <SectionHeading order={clientSections} label={IMPACT_NAME} />
+            <div style={{ marginTop: 32, marginBottom: 8 }}>
+              <ImpactVoicePanel v={payload.impactVoice} adjustments={scores?.impactVoice?.adjustments || null} />
+            </div>
+          </div>
+        ) : scores?.sustainabilityNarrative && (
           <div className="dc-reveal" data-section="thesis">
             <SectionHeading order={clientSections} label="Sustainability narrative" />
             <div style={{ marginTop: 32, marginBottom: 8 }}>
@@ -14179,8 +14315,13 @@ function SharedReportView({ report, onClose }) {
           );
         })()}
 
-        {/* Sustainability narrative (framework 2.10) */}
-        {scores?.sustainabilityNarrative && (
+        {/* Sustainability narrative (framework 2.10), or the Impact Voice Index once run (v5.11.0) */}
+        {(report?.assessments || report?.project?.assessments)?.website?.impactVoice?.tests ? (
+          <>
+            <h3 className="text-xl font-semibold text-[#15171A] mt-8 mb-4">IMPACT VOICE INDEX</h3>
+            <div className="mb-8"><ImpactVoicePanel v={(report.assessments || report.project.assessments).website.impactVoice} adjustments={scores?.impactVoice?.adjustments || null} /></div>
+          </>
+        ) : scores?.sustainabilityNarrative && (
           <>
             <h3 className="text-xl font-semibold text-[#15171A] mt-8 mb-4">SUSTAINABILITY NARRATIVE</h3>
             <div className="mb-8"><ThesisPanel thesis={scores.sustainabilityNarrative} /></div>
@@ -15611,7 +15752,12 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
         <TrustLensPanel variant="teaser" scores={scores} findings={scores.trustFindings || []} overall={payload.overall} evidence={lensEvidence} />
       </section>
 
-      {payload.thesis && (
+      {payload.impactVoice ? (
+        <section className="dc-tz-sec" data-field="impact-voice">
+          <h2 className="dc-h">{IMPACT_NAME}</h2>
+          <ImpactVoicePanel v={payload.impactVoice} />
+        </section>
+      ) : payload.thesis && (
         <section className="dc-tz-sec" data-field="thesis">
           <h2 className="dc-h">{THESIS_NAME}</h2>
           <ThesisPanel thesis={payload.thesis} />
@@ -16152,6 +16298,11 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
       runChatGPT: (inp) => teaserChatGPT(inp),
       // What the engines get wrong against the site (v5.6.0, method 2.16).
       runAccuracy: (inp, args) => teaserAccuracy(inp, { ...args, callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 6000) }),
+      // The Impact Voice Index (v5.11.0, method 2.17): automatic, no lookups.
+      runImpactVoice: async (inp, { greenClaims }) => {
+        const out = await runImpactVoice({ brand: inp.brandName, websiteUrl: inp.websiteUrl, sector: inp.industryName || '' }, { greenClaims, askClaude: (q) => callClaude(q, apiKey, null, [], 0, false, 2500, { webSearch: true, searchUses: 3 }) }).catch(e => ({ error: e.message }));
+        return out.impactVoice ? { status: 'ok', result: out.impactVoice } : { status: 'failed', error: out.error || 'The Impact Voice Index could not be run.' };
+      },
       onProgress: (id, st) => setStatuses(prev => ({ ...prev, [id]: st })),
     });
   };

@@ -49,8 +49,30 @@ export function readSections(data, { xLine = null } = {}) {
     out.push({ title: 'Behind the four lenses', eyebrow: data.lensHeading || 'Trust lenses', items });
   }
 
+  // The Impact Voice Index (v5.11.0), in place of the sustainability
+  // narrative when it has run.
+  const iv = data.impactVoice;
+  if (iv?.tests) {
+    const lv = (id) => ({ breaking: 'Breaking through', surfacing: 'Surfacing', buried: 'Buried' }[id] || 'Not measured');
+    const items = [{ k: 'subhead', kicker: 'Impact Voice Index', figure: `${iv.index ?? '-'}`, suffix: '/100', lede: iv.summary || 'How well the brand turns real sustainability and impact progress into a story people hear and believe.' }];
+    if (iv.verdict) items.push({ k: 'verdict', v: iv.verdict, progress: iv.progress, voice: iv.voice });
+    if (iv.goingQuiet) items.push({ k: 'para', text: 'Going quiet: impact mentions are falling while the progress behind them is real.', style: 'body' });
+    items.push({ k: 'subhead', kicker: 'The four foundations', lede: 'Relevance, Authenticity and Reputation carry 30 points each, Trust 10.' });
+    (iv.foundations || []).forEach(f => items.push({ k: 'bar', label: f.name, pct: f.score || 0, value: f.score == null ? '-' : String(f.score), strong: f.id === 'trust' ? false : (f.score ?? 0) >= 70 }));
+    items.push({ k: 'subhead', kicker: 'The eight tests', lede: 'Each out of 100, from measures taken across the site, its report, the news, the archive and the AI engines.' });
+    (iv.tests || []).forEach(t => items.push({ k: 'row', mark: t.score == null ? '-' : String(t.score), tone: levelTone(t.level), title: `${t.name} (${t.weight} points)`, body: t.measures.filter(x => !x.na).map(x => `${x.label}${x.value ? `: ${x.value}` : ''}`).join(' · '), meta: lv(t.level) }));
+    if (iv.quotes?.brake?.length || iv.quotes?.engine?.length) {
+      items.push({ k: 'subhead', kicker: 'Engine, not brake', lede: iv.framing?.engineShare != null ? `${iv.framing.engineShare}% of impact statements are framed as innovation, exploration or integrity.` : '' });
+      (iv.quotes.engine || []).forEach(q => items.push({ k: 'para', text: `“${q.text}”`, style: 'quote' }));
+      (iv.quotes.brake || []).forEach(q => items.push({ k: 'para', text: `“${q.text}”`, style: 'muted' }));
+    }
+    if (iv.gaps?.length) { items.push({ k: 'subhead', kicker: 'The biggest gaps' }); iv.gaps.forEach(g => items.push({ k: 'row', mark: 'Gap', tone: 'mid', title: g })); }
+    if (iv.recommendations?.length) { items.push({ k: 'subhead', kicker: 'What to do' }); iv.recommendations.forEach(r => items.push({ k: 'row', mark: 'Do', tone: 'good', title: r.title, body: r.detail })); }
+    out.push({ title: 'Impact Voice Index', eyebrow: 'How the impact story is heard', items });
+  }
+
   // The sustainability narrative.
-  if (data.thesis) {
+  if (data.thesis && !iv?.tests) {
     const t = data.thesis;
     const items = [{ k: 'para', text: t.summary, style: 'lead' }];
     if (t.verdict) items.push({ k: 'verdict', v: t.verdict, progress: t.progress, voice: t.voice });

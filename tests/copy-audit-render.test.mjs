@@ -49,3 +49,15 @@ test('the client version renders too', () => {
   const html = server.renderToStaticMarkup(React.createElement(App.CopyAuditPanel, { a: clientCopyAudit(audit) }));
   assert.ok(html.includes('SUMMARY_TEXT'));
 });
+
+test('v5.11.0: the Impact Voice panel renders a full result and the client view', async () => {
+  const iv = await import('../src/lib/impactVoice.js');
+  const pages = [{ url: 'https://a.com', area: 'home', text: 'Our heat pumps cut process emissions by 70 percent, verified by TUV, for food plants across the Midwest.' }, { url: 'https://a.com/s', area: 'sustainability', text: 'We must comply with Scope 3 disclosure requirements under CSRD and our materiality assessment. We missed our 2025 waste target and say why.' }];
+  const s = iv.impactSentences(pages);
+  const judged = iv.normalizeImpact({ summary: 'IV_SUMMARY', tags: s.map(x => ({ n: x.n, frame: x.n === 1 ? 'innovation' : 'obligation', benefit: true })), audience: 'insiders', audienceWhy: '', commercialStory: 'COMM', impactStory: 'IMP', alignment: 5, alignmentWhy: '', progress: 'strong', voice: 'quiet', progressWhy: '', scars: { datedTargets: true, progressReported: false, candour: 'some', candourQuote: '', consistency: 6, consistencyNote: '' }, growth: { valueLink: 'some', valueQuote: '', quantifiedProof: false, proofQuote: '' }, engines: [], newsTone: 'none', verification: [], recognition: [], investor: { mentioned: 'unknown', note: '', url: '' }, gaps: [], recommendations: [{ title: 'IV_REC', detail: 'd' }] }, { material: pages.map(p => p.text).join(' '), sentences: s });
+  const v = iv.buildImpactVoice({ gathered: { pageM: iv.pageMeasures(pages, s), sentences: s }, judged });
+  const html = server.renderToStaticMarkup(React.createElement(App.ImpactVoicePanel, { v, adjustments: iv.impactAdjustments(v) }));
+  ['IV_SUMMARY', 'Whispering', 'Relevance', 'Show your scars', 'Investors and regulators', 'IV_REC', 'Moved in the Compass score'].forEach(x => assert.ok(html.includes(x), x));
+  assert.ok(server.renderToStaticMarkup(React.createElement(App.ImpactVoicePanel, { v: iv.clientImpactVoice(v) })).includes('IV_SUMMARY'));
+  assert.equal(server.renderToStaticMarkup(React.createElement(App.ImpactVoicePanel, { v: null })), '');
+});

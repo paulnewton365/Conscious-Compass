@@ -92,5 +92,5 @@ test('the app wires all three into the steps, scoring, the report and the teaser
   assert.match(app, /\{data\.greenClaims && <GreenClaimsPanel/);
   const teaser = readFileSync(new URL('../src/lib/teaser.js', import.meta.url), 'utf8');
   assert.match(teaser, /shareOfSearch: \(\) => runShareOfSearch\(input\)/);
-  assert.match(teaser, /greenClaims: \(\) => runGreenClaims\(input\)/);
+  assert.match(teaser, /const green = runGreenClaims \? runGreenClaims\(input\) : null;/); assert.match(teaser, /greenClaims: \(\) => green/);
 });

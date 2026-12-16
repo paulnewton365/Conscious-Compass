@@ -15,7 +15,7 @@
 //   cross-channel creative a teaser cannot see, so applying it would dock
 //   brands for the narrowness of this pass.
 // - Scoring is calibrated to the evidence a teaser can reach: signals it
-//   cannot observe count neither for nor against. No points are added after
+//   cannot observe count neither for nor against. Apart from the Impact Voice Index's capped adjustment (v5.11.0), no points are added after
 //   scoring; every score is still earned from evidence.
 // - A result missing any attribute score is rejected, never back-filled.
 // - Context is background for interpretation, never evidence, never output.
@@ -40,6 +40,7 @@ import { accuracyPromptBlock } from './aiAccuracy.js';
 import { categoryPromptBlock, readinessPromptBlock, timelinePromptBlock, clientOutsideIn } from './outsideIn.js';
 import { channelsPromptBlock, clientChannels } from './channels.js';
 import { trendsPromptBlock, greenClaimsPromptBlock, clientMarketSignals } from './marketSignals.js';
+import { impactPromptBlock, applyImpactVoice, clientImpactVoice } from './impactVoice.js';
 
 // 2.0 (v3.32): scoring calibrated to what a teaser can observe, and no
 // campaign modifier. Results carry the version so teasers scored with 1.0
@@ -73,7 +74,7 @@ import { trendsPromptBlock, greenClaimsPromptBlock, clientMarketSignals } from '
 // search, and ChatGPT among the category visibility sources. Optional.
 // 2.16 (v5.6.0): the AI accuracy check (Claude's read and ChatGPT's answer
 // against the site) and the searches around the brand and its category.
-export const TEASER_VERSION = '2.16';
+export const TEASER_VERSION = '2.17';
 export const isCurrentMethod = (result) => !!result && result.teaserVersion === TEASER_VERSION;
 
 // Sources in the order they are shown while a teaser runs. `required` sources
@@ -318,7 +319,7 @@ export async function gatherKnowledgeGraph(input, fetchImpl) {
 // brand search page and autocomplete, in the markets the audience run named.
 // It never counts toward the sources needed to score; the scoring prompt
 // reads it when it succeeded.
-export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness = null, runCategory = null, runTimeline = null, runChannels = null, runShareOfSearch = null, runGreenClaims = null, runChatGPT = null, runAccuracy = null, onProgress = () => {} }) {
+export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness = null, runCategory = null, runTimeline = null, runChannels = null, runShareOfSearch = null, runGreenClaims = null, runChatGPT = null, runAccuracy = null, runImpactVoice = null, onProgress = () => {} }) {
   const website = gatherWebsite(input, fetchImpl);
   website.catch(() => {});
   const audience = runAudience ? website.then(w => siteTextOf(w), () => '').then(text => runAudience(text)) : null;
@@ -328,6 +329,9 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
   aiPerception.catch(() => {});
   const chatgpt = runChatGPT ? runChatGPT(input) : null;
   if (chatgpt) chatgpt.catch(() => {});
+  // Started here so the Impact Voice Index (v5.11.0) can reuse the result.
+  const green = runGreenClaims ? runGreenClaims(input) : null;
+  if (green) green.catch(() => {});
   const tasks = {
     website:      () => website,
     social:       () => callSearch(buildSocialPrompt(input), { searchUses: 6, maxTokens: 3000 }).then(text => ({ text })),
@@ -352,12 +356,15 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
     ...(runChannels ? { channels: () => runChannels(input) } : {}),
     // Share of search and green claims risk (v5.4.0, method 2.14).
     ...(runShareOfSearch ? { shareOfSearch: () => runShareOfSearch(input) } : {}),
-    ...(runGreenClaims ? { greenClaims: () => runGreenClaims(input) } : {}),
+    ...(green ? { greenClaims: () => green } : {}),
     // What ChatGPT tells a buyer (v5.5.0, method 2.15).
     ...(chatgpt ? { chatgptView: () => chatgpt } : {}),
     // What the engines get wrong against the site (v5.6.0, method 2.16).
     ...(runAccuracy ? { aiAccuracy: () => Promise.all([website.catch(() => null), aiPerception.catch(() => null), chatgpt ? chatgpt.catch(() => null) : null])
       .then(([w, p, c]) => runAccuracy(input, { siteText: w ? siteTextOf(w) : '', answers: { claude: p?.text || '', chatgpt: c?.status === 'ok' ? c.text : '' } })) } : {}),
+    // The Impact Voice Index (v5.11.0, method 2.17): automatic, and it moves
+    // the scores through a capped attribute adjustment.
+    ...(runImpactVoice ? { impactVoice: () => (green ? green.catch(() => null) : Promise.resolve(null)).then(g => runImpactVoice(input, { greenClaims: g?.status === 'ok' ? g : null })) } : {}),
   };
 
   const sources = {};
@@ -386,7 +393,7 @@ export async function gatherEvidence(input, { fetchImpl, callSearch, runAudience
 }
 
 // Sources that report their own status and are kept whole.
-const KEPT_WHOLE = ['audienceQuestions', 'searchSignals', 'wikipedia', 'xPulse', 'coverageSnapshot', 'aiReadiness', 'categoryVisibility', 'purposeTimeline', 'channels', 'shareOfSearch', 'greenClaims', 'chatgptView', 'aiAccuracy'];
+const KEPT_WHOLE = ['audienceQuestions', 'searchSignals', 'wikipedia', 'xPulse', 'coverageSnapshot', 'aiReadiness', 'categoryVisibility', 'purposeTimeline', 'channels', 'shareOfSearch', 'greenClaims', 'chatgptView', 'aiAccuracy', 'impactVoice'];
 export const EXTRA_TEASER_SOURCES = [
   { id: 'xPulse', label: 'X conversation (Grok)' },
   { id: 'coverageSnapshot', label: 'Coverage snapshot (Perplexity)' },
@@ -398,6 +405,7 @@ export const EXTRA_TEASER_SOURCES = [
   { id: 'greenClaims', label: 'Green claims risk' },
   { id: 'chatgptView', label: 'What ChatGPT tells a buyer' },
   { id: 'aiAccuracy', label: 'AI accuracy check' },
+  { id: 'impactVoice', label: 'Impact Voice Index' },
 ];
 
 // The website pages as one block of text, for the audience questions pass.
@@ -509,6 +517,8 @@ ${timelinePromptBlock(s.purposeTimeline)}
 ${channelsPromptBlock({ scan: s.channels.scan })}
 ` : ''}${s.shareOfSearch?.status === 'ok' ? `
 ${trendsPromptBlock(s.shareOfSearch)}
+` : ''}${s.impactVoice?.status === 'ok' && s.impactVoice.result ? `
+${impactPromptBlock(s.impactVoice.result)}
 ` : ''}${s.greenClaims?.status === 'ok' ? `
 ${greenClaimsPromptBlock(s.greenClaims)}
 ` : ''}${s.searchSignals?.status === 'ok' ? `
@@ -688,8 +698,9 @@ export function parseTeaserScoring(raw) {
 // `companyStage` is the six-stage framework; `stage` below is the maturity
 // band the score falls into. Different things, kept apart by name.
 export function finaliseTeaser(parsed, { audience = 'general', companyStage = null } = {}) {
-  // Scores stand exactly as the scoring pass gave them: no campaign modifier
-  // and no adjustment of any kind.
+  // Scores stand as the scoring pass gave them: no campaign modifier. The one
+  // adjustment is the Impact Voice Index's (v5.11.0), applied in scoreTeaser
+  // and recorded on each attribute as impactVoiceApplied.
   const scores = parsed;
   const overall = Math.round(ATTRIBUTES.reduce((t, a) => t + scores[a.id].score, 0) / ATTRIBUTES.length);
   const stage = getMaturityStage(overall);
@@ -746,7 +757,9 @@ export async function scoreTeaser(input, evidence, { callScoring }) {
     throw new Error(`${why} Refresh the evidence and try again.`);
   }
   const raw = await callScoring(buildTeaserScoringPrompt(input, evidence));
-  return finaliseTeaser(parseTeaserScoring(raw), { audience: isCso(input) ? 'cso' : 'general', companyStage: input.stage || null });
+  // The Impact Voice Index moves each attribute by up to 5 points (v5.11.0).
+  const iv = evidence?.sources?.impactVoice?.status === 'ok' ? evidence.sources.impactVoice.result : null;
+  return finaliseTeaser(applyImpactVoice(parseTeaserScoring(raw), iv, FRAMEWORK_VERSION), { audience: isCso(input) ? 'cso' : 'general', companyStage: input.stage || null });
 }
 
 // ── Client payload ─────────────────────────────────────────────
@@ -802,6 +815,8 @@ export function makeTeaserClientPayload(record) {
       const o = { ...(clientOutsideIn({ readiness: ok(src.aiReadiness), timeline: ok(src.purposeTimeline), category: ok(src.categoryVisibility) }) || {}), ...(clientMarketSignals({ trends: ok(src.shareOfSearch), greenClaims: ok(src.greenClaims), accuracy: ok(src.aiAccuracy) }) || {}) };
       return Object.keys(o).length ? o : null;
     })(),
+    // The Impact Voice Index (v5.11.0), whitelisted in its own module.
+    impactVoice: record.evidence?.sources?.impactVoice?.status === 'ok' ? clientImpactVoice(record.evidence.sources.impactVoice.result) : null,
     // Channels beyond the main four (v4.28.0), whitelisted in its own module.
     channels: record.evidence?.sources?.channels?.status === 'ok' ? clientChannels({ scan: record.evidence.sources.channels.scan }) : null,
     frameworkVersion: r.frameworkVersion,

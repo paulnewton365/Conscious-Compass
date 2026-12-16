@@ -804,6 +804,7 @@ export function methodNote(payload) {
   if (o.shareOfSearch) reads.push('share of search and related searches from Google Trends');
   if (o.greenClaims) reads.push('a green claims risk screen');
   if (payload.channels) reads.push('other channels, leaders and review ratings');
+  if (payload.impactVoice) reads.push('the Impact Voice Index, which moves each attribute by up to 5 points');
   const list = `${reads.slice(0, -1).join(', ')} and ${reads.at(-1)}`;
   return `An indicative read against the Conscious Compass framework v${payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: ${list}. Scores use the Compass rubric, judged on the evidence this read can reach. The full assessment adds answers from all six AI engines, verified channel and analytics data, technical, paid media and third-party proof audits, and expert review.${payload.audienceQuestions?.ideas?.length ? " Audience questions come from the \u201cPeople also ask\u201d questions in Google search, for the niche named from the brand's homepage. Answers were looked for on the homepage and about page only." : ''}`;
 }
@@ -847,6 +848,8 @@ export function reportData(payload) {
     // The further pages (v5.7.0): everything the web read shows.
     lensEvidence: payload.lensEvidence || null,
     negativeTriggers: payload.negativeTriggers || [],
+    // The Impact Voice Index (v5.11.0): in place of the narrative when run.
+    impactVoice: payload.impactVoice || null,
     thesis: payload.thesis ? {
       present: payload.thesis.present !== false,
       summary: payload.thesis.summary || '',

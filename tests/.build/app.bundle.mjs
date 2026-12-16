@@ -40,13 +40,13 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 
 // src/lib/mediaAudit.js
 function peersFromContext(text) {
-  const m = /(?:key\s+)?(?:competitors?|peers?|competitive set)\s*(?::|\s-\s)\s*([^\n]+)/i.exec(String(text || ""));
-  if (!m) return [];
-  return m[1].replace(/\[.*?\]/g, "").split(/,|;|\/|\band\b|\s&\s/i).map((x) => x.replace(/[.()]/g, "").trim()).filter((x) => x.length > 1 && x.length <= 80).slice(0, 8);
+  const m2 = /(?:key\s+)?(?:competitors?|peers?|competitive set)\s*(?::|\s-\s)\s*([^\n]+)/i.exec(String(text || ""));
+  if (!m2) return [];
+  return m2[1].replace(/\[.*?\]/g, "").split(/,|;|\/|\band\b|\s&\s/i).map((x) => x.replace(/[.()]/g, "").trim()).filter((x) => x.length > 1 && x.length <= 80).slice(0, 8);
 }
 function normalizeAudit(raw) {
   if (!raw || typeof raw !== "object") return null;
-  const m = raw.metrics || {};
+  const m2 = raw.metrics || {};
   const items = (Array.isArray(raw.items) ? raw.items : []).map((i) => ({
     date: s(i?.date, 40),
     outlet: s(i?.outlet, 120),
@@ -61,13 +61,13 @@ function normalizeAudit(raw) {
     summary: s(raw.summary, 1500),
     announcements: (Array.isArray(raw.announcements) ? raw.announcements : []).map((a) => ({ date: s(a?.date, 40), title: s(a?.title, 240), source: s(a?.source, 160) })).slice(0, 12),
     metrics: {
-      totalItems: n(m.totalItems) || items.length,
-      positive: n(m.positive),
-      neutral: n(m.neutral),
-      negative: n(m.negative),
-      mixed: n(m.mixed),
-      announcementLed: n(m.announcementLed),
-      independent: n(m.independent)
+      totalItems: n(m2.totalItems) || items.length,
+      positive: n(m2.positive),
+      neutral: n(m2.neutral),
+      negative: n(m2.negative),
+      mixed: n(m2.mixed),
+      announcementLed: n(m2.announcementLed),
+      independent: n(m2.independent)
     },
     shareOfVoice: {
       peersChosenBy: sov.peersChosenBy === "agency" ? "agency" : "perplexity",
@@ -84,24 +84,24 @@ function normalizeAudit(raw) {
     limitations: (Array.isArray(raw.limitations) ? raw.limitations : []).map((f) => s(f, 300)).filter(Boolean).slice(0, 4)
   };
 }
-function ratioLine(m) {
-  if (!m || !(m.announcementLed + m.independent)) return "No coverage items found.";
-  const r = m.independent ? (m.announcementLed / m.independent).toFixed(1) : null;
-  return `${m.announcementLed} announcement-led to ${m.independent} independent${r ? ` (${r} to 1)` : ""}; ${share(m.announcementLed, m.independent)}% announcement-led.`;
+function ratioLine(m2) {
+  if (!m2 || !(m2.announcementLed + m2.independent)) return "No coverage items found.";
+  const r = m2.independent ? (m2.announcementLed / m2.independent).toFixed(1) : null;
+  return `${m2.announcementLed} announcement-led to ${m2.independent} independent${r ? ` (${r} to 1)` : ""}; ${share(m2.announcementLed, m2.independent)}% announcement-led.`;
 }
 function mediaAuditText(audit, { ranAt = null } = {}) {
   const a = normalizeAudit(audit);
   if (!a) return "";
-  const m = a.metrics;
+  const m2 = a.metrics;
   const sov = a.shareOfVoice;
   const lines = [];
   lines.push(`${MEDIA_AUDIT_PREFIX}, ${MEDIA_AUDIT_WINDOW}${ranAt ? `, run ${dateOnly(ranAt)}` : ""}. Figures are estimates from search, not a monitoring database. Correct anything that is wrong.]`);
   lines.push("");
   if (a.summary) lines.push(a.summary, "");
   lines.push("KEY FIGURES");
-  lines.push(`- Coverage items: ${m.totalItems}`);
-  lines.push(`- Sentiment: ${m.positive} positive, ${m.neutral} neutral, ${m.mixed} mixed, ${m.negative} negative`);
-  lines.push(`- Announcement-led versus independent: ${ratioLine(m)}`);
+  lines.push(`- Coverage items: ${m2.totalItems}`);
+  lines.push(`- Sentiment: ${m2.positive} positive, ${m2.neutral} neutral, ${m2.mixed} mixed, ${m2.negative} negative`);
+  lines.push(`- Announcement-led versus independent: ${ratioLine(m2)}`);
   if (sov.peers.length || sov.brandShare) {
     lines.push(`- Share of voice: ${sov.brandShare}%${sov.rank ? `, rank ${sov.rank} of ${sov.peers.length + 1}` : ""} (peers ${sov.peersChosenBy === "agency" ? "named in Setup" : "chosen by Perplexity"}: ${sov.peers.map((p) => `${p.name} ${p.share}%`).join(", ") || "none found"})`);
   }
@@ -129,11 +129,11 @@ function mediaAuditText(audit, { ranAt = null } = {}) {
 function mediaAuditPromptBlock(audit) {
   const a = normalizeAudit(audit);
   if (!a) return "";
-  const m = a.metrics;
+  const m2 = a.metrics;
   const sov = a.shareOfVoice;
   return `MEDIA AUDIT (Perplexity web research over the ${MEDIA_AUDIT_WINDOW}; estimates):
-- ${m.totalItems} coverage items; sentiment ${m.positive} positive, ${m.neutral} neutral, ${m.mixed} mixed, ${m.negative} negative.
-- ${ratioLine(m)}
+- ${m2.totalItems} coverage items; sentiment ${m2.positive} positive, ${m2.neutral} neutral, ${m2.mixed} mixed, ${m2.negative} negative.
+- ${ratioLine(m2)}
 - Share of voice ${sov.brandShare}%${sov.rank ? `, rank ${sov.rank} of ${sov.peers.length + 1}` : ""} against ${sov.peers.map((p) => p.name).join(", ") || "no named peers"}.
 The audit covers six months and the Google News counts the last 90 days; where they overlap, they and the earned media analysis describe the same coverage: count it once. A high announcement-led share is media relations, not media standing (AWAKE, INTENTIONAL); independent coverage that vouches for the brand is evidence for REFLECTIVE and INTENTIONAL.`;
 }
@@ -297,14 +297,14 @@ function readScorecardText(text) {
   const t = String(text || "");
   if (!t.trim()) return null;
   const section = (name) => {
-    const m = new RegExp(`(^|\\n)${name}\\n([\\s\\S]*?)(\\n\\n|$)`).exec(t);
-    return m ? m[2].split("\n").map((l) => l.trim()).filter((l) => l.startsWith("- ")).map((l) => l.slice(2).trim()) : [];
+    const m2 = new RegExp(`(^|\\n)${name}\\n([\\s\\S]*?)(\\n\\n|$)`).exec(t);
+    return m2 ? m2[2].split("\n").map((l) => l.trim()).filter((l) => l.startsWith("- ")).map((l) => l.slice(2).trim()) : [];
   };
   const rows = section("SCORECARD");
   const scores = {};
   rows.forEach((r) => {
-    const m = /^(.+?):\s*(\d{1,2}|n\/a)\s*\/\s*10\.?\s*(.*)$/i.exec(r);
-    if (m) scores[m[1].trim().toLowerCase()] = { score: /n\/a/i.test(m[2]) ? null : Math.max(1, Math.min(10, Number(m[2]))), justification: m[3].trim() };
+    const m2 = /^(.+?):\s*(\d{1,2}|n\/a)\s*\/\s*10\.?\s*(.*)$/i.exec(r);
+    if (m2) scores[m2[1].trim().toLowerCase()] = { score: /n\/a/i.test(m2[2]) ? null : Math.max(1, Math.min(10, Number(m2[2]))), justification: m2[3].trim() };
   });
   return { summary: section("EXECUTIVE SUMMARY"), scores };
 }
@@ -860,13 +860,13 @@ function parseQuestions(raw) {
   const t = String(raw || "").replace(/```(?:json)?/gi, "");
   const a = t.indexOf("[");
   const b = t.lastIndexOf("]");
-  let arr3 = null;
+  let arr4 = null;
   try {
-    arr3 = JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
+    arr4 = JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
   } catch {
-    arr3 = null;
+    arr4 = null;
   }
-  const list2 = Array.isArray(arr3) ? arr3 : t.split("\n").map((l) => l.replace(/^\s*[-*\d.)]+\s*/, ""));
+  const list2 = Array.isArray(arr4) ? arr4 : t.split("\n").map((l) => l.replace(/^\s*[-*\d.)]+\s*/, ""));
   return [...new Set(list2.map((q) => tidy3(q, 160)).filter((q) => q.length > 8))].slice(0, 12);
 }
 function entityPatterns({ name = "", domain = "" }) {
@@ -879,8 +879,8 @@ function mentionsIn(text, entity) {
   const t = String(text || "");
   let first = -1;
   entityPatterns(entity).forEach((p) => {
-    const m = new RegExp(`(^|[^A-Za-z0-9])${esc(p)}(?=$|[^A-Za-z0-9])`, "i").exec(t);
-    if (m && (first < 0 || m.index < first)) first = m.index;
+    const m2 = new RegExp(`(^|[^A-Za-z0-9])${esc(p)}(?=$|[^A-Za-z0-9])`, "i").exec(t);
+    if (m2 && (first < 0 || m2.index < first)) first = m2.index;
   });
   return first;
 }
@@ -1266,7 +1266,7 @@ function computeTrustLenses(scores, findings = [], { frameworkVersion = null } =
   }));
   const every = reach.filter((r) => r.count === all.length).map((r) => r.name);
   const none = reach.filter((r) => r.count === 0).map((r) => r.name);
-  const list2 = (arr3) => arr3.length < 3 ? arr3.join(" and ") : `${arr3.slice(0, -1).join(", ")} and ${arr3[arr3.length - 1]}`;
+  const list2 = (arr4) => arr4.length < 3 ? arr4.join(" and ") : `${arr4.slice(0, -1).join(", ")} and ${arr4[arr4.length - 1]}`;
   const bits = [];
   if (every.length) bits.push(`${list2(every)} feed${every.length === 1 ? "s" : ""} every lens.`);
   if (none.length) bits.push(`${list2(none)} feed${none.length === 1 ? "s" : ""} none of them.`);
@@ -1279,7 +1279,7 @@ function getMaturityStage(score) {
 var FRAMEWORK_VERSION, MATURITY_STAGES, BUSINESS_MODELS, ATTRIBUTES, CAMPAIGN_LADDER, CAMPAIGN_EVIDENCE_RULE, CAMPAIGN_MODIFIER_ATTRIBUTES, CAMPAIGN_MODIFIERS, FOOTPRINT_PRESENCE_BANDS, FOOTPRINT_PRESENCE_MAX, FOOTPRINT_PRESENCE_DEFINITION, FOOTPRINT_CHANNELS, FOOTPRINT_VOICE, ATTRIBUTE_CODES, LENS_SET_VERSION, TRUST_LENSES, scoresFrameworkVersion, lensesFor, lensWeightsFor, lensIdsFor, LENS_LABELS, lensListFor, lensKeysOf, lensHeadingFor, TRUST_FOUNDATION, lensScore, SERVICE_RECOMMENDATIONS;
 var init_rubric = __esm({
   "src/data/rubric.js"() {
-    FRAMEWORK_VERSION = "2.19";
+    FRAMEWORK_VERSION = "2.20";
     MATURITY_STAGES = [
       { id: "pre-foundational", name: "Pre-Foundational", min: 0, max: 25, color: "#94A3B8", description: "Requires fundamental development across most attributes. Significant gaps exist in basic brand presence and identity. The brand is largely invisible or incoherent to its audiences." },
       { id: "foundational", name: "Foundational", min: 26, max: 39, color: "#F59E0B", description: "Building basic presence with significant gaps. Some brand elements are in place, but execution is inconsistent and many fundamentals are missing." },
@@ -1777,12 +1777,12 @@ Rules for this read:
 function parseThesis(raw) {
   if (!raw || typeof raw !== "object") return null;
   const present = raw.present !== false;
-  const out = { present, summary: clean3(raw.summary, 600), tenets: {}, progress: null, voice: null, verdict: null };
+  const out = { present, summary: clean(raw.summary, 600), tenets: {}, progress: null, voice: null, verdict: null };
   if (!present) return out;
   for (const t of THESIS_TENETS) {
     const e = raw.tenets?.[t.id];
     const level = THESIS_LEVELS.some((l) => l.id === e?.level) ? e.level : null;
-    out.tenets[t.id] = level ? { level, reason: clean3(e.reason, 240) } : null;
+    out.tenets[t.id] = level ? { level, reason: clean(e.reason, 240) } : null;
   }
   out.progress = PROGRESS_LEVELS.includes(raw.progress) ? raw.progress : null;
   out.voice = VOICE_LEVELS.includes(raw.voice) ? raw.voice : null;
@@ -1798,7 +1798,7 @@ function thesisTextRows(thesis) {
     tenets: THESIS_TENETS.map((t) => ({ name: t.name, level: levelLabel(thesis.tenets?.[t.id]?.level), reason: thesis.tenets?.[t.id]?.reason || "" }))
   };
 }
-var THESIS_NAME, THESIS_STATEMENT, THESIS_TENETS, THESIS_LEVELS, PROGRESS_LEVELS, VOICE_LEVELS, VERDICTS2, THESIS_SCHEMA, clean3, levelLabel;
+var THESIS_NAME, THESIS_STATEMENT, THESIS_TENETS, THESIS_LEVELS, PROGRESS_LEVELS, VOICE_LEVELS, VERDICTS2, THESIS_SCHEMA, clean, levelLabel;
 var init_thesis = __esm({
   "src/data/thesis.js"() {
     THESIS_NAME = "Sustainability narrative";
@@ -1868,8 +1868,471 @@ var init_thesis = __esm({
 ${THESIS_TENETS.map((t) => `      "${t.id}": { "level": "buried|surfacing|breaking", "reason": "Under 25 words, naming the evidence." }`).join(",\n")}
     }
   }`;
-    clean3 = (v, n3) => String(v || "").trim().slice(0, n3);
+    clean = (v, n3) => String(v || "").trim().slice(0, n3);
     levelLabel = (id) => THESIS_LEVELS.find((l) => l.id === id)?.label || "Not rated";
+  }
+});
+
+// src/lib/impactVoice.js
+function readingGrade(text) {
+  const sents = String(text || "").split(/[.!?]+\s|\n+/).filter((x) => words2(x).length >= 3);
+  const ws = words2(text);
+  if (sents.length < 2 || ws.length < 30) return null;
+  const syl = ws.reduce((t, w) => t + syllables(w), 0);
+  return r1(0.39 * (ws.length / sents.length) + 11.8 * (syl / ws.length) - 15.59);
+}
+function jargonRate(text) {
+  const t = ` ${String(text || "").toLowerCase().replace(/[^a-z0-9- ]+/g, " ").replace(/\s+/g, " ")} `;
+  const n3 = words2(text).length;
+  if (n3 < 30) return null;
+  const hits = JARGON.reduce((c, j) => c + (t.split(` ${j} `).length - 1), 0);
+  return r1(hits / n3 * 1e3);
+}
+function impactSentences(pages, { max: max2 = 120 } = {}) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  (pages || []).forEach((p) => {
+    String(p.text || "").replace(/[#*_>|]+/g, " ").split(/(?<=[.!?])\s+|\n+/).forEach((s5) => {
+      const t = s5.replace(/\s+/g, " ").trim();
+      const n3 = words2(t).length;
+      if (n3 < 6 || n3 > 60 || !IMPACT_RE.test(t)) return;
+      const k = t.toLowerCase().slice(0, 120);
+      if (seen.has(k)) return;
+      seen.add(k);
+      out.push({ text: t.slice(0, 400), url: p.url, area: p.area || null });
+    });
+  });
+  const byPage = {};
+  out.forEach((x) => {
+    (byPage[x.url] ||= []).push(x);
+  });
+  const lists = Object.values(byPage);
+  const picked = [];
+  for (let i = 0; picked.length < max2 && lists.some((l) => l.length > i); i++) lists.forEach((l) => {
+    if (l[i] && picked.length < max2) picked.push(l[i]);
+  });
+  return picked.map((x, i) => ({ n: i + 1, ...x }));
+}
+function pageMeasures(pages, sentences) {
+  const urls = new Set(sentences.map((s5) => s5.url));
+  const commercial = (pages || []).filter((p) => COMMERCIAL_AREAS.includes(p.area));
+  const ladder = commercial.map((p) => ({ url: p.url, area: p.area, proof: sentences.some((s5) => s5.url === p.url && hasProof(s5.text)) }));
+  const copy = sentences.map((s5) => s5.text).join(". ");
+  const brake = sentences.filter((s5) => BRAKE_RE.test(s5.text) && !ENGINE_RE.test(s5.text)).length;
+  const engine = sentences.filter((s5) => ENGINE_RE.test(s5.text) && !BRAKE_RE.test(s5.text)).length;
+  return {
+    pagesRead: (pages || []).length,
+    pagesWithImpact: (pages || []).filter((p) => urls.has(p.url)).length,
+    sentences: sentences.length,
+    ladder,
+    readingGrade: readingGrade(copy),
+    jargonPer1000: jargonRate(copy),
+    codeEngineShare: brake + engine >= 3 ? Math.round(engine / (brake + engine) * 100) : null
+  };
+}
+function impactDensity(text) {
+  const ws = words2(text);
+  if (ws.length < 80) return null;
+  const hits = String(text).split(/(?<=[.!?])\s+|\n+/).filter((s5) => IMPACT_RE.test(s5)).length;
+  return r1(hits / ws.length * 1e3);
+}
+function trendChange(series) {
+  const pts2 = (series || []).filter((p) => p.value != null);
+  const recent = pts2.filter((p) => p.yearsAgo <= 1);
+  const older = pts2.filter((p) => p.yearsAgo >= 2);
+  if (!recent.length || !older.length) return null;
+  const avg = (xs) => xs.reduce((t, p) => t + p.value, 0) / xs.length;
+  const a = avg(recent), b = avg(older);
+  if (b === 0) return a > 0 ? 1 : null;
+  return r1((a - b) / b * 100) / 100;
+}
+function impactBrief({ brand, url, sector, sentences, pages, report, engines, news, full }) {
+  const commercial = (pages || []).filter((p) => COMMERCIAL_AREAS.includes(p.area)).slice(0, 6);
+  return `You are a senior sustainability communications strategist at Antenna Group. Assess how ${brand} (${url}${sector ? `, ${sector}` : ""}) tells its sustainability and impact story, for the Impact Voice Index. Return only the JSON the schema asks for.
+
+THE IDEAS BEING TESTED
+- The invisible progress problem: real progress that customers never hear about.
+- An engine, not a brake: impact framed as innovation, exploration and integrity, not obligation, complexity and compromise.
+- The missing middle: most people (64%) are persuadable, not advocates (25%) or skeptics (11%); stories written for advocates or for investors and regulators miss them.
+- One brand, one story: impact woven into the commercial brand, not housed beside it in a report.
+- Show your scars: honesty about missed targets, hard areas and open questions builds trust.
+- Make the growth case: impact tied to customer value, cost, performance and commercial results.
+- Earned is our standard: impact stories others choose to cover and recognise.
+
+WHAT TO RETURN
+- tags: one entry per numbered impact sentence below, its frame (obligation, complexity or compromise; innovation, exploration or integrity; neutral when it is a plain statement), and benefit = true when it names a benefit to the customer (cost, health, performance, ease, quality).
+- audience: who the impact copy is mainly written for: advocates (the already committed, ESG language), middle (everyday benefit and relevance), skeptics (defensive, rebutting), insiders (investors and regulators), none (no impact copy).
+- commercialStory and impactStory: each in one sentence, as the site tells them. alignment: 1 to 10, how far they are one story (10 = impact is part of the commercial story).
+- progress (limited, moderate, strong): real progress evidenced (targets, programmes, reported results, verification). voice (quiet, audible, loud): how widely it is told to customers, partners and markets.
+- scars: dated targets present; progress reported against them; candour (none, some, strong) about misses, hard areas, trade-offs or open questions, with a quote copied exactly from the material; consistency 1 to 10 between the report and the marketing.
+- growth: how far impact is tied to customer value (none, some, strong) with an exact quote; quantifiedProof = a case study or claim whose impact result is also a cost or performance result, with an exact quote.
+- engines: one entry per AI engine answer below: namesSpecific = it names a specific programme, target or result; connectsToOffer = it connects the impact to what the brand sells.
+- newsTone: the tone of the impact coverage listed below.
+- ${full ? "verification: search the web for SBTi validated targets, B Corp certification, a CDP score and an EcoVadis rating, each with the source URL; leave out any you cannot source. recognition: impact awards, rankings or certifications, with source URLs. investor: whether leadership talks about sustainability or impact in earnings calls or investor communications, with a source URL (unknown if you cannot tell)." : 'verification and recognition: return empty arrays; investor: mentioned "unknown". Do not search the web.'}
+- gaps: the three biggest gaps in how the impact story is told. recommendations: three, each a title and one or two sentences.
+- summary: two sentences for the brand's leadership.
+
+Rules: quote only words that appear in the material, exactly. No invented facts, numbers or sources. Plain US English, no em dashes.
+
+NUMBERED IMPACT SENTENCES (from the website)
+${(sentences || []).map((s5) => `${s5.n}. ${s5.text}`).join("\n") || "None found."}
+
+COMMERCIAL PAGES (excerpts)
+${commercial.map((p) => `[${p.areaLabel || p.area}] ${p.url}
+${clipT(p.text, 1500)}`).join("\n\n") || "None found."}
+
+SUSTAINABILITY OR ESG REPORT (excerpt)
+${report?.text ? `${report.url}
+${clipT(report.text, 14e3)}` : "Not found."}
+
+WHAT AI ENGINES SAY ABOUT ITS IMPACT
+${(engines || []).filter((e) => e.text).map((e) => `${e.name}: ${clipT(e.text, 1500)}`).join("\n\n") || "Not gathered."}
+
+IMPACT NEWS, LAST 12 MONTHS
+${(news?.impactItems || []).slice(0, 25).map((n3) => `- ${n3.source || ""}: ${n3.title}`).join("\n") || "None found."}`;
+}
+function normalizeImpact(raw, { material = "", sentences = [], engines = [] } = {}) {
+  const j = typeof raw === "object" && raw ? raw : readJsonLoose(raw);
+  if (!j || typeof j !== "object") return null;
+  const hay = normQ(material);
+  const one = (v, list2, d) => list2.includes(v) ? v : d;
+  const nums = new Set(sentences.map((s5) => s5.n));
+  const tags = (Array.isArray(j.tags) ? j.tags : []).filter((t) => nums.has(Number(t?.n))).map((t) => ({ n: Number(t.n), frame: one(t.frame, FRAMES, "neutral"), benefit: !!t.benefit }));
+  const engNames = engines.filter((e) => e.text).map((e) => e.name.toLowerCase());
+  return {
+    summary: clipT(j.summary, 500),
+    tags,
+    audience: one(j.audience, ["advocates", "middle", "skeptics", "insiders", "none"], "none"),
+    audienceWhy: clipT(j.audienceWhy, 300),
+    commercialStory: clipT(j.commercialStory, 300),
+    impactStory: clipT(j.impactStory, 300),
+    alignment: Number.isFinite(Number(j.alignment)) ? clamp(Math.round(Number(j.alignment)), 1, 10) : null,
+    alignmentWhy: clipT(j.alignmentWhy, 300),
+    progress: one(j.progress, ["limited", "moderate", "strong"], "limited"),
+    voice: one(j.voice, ["quiet", "audible", "loud"], "quiet"),
+    progressWhy: clipT(j.progressWhy, 300),
+    scars: {
+      datedTargets: !!j.scars?.datedTargets,
+      progressReported: !!j.scars?.progressReported,
+      candour: one(j.scars?.candour, ["none", "some", "strong"], "none"),
+      candourQuote: quoted(j.scars?.candourQuote, hay),
+      consistency: Number.isFinite(Number(j.scars?.consistency)) ? clamp(Math.round(Number(j.scars.consistency)), 1, 10) : null,
+      consistencyNote: clipT(j.scars?.consistencyNote, 300)
+    },
+    growth: {
+      valueLink: one(j.growth?.valueLink, ["none", "some", "strong"], "none"),
+      valueQuote: quoted(j.growth?.valueQuote, hay),
+      quantifiedProof: !!j.growth?.quantifiedProof,
+      proofQuote: quoted(j.growth?.proofQuote, hay)
+    },
+    engines: (Array.isArray(j.engines) ? j.engines : []).filter((e) => engNames.includes(String(e?.engine || "").toLowerCase())).map((e) => ({ engine: clipT(e.engine, 30), namesSpecific: !!e.namesSpecific, connectsToOffer: !!e.connectsToOffer, note: clipT(e.note, 200) })),
+    newsTone: one(j.newsTone, ["positive", "mixed", "negative", "none"], "none"),
+    verification: (Array.isArray(j.verification) ? j.verification : []).filter((v) => isUrl(v?.url)).map((v) => ({ scheme: one(v.scheme, ["SBTi", "B Corp", "CDP", "EcoVadis", "Other"], "Other"), status: clipT(v.status, 120), url: clipT(v.url, 400) })).slice(0, 6),
+    recognition: (Array.isArray(j.recognition) ? j.recognition : []).filter((v) => isUrl(v?.url) && v?.name).map((v) => ({ name: clipT(v.name, 120), url: clipT(v.url, 400) })).slice(0, 6),
+    investor: { mentioned: one(j.investor?.mentioned, ["yes", "no", "unknown"], "unknown"), note: clipT(j.investor?.note, 240), url: isUrl(j.investor?.url) ? clipT(j.investor.url, 400) : "" },
+    gaps: (Array.isArray(j.gaps) ? j.gaps : []).map((g) => clipT(g, 240)).filter(Boolean).slice(0, 3),
+    recommendations: (Array.isArray(j.recommendations) ? j.recommendations : []).map((x) => ({ title: clipT(x?.title, 90), detail: clipT(x?.detail, 300) })).filter((x) => x.title).slice(0, 3)
+  };
+}
+function scoreImpact({ pageM, judged, news, archive, greenClaims, full }) {
+  const j = judged || {};
+  const tags = j.tags || [];
+  const tagged = tags.filter((t) => t.frame !== "neutral");
+  const engineTags = tagged.filter((t) => ENGINE_FRAMES.includes(t.frame)).length;
+  const engineShare = tagged.length >= 3 ? Math.round(engineTags / tagged.length * 100) : null;
+  const engJ = j.engines || [];
+  const commercial = pageM?.ladder || [];
+  const ladderShare = commercial.length ? commercial.filter((x) => x.proof).length / commercial.length : null;
+  const newsShare = news?.items?.length >= 5 ? news.items.filter(isImpactNews).length / news.items.length : null;
+  const series = [
+    ...(archive || []).filter((p) => p.density != null).map((p) => ({ yearsAgo: p.yearsAgo, value: p.density }))
+  ];
+  const archiveChange = trendChange(series);
+  const newsChange = trendChange((news?.byYear || []).filter((y) => y.total >= 5).map((y) => ({ yearsAgo: y.yearsAgo, value: y.impact / y.total })));
+  const changes = [archiveChange, newsChange].filter((x) => x != null);
+  const change = changes.length ? r1(changes.reduce((t, x) => t + x, 0) / changes.length * 100) / 100 : null;
+  const outlets = news?.impactItems ? new Set(news.impactItems.map((n3) => String(n3.source || "").toLowerCase()).filter(Boolean)).size : null;
+  const high = greenClaims?.counts ? Number(greenClaims.counts.high) || 0 : null;
+  const sep = pageM?.separation || null;
+  const tests = {
+    visible: [
+      m("Site pages carrying an impact statement", 40, pageM?.pagesRead ? pageM.pagesWithImpact / pageM.pagesRead / 0.3 : null, pageM?.pagesRead ? `${pageM.pagesWithImpact} of ${pageM.pagesRead}` : null),
+      m("Share of recent news about impact", 30, newsShare == null ? null : newsShare / 0.2, newsShare == null ? null : `${Math.round(newsShare * 100)}%`),
+      m("AI engines that name a specific programme or result", 30, engJ.length ? engJ.filter((e) => e.namesSpecific).length / engJ.length : null, engJ.length ? `${engJ.filter((e) => e.namesSpecific).length} of ${engJ.length}` : null)
+    ],
+    quiet: [m("Impact mentions now against earlier years", 100, change == null ? null : 1 + Math.min(0, change), change == null ? null : `${change >= 0 ? "+" : ""}${Math.round(change * 100)}%`)],
+    engine: [m("Impact framed as innovation, exploration or integrity", 100, engineShare == null ? null : engineShare / 80, engineShare == null ? null : `${engineShare}%`)],
+    middle: [
+      m("Reading level of impact copy", 30, lin(pageM?.readingGrade, 10, 16), pageM?.readingGrade == null ? null : `Grade ${pageM.readingGrade}`),
+      m("ESG jargon per 1,000 words", 25, lin(pageM?.jargonPer1000, 5, 20), pageM?.jargonPer1000 == null ? null : String(pageM.jargonPer1000)),
+      m("Impact statements that name a customer benefit", 30, tags.length >= 3 ? tags.filter((t) => t.benefit).length / tags.length / 0.5 : null, tags.length >= 3 ? `${Math.round(tags.filter((t) => t.benefit).length / tags.length * 100)}%` : null),
+      m("Written for the persuadable middle", 15, j.audience === "none" || !j.audience ? null : j.audience === "middle" ? 1 : j.audience === "advocates" ? 0.4 : 0, j.audience ? AUDIENCE_WORDS[j.audience] : null)
+    ],
+    story: [
+      m("Commercial pages with an impact proof point", 40, ladderShare == null ? null : ladderShare / 0.5, ladderShare == null ? null : `${commercial.filter((x) => x.proof).length} of ${commercial.length}`),
+      m("Commercial and impact stories told as one", 35, j.alignment == null ? null : (j.alignment - 1) / 9, j.alignment == null ? null : `${j.alignment} of 10`),
+      m("AI engines that connect impact to what you sell", 25, engJ.length ? engJ.filter((e) => e.connectsToOffer).length / engJ.length : null, engJ.length ? `${engJ.filter((e) => e.connectsToOffer).length} of ${engJ.length}` : null)
+    ],
+    scars: [
+      m("Dated targets", 15, judged ? j.scars?.datedTargets ? 1 : 0 : null, judged ? yn(j.scars?.datedTargets) : null),
+      m("Progress reported against them", 15, judged ? j.scars?.progressReported ? 1 : 0 : null, judged ? yn(j.scars?.progressReported) : null),
+      m("Candour about misses and hard areas", 25, judged ? { none: 0, some: 0.5, strong: 1 }[j.scars?.candour] ?? 0 : null, j.scars?.candour || null),
+      m("Same claims in the report and the marketing", 15, j.scars?.consistency == null ? null : (j.scars.consistency - 1) / 9, j.scars?.consistency == null ? null : `${j.scars.consistency} of 10`),
+      m("External verification found", 15, full ? Math.min(1, (j.verification || []).length / 3) : null, full ? String((j.verification || []).length) : null),
+      m("Green claims risk", 15, high == null ? null : Math.max(0, 15 - 5 * high) / 15, high == null ? null : `${high} high-risk`)
+    ],
+    growth: [
+      m("Impact tied to customer value", 40, judged ? { none: 0, some: 0.5, strong: 1 }[j.growth?.valueLink] ?? 0 : null, j.growth?.valueLink || null),
+      m("Impact in investor communications", 30, full && j.investor?.mentioned !== "unknown" && j.investor ? j.investor.mentioned === "yes" ? 1 : 0 : null, full ? j.investor?.mentioned || null : null),
+      m("Quantified commercial proof", 30, judged ? j.growth?.quantifiedProof ? 1 : 0 : null, judged ? yn(j.growth?.quantifiedProof) : null)
+    ],
+    earned: [
+      m("Outlets covering an impact story, last 12 months", 40, outlets == null ? null : outlets / 10, outlets == null ? null : String(outlets)),
+      m("Tone of that coverage", 25, !j.newsTone || j.newsTone === "none" ? null : { positive: 1, mixed: 0.6, negative: 0 }[j.newsTone], j.newsTone && j.newsTone !== "none" ? j.newsTone : null),
+      m("Third-party recognition", 35, full ? Math.min(1, (j.recognition || []).length / 2) : null, full ? String((j.recognition || []).length) : null)
+    ]
+  };
+  const penalty = sep === "other-host" ? 10 : sep === "pdf-only" ? 5 : 0;
+  const rows = TESTS.map((t) => {
+    const score = testScore(tests[t.id], t.id === "story" ? penalty : 0);
+    return { id: t.id, name: t.name, idea: t.idea, weight: t.weight, foundation: t.foundation, score, level: levelOf(score), measures: tests[t.id], ...t.id === "story" && penalty ? { penalty, separation: sep } : {} };
+  });
+  const wavg = (xs) => {
+    const h = xs.filter((x) => x.score != null);
+    const w = h.reduce((t, x) => t + x.weight, 0);
+    return w ? Math.round(h.reduce((t, x) => t + x.score * x.weight, 0) / w) : null;
+  };
+  const foundations = FOUNDATIONS.map((f) => {
+    const s5 = wavg(rows.filter((r) => r.foundation === f.id));
+    return { ...f, score: s5, level: levelOf(s5), points: TESTS.filter((t) => t.foundation === f.id).reduce((t, x) => t + x.weight, 0) };
+  });
+  const index = wavg(rows);
+  const verdict = judged ? progressVoiceVerdict(j.progress, j.voice) : null;
+  return {
+    index,
+    level: levelOf(index),
+    tests: rows,
+    foundations,
+    verdict,
+    progress: judged ? j.progress : null,
+    voice: judged ? j.voice : null,
+    goingQuiet: change != null && change <= -0.3 && ["moderate", "strong"].includes(j.progress),
+    trend: { change, archive: (archive || []).map((p) => ({ yearsAgo: p.yearsAgo, label: p.label, density: p.density })), news: news?.byYear || [] },
+    framing: { engineShare, codeEngineShare: pageM?.codeEngineShare ?? null, flagged: engineShare != null && pageM?.codeEngineShare != null && Math.abs(engineShare - pageM.codeEngineShare) > 25, counts: Object.fromEntries(FRAMES.map((f) => [f, tags.filter((t) => t.frame === f).length])) }
+  };
+}
+function impactAdjustments(impact) {
+  if (!impact?.tests) return null;
+  const by = Object.fromEntries(impact.tests.map((t) => [t.id, t.score]));
+  return Object.fromEntries(Object.entries(ATTRIBUTE_TESTS).map(([attr, ids]) => {
+    const v = ids.map((id) => by[id]).filter((x) => x != null);
+    if (!v.length) return [attr, 0];
+    const avg = v.reduce((t, x) => t + x, 0) / v.length;
+    return [attr, clamp(Math.round((avg - 50) / 10), -MAX_ADJUSTMENT, MAX_ADJUSTMENT) || 0];
+  }));
+}
+function applyImpactVoice(scores, impact, frameworkVersion = null) {
+  if (!scores || !impact?.tests || !versionAtLeastLocal(frameworkVersion, IMPACT_FROM)) return scores;
+  const adj = impactAdjustments(impact);
+  const out = { ...scores };
+  ATTRIBUTES.forEach((a) => {
+    const e = out[a.id];
+    const d = adj?.[a.id] || 0;
+    if (!e || typeof e.score !== "number") return;
+    const score = clamp(e.score + d, 0, 100);
+    out[a.id] = { ...e, impactVoiceApplied: score - e.score, score };
+  });
+  out.impactVoice = { index: impact.index, level: impact.level, adjustments: adj, version: IMPACT_VERSION };
+  return out;
+}
+function impactPromptBlock(iv) {
+  if (!iv?.tests) return "";
+  return `IMPACT VOICE INDEX (${IMPACT_VERSION}): ${iv.index ?? "-"}/100, ${levelWord(iv.level)}.${iv.verdict ? ` Verdict: ${iv.verdict.label}, ${iv.verdict.meaning}` : ""}${iv.goingQuiet ? " The brand is going quiet: impact mentions are falling while progress is real." : ""}
+How well the brand turns real sustainability and impact progress into a story people hear and believe. Each test, with the attributes it informs:
+${iv.tests.map((t) => `- ${testLine(t)} -> ${Object.entries(ATTRIBUTE_TESTS).filter(([, ids]) => ids.includes(t.id)).map(([a]) => a).join(", ")}`).join("\n")}
+${iv.summary ? `Summary: ${iv.summary}` : ""}
+Use this as evidence for the attributes named. Code adds a capped adjustment from these tests after scoring, so do not adjust a score for the index itself.`;
+}
+function impactText(iv) {
+  if (!iv?.tests) return "";
+  return `Impact Voice Index ${iv.index ?? "-"}/100 (${levelWord(iv.level)})${iv.verdict ? `, ${iv.verdict.label}` : ""}. ${iv.tests.map((t) => `${t.name} ${t.score ?? "-"}`).join(", ")}. ${iv.summary || ""} Gaps: ${(iv.gaps || []).join(" ")}`.trim();
+}
+function buildImpactVoice({ gathered, judged, full = false, model = null }) {
+  const score = scoreImpact({ pageM: gathered.pageM, judged, news: gathered.news, archive: gathered.archive, greenClaims: gathered.greenClaims, full });
+  const q = (n3) => (gathered.sentences || []).find((s5) => s5.n === n3);
+  const quotesFor = (frames) => (judged?.tags || []).filter((t) => frames.includes(t.frame)).map((t) => q(t.n)).filter(Boolean).slice(0, 2).map((s5) => ({ text: s5.text, url: s5.url }));
+  return {
+    version: IMPACT_VERSION,
+    full,
+    model,
+    ...score,
+    summary: judged?.summary || "",
+    audience: judged?.audience || null,
+    audienceWhy: judged?.audienceWhy || "",
+    commercialStory: judged?.commercialStory || "",
+    impactStory: judged?.impactStory || "",
+    alignmentWhy: judged?.alignmentWhy || "",
+    progressWhy: judged?.progressWhy || "",
+    scars: judged?.scars || null,
+    growth: judged?.growth || null,
+    engines: judged?.engines || [],
+    verification: judged?.verification || [],
+    recognition: judged?.recognition || [],
+    investor: judged?.investor || null,
+    gaps: judged?.gaps || [],
+    recommendations: judged?.recommendations || [],
+    quotes: { brake: quotesFor(["obligation", "complexity", "compromise"]), engine: quotesFor(ENGINE_FRAMES) },
+    ladder: gathered.pageM?.ladder || [],
+    readingGrade: gathered.pageM?.readingGrade ?? null,
+    jargonPer1000: gathered.pageM?.jargonPer1000 ?? null,
+    report: gathered.report ? { url: gathered.report.url, found: true } : { found: false },
+    outlets: (gathered.news?.impactItems || []).slice(0, 8).map((n3) => ({ source: n3.source, title: n3.title, link: n3.link })),
+    found: gathered.found || {},
+    ranAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+function clientImpactVoice(iv) {
+  if (!iv?.tests) return null;
+  return JSON.parse(JSON.stringify({
+    version: iv.version,
+    index: iv.index,
+    level: iv.level,
+    verdict: iv.verdict,
+    progress: iv.progress,
+    voice: iv.voice,
+    goingQuiet: iv.goingQuiet,
+    foundations: iv.foundations,
+    tests: iv.tests.map((t) => ({ id: t.id, name: t.name, weight: t.weight, foundation: t.foundation, score: t.score, level: t.level, measures: t.measures })),
+    trend: iv.trend,
+    framing: iv.framing,
+    quotes: iv.quotes,
+    audience: iv.audience,
+    readingGrade: iv.readingGrade,
+    jargonPer1000: iv.jargonPer1000,
+    ladder: iv.ladder,
+    scars: iv.scars,
+    growth: iv.growth,
+    verification: iv.verification,
+    recognition: iv.recognition,
+    summary: iv.summary,
+    gaps: iv.gaps,
+    recommendations: iv.recommendations,
+    outlets: iv.outlets,
+    commercialStory: iv.commercialStory,
+    impactStory: iv.impactStory
+  }));
+}
+var IMPACT_VERSION, IMPACT_FROM, IMPACT_NAME, MAX_ADJUSTMENT, FOUNDATIONS, TESTS, ATTRIBUTE_TESTS, LEVELS, levelOf, levelWord, IMPACT_RE, BRAKE_RE, ENGINE_RE, JARGON, COMMERCIAL_AREAS, clamp, r1, words2, syllables, hasProof, isImpactNews, FRAMES, ENGINE_FRAMES, str4, obj4, arr, en, IMPACT_SCHEMA, clipT, normQ, quoted, isUrl, m, yn, lin, testScore, versionAtLeastLocal, testLine, AUDIENCE_WORDS;
+var init_impactVoice = __esm({
+  "src/lib/impactVoice.js"() {
+    init_rubric();
+    init_thesis();
+    init_outsideIn();
+    IMPACT_VERSION = "IVI-1";
+    IMPACT_FROM = "2.20";
+    IMPACT_NAME = "Impact Voice Index";
+    MAX_ADJUSTMENT = 5;
+    FOUNDATIONS = [
+      { id: "relevance", name: "Relevance", line: "Your impact story connects to what your audiences are looking for now." },
+      { id: "authenticity", name: "Authenticity", line: "Your claims match what you do and what others can verify." },
+      { id: "trust", name: "Trust", line: "Your claims hold up to scrutiny from media, buyers and regulators." },
+      { id: "reputation", name: "Reputation", line: "You are known and respected for the progress you have made." }
+    ];
+    TESTS = [
+      { id: "visible", name: "Visible progress", idea: "The invisible progress problem", weight: 15, foundation: "reputation" },
+      { id: "quiet", name: "Not going quiet", idea: "The cost of quiet", weight: 5, foundation: "reputation" },
+      { id: "engine", name: "Engine, not brake", idea: "An engine, not a brake", weight: 10, foundation: "authenticity" },
+      { id: "middle", name: "The missing middle", idea: "The missing middle", weight: 20, foundation: "relevance" },
+      { id: "story", name: "One brand, one story", idea: "What breaks through", weight: 20, foundation: "authenticity" },
+      { id: "scars", name: "Show your scars", idea: "A vision without learnings is hollow", weight: 10, foundation: "trust" },
+      { id: "growth", name: "The growth case", idea: "Make the growth case", weight: 10, foundation: "relevance" },
+      { id: "earned", name: "Earned is our standard", idea: "Everything is earned", weight: 10, foundation: "reputation" }
+    ];
+    ATTRIBUTE_TESTS = {
+      AWAKE: ["visible", "quiet", "earned"],
+      AWARE: ["middle"],
+      REFLECTIVE: ["story", "scars"],
+      ATTENTIVE: ["story"],
+      COGENT: ["scars", "growth"],
+      SENTIENT: ["engine", "middle"],
+      VISIONARY: ["engine"],
+      INTENTIONAL: ["growth", "visible"]
+    };
+    LEVELS = [
+      { id: "buried", label: "Buried", max: 39 },
+      { id: "surfacing", label: "Surfacing", max: 69 },
+      { id: "breaking", label: "Breaking through", max: 100 }
+    ];
+    levelOf = (n3) => n3 == null ? null : LEVELS.find((l) => n3 <= l.max)?.id || "breaking";
+    levelWord = (id) => LEVELS.find((l) => l.id === id)?.label || "Not rated";
+    IMPACT_RE = /\b(sustainab\w*|climate|carbon|emission\w*|net[- ]zero|decarboni[sz]\w*|renewable\w*|clean energy|environment\w*|esg|social impact|positive impact|impact report|biodiversity|circular\w*|recycl\w*|waste|water stewardship|nature[- ]positive|planet|greenhouse|ghg|scope [123]|diversity|inclusion|equity|communit(y|ies)|purpose[- ]driven|responsib(le|ility) sourc\w*|fair trade|living wage|electrif\w*|efficien(t|cy) energy|energy efficien\w*)\b/i;
+    BRAKE_RE = /\b(compl(y|ies|iance|iant)|regulat\w*|obligat\w*|requirement\w*|mandat\w*|disclos\w*|mitigat\w*|burden\w*|sacrific\w*|trade-?offs?|compromis\w*|complex\w*|challeng\w*|constrain\w*|pressure\w*|risk\w*|duty|must)\b/i;
+    ENGINE_RE = /\b(innovat\w*|breakthrough\w*|pioneer\w*|advantage\w*|growth|opportunit\w*|better|faster|cheaper|perform\w*|explor\w*|discover\w*|invent\w*|build\w*|creat\w*|integrity|honest\w*|transparen\w*|proof|proven|verified|lead\w*|future)\b/i;
+    JARGON = ["scope 1", "scope 2", "scope 3", "materiality", "double materiality", "gri", "sasb", "tcfd", "issb", "csrd", "tnfd", "ghg", "tco2e", "co2e", "science-based", "sbti", "net-zero pathway", "net zero pathway", "decarbonization trajectory", "decarbonisation trajectory", "carbon intensity", "abatement", "value chain emissions", "paris-aligned", "transition plan", "baseline year", "esg integration", "stakeholder capitalism", "kpis", "sdgs", "un sdg", "offsetting", "insetting", "mitigation hierarchy", "just transition"];
+    COMMERCIAL_AREAS = ["home", "products", "solutions", "industries", "cases"];
+    clamp = (n3, lo, hi) => Math.max(lo, Math.min(hi, n3));
+    r1 = (n3) => Math.round(n3 * 10) / 10;
+    words2 = (t) => String(t || "").toLowerCase().match(/[a-z][a-z'’-]*/g) || [];
+    syllables = (w) => {
+      const s5 = w.toLowerCase().replace(/[^a-z]/g, "").replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").replace(/^y/, "");
+      const m2 = s5.match(/[aeiouy]{1,2}/g);
+      return Math.max(1, m2 ? m2.length : 1);
+    };
+    hasProof = (t) => /\d|certif|verified|b corp|sbti|ecovadis|cdp|iso 14001/i.test(t);
+    isImpactNews = (item) => IMPACT_RE.test(`${item?.title || ""} ${item?.snippet || ""}`);
+    FRAMES = ["obligation", "complexity", "compromise", "innovation", "exploration", "integrity", "neutral"];
+    ENGINE_FRAMES = ["innovation", "exploration", "integrity"];
+    str4 = { type: "string" };
+    obj4 = (props) => ({ type: "object", additionalProperties: false, required: Object.keys(props), properties: props });
+    arr = (items) => ({ type: "array", items });
+    en = (values) => ({ type: "string", enum: values });
+    IMPACT_SCHEMA = obj4({
+      summary: str4,
+      tags: arr(obj4({ n: { type: "integer" }, frame: en(FRAMES), benefit: { type: "boolean" } })),
+      audience: en(["advocates", "middle", "skeptics", "insiders", "none"]),
+      audienceWhy: str4,
+      commercialStory: str4,
+      impactStory: str4,
+      alignment: { type: "integer" },
+      alignmentWhy: str4,
+      progress: en(["limited", "moderate", "strong"]),
+      voice: en(["quiet", "audible", "loud"]),
+      progressWhy: str4,
+      scars: obj4({ datedTargets: { type: "boolean" }, progressReported: { type: "boolean" }, candour: en(["none", "some", "strong"]), candourQuote: str4, consistency: { type: "integer" }, consistencyNote: str4 }),
+      growth: obj4({ valueLink: en(["none", "some", "strong"]), valueQuote: str4, quantifiedProof: { type: "boolean" }, proofQuote: str4 }),
+      engines: arr(obj4({ engine: str4, namesSpecific: { type: "boolean" }, connectsToOffer: { type: "boolean" }, note: str4 })),
+      newsTone: en(["positive", "mixed", "negative", "none"]),
+      verification: arr(obj4({ scheme: en(["SBTi", "B Corp", "CDP", "EcoVadis", "Other"]), status: str4, url: str4 })),
+      recognition: arr(obj4({ name: str4, url: str4 })),
+      investor: obj4({ mentioned: en(["yes", "no", "unknown"]), note: str4, url: str4 }),
+      gaps: arr(str4),
+      recommendations: arr(obj4({ title: str4, detail: str4 }))
+    });
+    clipT = (t, n3) => String(t || "").replace(/\s+/g, " ").trim().slice(0, n3);
+    normQ = (t) => String(t ?? "").toLowerCase().replace(/[“”"‘’'`]/g, "").replace(/[—–-]/g, " ").replace(/[.…]+$/g, "").replace(/\s+/g, " ").trim();
+    quoted = (q, hay) => {
+      const n3 = normQ(q);
+      return n3.length >= 12 && hay.includes(n3) ? clipT(q, 300) : "";
+    };
+    isUrl = (u) => /^https?:\/\/[^\s]+\.[^\s]+/.test(String(u || ""));
+    m = (label, max2, frac, value = null, note = "") => frac == null ? { label, max: max2, points: null, na: true, value, note } : { label, max: max2, points: r1(clamp(frac, 0, 1) * max2), value, note };
+    yn = (b) => b ? "yes" : "no";
+    lin = (v, best, worst) => v == null ? null : best < worst ? clamp((worst - v) / (worst - best), 0, 1) : clamp((v - worst) / (best - worst), 0, 1);
+    testScore = (measures, penalty = 0) => {
+      const have = measures.filter((x) => !x.na);
+      if (!have.length) return null;
+      const max2 = have.reduce((t, x) => t + x.max, 0);
+      return clamp(Math.round(have.reduce((t, x) => t + x.points, 0) / max2 * 100 - penalty), 0, 100);
+    };
+    versionAtLeastLocal = (v, min2) => {
+      const a = String(v || "0").split(".").map(Number), b = String(min2).split(".").map(Number);
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+      }
+      return true;
+    };
+    testLine = (t) => `${t.name} (${t.weight} points): ${t.score == null ? "not measured" : `${t.score}/100, ${levelWord(t.level)}`}. ${t.measures.filter((x) => !x.na).map((x) => `${x.label}${x.value ? ` ${x.value}` : ""}`).join("; ")}`;
+    AUDIENCE_WORDS = { advocates: "Advocates", middle: "The persuadable middle", skeptics: "Skeptics", insiders: "Investors and regulators", none: "No clear audience" };
   }
 });
 
@@ -1974,8 +2437,8 @@ function shapeGoogleAds(body = {}, { domain = "", now = Date.now() } = {}) {
     const f = String(a.format || "").toLowerCase();
     if (formats[f] != null) formats[f]++;
   });
-  const lastMs = ads.reduce((m, a) => Math.max(m, Number(a.last_shown || 0) * 1e3), 0);
-  const firstMs = ads.reduce((m, a) => a.first_shown ? Math.min(m, Number(a.first_shown) * 1e3) : m, Infinity);
+  const lastMs = ads.reduce((m2, a) => Math.max(m2, Number(a.last_shown || 0) * 1e3), 0);
+  const firstMs = ads.reduce((m2, a) => a.first_shown ? Math.min(m2, Number(a.first_shown) * 1e3) : m2, Infinity);
   const active = ads.filter((a) => a.last_shown && now - Number(a.last_shown) * 1e3 <= 14 * DAY).length;
   const advertisers = [...new Set(ads.map((a) => a.advertiser).filter(Boolean))].slice(0, 3);
   return {
@@ -1986,7 +2449,7 @@ function shapeGoogleAds(body = {}, { domain = "", now = Date.now() } = {}) {
     advertisers,
     first: Number.isFinite(firstMs) ? isoDay(firstMs) : null,
     last: isoDay(lastMs || null),
-    longest: ads.reduce((m, a) => Math.max(m, Number(a.total_days_shown || 0)), 0),
+    longest: ads.reduce((m2, a) => Math.max(m2, Number(a.total_days_shown || 0)), 0),
     recentText: ads.filter((a) => String(a.format).toLowerCase() === "text").sort((a, b) => Number(b.last_shown || 0) - Number(a.last_shown || 0)).slice(0, 4).map((a) => ({ id: a.ad_creative_id, advertiserId: a.advertiser_id })),
     examples: ads.slice(0, 6).map((a) => ({ format: String(a.format || "").toLowerCase(), first: isoDay(Number(a.first_shown) * 1e3), last: isoDay(Number(a.last_shown) * 1e3), days: Number(a.total_days_shown) || null, url: link3(a.details_link) }))
   };
@@ -1994,8 +2457,8 @@ function shapeGoogleAds(body = {}, { domain = "", now = Date.now() } = {}) {
 function adWords(body = {}) {
   const pick = (o) => ["title", "headline", "snippet", "description", "body", "text", "long_headline"].map((k) => o?.[k]).filter((v) => typeof v === "string" && v.trim());
   const items = Array.isArray(body?.ad_creatives) ? body.ad_creatives : [body?.ad_creative || body];
-  const words2 = items.flatMap(pick).map((s5) => tidy5(s5, 200));
-  return [...new Set(words2)].slice(0, 4).join(" | ");
+  const words3 = items.flatMap(pick).map((s5) => tidy5(s5, 200));
+  return [...new Set(words3)].slice(0, 4).join(" | ");
 }
 function normalizePaid(raw) {
   const r = readJsonLoose(raw);
@@ -2019,8 +2482,8 @@ function normalizePaid(raw) {
 function paidPromptBlock({ google = null, social = null } = {}, edited = null) {
   if (!google && !social) return "";
   const parts = [];
-  if (google) parts.push(`Google ads: ${google.total ? `${google.total} in the library, ${google.active} recent, ${google.formats.text} text / ${google.formats.image} image / ${google.formats.video} video` : "none in the library"}${google.messages?.length ? `; recent text ads say: ${google.messages.map((m) => `"${clip7(m, 120)}"`).join("; ")}` : ""}.`);
-  for (const p of social?.platforms || []) parts.push(`${p.platform}: ${PAID_STATUS_WORDS[p.status].toLowerCase()}${p.messages.length ? `; messages: ${p.messages.map((m) => `"${clip7(m, 120)}"`).join("; ")}` : ""}.`);
+  if (google) parts.push(`Google ads: ${google.total ? `${google.total} in the library, ${google.active} recent, ${google.formats.text} text / ${google.formats.image} image / ${google.formats.video} video` : "none in the library"}${google.messages?.length ? `; recent text ads say: ${google.messages.map((m2) => `"${clip7(m2, 120)}"`).join("; ")}` : ""}.`);
+  for (const p of social?.platforms || []) parts.push(`${p.platform}: ${PAID_STATUS_WORDS[p.status].toLowerCase()}${p.messages.length ? `; messages: ${p.messages.map((m2) => `"${clip7(m2, 120)}"`).join("; ")}` : ""}.`);
   if (social) parts.push(`${PURPOSE_PAID_WORDS[social.purposeInPaid]}; ${FIT_WORDS[social.messageFit].toLowerCase()}${social.fitNote ? ` (${social.fitNote})` : ""}.`);
   if (edited && !String(edited).startsWith("[Paid media")) parts.push(`The assessor corrected the read: ${clip7(edited, 1200)}`);
   return `PAID MEDIA (Google Ads Transparency Center, and a Perplexity read of the Meta and LinkedIn ad libraries, lighter confidence):
@@ -2095,7 +2558,7 @@ function clientMarketSignals({ trends = null, paid = null, greenClaims = null, a
   if (greenClaims) out.greenClaims = { counts: greenClaims.counts, overall: greenClaims.overall, summary: greenClaims.summary, claims: greenClaims.claims.map((c) => ({ quote: c.quote, type: c.type, risk: c.risk, why: c.why, fix: c.fix })) };
   return Object.keys(out).length ? out : null;
 }
-var clip7, tidy5, link3, DAY, isoDay, plural3, TRENDS_MAX_TERMS, GEOS, RELATED_MAX, categoryTermPrompt, cleanCategoryTerm, TREND_WORDS, s3, ob2, arr, PAID_STATUS, MESSAGE_FIT, PAID_SCHEMA, PAID_STATUS_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS, CLAIM_TYPES, RISK_LEVELS, normQuote, RISK_WORDS;
+var clip7, tidy5, link3, DAY, isoDay, plural3, TRENDS_MAX_TERMS, GEOS, RELATED_MAX, categoryTermPrompt, cleanCategoryTerm, TREND_WORDS, s3, ob2, arr2, PAID_STATUS, MESSAGE_FIT, PAID_SCHEMA, PAID_STATUS_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS, CLAIM_TYPES, RISK_LEVELS, normQuote, RISK_WORDS;
 var init_marketSignals = __esm({
   "src/lib/marketSignals.js"() {
     init_outsideIn();
@@ -2117,12 +2580,12 @@ var init_marketSignals = __esm({
     TREND_WORDS = { rising: "Rising", falling: "Falling", steady: "Steady", flat: "Too little to measure" };
     s3 = { type: "string" };
     ob2 = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
-    arr = (items) => ({ type: "array", items });
+    arr2 = (items) => ({ type: "array", items });
     PAID_STATUS = ["active", "recent", "none", "unknown"];
     MESSAGE_FIT = ["matches", "partly", "different", "unknown"];
     PAID_SCHEMA = ob2({
-      platforms: arr(ob2({ platform: { type: "string", enum: ["Meta", "LinkedIn"] }, status: { type: "string", enum: PAID_STATUS }, adsSeen: s3, since: s3, libraryUrl: s3, messages: arr(s3), audiences: s3, note: s3 })),
-      themes: arr(s3),
+      platforms: arr2(ob2({ platform: { type: "string", enum: ["Meta", "LinkedIn"] }, status: { type: "string", enum: PAID_STATUS }, adsSeen: s3, since: s3, libraryUrl: s3, messages: arr2(s3), audiences: s3, note: s3 })),
+      themes: arr2(s3),
       purposeInPaid: { type: "string", enum: ["leads", "present", "absent", "unknown"] },
       messageFit: { type: "string", enum: MESSAGE_FIT },
       fitNote: s3,
@@ -2326,7 +2789,7 @@ function clientChannels({ scan = null, audit = null, leadersX = null } = {}) {
   const reviews = reviewRows({ scan, audit }).map((r) => ({ site: r.site, rating: r.rating, count: r.count }));
   return rows.length || leaders.length || reviews.length ? { rows, leaders, reviews } : null;
 }
-var clip8, tidy6, link4, DAY2, norm3, num2, plural4, AUTO_PREFIX, STATUS_WORDS, s4, ob3, arr2, PURPOSE_TALK, PLATFORM_STATUS, CHANNELS_SCHEMA, PLATFORM_ORDER, LEADERS_X_SCHEMA, surname, describeRow, PURPOSE_WORDS;
+var clip8, tidy6, link4, DAY2, norm3, num2, plural4, AUTO_PREFIX, STATUS_WORDS, s4, ob3, arr3, PURPOSE_TALK, PLATFORM_STATUS, CHANNELS_SCHEMA, PLATFORM_ORDER, LEADERS_X_SCHEMA, surname, describeRow, PURPOSE_WORDS;
 var init_channels = __esm({
   "src/lib/channels.js"() {
     init_outsideIn();
@@ -2337,35 +2800,35 @@ var init_channels = __esm({
     norm3 = (s5) => String(s5 || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
     num2 = (v) => {
       if (typeof v === "number" && Number.isFinite(v)) return v;
-      const m = String(v ?? "").replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([kKmM])?/);
-      if (!m) return null;
-      return Math.round(Number(m[1]) * (m[2] ? /k/i.test(m[2]) ? 1e3 : 1e6 : 1) * 100) / 100;
+      const m2 = String(v ?? "").replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([kKmM])?/);
+      if (!m2) return null;
+      return Math.round(Number(m2[1]) * (m2[2] ? /k/i.test(m2[2]) ? 1e3 : 1e6 : 1) * 100) / 100;
     };
     plural4 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
     AUTO_PREFIX = "[Channels beyond the main four:";
     STATUS_WORDS = { active: "Active", quiet: "Quiet", dormant: "Dormant", absent: "Not found", unknown: "Not confirmed", discussed: "Discussed", unheard: "Not discussed" };
     s4 = { type: "string" };
     ob3 = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
-    arr2 = (items) => ({ type: "array", items });
+    arr3 = (items) => ({ type: "array", items });
     PURPOSE_TALK = ["often", "sometimes", "rarely", "never", "unknown"];
     PLATFORM_STATUS = ["active", "quiet", "dormant", "absent", "unknown"];
     CHANNELS_SCHEMA = ob3({
-      leaders: arr2(ob3({
+      leaders: arr3(ob3({
         name: s4,
         role: s4,
-        platforms: arr2(ob3({ platform: s4, url: s4, followers: s4, cadence: s4, lastPost: s4, themes: arr2(s4) })),
-        appearances: arr2(ob3({ title: s4, kind: { type: "string", enum: ["podcast", "talk", "byline", "interview"] }, date: s4, url: s4 })),
+        platforms: arr3(ob3({ platform: s4, url: s4, followers: s4, cadence: s4, lastPost: s4, themes: arr3(s4) })),
+        appearances: arr3(ob3({ title: s4, kind: { type: "string", enum: ["podcast", "talk", "byline", "interview"] }, date: s4, url: s4 })),
         purposeTalk: { type: "string", enum: PURPOSE_TALK },
         read: s4
       })),
-      platforms: arr2(ob3({ platform: { type: "string", enum: ["TikTok", "Facebook", "Threads"] }, status: { type: "string", enum: PLATFORM_STATUS }, url: s4, followers: s4, cadence: s4, lastPost: s4, themes: arr2(s4), engagement: s4, note: s4 })),
-      newsletter: ob3({ exists: { type: "boolean" }, name: s4, url: s4, platform: s4, cadence: s4, subscribers: s4, themes: arr2(s4), note: s4 }),
-      reviewSites: arr2(ob3({ site: s4, url: s4, rating: s4, count: s4, praise: arr2(s4), complaints: arr2(s4), note: s4 })),
+      platforms: arr3(ob3({ platform: { type: "string", enum: ["TikTok", "Facebook", "Threads"] }, status: { type: "string", enum: PLATFORM_STATUS }, url: s4, followers: s4, cadence: s4, lastPost: s4, themes: arr3(s4), engagement: s4, note: s4 })),
+      newsletter: ob3({ exists: { type: "boolean" }, name: s4, url: s4, platform: s4, cadence: s4, subscribers: s4, themes: arr3(s4), note: s4 }),
+      reviewSites: arr3(ob3({ site: s4, url: s4, rating: s4, count: s4, praise: arr3(s4), complaints: arr3(s4), note: s4 })),
       summary: s4
     });
     PLATFORM_ORDER = ["TikTok", "Facebook", "Threads"];
     LEADERS_X_SCHEMA = ob3({
-      leaders: arr2(ob3({ name: s4, role: s4, handle: s4, postsLast90: s4, themes: arr2(s4), purposeTalk: { type: "string", enum: PURPOSE_TALK }, engagement: s4, examples: arr2(ob3({ text: s4, url: s4, date: s4 })), note: s4 })),
+      leaders: arr3(ob3({ name: s4, role: s4, handle: s4, postsLast90: s4, themes: arr3(s4), purposeTalk: { type: "string", enum: PURPOSE_TALK }, engagement: s4, examples: arr3(ob3({ text: s4, url: s4, date: s4 })), note: s4 })),
       summary: s4
     });
     surname = (n3) => norm3(n3).split(" ").pop();
@@ -26548,9 +27011,9 @@ var require_FileSaver_min = __commonJS({
             a2 = j ? a2 : a2.replace(/^data:[^;]*;/, "data:attachment/file;"), g2 ? g2.location.href = a2 : location = a2, g2 = null;
           }, k.readAsDataURL(b2);
         } else {
-          var l = f.URL || f.webkitURL, m = l.createObjectURL(b2);
-          g2 ? g2.location = m : location.href = m, g2 = null, setTimeout(function() {
-            l.revokeObjectURL(m);
+          var l = f.URL || f.webkitURL, m2 = l.createObjectURL(b2);
+          g2 ? g2.location = m2 : location.href = m2, g2 = null, setTimeout(function() {
+            l.revokeObjectURL(m2);
           }, 4e4);
         }
       });
@@ -26918,8 +27381,8 @@ var require_process_nextick_args = __commonJS({
 var require_isarray = __commonJS({
   "node_modules/isarray/index.js"(exports, module) {
     var toString = {}.toString;
-    module.exports = Array.isArray || function(arr3) {
-      return toString.call(arr3) == "[object Array]";
+    module.exports = Array.isArray || function(arr4) {
+      return toString.call(arr4) == "[object Array]";
     };
   }
 });
@@ -27175,8 +27638,8 @@ var require_BufferList = __commonJS({
     })();
     if (util2 && util2.inspect && util2.inspect.custom) {
       module.exports.prototype[util2.inspect.custom] = function() {
-        var obj4 = util2.inspect({ length: this.length });
-        return this.constructor.name + " " + obj4;
+        var obj5 = util2.inspect({ length: this.length });
+        return this.constructor.name + " " + obj5;
       };
     }
   }
@@ -27287,8 +27750,8 @@ var require_stream_writable = __commonJS({
     function _uint8ArrayToBuffer(chunk) {
       return Buffer2.from(chunk);
     }
-    function _isUint8Array(obj4) {
-      return Buffer2.isBuffer(obj4) || obj4 instanceof OurUint8Array;
+    function _isUint8Array(obj5) {
+      return Buffer2.isBuffer(obj5) || obj5 instanceof OurUint8Array;
     }
     var destroyImpl = require_destroy();
     util2.inherits(Writable, Stream);
@@ -27703,9 +28166,9 @@ var require_stream_duplex = __commonJS({
   "node_modules/readable-stream/lib/_stream_duplex.js"(exports, module) {
     "use strict";
     var pna = require_process_nextick_args();
-    var objectKeys = Object.keys || function(obj4) {
+    var objectKeys = Object.keys || function(obj5) {
       var keys2 = [];
-      for (var key in obj4) {
+      for (var key in obj5) {
         keys2.push(key);
       }
       return keys2;
@@ -28033,8 +28496,8 @@ var require_stream_readable = __commonJS({
     function _uint8ArrayToBuffer(chunk) {
       return Buffer2.from(chunk);
     }
-    function _isUint8Array(obj4) {
-      return Buffer2.isBuffer(obj4) || obj4 instanceof OurUint8Array;
+    function _isUint8Array(obj5) {
+      return Buffer2.isBuffer(obj5) || obj5 instanceof OurUint8Array;
     }
     var util2 = Object.create(require_util());
     util2.inherits = require_inherits();
@@ -28627,19 +29090,19 @@ var require_stream_readable = __commonJS({
       var ret = p.data;
       n3 -= ret.length;
       while (p = p.next) {
-        var str4 = p.data;
-        var nb = n3 > str4.length ? str4.length : n3;
-        if (nb === str4.length) ret += str4;
-        else ret += str4.slice(0, n3);
+        var str5 = p.data;
+        var nb = n3 > str5.length ? str5.length : n3;
+        if (nb === str5.length) ret += str5;
+        else ret += str5.slice(0, n3);
         n3 -= nb;
         if (n3 === 0) {
-          if (nb === str4.length) {
+          if (nb === str5.length) {
             ++c;
             if (p.next) list2.head = p.next;
             else list2.head = list2.tail = null;
           } else {
             list2.head = p;
-            p.data = str4.slice(nb);
+            p.data = str5.slice(nb);
           }
           break;
         }
@@ -29009,8 +29472,8 @@ var require_nodejsUtils = __commonJS({
       isBuffer: function(b) {
         return Buffer.isBuffer(b);
       },
-      isStream: function(obj4) {
-        return obj4 && typeof obj4.on === "function" && typeof obj4.pause === "function" && typeof obj4.resume === "function";
+      isStream: function(obj5) {
+        return obj5 && typeof obj5.on === "function" && typeof obj5.pause === "function" && typeof obj5.resume === "function";
       }
     };
   }
@@ -29236,11 +29699,11 @@ var require_lib2 = __commonJS({
       }
       return self2;
     };
-    function getThen(obj4) {
-      var then = obj4 && obj4.then;
-      if (obj4 && (typeof obj4 === "object" || typeof obj4 === "function") && typeof then === "function") {
+    function getThen(obj5) {
+      var then = obj5 && obj5.then;
+      if (obj5 && (typeof obj5 === "object" || typeof obj5 === "function") && typeof then === "function") {
         return function appyThen() {
-          then.apply(obj4, arguments);
+          then.apply(obj5, arguments);
         };
       }
     }
@@ -29533,14 +29996,14 @@ var require_utils = __commonJS({
     var nodejsUtils = require_nodejsUtils();
     var external = require_external();
     require_setImmediate();
-    function string2binary(str4) {
+    function string2binary(str5) {
       var result = null;
       if (support.uint8array) {
-        result = new Uint8Array(str4.length);
+        result = new Uint8Array(str5.length);
       } else {
-        result = new Array(str4.length);
+        result = new Array(str5.length);
       }
-      return stringToArrayLike(str4, result);
+      return stringToArrayLike(str5, result);
     }
     exports.newBlob = function(part, type2) {
       exports.checkSupport("blob");
@@ -29562,9 +30025,9 @@ var require_utils = __commonJS({
     function identity(input) {
       return input;
     }
-    function stringToArrayLike(str4, array) {
-      for (var i = 0; i < str4.length; ++i) {
-        array[i] = str4.charCodeAt(i) & 255;
+    function stringToArrayLike(str5, array) {
+      for (var i = 0; i < str5.length; ++i) {
+        array[i] = str5.charCodeAt(i) & 255;
       }
       return array;
     }
@@ -29777,10 +30240,10 @@ var require_utils = __commonJS({
     };
     exports.MAX_VALUE_16BITS = 65535;
     exports.MAX_VALUE_32BITS = -1;
-    exports.pretty = function(str4) {
+    exports.pretty = function(str5) {
       var res = "", code, i;
-      for (i = 0; i < (str4 || "").length; i++) {
-        code = str4.charCodeAt(i);
+      for (i = 0; i < (str5 || "").length; i++) {
+        code = str5.charCodeAt(i);
         res += "\\x" + (code < 16 ? "0" : "") + code.toString(16).toUpperCase();
       }
       return res;
@@ -30090,12 +30553,12 @@ var require_utf8 = __commonJS({
     }
     var i;
     _utf8len[254] = _utf8len[254] = 1;
-    var string2buf = function(str4) {
-      var buf, c, c2, m_pos, i2, str_len = str4.length, buf_len = 0;
+    var string2buf = function(str5) {
+      var buf, c, c2, m_pos, i2, str_len = str5.length, buf_len = 0;
       for (m_pos = 0; m_pos < str_len; m_pos++) {
-        c = str4.charCodeAt(m_pos);
+        c = str5.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str4.charCodeAt(m_pos + 1);
+          c2 = str5.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -30109,9 +30572,9 @@ var require_utf8 = __commonJS({
         buf = new Array(buf_len);
       }
       for (i2 = 0, m_pos = 0; i2 < buf_len; m_pos++) {
-        c = str4.charCodeAt(m_pos);
+        c = str5.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str4.charCodeAt(m_pos + 1);
+          c2 = str5.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -30195,11 +30658,11 @@ var require_utf8 = __commonJS({
       }
       return utils2.applyFromCharCode(utf16buf);
     };
-    exports.utf8encode = function utf8encode(str4) {
+    exports.utf8encode = function utf8encode(str5) {
       if (support.nodebuffer) {
-        return nodejsUtils.newBufferFrom(str4, "utf-8");
+        return nodejsUtils.newBufferFrom(str5, "utf-8");
       }
-      return string2buf(str4);
+      return string2buf(str5);
     };
     exports.utf8decode = function utf8decode(buf) {
       if (support.nodebuffer) {
@@ -30608,11 +31071,11 @@ var require_crc32 = __commonJS({
       }
       return crc ^ -1;
     }
-    function crc32str(crc, str4, len, pos) {
+    function crc32str(crc, str5, len, pos) {
       var t = crcTable, end = pos + len;
       crc = crc ^ -1;
       for (var i = pos; i < end; i++) {
-        crc = crc >>> 8 ^ t[(crc ^ str4.charCodeAt(i)) & 255];
+        crc = crc >>> 8 ^ t[(crc ^ str5.charCodeAt(i)) & 255];
       }
       return crc ^ -1;
     }
@@ -30840,10 +31303,10 @@ var require_common = __commonJS({
   "node_modules/jszip/node_modules/pako/lib/utils/common.js"(exports) {
     "use strict";
     var TYPED_OK = typeof Uint8Array !== "undefined" && typeof Uint16Array !== "undefined" && typeof Int32Array !== "undefined";
-    function _has(obj4, key) {
-      return Object.prototype.hasOwnProperty.call(obj4, key);
+    function _has(obj5, key) {
+      return Object.prototype.hasOwnProperty.call(obj5, key);
     }
-    exports.assign = function(obj4) {
+    exports.assign = function(obj5) {
       var sources = Array.prototype.slice.call(arguments, 1);
       while (sources.length) {
         var source = sources.shift();
@@ -30855,11 +31318,11 @@ var require_common = __commonJS({
         }
         for (var p in source) {
           if (_has(source, p)) {
-            obj4[p] = source[p];
+            obj5[p] = source[p];
           }
         }
       }
-      return obj4;
+      return obj5;
     };
     exports.shrinkBuf = function(buf, size) {
       if (buf.length === size) {
@@ -31056,7 +31519,7 @@ var require_trees = __commonJS({
       var base = desc.stat_desc.extra_base;
       var max_length = desc.stat_desc.max_length;
       var h;
-      var n3, m;
+      var n3, m2;
       var bits;
       var xbits;
       var f;
@@ -31103,13 +31566,13 @@ var require_trees = __commonJS({
       for (bits = max_length; bits !== 0; bits--) {
         n3 = s5.bl_count[bits];
         while (n3 !== 0) {
-          m = s5.heap[--h];
-          if (m > max_code) {
+          m2 = s5.heap[--h];
+          if (m2 > max_code) {
             continue;
           }
-          if (tree[m * 2 + 1] !== bits) {
-            s5.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
-            tree[m * 2 + 1] = bits;
+          if (tree[m2 * 2 + 1] !== bits) {
+            s5.opt_len += (bits - tree[m2 * 2 + 1]) * tree[m2 * 2];
+            tree[m2 * 2 + 1] = bits;
           }
           n3--;
         }
@@ -31226,10 +31689,10 @@ var require_trees = __commonJS({
       utils2.arraySet(s5.pending_buf, s5.window, buf, len, s5.pending);
       s5.pending += len;
     }
-    function smaller(tree, n3, m, depth) {
+    function smaller(tree, n3, m2, depth) {
       var _n2 = n3 * 2;
-      var _m2 = m * 2;
-      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n3] <= depth[m];
+      var _m2 = m2 * 2;
+      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n3] <= depth[m2];
     }
     function pqdownheap(s5, tree, k) {
       var v = s5.heap[k];
@@ -31286,7 +31749,7 @@ var require_trees = __commonJS({
       var stree = desc.stat_desc.static_tree;
       var has_stree = desc.stat_desc.has_stree;
       var elems = desc.stat_desc.elems;
-      var n3, m;
+      var n3, m2;
       var max_code = -1;
       var node;
       s5.heap_len = 0;
@@ -31328,15 +31791,15 @@ var require_trees = __commonJS({
           1
           /*SMALLEST*/
         );
-        m = s5.heap[
+        m2 = s5.heap[
           1
           /*SMALLEST*/
         ];
         s5.heap[--s5.heap_max] = n3;
-        s5.heap[--s5.heap_max] = m;
-        tree[node * 2] = tree[n3 * 2] + tree[m * 2];
-        s5.depth[node] = (s5.depth[n3] >= s5.depth[m] ? s5.depth[n3] : s5.depth[m]) + 1;
-        tree[n3 * 2 + 1] = tree[m * 2 + 1] = node;
+        s5.heap[--s5.heap_max] = m2;
+        tree[node * 2] = tree[n3 * 2] + tree[m2 * 2];
+        s5.depth[node] = (s5.depth[n3] >= s5.depth[m2] ? s5.depth[n3] : s5.depth[m2]) + 1;
+        tree[n3 * 2 + 1] = tree[m2 * 2 + 1] = node;
         s5.heap[
           1
           /*SMALLEST*/
@@ -31809,7 +32272,7 @@ var require_deflate = __commonJS({
     }
     function fill_window(s5) {
       var _w_size = s5.w_size;
-      var p, n3, m, more, str4;
+      var p, n3, m2, more, str5;
       do {
         more = s5.window_size - s5.lookahead - s5.strstart;
         if (s5.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD)) {
@@ -31820,14 +32283,14 @@ var require_deflate = __commonJS({
           n3 = s5.hash_size;
           p = n3;
           do {
-            m = s5.head[--p];
-            s5.head[p] = m >= _w_size ? m - _w_size : 0;
+            m2 = s5.head[--p];
+            s5.head[p] = m2 >= _w_size ? m2 - _w_size : 0;
           } while (--n3);
           n3 = _w_size;
           p = n3;
           do {
-            m = s5.prev[--p];
-            s5.prev[p] = m >= _w_size ? m - _w_size : 0;
+            m2 = s5.prev[--p];
+            s5.prev[p] = m2 >= _w_size ? m2 - _w_size : 0;
           } while (--n3);
           more += _w_size;
         }
@@ -31837,14 +32300,14 @@ var require_deflate = __commonJS({
         n3 = read_buf(s5.strm, s5.window, s5.strstart + s5.lookahead, more);
         s5.lookahead += n3;
         if (s5.lookahead + s5.insert >= MIN_MATCH) {
-          str4 = s5.strstart - s5.insert;
-          s5.ins_h = s5.window[str4];
-          s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str4 + 1]) & s5.hash_mask;
+          str5 = s5.strstart - s5.insert;
+          s5.ins_h = s5.window[str5];
+          s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str5 + 1]) & s5.hash_mask;
           while (s5.insert) {
-            s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str4 + MIN_MATCH - 1]) & s5.hash_mask;
-            s5.prev[str4 & s5.w_mask] = s5.head[s5.ins_h];
-            s5.head[s5.ins_h] = str4;
-            str4++;
+            s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str5 + MIN_MATCH - 1]) & s5.hash_mask;
+            s5.prev[str5 & s5.w_mask] = s5.head[s5.ins_h];
+            s5.head[s5.ins_h] = str5;
+            str5++;
             s5.insert--;
             if (s5.lookahead + s5.insert < MIN_MATCH) {
               break;
@@ -32620,7 +33083,7 @@ var require_deflate = __commonJS({
     function deflateSetDictionary(strm, dictionary) {
       var dictLength = dictionary.length;
       var s5;
-      var str4, n3;
+      var str5, n3;
       var wrap;
       var avail;
       var next;
@@ -32658,15 +33121,15 @@ var require_deflate = __commonJS({
       strm.input = dictionary;
       fill_window(s5);
       while (s5.lookahead >= MIN_MATCH) {
-        str4 = s5.strstart;
+        str5 = s5.strstart;
         n3 = s5.lookahead - (MIN_MATCH - 1);
         do {
-          s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str4 + MIN_MATCH - 1]) & s5.hash_mask;
-          s5.prev[str4 & s5.w_mask] = s5.head[s5.ins_h];
-          s5.head[s5.ins_h] = str4;
-          str4++;
+          s5.ins_h = (s5.ins_h << s5.hash_shift ^ s5.window[str5 + MIN_MATCH - 1]) & s5.hash_mask;
+          s5.prev[str5 & s5.w_mask] = s5.head[s5.ins_h];
+          s5.head[s5.ins_h] = str5;
+          str5++;
         } while (--n3);
-        s5.strstart = str4;
+        s5.strstart = str5;
         s5.lookahead = MIN_MATCH - 1;
         fill_window(s5);
       }
@@ -32717,12 +33180,12 @@ var require_strings = __commonJS({
     }
     var q;
     _utf8len[254] = _utf8len[254] = 1;
-    exports.string2buf = function(str4) {
-      var buf, c, c2, m_pos, i, str_len = str4.length, buf_len = 0;
+    exports.string2buf = function(str5) {
+      var buf, c, c2, m_pos, i, str_len = str5.length, buf_len = 0;
       for (m_pos = 0; m_pos < str_len; m_pos++) {
-        c = str4.charCodeAt(m_pos);
+        c = str5.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str4.charCodeAt(m_pos + 1);
+          c2 = str5.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -32732,9 +33195,9 @@ var require_strings = __commonJS({
       }
       buf = new utils2.Buf8(buf_len);
       for (i = 0, m_pos = 0; i < buf_len; m_pos++) {
-        c = str4.charCodeAt(m_pos);
+        c = str5.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str4.charCodeAt(m_pos + 1);
+          c2 = str5.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -32773,10 +33236,10 @@ var require_strings = __commonJS({
     exports.buf2binstring = function(buf) {
       return buf2binstring(buf, buf.length);
     };
-    exports.binstring2buf = function(str4) {
-      var buf = new utils2.Buf8(str4.length);
+    exports.binstring2buf = function(str5) {
+      var buf = new utils2.Buf8(str5.length);
       for (var i = 0, len = buf.length; i < len; i++) {
-        buf[i] = str4.charCodeAt(i);
+        buf[i] = str5.charCodeAt(i);
       }
       return buf;
     };
@@ -35674,9 +36137,9 @@ var require_object = __commonJS({
               return !file.dir && regexp.test(relativePath);
             });
           } else {
-            var obj4 = this.files[this.root + name];
-            if (obj4 && !obj4.dir) {
-              return obj4;
+            var obj5 = this.files[this.root + name];
+            if (obj5 && !obj5.dir) {
+              return obj5;
             } else {
               return null;
             }
@@ -36834,8 +37297,8 @@ var init_teaserExport = __esm({
     colName = (i) => {
       let n3 = i + 1, s5 = "";
       while (n3) {
-        const m = (n3 - 1) % 26;
-        s5 = String.fromCharCode(65 + m) + s5;
+        const m2 = (n3 - 1) % 26;
+        s5 = String.fromCharCode(65 + m2) + s5;
         n3 = Math.floor((n3 - 1) / 26);
       }
       return s5;
@@ -36943,9 +37406,9 @@ Return valid JSON only, no prose, no fences:
 }
 function parseSubtopics(raw, brandName = "", max2 = 5) {
   const parsed = jsonFrom(raw);
-  const brand = normQ(brandName);
+  const brand = normQ2(brandName);
   const seen = /* @__PURE__ */ new Set();
-  const subtopics = (Array.isArray(parsed.subtopics) ? parsed.subtopics : []).map((s5) => ({ name: clean5(s5?.name, 60), query: clean5(s5?.query, 120) })).filter((s5) => s5.query && s5.name).filter((s5) => !brand || !normQ(s5.query).includes(brand)).filter((s5) => !seen.has(normQ(s5.query)) && seen.add(normQ(s5.query))).slice(0, max2);
+  const subtopics = (Array.isArray(parsed.subtopics) ? parsed.subtopics : []).map((s5) => ({ name: clean5(s5?.name, 60), query: clean5(s5?.query, 120) })).filter((s5) => s5.query && s5.name).filter((s5) => !brand || !normQ2(s5.query).includes(brand)).filter((s5) => !seen.has(normQ2(s5.query)) && seen.add(normQ2(s5.query))).slice(0, max2);
   if (!subtopics.length) throw new Error("No usable subtopics came back.");
   return { niche: clean5(parsed.niche || parsed.category, 90).replace(/[.\s]+$/, ""), subtopics, markets: Array.isArray(parsed.markets) ? parsed.markets : [] };
 }
@@ -36958,15 +37421,15 @@ async function serpCall(params, fetchImpl) {
   return body;
 }
 async function harvestQuestions(subtopics, { fetchImpl, mode = "full" } = {}) {
-  const m = AQ_MODES[mode] || AQ_MODES.full;
+  const m2 = AQ_MODES[mode] || AQ_MODES.full;
   const questions = [];
   const seen = /* @__PURE__ */ new Set();
   const failures = [];
   let searches = 0;
   const add = (q, subtopic, depth) => {
     const text = clean5(q?.question, 200);
-    const key = normQ(text);
-    if (!text || seen.has(key) || questions.length >= m.maxQuestions) return null;
+    const key = normQ2(text);
+    if (!text || seen.has(key) || questions.length >= m2.maxQuestions) return null;
     seen.add(key);
     const entry = { id: `q${questions.length + 1}`, question: text, subtopic, depth, snippet: clean5(q?.snippet, 280), source: clean5(q?.source, 80), link: String(q?.link || "").slice(0, 300) };
     questions.push(entry);
@@ -36988,7 +37451,7 @@ async function harvestQuestions(subtopics, { fetchImpl, mode = "full" } = {}) {
     const body = res.value || {};
     serps.push({ query: subtopics[i].query, name: sub, organic: Array.isArray(body.organic) ? body.organic : [], aiOverview: body.aiOverview || { present: false, token: null, sources: [] } });
     const added = (Array.isArray(body.questions) ? body.questions : []).map((q) => add(q, sub, 0)).filter(Boolean);
-    added.filter((q) => q.token).slice(0, m.expandPer).forEach((q) => toExpand.push({ token: q.token, sub }));
+    added.filter((q) => q.token).slice(0, m2.expandPer).forEach((q) => toExpand.push({ token: q.token, sub }));
   });
   const second = await Promise.allSettled(toExpand.map((x) => {
     searches += 1;
@@ -37004,8 +37467,8 @@ async function harvestQuestions(subtopics, { fetchImpl, mode = "full" } = {}) {
   return { questions, searches, failures, serps };
 }
 function buildIdeasPrompt(input, harvest, siteText, mode = "full") {
-  const m = AQ_MODES[mode] || AQ_MODES.full;
-  const range2 = m.minIdeas === m.maxIdeas ? `exactly ${m.maxIdeas}` : `between ${m.minIdeas} and ${m.maxIdeas}`;
+  const m2 = AQ_MODES[mode] || AQ_MODES.full;
+  const range2 = m2.minIdeas === m2.maxIdeas ? `exactly ${m2.maxIdeas}` : `between ${m2.minIdeas} and ${m2.maxIdeas}`;
   return `${brandLine(input)}
 
 Below are real questions people search about this brand's niche, harvested from Google's "People also ask", each with an id. Check them against the brand's pages, then write content ideas that would answer the questions the brand is not answering.
@@ -37035,7 +37498,7 @@ Return valid JSON only, no prose, no fences:
 { "ideas": [ { "title": "", "questionIds": ["q1"], "gap": "missing|thin|answered", "format": "", "channel": "", "attribute": "", "why": "", "earnedCreative": false } ] }`;
 }
 function parseIdeas(raw, harvest, mode = "full") {
-  const m = AQ_MODES[mode] || AQ_MODES.full;
+  const m2 = AQ_MODES[mode] || AQ_MODES.full;
   const parsed = jsonFrom(raw);
   const ids = new Set(harvest.questions.map((q) => q.id));
   const titles = /* @__PURE__ */ new Set();
@@ -37049,18 +37512,18 @@ function parseIdeas(raw, harvest, mode = "full") {
     attribute: ATTR_IDS.includes(String(i?.attribute || "").trim().toUpperCase()) ? String(i.attribute).trim().toUpperCase() : null,
     why: clean5(i?.why, 220),
     earnedCreative: i?.earnedCreative === true
-  })).filter((i) => i.title && i.questionIds.length).filter((i) => !titles.has(i.title.toLowerCase()) && titles.add(i.title.toLowerCase())).sort((a, b) => GAP_ORDER[a.gap] - GAP_ORDER[b.gap]).slice(0, m.maxIdeas);
+  })).filter((i) => i.title && i.questionIds.length).filter((i) => !titles.has(i.title.toLowerCase()) && titles.add(i.title.toLowerCase())).sort((a, b) => GAP_ORDER[a.gap] - GAP_ORDER[b.gap]).slice(0, m2.maxIdeas);
 }
 async function harvestAudience(input, { siteText = "", mode = "full", fetchImpl, callModel }) {
   const started = Date.now();
   const base = { version: AQ_VERSION, mode, location: AQ_LOCATION.label, gatheredAt: (/* @__PURE__ */ new Date()).toISOString() };
   try {
-    const m = AQ_MODES[mode] || AQ_MODES.full;
+    const m2 = AQ_MODES[mode] || AQ_MODES.full;
     const ping = await fetchImpl("/api/audience-questions?ping=1");
     const pb = await ping.json().catch(() => ({}));
     if (pb.notConfigured) throw new NotConfiguredError();
     if (!ping.ok) throw new Error(pb.error || `Question search is unavailable (HTTP ${ping.status}).`);
-    const { niche, subtopics, markets } = parseSubtopics(await callModel(buildSubtopicPrompt(input, siteText, mode)), input.brandName, m.subtopics);
+    const { niche, subtopics, markets } = parseSubtopics(await callModel(buildSubtopicPrompt(input, siteText, mode)), input.brandName, m2.subtopics);
     const harvest = await harvestQuestions(subtopics, { fetchImpl, mode });
     return {
       ...base,
@@ -37217,7 +37680,7 @@ async function buildIdeasWorkbook(brand, record, exportedAt = /* @__PURE__ */ ne
   zip.file("xl/worksheets/sheet2.xml", sheet(qCols, qXml, 1));
   return { zip, rows, filename: ideasFilename(brand, exportedAt) };
 }
-var AQ_VERSION, AQ_LOCATION, AQ_MODES, searchBudget, GAPS, GAP_LABEL, aqSource, FORMATS, AQ_COPY, clean5, normQ, ATTR_IDS, attrName, jsonFrom, brandLine, pagesBlock, MULTI_MARKET_STAGES, GL_CODES, isMultiMarket, NotConfiguredError, GAP_ORDER, introFor, IDEA_COLUMNS, ideasFilename;
+var AQ_VERSION, AQ_LOCATION, AQ_MODES, searchBudget, GAPS, GAP_LABEL, aqSource, FORMATS, AQ_COPY, clean5, normQ2, ATTR_IDS, attrName, jsonFrom, brandLine, pagesBlock, MULTI_MARKET_STAGES, GL_CODES, isMultiMarket, NotConfiguredError, GAP_ORDER, introFor, IDEA_COLUMNS, ideasFilename;
 var init_audienceQuestions = __esm({
   "src/lib/audienceQuestions.js"() {
     init_rubric();
@@ -37231,8 +37694,8 @@ var init_audienceQuestions = __esm({
       full: { subtopics: 5, expandPer: 2, minIdeas: 5, maxIdeas: 10, maxQuestions: 45 }
     };
     searchBudget = (mode) => {
-      const m = AQ_MODES[mode] || AQ_MODES.full;
-      return m.subtopics * (1 + m.expandPer);
+      const m2 = AQ_MODES[mode] || AQ_MODES.full;
+      return m2.subtopics * (1 + m2.expandPer);
     };
     GAPS = ["missing", "thin", "answered"];
     GAP_LABEL = {
@@ -37249,7 +37712,7 @@ var init_audienceQuestions = __esm({
       none: "Google returned too few questions about this niche to build ideas on. Nothing has been invented to fill the gap."
     };
     clean5 = (v, n3 = 300) => String(v ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n3);
-    normQ = (q) => String(q || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    normQ2 = (q) => String(q || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
     ATTR_IDS = ATTRIBUTES.map((a) => a.id);
     attrName = (id) => ATTRIBUTES.find((a) => a.id === id)?.name || id;
     jsonFrom = (raw) => {
@@ -37423,9 +37886,9 @@ Return valid JSON only, no prose, no fences. Use the ids exactly:
 }
 function parseLabels(raw) {
   const text = String(raw || "").replace(/```json|```/g, "");
-  const m = text.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error("The labelling pass returned no JSON.");
-  const p = JSON.parse(m[0]);
+  const m2 = text.match(/\{[\s\S]*\}/);
+  if (!m2) throw new Error("The labelling pass returned no JSON.");
+  const p = JSON.parse(m2[0]);
   return { P: p.P || {}, KG: p.KG || {}, A: p.A || {}, N: p.N || {} };
 }
 function measureBrandPage(page, labels, gl, brandDomain) {
@@ -37482,8 +37945,8 @@ function measureNews(list2, labels, gl, now = /* @__PURE__ */ new Date()) {
   });
   const byMonth = [0, 0, 0];
   items.forEach((n3) => {
-    const m = Math.min(2, Math.floor((now.getTime() - n3.t) / (30 * dayMs)));
-    byMonth[m] += 1;
+    const m2 = Math.min(2, Math.floor((now.getTime() - n3.t) / (30 * dayMs)));
+    byMonth[m2] += 1;
   });
   const outlets = {};
   items.forEach((n3) => {
@@ -37514,7 +37977,7 @@ function measureNews(list2, labels, gl, now = /* @__PURE__ */ new Date()) {
 async function gatherSearchEvidence(input, { mode = "full", harvest = null, fetchImpl, callModel }) {
   const started = Date.now();
   const brandDomain = domainOf(input.websiteUrl);
-  const markets = marketsFor(input.stage, harvest?.markets?.filter((m) => m !== "us") || []);
+  const markets = marketsFor(input.stage, harvest?.markets?.filter((m2) => m2 !== "us") || []);
   const base = { version: SEARCH_VERSION, mode, gatheredAt: (/* @__PURE__ */ new Date()).toISOString(), brandDomain, markets };
   try {
     const ping = await fetchImpl("/api/audience-questions?ping=1");
@@ -37592,18 +38055,18 @@ function searchFactLinesAll(rec) {
       "Bears on COGENT (ranking for strategic searches with clear intent). Not ranking is a gap; read it against stage and sector."
     );
   }
-  Object.entries(rec.byMarket || {}).forEach(([gl, m]) => {
+  Object.entries(rec.byMarket || {}).forEach(([gl, m2]) => {
     const where = Object.keys(rec.byMarket).length > 1 ? ` (${marketName(gl)})` : "";
-    if (m.brandPage) {
-      const p = m.brandPage;
+    if (m2.brandPage) {
+      const p = m2.brandPage;
       add(
         "brandPage",
         `Brand search page${where}: of ${p.results} page one results, ${p.owned} owned, ${p.earned} earned, ${p.otherEntity} about a different entity. Top result is ${p.topIsBrand ? "the brand" : "not the brand"}${p.sitelinks ? ", with sitelinks" : ""}. Knowledge panel: ${p.knowledgePanel === "none" ? "none" : p.knowledgePanel === "brand" ? "describes the brand" : "describes a different entity"}.${p.nameClash ? " Name clash: results about a different entity crowd the brand\u2019s own." : ""}`,
         `${p.nameClash ? "NAME CLASH: an observed problem, moderate, for INTENTIONAL (brand protection) and COGENT (findability). It is not evidence of misconduct: in the four lenses it bears on credibility, never trust. " : ""}Bears on INTENTIONAL (third-party credibility, professional presence) and COGENT (findability). No panel or sitelinks is a gap, scaled by stage.`
       );
     }
-    if (m.autocomplete) {
-      const a = m.autocomplete;
+    if (m2.autocomplete) {
+      const a = m2.autocomplete;
       if (!a.suggestions.length) add("autocomplete", `Autocomplete${where}: no suggestions after the brand name.`, "Common for smaller brands; counts neither way.");
       else add(
         "autocomplete",
@@ -37611,8 +38074,8 @@ function searchFactLinesAll(rec) {
         `${a.concern.length ? `CONCERN TERMS ABOUT THIS BRAND: ${a.concern.map((c) => `"${c}"`).join(", ")}. Autocomplete shows what people search for, not what is true. On its own each term is a LOW severity flag for AWARE (trust) and REFLECTIVE (claims against reality). Raise it to moderate or high only where the news, reviews or readouts confirm the issue, and name that evidence. ` : ""}${a.namesakeConcern.length ? "Terms about a namesake are not held against the brand. " : ""}Other suggestions (reviews, pricing, careers and similar) show search interest only and count neither way.`
       );
     }
-    if (m.news) {
-      const n3 = m.news;
+    if (m2.news) {
+      const n3 = m2.news;
       if (!n3.articles) add("news", `Google News${where}: no articles about the brand in the last 90 days.`, "A gap, scaled by stage; not a problem.");
       else add(
         "news",
@@ -37848,18 +38311,18 @@ async function gatherKnowledgeGraph(input, fetchImpl) {
   const d = await r.json().catch(() => ({}));
   if (!r.ok || d.error) throw new Error(d.error || "Knowledge Graph lookup failed");
   if (!d.found || !d.bestMatch) return { text: "No Google Knowledge Graph entity found for this name." };
-  const m = d.bestMatch;
+  const m2 = d.bestMatch;
   return {
     text: [
       `Entity status: ${d.knowledgeGraphSignal || "found"}`,
-      m.name && `Name: ${m.name}`,
-      m.type?.length && `Type: ${m.type.join(", ")}`,
-      m.description && `Description: ${m.description}`,
-      m.url && `Wikipedia: ${m.url}`
+      m2.name && `Name: ${m2.name}`,
+      m2.type?.length && `Type: ${m2.type.join(", ")}`,
+      m2.description && `Description: ${m2.description}`,
+      m2.url && `Wikipedia: ${m2.url}`
     ].filter(Boolean).join("\n")
   };
 }
-async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness: runReadiness2 = null, runCategory: runCategory2 = null, runTimeline: runTimeline2 = null, runChannels = null, runShareOfSearch: runShareOfSearch2 = null, runGreenClaims: runGreenClaims2 = null, runChatGPT = null, runAccuracy: runAccuracy2 = null, onProgress = () => {
+async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null, runSearch = null, checkWikipedia = false, runXPulse = null, runCoverage = null, runReadiness: runReadiness2 = null, runCategory: runCategory2 = null, runTimeline: runTimeline2 = null, runChannels = null, runShareOfSearch: runShareOfSearch2 = null, runGreenClaims: runGreenClaims2 = null, runChatGPT = null, runAccuracy: runAccuracy2 = null, runImpactVoice: runImpactVoice2 = null, onProgress = () => {
 } }) {
   const website = gatherWebsite(input, fetchImpl);
   website.catch(() => {
@@ -37872,6 +38335,9 @@ async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null
   });
   const chatgpt = runChatGPT ? runChatGPT(input) : null;
   if (chatgpt) chatgpt.catch(() => {
+  });
+  const green = runGreenClaims2 ? runGreenClaims2(input) : null;
+  if (green) green.catch(() => {
   });
   const tasks = {
     website: () => website,
@@ -37897,11 +38363,14 @@ async function gatherEvidence(input, { fetchImpl, callSearch, runAudience = null
     ...runChannels ? { channels: () => runChannels(input) } : {},
     // Share of search and green claims risk (v5.4.0, method 2.14).
     ...runShareOfSearch2 ? { shareOfSearch: () => runShareOfSearch2(input) } : {},
-    ...runGreenClaims2 ? { greenClaims: () => runGreenClaims2(input) } : {},
+    ...green ? { greenClaims: () => green } : {},
     // What ChatGPT tells a buyer (v5.5.0, method 2.15).
     ...chatgpt ? { chatgptView: () => chatgpt } : {},
     // What the engines get wrong against the site (v5.6.0, method 2.16).
-    ...runAccuracy2 ? { aiAccuracy: () => Promise.all([website.catch(() => null), aiPerception.catch(() => null), chatgpt ? chatgpt.catch(() => null) : null]).then(([w, p, c]) => runAccuracy2(input, { siteText: w ? siteTextOf(w) : "", answers: { claude: p?.text || "", chatgpt: c?.status === "ok" ? c.text : "" } })) } : {}
+    ...runAccuracy2 ? { aiAccuracy: () => Promise.all([website.catch(() => null), aiPerception.catch(() => null), chatgpt ? chatgpt.catch(() => null) : null]).then(([w, p, c]) => runAccuracy2(input, { siteText: w ? siteTextOf(w) : "", answers: { claude: p?.text || "", chatgpt: c?.status === "ok" ? c.text : "" } })) } : {},
+    // The Impact Voice Index (v5.11.0, method 2.17): automatic, and it moves
+    // the scores through a capped attribute adjustment.
+    ...runImpactVoice2 ? { impactVoice: () => (green ? green.catch(() => null) : Promise.resolve(null)).then((g) => runImpactVoice2(input, { greenClaims: g?.status === "ok" ? g : null })) } : {}
   };
   const sources = {};
   await Promise.all(Object.entries(tasks).map(async ([id, run2]) => {
@@ -38006,6 +38475,8 @@ ${timelinePromptBlock(s5.purposeTimeline)}
 ${channelsPromptBlock({ scan: s5.channels.scan })}
 ` : ""}${s5.shareOfSearch?.status === "ok" ? `
 ${trendsPromptBlock(s5.shareOfSearch)}
+` : ""}${s5.impactVoice?.status === "ok" && s5.impactVoice.result ? `
+${impactPromptBlock(s5.impactVoice.result)}
 ` : ""}${s5.greenClaims?.status === "ok" ? `
 ${greenClaimsPromptBlock(s5.greenClaims)}
 ` : ""}${s5.searchSignals?.status === "ok" ? `
@@ -38205,7 +38676,8 @@ async function scoreTeaser(input, evidence, { callScoring }) {
     throw new Error(`${why} Refresh the evidence and try again.`);
   }
   const raw = await callScoring(buildTeaserScoringPrompt(input, evidence));
-  return finaliseTeaser(parseTeaserScoring(raw), { audience: isCso(input) ? "cso" : "general", companyStage: input.stage || null });
+  const iv = evidence?.sources?.impactVoice?.status === "ok" ? evidence.sources.impactVoice.result : null;
+  return finaliseTeaser(applyImpactVoice(parseTeaserScoring(raw), iv, FRAMEWORK_VERSION), { audience: isCso(input) ? "cso" : "general", companyStage: input.stage || null });
 }
 function makeTeaserClientPayload(record) {
   const r = record?.result;
@@ -38256,6 +38728,8 @@ function makeTeaserClientPayload(record) {
       const o = { ...clientOutsideIn({ readiness: ok(src.aiReadiness), timeline: ok(src.purposeTimeline), category: ok(src.categoryVisibility) }) || {}, ...clientMarketSignals({ trends: ok(src.shareOfSearch), greenClaims: ok(src.greenClaims), accuracy: ok(src.aiAccuracy) }) || {} };
       return Object.keys(o).length ? o : null;
     })(),
+    // The Impact Voice Index (v5.11.0), whitelisted in its own module.
+    impactVoice: record.evidence?.sources?.impactVoice?.status === "ok" ? clientImpactVoice(record.evidence.sources.impactVoice.result) : null,
     // Channels beyond the main four (v4.28.0), whitelisted in its own module.
     channels: record.evidence?.sources?.channels?.status === "ok" ? clientChannels({ scan: record.evidence.sources.channels.scan }) : null,
     frameworkVersion: r.frameworkVersion
@@ -38278,7 +38752,8 @@ var init_teaser = __esm({
     init_outsideIn();
     init_channels();
     init_marketSignals();
-    TEASER_VERSION = "2.16";
+    init_impactVoice();
+    TEASER_VERSION = "2.17";
     isCurrentMethod = (result) => !!result && result.teaserVersion === TEASER_VERSION;
     TEASER_SOURCES = [
       { id: "website", label: "Website", required: true },
@@ -38303,7 +38778,7 @@ var init_teaser = __esm({
       return t.length > n3 ? `${t.slice(0, n3)}... [truncated]` : t;
     };
     samePage2 = (a, b) => a.slice(0, 600).replace(/\s+/g, " ") === b.slice(0, 600).replace(/\s+/g, " ");
-    KEPT_WHOLE = ["audienceQuestions", "searchSignals", "wikipedia", "xPulse", "coverageSnapshot", "aiReadiness", "categoryVisibility", "purposeTimeline", "channels", "shareOfSearch", "greenClaims", "chatgptView", "aiAccuracy"];
+    KEPT_WHOLE = ["audienceQuestions", "searchSignals", "wikipedia", "xPulse", "coverageSnapshot", "aiReadiness", "categoryVisibility", "purposeTimeline", "channels", "shareOfSearch", "greenClaims", "chatgptView", "aiAccuracy", "impactVoice"];
     EXTRA_TEASER_SOURCES = [
       { id: "xPulse", label: "X conversation (Grok)" },
       { id: "coverageSnapshot", label: "Coverage snapshot (Perplexity)" },
@@ -38314,7 +38789,8 @@ var init_teaser = __esm({
       { id: "shareOfSearch", label: "Share of search (Google Trends)" },
       { id: "greenClaims", label: "Green claims risk" },
       { id: "chatgptView", label: "What ChatGPT tells a buyer" },
-      { id: "aiAccuracy", label: "AI accuracy check" }
+      { id: "aiAccuracy", label: "AI accuracy check" },
+      { id: "impactVoice", label: "Impact Voice Index" }
     ];
     siteTextOf = (website) => (website?.pages || []).map((p) => `[${p.url}]
 ${p.text}`).join("\n\n");
@@ -38738,7 +39214,7 @@ function requireEvents() {
     return true;
   };
   function _addListener(target, type2, listener, prepend) {
-    var m;
+    var m2;
     var events2;
     var existing;
     checkListener(listener);
@@ -38768,8 +39244,8 @@ function requireEvents() {
       } else {
         existing.push(listener);
       }
-      m = _getMaxListeners(target);
-      if (m > 0 && existing.length > m && !existing.warned) {
+      m2 = _getMaxListeners(target);
+      if (m2 > 0 && existing.length > m2 && !existing.warned) {
         existing.warned = true;
         var w = new Error("Possible EventEmitter memory leak detected. " + existing.length + " " + String(type2) + " listeners added. Use emitter.setMaxListeners() to increase limit");
         w.name = "MaxListenersExceededWarning";
@@ -38935,10 +39411,10 @@ function requireEvents() {
   EventEmitter.prototype.eventNames = function eventNames() {
     return this._eventsCount > 0 ? ReflectOwnKeys(this._events) : [];
   };
-  function arrayClone(arr3, n3) {
+  function arrayClone(arr4, n3) {
     var copy = new Array(n3);
     for (var i = 0; i < n3; ++i)
-      copy[i] = arr3[i];
+      copy[i] = arr4[i];
     return copy;
   }
   function spliceOne(list2, index) {
@@ -38946,10 +39422,10 @@ function requireEvents() {
       list2[index] = list2[index + 1];
     list2.pop();
   }
-  function unwrapListeners(arr3) {
-    var ret = new Array(arr3.length);
+  function unwrapListeners(arr4) {
+    var ret = new Array(arr4.length);
     for (var i = 0; i < ret.length; ++i) {
-      ret[i] = arr3[i].listener || arr3[i];
+      ret[i] = arr4[i].listener || arr4[i];
     }
     return ret;
   }
@@ -39160,26 +39636,26 @@ function requireBase64Js() {
     var lens = getLens(b64);
     var validLen = lens[0];
     var placeHoldersLen = lens[1];
-    var arr3 = new Arr(_byteLength(b64, validLen, placeHoldersLen));
+    var arr4 = new Arr(_byteLength(b64, validLen, placeHoldersLen));
     var curByte = 0;
     var len2 = placeHoldersLen > 0 ? validLen - 4 : validLen;
     var i2;
     for (i2 = 0; i2 < len2; i2 += 4) {
       tmp = revLookup[b64.charCodeAt(i2)] << 18 | revLookup[b64.charCodeAt(i2 + 1)] << 12 | revLookup[b64.charCodeAt(i2 + 2)] << 6 | revLookup[b64.charCodeAt(i2 + 3)];
-      arr3[curByte++] = tmp >> 16 & 255;
-      arr3[curByte++] = tmp >> 8 & 255;
-      arr3[curByte++] = tmp & 255;
+      arr4[curByte++] = tmp >> 16 & 255;
+      arr4[curByte++] = tmp >> 8 & 255;
+      arr4[curByte++] = tmp & 255;
     }
     if (placeHoldersLen === 2) {
       tmp = revLookup[b64.charCodeAt(i2)] << 2 | revLookup[b64.charCodeAt(i2 + 1)] >> 4;
-      arr3[curByte++] = tmp & 255;
+      arr4[curByte++] = tmp & 255;
     }
     if (placeHoldersLen === 1) {
       tmp = revLookup[b64.charCodeAt(i2)] << 10 | revLookup[b64.charCodeAt(i2 + 1)] << 4 | revLookup[b64.charCodeAt(i2 + 2)] >> 2;
-      arr3[curByte++] = tmp >> 8 & 255;
-      arr3[curByte++] = tmp & 255;
+      arr4[curByte++] = tmp >> 8 & 255;
+      arr4[curByte++] = tmp & 255;
     }
-    return arr3;
+    return arr4;
   }
   function tripletToBase64(num7) {
     return lookup[num7 >> 18 & 63] + lookup[num7 >> 12 & 63] + lookup[num7 >> 6 & 63] + lookup[num7 & 63];
@@ -39221,7 +39697,7 @@ function requireIeee754() {
   if (hasRequiredIeee754) return ieee754;
   hasRequiredIeee754 = 1;
   ieee754.read = function(buffer2, offset, isLE, mLen, nBytes) {
-    var e, m;
+    var e, m2;
     var eLen = nBytes * 8 - mLen - 1;
     var eMax = (1 << eLen) - 1;
     var eBias = eMax >> 1;
@@ -39235,23 +39711,23 @@ function requireIeee754() {
     nBits += eLen;
     for (; nBits > 0; e = e * 256 + buffer2[offset + i], i += d, nBits -= 8) {
     }
-    m = e & (1 << -nBits) - 1;
+    m2 = e & (1 << -nBits) - 1;
     e >>= -nBits;
     nBits += mLen;
-    for (; nBits > 0; m = m * 256 + buffer2[offset + i], i += d, nBits -= 8) {
+    for (; nBits > 0; m2 = m2 * 256 + buffer2[offset + i], i += d, nBits -= 8) {
     }
     if (e === 0) {
       e = 1 - eBias;
     } else if (e === eMax) {
-      return m ? NaN : (s5 ? -1 : 1) * Infinity;
+      return m2 ? NaN : (s5 ? -1 : 1) * Infinity;
     } else {
-      m = m + Math.pow(2, mLen);
+      m2 = m2 + Math.pow(2, mLen);
       e = e - eBias;
     }
-    return (s5 ? -1 : 1) * m * Math.pow(2, e - mLen);
+    return (s5 ? -1 : 1) * m2 * Math.pow(2, e - mLen);
   };
   ieee754.write = function(buffer2, value, offset, isLE, mLen, nBytes) {
-    var e, m, c;
+    var e, m2, c;
     var eLen = nBytes * 8 - mLen - 1;
     var eMax = (1 << eLen) - 1;
     var eBias = eMax >> 1;
@@ -39261,7 +39737,7 @@ function requireIeee754() {
     var s5 = value < 0 || value === 0 && 1 / value < 0 ? 1 : 0;
     value = Math.abs(value);
     if (isNaN(value) || value === Infinity) {
-      m = isNaN(value) ? 1 : 0;
+      m2 = isNaN(value) ? 1 : 0;
       e = eMax;
     } else {
       e = Math.floor(Math.log(value) / Math.LN2);
@@ -39279,19 +39755,19 @@ function requireIeee754() {
         c /= 2;
       }
       if (e + eBias >= eMax) {
-        m = 0;
+        m2 = 0;
         e = eMax;
       } else if (e + eBias >= 1) {
-        m = (value * c - 1) * Math.pow(2, mLen);
+        m2 = (value * c - 1) * Math.pow(2, mLen);
         e = e + eBias;
       } else {
-        m = value * Math.pow(2, eBias - 1) * Math.pow(2, mLen);
+        m2 = value * Math.pow(2, eBias - 1) * Math.pow(2, mLen);
         e = 0;
       }
     }
-    for (; mLen >= 8; buffer2[offset + i] = m & 255, i += d, m /= 256, mLen -= 8) {
+    for (; mLen >= 8; buffer2[offset + i] = m2 & 255, i += d, m2 /= 256, mLen -= 8) {
     }
-    e = e << mLen | m;
+    e = e << mLen | m2;
     eLen += mLen;
     for (; eLen > 0; buffer2[offset + i] = e & 255, i += d, e /= 256, eLen -= 8) {
     }
@@ -39319,13 +39795,13 @@ function requireBuffer() {
     }
     function typedArraySupport() {
       try {
-        var arr3 = new Uint8Array(1);
+        var arr4 = new Uint8Array(1);
         var proto = { foo: function() {
           return 42;
         } };
         Object.setPrototypeOf(proto, Uint8Array.prototype);
-        Object.setPrototypeOf(arr3, proto);
-        return arr3.foo() === 42;
+        Object.setPrototypeOf(arr4, proto);
+        return arr4.foo() === 42;
       } catch (e) {
         return false;
       }
@@ -39487,24 +39963,24 @@ function requireBuffer() {
       Object.setPrototypeOf(buf, Buffer2.prototype);
       return buf;
     }
-    function fromObject(obj4) {
-      if (Buffer2.isBuffer(obj4)) {
-        var len = checked(obj4.length) | 0;
+    function fromObject(obj5) {
+      if (Buffer2.isBuffer(obj5)) {
+        var len = checked(obj5.length) | 0;
         var buf = createBuffer(len);
         if (buf.length === 0) {
           return buf;
         }
-        obj4.copy(buf, 0, 0, len);
+        obj5.copy(buf, 0, 0, len);
         return buf;
       }
-      if (obj4.length !== void 0) {
-        if (typeof obj4.length !== "number" || numberIsNaN(obj4.length)) {
+      if (obj5.length !== void 0) {
+        if (typeof obj5.length !== "number" || numberIsNaN(obj5.length)) {
           return createBuffer(0);
         }
-        return fromArrayLike(obj4);
+        return fromArrayLike(obj5);
       }
-      if (obj4.type === "Buffer" && Array.isArray(obj4.data)) {
-        return fromArrayLike(obj4.data);
+      if (obj5.type === "Buffer" && Array.isArray(obj5.data)) {
+        return fromArrayLike(obj5.data);
       }
     }
     function checked(length) {
@@ -39690,10 +40166,10 @@ function requireBuffer() {
       }
     }
     Buffer2.prototype._isBuffer = true;
-    function swap(b, n3, m) {
+    function swap(b, n3, m2) {
       var i = b[n3];
-      b[n3] = b[m];
-      b[m] = i;
+      b[n3] = b[m2];
+      b[m2] = i;
     }
     Buffer2.prototype.swap16 = function swap16() {
       var len = this.length;
@@ -39742,11 +40218,11 @@ function requireBuffer() {
       return Buffer2.compare(this, b) === 0;
     };
     Buffer2.prototype.inspect = function inspect() {
-      var str4 = "";
+      var str5 = "";
       var max2 = exports.INSPECT_MAX_BYTES;
-      str4 = this.toString("hex", 0, max2).replace(/(.{2})/g, "$1 ").trim();
-      if (this.length > max2) str4 += " ... ";
-      return "<Buffer " + str4 + ">";
+      str5 = this.toString("hex", 0, max2).replace(/(.{2})/g, "$1 ").trim();
+      if (this.length > max2) str5 += " ... ";
+      return "<Buffer " + str5 + ">";
     };
     if (customInspectSymbol) {
       Buffer2.prototype[customInspectSymbol] = Buffer2.prototype.inspect;
@@ -39848,14 +40324,14 @@ function requireBuffer() {
       }
       throw new TypeError("val must be string, number or Buffer");
     }
-    function arrayIndexOf(arr3, val, byteOffset, encoding, dir) {
+    function arrayIndexOf(arr4, val, byteOffset, encoding, dir) {
       var indexSize = 1;
-      var arrLength = arr3.length;
+      var arrLength = arr4.length;
       var valLength = val.length;
       if (encoding !== void 0) {
         encoding = String(encoding).toLowerCase();
         if (encoding === "ucs2" || encoding === "ucs-2" || encoding === "utf16le" || encoding === "utf-16le") {
-          if (arr3.length < 2 || val.length < 2) {
+          if (arr4.length < 2 || val.length < 2) {
             return -1;
           }
           indexSize = 2;
@@ -39875,7 +40351,7 @@ function requireBuffer() {
       if (dir) {
         var foundIndex = -1;
         for (i = byteOffset; i < arrLength; i++) {
-          if (read(arr3, i) === read(val, foundIndex === -1 ? 0 : i - foundIndex)) {
+          if (read(arr4, i) === read(val, foundIndex === -1 ? 0 : i - foundIndex)) {
             if (foundIndex === -1) foundIndex = i;
             if (i - foundIndex + 1 === valLength) return foundIndex * indexSize;
           } else {
@@ -39888,7 +40364,7 @@ function requireBuffer() {
         for (i = byteOffset; i >= 0; i--) {
           var found = true;
           for (var j = 0; j < valLength; j++) {
-            if (read(arr3, i + j) !== read(val, j)) {
+            if (read(arr4, i + j) !== read(val, j)) {
               found = false;
               break;
             }
@@ -40551,14 +41027,14 @@ function requireBuffer() {
       return this;
     };
     var INVALID_BASE64_RE = /[^+/0-9A-Za-z-_]/g;
-    function base64clean(str4) {
-      str4 = str4.split("=")[0];
-      str4 = str4.trim().replace(INVALID_BASE64_RE, "");
-      if (str4.length < 2) return "";
-      while (str4.length % 4 !== 0) {
-        str4 = str4 + "=";
+    function base64clean(str5) {
+      str5 = str5.split("=")[0];
+      str5 = str5.trim().replace(INVALID_BASE64_RE, "");
+      if (str5.length < 2) return "";
+      while (str5.length % 4 !== 0) {
+        str5 = str5 + "=";
       }
-      return str4;
+      return str5;
     }
     function utf8ToBytes(string, units) {
       units = units || Infinity;
@@ -40620,19 +41096,19 @@ function requireBuffer() {
       }
       return bytes;
     }
-    function asciiToBytes(str4) {
+    function asciiToBytes(str5) {
       var byteArray = [];
-      for (var i = 0; i < str4.length; ++i) {
-        byteArray.push(str4.charCodeAt(i) & 255);
+      for (var i = 0; i < str5.length; ++i) {
+        byteArray.push(str5.charCodeAt(i) & 255);
       }
       return byteArray;
     }
-    function utf16leToBytes(str4, units) {
+    function utf16leToBytes(str5, units) {
       var c, hi, lo;
       var byteArray = [];
-      for (var i = 0; i < str4.length; ++i) {
+      for (var i = 0; i < str5.length; ++i) {
         if ((units -= 2) < 0) break;
-        c = str4.charCodeAt(i);
+        c = str5.charCodeAt(i);
         hi = c >> 8;
         lo = c % 256;
         byteArray.push(lo);
@@ -40640,8 +41116,8 @@ function requireBuffer() {
       }
       return byteArray;
     }
-    function base64ToBytes(str4) {
-      return base64.toByteArray(base64clean(str4));
+    function base64ToBytes(str5) {
+      return base64.toByteArray(base64clean(str5));
     }
     function blitBuffer(src, dst, offset, length) {
       for (var i = 0; i < length; ++i) {
@@ -40650,11 +41126,11 @@ function requireBuffer() {
       }
       return i;
     }
-    function isInstance(obj4, type2) {
-      return obj4 instanceof type2 || obj4 != null && obj4.constructor != null && obj4.constructor.name != null && obj4.constructor.name === type2.name;
+    function isInstance(obj5, type2) {
+      return obj5 instanceof type2 || obj5 != null && obj5.constructor != null && obj5.constructor.name != null && obj5.constructor.name === type2.name;
     }
-    function numberIsNaN(obj4) {
-      return obj4 !== obj4;
+    function numberIsNaN(obj5) {
+      return obj5 !== obj5;
     }
     var hexSliceLookupTable = (function() {
       var alphabet = "0123456789abcdef";
@@ -40680,7 +41156,7 @@ function requireShams$1() {
     if (typeof Symbol.iterator === "symbol") {
       return true;
     }
-    var obj4 = {};
+    var obj5 = {};
     var sym = /* @__PURE__ */ Symbol("test");
     var symObj = Object(sym);
     if (typeof sym === "string") {
@@ -40693,27 +41169,27 @@ function requireShams$1() {
       return false;
     }
     var symVal = 42;
-    obj4[sym] = symVal;
-    for (var _ in obj4) {
+    obj5[sym] = symVal;
+    for (var _ in obj5) {
       return false;
     }
-    if (typeof Object.keys === "function" && Object.keys(obj4).length !== 0) {
+    if (typeof Object.keys === "function" && Object.keys(obj5).length !== 0) {
       return false;
     }
-    if (typeof Object.getOwnPropertyNames === "function" && Object.getOwnPropertyNames(obj4).length !== 0) {
+    if (typeof Object.getOwnPropertyNames === "function" && Object.getOwnPropertyNames(obj5).length !== 0) {
       return false;
     }
-    var syms = Object.getOwnPropertySymbols(obj4);
+    var syms = Object.getOwnPropertySymbols(obj5);
     if (syms.length !== 1 || syms[0] !== sym) {
       return false;
     }
-    if (!Object.prototype.propertyIsEnumerable.call(obj4, sym)) {
+    if (!Object.prototype.propertyIsEnumerable.call(obj5, sym)) {
       return false;
     }
     if (typeof Object.getOwnPropertyDescriptor === "function") {
       var descriptor = (
         /** @type {PropertyDescriptor} */
-        Object.getOwnPropertyDescriptor(obj4, sym)
+        Object.getOwnPropertyDescriptor(obj5, sym)
       );
       if (descriptor.value !== symVal || descriptor.enumerable !== true) {
         return false;
@@ -40913,31 +41389,31 @@ function requireImplementation() {
   var max2 = Math.max;
   var funcType = "[object Function]";
   var concatty = function concatty2(a, b) {
-    var arr3 = [];
+    var arr4 = [];
     for (var i = 0; i < a.length; i += 1) {
-      arr3[i] = a[i];
+      arr4[i] = a[i];
     }
     for (var j = 0; j < b.length; j += 1) {
-      arr3[j + a.length] = b[j];
+      arr4[j + a.length] = b[j];
     }
-    return arr3;
+    return arr4;
   };
   var slicy = function slicy2(arrLike, offset) {
-    var arr3 = [];
+    var arr4 = [];
     for (var i = offset, j = 0; i < arrLike.length; i += 1, j += 1) {
-      arr3[j] = arrLike[i];
+      arr4[j] = arrLike[i];
     }
-    return arr3;
+    return arr4;
   };
-  var joiny = function(arr3, joiner) {
-    var str4 = "";
-    for (var i = 0; i < arr3.length; i += 1) {
-      str4 += arr3[i];
-      if (i + 1 < arr3.length) {
-        str4 += joiner;
+  var joiny = function(arr4, joiner) {
+    var str5 = "";
+    for (var i = 0; i < arr4.length; i += 1) {
+      str5 += arr4[i];
+      if (i + 1 < arr4.length) {
+        str5 += joiner;
       }
     }
-    return str4;
+    return str5;
   };
   implementation = function bind(that) {
     var target = this;
@@ -41420,8 +41896,8 @@ function requireDefineDataProperty() {
   var $SyntaxError = /* @__PURE__ */ requireSyntax();
   var $TypeError = /* @__PURE__ */ requireType();
   var gopd2 = /* @__PURE__ */ requireGopd();
-  defineDataProperty = function defineDataProperty2(obj4, property, value) {
-    if (!obj4 || typeof obj4 !== "object" && typeof obj4 !== "function") {
+  defineDataProperty = function defineDataProperty2(obj5, property, value) {
+    if (!obj5 || typeof obj5 !== "object" && typeof obj5 !== "function") {
       throw new $TypeError("`obj` must be an object or a function`");
     }
     if (typeof property !== "string" && typeof property !== "symbol") {
@@ -41443,16 +41919,16 @@ function requireDefineDataProperty() {
     var nonWritable = arguments.length > 4 ? arguments[4] : null;
     var nonConfigurable = arguments.length > 5 ? arguments[5] : null;
     var loose = arguments.length > 6 ? arguments[6] : false;
-    var desc = !!gopd2 && gopd2(obj4, property);
+    var desc = !!gopd2 && gopd2(obj5, property);
     if ($defineProperty) {
-      $defineProperty(obj4, property, {
+      $defineProperty(obj5, property, {
         configurable: nonConfigurable === null && desc ? desc.configurable : !nonConfigurable,
         enumerable: nonEnumerable === null && desc ? desc.enumerable : !nonEnumerable,
         value,
         writable: nonWritable === null && desc ? desc.writable : !nonWritable
       });
     } else if (loose || !nonEnumerable && !nonWritable && !nonConfigurable) {
-      obj4[property] = value;
+      obj5[property] = value;
     } else {
       throw new $SyntaxError("This environment does not support defining a property as non-configurable, non-writable, or non-enumerable.");
     }
@@ -41631,8 +42107,8 @@ function requireIsGeneratorFunction() {
       return true;
     }
     if (!hasToStringTag) {
-      var str4 = toStr.call(fn);
-      return str4 === "[object GeneratorFunction]";
+      var str5 = toStr.call(fn);
+      return str5 === "[object GeneratorFunction]";
     }
     if (!getProto2) {
       return false;
@@ -41709,8 +42185,8 @@ function requireIsCallable() {
       isDDA = function isDocumentDotAll(value) {
         if ((isIE68 || !value) && (typeof value === "undefined" || typeof value === "object")) {
           try {
-            var str4 = toStr.call(value);
-            return (str4 === ddaClass || str4 === ddaClass2 || str4 === ddaClass3 || str4 === objectClass) && value("") == null;
+            var str5 = toStr.call(value);
+            return (str5 === ddaClass || str5 === ddaClass2 || str5 === ddaClass3 || str5 === objectClass) && value("") == null;
           } catch (e) {
           }
         }
@@ -41875,9 +42351,9 @@ function requireWhichTypedArray() {
   var cache = { __proto__: null };
   if (hasToStringTag && gOPD2 && getPrototypeOf) {
     forEach(typedArrays, function(typedArray) {
-      var arr3 = new g[typedArray]();
-      if (Symbol.toStringTag in arr3) {
-        var proto = getPrototypeOf(arr3);
+      var arr4 = new g[typedArray]();
+      if (Symbol.toStringTag in arr4) {
+        var proto = getPrototypeOf(arr4);
         var descriptor = gOPD2(proto, Symbol.toStringTag);
         if (!descriptor) {
           var superProto = getPrototypeOf(proto);
@@ -41888,8 +42364,8 @@ function requireWhichTypedArray() {
     });
   } else {
     forEach(typedArrays, function(typedArray) {
-      var arr3 = new g[typedArray]();
-      var fn = arr3.slice || arr3.set;
+      var arr4 = new g[typedArray]();
+      var fn = arr4.slice || arr4.set;
       if (fn) {
         cache["$" + typedArray] = callBind2(fn);
       }
@@ -42206,11 +42682,11 @@ function requireUtil() {
   if (hasRequiredUtil) return util;
   hasRequiredUtil = 1;
   (function(exports) {
-    var getOwnPropertyDescriptors = Object.getOwnPropertyDescriptors || function getOwnPropertyDescriptors2(obj4) {
-      var keys = Object.keys(obj4);
+    var getOwnPropertyDescriptors = Object.getOwnPropertyDescriptors || function getOwnPropertyDescriptors2(obj5) {
+      var keys = Object.keys(obj5);
       var descriptors = {};
       for (var i = 0; i < keys.length; i++) {
-        descriptors[keys[i]] = Object.getOwnPropertyDescriptor(obj4, keys[i]);
+        descriptors[keys[i]] = Object.getOwnPropertyDescriptor(obj5, keys[i]);
       }
       return descriptors;
     };
@@ -42226,7 +42702,7 @@ function requireUtil() {
       var i = 1;
       var args = arguments;
       var len = args.length;
-      var str4 = String(f).replace(formatRegExp, function(x2) {
+      var str5 = String(f).replace(formatRegExp, function(x2) {
         if (x2 === "%%") return "%";
         if (i >= len) return x2;
         switch (x2) {
@@ -42246,12 +42722,12 @@ function requireUtil() {
       });
       for (var x = args[i]; i < len; x = args[++i]) {
         if (isNull(x) || !isObject(x)) {
-          str4 += " " + x;
+          str5 += " " + x;
         } else {
-          str4 += " " + inspect(x);
+          str5 += " " + inspect(x);
         }
       }
-      return str4;
+      return str5;
     };
     exports.deprecate = function(fn, msg) {
       if (typeof process$1 !== "undefined" && process$1.noDeprecation === true) {
@@ -42301,7 +42777,7 @@ function requireUtil() {
       }
       return debugs[set];
     };
-    function inspect(obj4, opts) {
+    function inspect(obj5, opts) {
       var ctx = {
         seen: [],
         stylize: stylizeNoColor
@@ -42318,7 +42794,7 @@ function requireUtil() {
       if (isUndefined(ctx.colors)) ctx.colors = false;
       if (isUndefined(ctx.customInspect)) ctx.customInspect = true;
       if (ctx.colors) ctx.stylize = stylizeWithColor;
-      return formatValue(ctx, obj4, ctx.depth);
+      return formatValue(ctx, obj5, ctx.depth);
     }
     exports.inspect = inspect;
     inspect.colors = {
@@ -42347,16 +42823,16 @@ function requireUtil() {
       // "name": intentionally not styling
       "regexp": "red"
     };
-    function stylizeWithColor(str4, styleType) {
+    function stylizeWithColor(str5, styleType) {
       var style = inspect.styles[styleType];
       if (style) {
-        return "\x1B[" + inspect.colors[style][0] + "m" + str4 + "\x1B[" + inspect.colors[style][1] + "m";
+        return "\x1B[" + inspect.colors[style][0] + "m" + str5 + "\x1B[" + inspect.colors[style][1] + "m";
       } else {
-        return str4;
+        return str5;
       }
     }
-    function stylizeNoColor(str4, styleType) {
-      return str4;
+    function stylizeNoColor(str5, styleType) {
+      return str5;
     }
     function arrayToHash(array) {
       var hash2 = {};
@@ -42490,47 +42966,47 @@ function requireUtil() {
       return output;
     }
     function formatProperty(ctx, value, recurseTimes, visibleKeys, key, array) {
-      var name, str4, desc;
+      var name, str5, desc;
       desc = Object.getOwnPropertyDescriptor(value, key) || { value: value[key] };
       if (desc.get) {
         if (desc.set) {
-          str4 = ctx.stylize("[Getter/Setter]", "special");
+          str5 = ctx.stylize("[Getter/Setter]", "special");
         } else {
-          str4 = ctx.stylize("[Getter]", "special");
+          str5 = ctx.stylize("[Getter]", "special");
         }
       } else {
         if (desc.set) {
-          str4 = ctx.stylize("[Setter]", "special");
+          str5 = ctx.stylize("[Setter]", "special");
         }
       }
       if (!hasOwnProperty(visibleKeys, key)) {
         name = "[" + key + "]";
       }
-      if (!str4) {
+      if (!str5) {
         if (ctx.seen.indexOf(desc.value) < 0) {
           if (isNull(recurseTimes)) {
-            str4 = formatValue(ctx, desc.value, null);
+            str5 = formatValue(ctx, desc.value, null);
           } else {
-            str4 = formatValue(ctx, desc.value, recurseTimes - 1);
+            str5 = formatValue(ctx, desc.value, recurseTimes - 1);
           }
-          if (str4.indexOf("\n") > -1) {
+          if (str5.indexOf("\n") > -1) {
             if (array) {
-              str4 = str4.split("\n").map(function(line) {
+              str5 = str5.split("\n").map(function(line) {
                 return "  " + line;
               }).join("\n").slice(2);
             } else {
-              str4 = "\n" + str4.split("\n").map(function(line) {
+              str5 = "\n" + str5.split("\n").map(function(line) {
                 return "   " + line;
               }).join("\n");
             }
           }
         } else {
-          str4 = ctx.stylize("[Circular]", "special");
+          str5 = ctx.stylize("[Circular]", "special");
         }
       }
       if (isUndefined(name)) {
         if (array && key.match(/^\d+$/)) {
-          return str4;
+          return str5;
         }
         name = JSON.stringify("" + key);
         if (name.match(/^"([a-zA-Z_][a-zA-Z_0-9]*)"$/)) {
@@ -42541,7 +43017,7 @@ function requireUtil() {
           name = ctx.stylize(name, "string");
         }
       }
-      return name + ": " + str4;
+      return name + ": " + str5;
     }
     function reduceToSingleString(output, base, braces) {
       var length = output.reduce(function(prev, cur) {
@@ -42657,8 +43133,8 @@ function requireUtil() {
       }
       return origin;
     };
-    function hasOwnProperty(obj4, prop) {
-      return Object.prototype.hasOwnProperty.call(obj4, prop);
+    function hasOwnProperty(obj5, prop) {
+      return Object.prototype.hasOwnProperty.call(obj5, prop);
     }
     var kCustomPromisifiedSymbol = typeof Symbol !== "undefined" ? /* @__PURE__ */ Symbol("util.promisify.custom") : void 0;
     exports.promisify = function promisify(original) {
@@ -42790,13 +43266,13 @@ function requireBuffer_list() {
     }
     return target;
   }
-  function _defineProperty(obj4, key, value) {
-    if (key in obj4) {
-      Object.defineProperty(obj4, key, { value, enumerable: true, configurable: true, writable: true });
+  function _defineProperty(obj5, key, value) {
+    if (key in obj5) {
+      Object.defineProperty(obj5, key, { value, enumerable: true, configurable: true, writable: true });
     } else {
-      obj4[key] = value;
+      obj5[key] = value;
     }
-    return obj4;
+    return obj5;
   }
   function _classCallCheck(instance, Constructor) {
     if (!(instance instanceof Constructor)) {
@@ -42922,19 +43398,19 @@ function requireBuffer_list() {
         var ret = p.data;
         n3 -= ret.length;
         while (p = p.next) {
-          var str4 = p.data;
-          var nb = n3 > str4.length ? str4.length : n3;
-          if (nb === str4.length) ret += str4;
-          else ret += str4.slice(0, n3);
+          var str5 = p.data;
+          var nb = n3 > str5.length ? str5.length : n3;
+          if (nb === str5.length) ret += str5;
+          else ret += str5.slice(0, n3);
           n3 -= nb;
           if (n3 === 0) {
-            if (nb === str4.length) {
+            if (nb === str5.length) {
               ++c;
               if (p.next) this.head = p.next;
               else this.head = this.tail = null;
             } else {
               this.head = p;
-              p.data = str4.slice(nb);
+              p.data = str5.slice(nb);
             }
             break;
           }
@@ -43124,23 +43600,23 @@ function requireErrorsBrowser() {
       return "of ".concat(thing, " ").concat(String(expected));
     }
   }
-  function startsWith(str4, search, pos) {
-    return str4.substr(0, search.length) === search;
+  function startsWith(str5, search, pos) {
+    return str5.substr(0, search.length) === search;
   }
-  function endsWith(str4, search, this_len) {
-    if (this_len === void 0 || this_len > str4.length) {
-      this_len = str4.length;
+  function endsWith(str5, search, this_len) {
+    if (this_len === void 0 || this_len > str5.length) {
+      this_len = str5.length;
     }
-    return str4.substring(this_len - search.length, this_len) === search;
+    return str5.substring(this_len - search.length, this_len) === search;
   }
-  function includes(str4, search, start) {
+  function includes(str5, search, start) {
     if (typeof start !== "number") {
       start = 0;
     }
-    if (start + search.length > str4.length) {
+    if (start + search.length > str5.length) {
       return false;
     } else {
-      return str4.indexOf(search, start) !== -1;
+      return str5.indexOf(search, start) !== -1;
     }
   }
   createErrorType("ERR_INVALID_OPT_VALUE", function(name, value) {
@@ -43266,8 +43742,8 @@ function require_stream_writable2() {
   function _uint8ArrayToBuffer(chunk) {
     return Buffer2.from(chunk);
   }
-  function _isUint8Array(obj4) {
-    return Buffer2.isBuffer(obj4) || obj4 instanceof OurUint8Array;
+  function _isUint8Array(obj5) {
+    return Buffer2.isBuffer(obj5) || obj5 instanceof OurUint8Array;
   }
   var destroyImpl = requireDestroy();
   var _require = requireState(), getHighWaterMark = _require.getHighWaterMark;
@@ -43705,9 +44181,9 @@ function require_stream_writable2() {
 function require_stream_duplex2() {
   if (hasRequired_stream_duplex) return _stream_duplex;
   hasRequired_stream_duplex = 1;
-  var objectKeys = Object.keys || function(obj4) {
+  var objectKeys = Object.keys || function(obj5) {
     var keys2 = [];
-    for (var key in obj4) {
+    for (var key in obj5) {
       keys2.push(key);
     }
     return keys2;
@@ -44177,13 +44653,13 @@ function requireAsync_iterator() {
   if (hasRequiredAsync_iterator) return async_iterator;
   hasRequiredAsync_iterator = 1;
   var _Object$setPrototypeO;
-  function _defineProperty(obj4, key, value) {
-    if (key in obj4) {
-      Object.defineProperty(obj4, key, { value, enumerable: true, configurable: true, writable: true });
+  function _defineProperty(obj5, key, value) {
+    if (key in obj5) {
+      Object.defineProperty(obj5, key, { value, enumerable: true, configurable: true, writable: true });
     } else {
-      obj4[key] = value;
+      obj5[key] = value;
     }
-    return obj4;
+    return obj5;
   }
   var finished = requireEndOfStream();
   var kLastResolve = /* @__PURE__ */ Symbol("lastResolve");
@@ -44364,8 +44840,8 @@ function require_stream_readable2() {
   function _uint8ArrayToBuffer(chunk) {
     return Buffer2.from(chunk);
   }
-  function _isUint8Array(obj4) {
-    return Buffer2.isBuffer(obj4) || obj4 instanceof OurUint8Array;
+  function _isUint8Array(obj5) {
+    return Buffer2.isBuffer(obj5) || obj5 instanceof OurUint8Array;
   }
   var debugUtil = requireUtil();
   var debug;
@@ -45458,8 +45934,8 @@ function requireSax() {
           }
           maxActual = Math.max(maxActual, len);
         }
-        var m = sax2.MAX_BUFFER_LENGTH - maxActual;
-        parser.bufferCheckPosition = m + parser.position;
+        var m2 = sax2.MAX_BUFFER_LENGTH - maxActual;
+        parser.bufferCheckPosition = m2 + parser.position;
       }
       function clearBuffers(parser) {
         for (var i = 0, l = buffers.length; i < l; i++) {
@@ -47691,17 +48167,17 @@ function requireUtils() {
   function split32(msg, endian) {
     var res = new Array(msg.length * 4);
     for (var i = 0, k = 0; i < msg.length; i++, k += 4) {
-      var m = msg[i];
+      var m2 = msg[i];
       if (endian === "big") {
-        res[k] = m >>> 24;
-        res[k + 1] = m >>> 16 & 255;
-        res[k + 2] = m >>> 8 & 255;
-        res[k + 3] = m & 255;
+        res[k] = m2 >>> 24;
+        res[k + 1] = m2 >>> 16 & 255;
+        res[k + 2] = m2 >>> 8 & 255;
+        res[k + 3] = m2 & 255;
       } else {
-        res[k + 3] = m >>> 24;
-        res[k + 2] = m >>> 16 & 255;
-        res[k + 1] = m >>> 8 & 255;
-        res[k] = m & 255;
+        res[k + 3] = m2 >>> 24;
+        res[k + 2] = m2 >>> 16 & 255;
+        res[k + 1] = m2 >>> 8 & 255;
+        res[k] = m2 & 255;
       }
     }
     return res;
@@ -49293,7 +49769,7 @@ function requireJszip_min() {
           return n22;
         }
         function n3(e2, t2, r2, n22, i2, s22) {
-          var a, o, h = e2.file, u = e2.compression, l = s22 !== O.utf8encode, f = I.transformTo("string", s22(h.name)), c = I.transformTo("string", O.utf8encode(h.name)), d = h.comment, p = I.transformTo("string", s22(d)), m = I.transformTo("string", O.utf8encode(d)), _ = c.length !== h.name.length, g = m.length !== d.length, b = "", v = "", y = "", w = h.dir, k = h.date, x = { crc32: 0, compressedSize: 0, uncompressedSize: 0 };
+          var a, o, h = e2.file, u = e2.compression, l = s22 !== O.utf8encode, f = I.transformTo("string", s22(h.name)), c = I.transformTo("string", O.utf8encode(h.name)), d = h.comment, p = I.transformTo("string", s22(d)), m2 = I.transformTo("string", O.utf8encode(d)), _ = c.length !== h.name.length, g = m2.length !== d.length, b = "", v = "", y = "", w = h.dir, k = h.date, x = { crc32: 0, compressedSize: 0, uncompressedSize: 0 };
           t2 && !r2 || (x.crc32 = e2.crc32, x.compressedSize = e2.compressedSize, x.uncompressedSize = e2.uncompressedSize);
           var S2 = 0;
           t2 && (S2 |= 8), l || !_ && !g || (S2 |= 2048);
@@ -49303,7 +49779,7 @@ function requireJszip_min() {
             return e3 || (r3 = t3 ? 16893 : 33204), (65535 & r3) << 16;
           })(h.unixPermissions, w)) : (C5 = 20, z |= (function(e3) {
             return 63 & (e3 || 0);
-          })(h.dosPermissions)), a = k.getUTCHours(), a <<= 6, a |= k.getUTCMinutes(), a <<= 5, a |= k.getUTCSeconds() / 2, o = k.getUTCFullYear() - 1980, o <<= 4, o |= k.getUTCMonth() + 1, o <<= 5, o |= k.getUTCDate(), _ && (v = A2(1, 1) + A2(B(f), 4) + c, b += "up" + A2(v.length, 2) + v), g && (y = A2(1, 1) + A2(B(p), 4) + m, b += "uc" + A2(y.length, 2) + y);
+          })(h.dosPermissions)), a = k.getUTCHours(), a <<= 6, a |= k.getUTCMinutes(), a <<= 5, a |= k.getUTCSeconds() / 2, o = k.getUTCFullYear() - 1980, o <<= 4, o |= k.getUTCMonth() + 1, o <<= 5, o |= k.getUTCDate(), _ && (v = A2(1, 1) + A2(B(f), 4) + c, b += "up" + A2(v.length, 2) + v), g && (y = A2(1, 1) + A2(B(p), 4) + m2, b += "uc" + A2(y.length, 2) + y);
           var E = "";
           return E += "\n\0", E += A2(S2, 2), E += u.magic, E += A2(a, 2), E += A2(o, 2), E += A2(x.crc32, 4), E += A2(x.compressedSize, 4), E += A2(x.uncompressedSize, 4), E += A2(f.length, 2), E += A2(b.length, 2), { fileRecord: R3.LOCAL_FILE_HEADER + E + f + b, dirRecord: R3.CENTRAL_FILE_HEADER + A2(C5, 2) + E + A2(p.length, 2) + "\0\0\0\0" + A2(z, 4) + A2(n22, 4) + f + b + p };
         }
@@ -49479,11 +49955,11 @@ function requireJszip_min() {
           var a2 = "string" === i2 && false === s22.binary && false === s22.base64;
           r2 && void 0 !== r2.binary || (s22.binary = !a2), (t2 instanceof c && 0 === t2.uncompressedSize || s22.dir || !t2 || 0 === t2.length) && (s22.base64 = false, s22.binary = true, t2 = "", s22.compression = "STORE", i2 = "string");
           var o2 = null;
-          o2 = t2 instanceof c || t2 instanceof l ? t2 : p.isNode && p.isStream(t2) ? new m(e2, t2) : u.prepareContent(e2, t2, s22.binary, s22.optimizedBinaryString, s22.base64);
+          o2 = t2 instanceof c || t2 instanceof l ? t2 : p.isNode && p.isStream(t2) ? new m2(e2, t2) : u.prepareContent(e2, t2, s22.binary, s22.optimizedBinaryString, s22.base64);
           var h2 = new d(e2, o2, s22);
           this.files[e2] = h2;
         }
-        var i = e("./utf8"), u = e("./utils"), l = e("./stream/GenericWorker"), a = e("./stream/StreamHelper"), f = e("./defaults"), c = e("./compressedObject"), d = e("./zipObject"), o = e("./generate"), p = e("./nodejsUtils"), m = e("./nodejs/NodejsStreamInputAdapter"), _ = function(e2) {
+        var i = e("./utf8"), u = e("./utils"), l = e("./stream/GenericWorker"), a = e("./stream/StreamHelper"), f = e("./defaults"), c = e("./compressedObject"), d = e("./zipObject"), o = e("./generate"), p = e("./nodejsUtils"), m2 = e("./nodejs/NodejsStreamInputAdapter"), _ = function(e2) {
           "/" === e2.slice(-1) && (e2 = e2.substring(0, e2.length - 1));
           var t2 = e2.lastIndexOf("/");
           return 0 < t2 ? e2.substring(0, t2) : "";
@@ -50404,14 +50880,14 @@ function requireJszip_min() {
           return (t2 = t2 || {}).gzip = true, n3(e2, t2);
         };
       }, { "./utils/common": 41, "./utils/strings": 42, "./zlib/deflate": 46, "./zlib/messages": 51, "./zlib/zstream": 53 }], 40: [function(e, t, r) {
-        var c = e("./zlib/inflate"), d = e("./utils/common"), p = e("./utils/strings"), m = e("./zlib/constants"), n3 = e("./zlib/messages"), i = e("./zlib/zstream"), s5 = e("./zlib/gzheader"), _ = Object.prototype.toString;
+        var c = e("./zlib/inflate"), d = e("./utils/common"), p = e("./utils/strings"), m2 = e("./zlib/constants"), n3 = e("./zlib/messages"), i = e("./zlib/zstream"), s5 = e("./zlib/gzheader"), _ = Object.prototype.toString;
         function a(e2) {
           if (!(this instanceof a)) return new a(e2);
           this.options = d.assign({ chunkSize: 16384, windowBits: 0, to: "" }, e2 || {});
           var t2 = this.options;
           t2.raw && 0 <= t2.windowBits && t2.windowBits < 16 && (t2.windowBits = -t2.windowBits, 0 === t2.windowBits && (t2.windowBits = -15)), !(0 <= t2.windowBits && t2.windowBits < 16) || e2 && e2.windowBits || (t2.windowBits += 32), 15 < t2.windowBits && t2.windowBits < 48 && 0 == (15 & t2.windowBits) && (t2.windowBits |= 15), this.err = 0, this.msg = "", this.ended = false, this.chunks = [], this.strm = new i(), this.strm.avail_out = 0;
           var r2 = c.inflateInit2(this.strm, t2.windowBits);
-          if (r2 !== m.Z_OK) throw new Error(n3[r2]);
+          if (r2 !== m2.Z_OK) throw new Error(n3[r2]);
           this.header = new s5(), c.inflateGetHeader(this.strm, this.header);
         }
         function o(e2, t2) {
@@ -50422,16 +50898,16 @@ function requireJszip_min() {
         a.prototype.push = function(e2, t2) {
           var r2, n22, i2, s22, a2, o2, h = this.strm, u = this.options.chunkSize, l = this.options.dictionary, f = false;
           if (this.ended) return false;
-          n22 = t2 === ~~t2 ? t2 : true === t2 ? m.Z_FINISH : m.Z_NO_FLUSH, "string" == typeof e2 ? h.input = p.binstring2buf(e2) : "[object ArrayBuffer]" === _.call(e2) ? h.input = new Uint8Array(e2) : h.input = e2, h.next_in = 0, h.avail_in = h.input.length;
+          n22 = t2 === ~~t2 ? t2 : true === t2 ? m2.Z_FINISH : m2.Z_NO_FLUSH, "string" == typeof e2 ? h.input = p.binstring2buf(e2) : "[object ArrayBuffer]" === _.call(e2) ? h.input = new Uint8Array(e2) : h.input = e2, h.next_in = 0, h.avail_in = h.input.length;
           do {
-            if (0 === h.avail_out && (h.output = new d.Buf8(u), h.next_out = 0, h.avail_out = u), (r2 = c.inflate(h, m.Z_NO_FLUSH)) === m.Z_NEED_DICT && l && (o2 = "string" == typeof l ? p.string2buf(l) : "[object ArrayBuffer]" === _.call(l) ? new Uint8Array(l) : l, r2 = c.inflateSetDictionary(this.strm, o2)), r2 === m.Z_BUF_ERROR && true === f && (r2 = m.Z_OK, f = false), r2 !== m.Z_STREAM_END && r2 !== m.Z_OK) return this.onEnd(r2), !(this.ended = true);
-            h.next_out && (0 !== h.avail_out && r2 !== m.Z_STREAM_END && (0 !== h.avail_in || n22 !== m.Z_FINISH && n22 !== m.Z_SYNC_FLUSH) || ("string" === this.options.to ? (i2 = p.utf8border(h.output, h.next_out), s22 = h.next_out - i2, a2 = p.buf2string(h.output, i2), h.next_out = s22, h.avail_out = u - s22, s22 && d.arraySet(h.output, h.output, i2, s22, 0), this.onData(a2)) : this.onData(d.shrinkBuf(h.output, h.next_out)))), 0 === h.avail_in && 0 === h.avail_out && (f = true);
-          } while ((0 < h.avail_in || 0 === h.avail_out) && r2 !== m.Z_STREAM_END);
-          return r2 === m.Z_STREAM_END && (n22 = m.Z_FINISH), n22 === m.Z_FINISH ? (r2 = c.inflateEnd(this.strm), this.onEnd(r2), this.ended = true, r2 === m.Z_OK) : n22 !== m.Z_SYNC_FLUSH || (this.onEnd(m.Z_OK), !(h.avail_out = 0));
+            if (0 === h.avail_out && (h.output = new d.Buf8(u), h.next_out = 0, h.avail_out = u), (r2 = c.inflate(h, m2.Z_NO_FLUSH)) === m2.Z_NEED_DICT && l && (o2 = "string" == typeof l ? p.string2buf(l) : "[object ArrayBuffer]" === _.call(l) ? new Uint8Array(l) : l, r2 = c.inflateSetDictionary(this.strm, o2)), r2 === m2.Z_BUF_ERROR && true === f && (r2 = m2.Z_OK, f = false), r2 !== m2.Z_STREAM_END && r2 !== m2.Z_OK) return this.onEnd(r2), !(this.ended = true);
+            h.next_out && (0 !== h.avail_out && r2 !== m2.Z_STREAM_END && (0 !== h.avail_in || n22 !== m2.Z_FINISH && n22 !== m2.Z_SYNC_FLUSH) || ("string" === this.options.to ? (i2 = p.utf8border(h.output, h.next_out), s22 = h.next_out - i2, a2 = p.buf2string(h.output, i2), h.next_out = s22, h.avail_out = u - s22, s22 && d.arraySet(h.output, h.output, i2, s22, 0), this.onData(a2)) : this.onData(d.shrinkBuf(h.output, h.next_out)))), 0 === h.avail_in && 0 === h.avail_out && (f = true);
+          } while ((0 < h.avail_in || 0 === h.avail_out) && r2 !== m2.Z_STREAM_END);
+          return r2 === m2.Z_STREAM_END && (n22 = m2.Z_FINISH), n22 === m2.Z_FINISH ? (r2 = c.inflateEnd(this.strm), this.onEnd(r2), this.ended = true, r2 === m2.Z_OK) : n22 !== m2.Z_SYNC_FLUSH || (this.onEnd(m2.Z_OK), !(h.avail_out = 0));
         }, a.prototype.onData = function(e2) {
           this.chunks.push(e2);
         }, a.prototype.onEnd = function(e2) {
-          e2 === m.Z_OK && ("string" === this.options.to ? this.result = this.chunks.join("") : this.result = d.flattenChunks(this.chunks)), this.chunks = [], this.err = e2, this.msg = this.strm.msg;
+          e2 === m2.Z_OK && ("string" === this.options.to ? this.result = this.chunks.join("") : this.result = d.flattenChunks(this.chunks)), this.chunks = [], this.err = e2, this.msg = this.strm.msg;
         }, r.Inflate = a, r.inflate = o, r.inflateRaw = function(e2, t2) {
           return (t2 = t2 || {}).raw = true, o(e2, t2);
         }, r.ungzip = o;
@@ -50533,7 +51009,7 @@ function requireJszip_min() {
           return -1 ^ e2;
         };
       }, {}], 46: [function(e, t, r) {
-        var h, c = e("../utils/common"), u = e("./trees"), d = e("./adler32"), p = e("./crc32"), n3 = e("./messages"), l = 0, f = 4, m = 0, _ = -2, g = -1, b = 4, i = 2, v = 8, y = 9, s5 = 286, a = 30, o = 19, w = 2 * s5 + 1, k = 15, x = 3, S2 = 258, z = S2 + x + 1, C5 = 42, E = 113, A2 = 1, I = 2, O = 3, B = 4;
+        var h, c = e("../utils/common"), u = e("./trees"), d = e("./adler32"), p = e("./crc32"), n3 = e("./messages"), l = 0, f = 4, m2 = 0, _ = -2, g = -1, b = 4, i = 2, v = 8, y = 9, s5 = 286, a = 30, o = 19, w = 2 * s5 + 1, k = 15, x = 3, S2 = 258, z = S2 + x + 1, C5 = 42, E = 113, A2 = 1, I = 2, O = 3, B = 4;
         function R3(e2, t2) {
           return e2.msg = n3[t2], t2;
         }
@@ -50622,11 +51098,11 @@ function requireJszip_min() {
         }
         function G(e2) {
           var t2;
-          return e2 && e2.state ? (e2.total_in = e2.total_out = 0, e2.data_type = i, (t2 = e2.state).pending = 0, t2.pending_out = 0, t2.wrap < 0 && (t2.wrap = -t2.wrap), t2.status = t2.wrap ? C5 : E, e2.adler = 2 === t2.wrap ? 0 : 1, t2.last_flush = l, u._tr_init(t2), m) : R3(e2, _);
+          return e2 && e2.state ? (e2.total_in = e2.total_out = 0, e2.data_type = i, (t2 = e2.state).pending = 0, t2.pending_out = 0, t2.wrap < 0 && (t2.wrap = -t2.wrap), t2.status = t2.wrap ? C5 : E, e2.adler = 2 === t2.wrap ? 0 : 1, t2.last_flush = l, u._tr_init(t2), m2) : R3(e2, _);
         }
         function K(e2) {
           var t2 = G(e2);
-          return t2 === m && (function(e3) {
+          return t2 === m2 && (function(e3) {
             e3.window_size = 2 * e3.w_size, D(e3.head), e3.max_lazy_match = h[e3.level].max_lazy, e3.good_match = h[e3.level].good_length, e3.nice_match = h[e3.level].nice_length, e3.max_chain_length = h[e3.level].max_chain, e3.strstart = 0, e3.block_start = 0, e3.lookahead = 0, e3.insert = 0, e3.match_length = e3.prev_length = x - 1, e3.match_available = 0, e3.ins_h = 0;
           })(e2.state), t2;
         }
@@ -50654,7 +51130,7 @@ function requireJszip_min() {
         }), new M(4, 4, 8, 4, Z), new M(4, 5, 16, 8, Z), new M(4, 6, 32, 32, Z), new M(4, 4, 16, 16, W), new M(8, 16, 32, 32, W), new M(8, 16, 128, 128, W), new M(8, 32, 128, 256, W), new M(32, 128, 258, 1024, W), new M(32, 258, 258, 4096, W)], r.deflateInit = function(e2, t2) {
           return Y(e2, t2, v, 15, 8, 0);
         }, r.deflateInit2 = Y, r.deflateReset = K, r.deflateResetKeep = G, r.deflateSetHeader = function(e2, t2) {
-          return e2 && e2.state ? 2 !== e2.state.wrap ? _ : (e2.state.gzhead = t2, m) : _;
+          return e2 && e2.state ? 2 !== e2.state.wrap ? _ : (e2.state.gzhead = t2, m2) : _;
         }, r.deflate = function(e2, t2) {
           var r2, n22, i2, s22;
           if (!e2 || !e2.state || 5 < t2 || t2 < 0) return e2 ? R3(e2, _) : _;
@@ -50691,7 +51167,7 @@ function requireJszip_min() {
             n22.gzhead.hcrc && n22.pending > i2 && (e2.adler = p(e2.adler, n22.pending_buf, n22.pending - i2, i2)), 0 === s22 && (n22.status = 103);
           } else n22.status = 103;
           if (103 === n22.status && (n22.gzhead.hcrc ? (n22.pending + 2 > n22.pending_buf_size && F(e2), n22.pending + 2 <= n22.pending_buf_size && (U(n22, 255 & e2.adler), U(n22, e2.adler >> 8 & 255), e2.adler = 0, n22.status = E)) : n22.status = E), 0 !== n22.pending) {
-            if (F(e2), 0 === e2.avail_out) return n22.last_flush = -1, m;
+            if (F(e2), 0 === e2.avail_out) return n22.last_flush = -1, m2;
           } else if (0 === e2.avail_in && T(t2) <= T(r2) && t2 !== f) return R3(e2, -5);
           if (666 === n22.status && 0 !== e2.avail_in) return R3(e2, -5);
           if (0 !== e2.avail_in || 0 !== n22.lookahead || t2 !== l && 666 !== n22.status) {
@@ -50720,13 +51196,13 @@ function requireJszip_min() {
               }
               return e3.insert = 0, t3 === f ? (N(e3, true), 0 === e3.strm.avail_out ? O : B) : e3.last_lit && (N(e3, false), 0 === e3.strm.avail_out) ? A2 : I;
             })(n22, t2) : h[n22.level].func(n22, t2);
-            if (o2 !== O && o2 !== B || (n22.status = 666), o2 === A2 || o2 === O) return 0 === e2.avail_out && (n22.last_flush = -1), m;
-            if (o2 === I && (1 === t2 ? u._tr_align(n22) : 5 !== t2 && (u._tr_stored_block(n22, 0, 0, false), 3 === t2 && (D(n22.head), 0 === n22.lookahead && (n22.strstart = 0, n22.block_start = 0, n22.insert = 0))), F(e2), 0 === e2.avail_out)) return n22.last_flush = -1, m;
+            if (o2 !== O && o2 !== B || (n22.status = 666), o2 === A2 || o2 === O) return 0 === e2.avail_out && (n22.last_flush = -1), m2;
+            if (o2 === I && (1 === t2 ? u._tr_align(n22) : 5 !== t2 && (u._tr_stored_block(n22, 0, 0, false), 3 === t2 && (D(n22.head), 0 === n22.lookahead && (n22.strstart = 0, n22.block_start = 0, n22.insert = 0))), F(e2), 0 === e2.avail_out)) return n22.last_flush = -1, m2;
           }
-          return t2 !== f ? m : n22.wrap <= 0 ? 1 : (2 === n22.wrap ? (U(n22, 255 & e2.adler), U(n22, e2.adler >> 8 & 255), U(n22, e2.adler >> 16 & 255), U(n22, e2.adler >> 24 & 255), U(n22, 255 & e2.total_in), U(n22, e2.total_in >> 8 & 255), U(n22, e2.total_in >> 16 & 255), U(n22, e2.total_in >> 24 & 255)) : (P(n22, e2.adler >>> 16), P(n22, 65535 & e2.adler)), F(e2), 0 < n22.wrap && (n22.wrap = -n22.wrap), 0 !== n22.pending ? m : 1);
+          return t2 !== f ? m2 : n22.wrap <= 0 ? 1 : (2 === n22.wrap ? (U(n22, 255 & e2.adler), U(n22, e2.adler >> 8 & 255), U(n22, e2.adler >> 16 & 255), U(n22, e2.adler >> 24 & 255), U(n22, 255 & e2.total_in), U(n22, e2.total_in >> 8 & 255), U(n22, e2.total_in >> 16 & 255), U(n22, e2.total_in >> 24 & 255)) : (P(n22, e2.adler >>> 16), P(n22, 65535 & e2.adler)), F(e2), 0 < n22.wrap && (n22.wrap = -n22.wrap), 0 !== n22.pending ? m2 : 1);
         }, r.deflateEnd = function(e2) {
           var t2;
-          return e2 && e2.state ? (t2 = e2.state.status) !== C5 && 69 !== t2 && 73 !== t2 && 91 !== t2 && 103 !== t2 && t2 !== E && 666 !== t2 ? R3(e2, _) : (e2.state = null, t2 === E ? R3(e2, -3) : m) : _;
+          return e2 && e2.state ? (t2 = e2.state.status) !== C5 && 69 !== t2 && 73 !== t2 && 91 !== t2 && 103 !== t2 && t2 !== E && 666 !== t2 ? R3(e2, _) : (e2.state = null, t2 === E ? R3(e2, -3) : m2) : _;
         }, r.deflateSetDictionary = function(e2, t2) {
           var r2, n22, i2, s22, a2, o2, h2, u2, l2 = t2.length;
           if (!e2 || !e2.state) return _;
@@ -50735,7 +51211,7 @@ function requireJszip_min() {
             for (n22 = r2.strstart, i2 = r2.lookahead - (x - 1); r2.ins_h = (r2.ins_h << r2.hash_shift ^ r2.window[n22 + x - 1]) & r2.hash_mask, r2.prev[n22 & r2.w_mask] = r2.head[r2.ins_h], r2.head[r2.ins_h] = n22, n22++, --i2; ) ;
             r2.strstart = n22, r2.lookahead = x - 1, j(r2);
           }
-          return r2.strstart += r2.lookahead, r2.block_start = r2.strstart, r2.insert = r2.lookahead, r2.lookahead = 0, r2.match_length = r2.prev_length = x - 1, r2.match_available = 0, e2.next_in = o2, e2.input = h2, e2.avail_in = a2, r2.wrap = s22, m;
+          return r2.strstart += r2.lookahead, r2.block_start = r2.strstart, r2.insert = r2.lookahead, r2.lookahead = 0, r2.match_length = r2.prev_length = x - 1, r2.match_available = 0, e2.next_in = o2, e2.input = h2, e2.avail_in = a2, r2.wrap = s22, m2;
         }, r.deflateInfo = "pako deflate (from Nodeca project)";
       }, { "../utils/common": 41, "./adler32": 43, "./crc32": 45, "./messages": 51, "./trees": 52 }], 47: [function(e, t, r) {
         t.exports = function() {
@@ -50743,16 +51219,16 @@ function requireJszip_min() {
         };
       }, {}], 48: [function(e, t, r) {
         t.exports = function(e2, t2) {
-          var r2, n3, i, s5, a, o, h, u, l, f, c, d, p, m, _, g, b, v, y, w, k, x, S2, z, C5;
-          r2 = e2.state, n3 = e2.next_in, z = e2.input, i = n3 + (e2.avail_in - 5), s5 = e2.next_out, C5 = e2.output, a = s5 - (t2 - e2.avail_out), o = s5 + (e2.avail_out - 257), h = r2.dmax, u = r2.wsize, l = r2.whave, f = r2.wnext, c = r2.window, d = r2.hold, p = r2.bits, m = r2.lencode, _ = r2.distcode, g = (1 << r2.lenbits) - 1, b = (1 << r2.distbits) - 1;
+          var r2, n3, i, s5, a, o, h, u, l, f, c, d, p, m2, _, g, b, v, y, w, k, x, S2, z, C5;
+          r2 = e2.state, n3 = e2.next_in, z = e2.input, i = n3 + (e2.avail_in - 5), s5 = e2.next_out, C5 = e2.output, a = s5 - (t2 - e2.avail_out), o = s5 + (e2.avail_out - 257), h = r2.dmax, u = r2.wsize, l = r2.whave, f = r2.wnext, c = r2.window, d = r2.hold, p = r2.bits, m2 = r2.lencode, _ = r2.distcode, g = (1 << r2.lenbits) - 1, b = (1 << r2.distbits) - 1;
           e: do {
-            p < 15 && (d += z[n3++] << p, p += 8, d += z[n3++] << p, p += 8), v = m[d & g];
+            p < 15 && (d += z[n3++] << p, p += 8, d += z[n3++] << p, p += 8), v = m2[d & g];
             t: for (; ; ) {
               if (d >>>= y = v >>> 24, p -= y, 0 === (y = v >>> 16 & 255)) C5[s5++] = 65535 & v;
               else {
                 if (!(16 & y)) {
                   if (0 == (64 & y)) {
-                    v = m[(65535 & v) + (d & (1 << y) - 1)];
+                    v = m2[(65535 & v) + (d & (1 << y) - 1)];
                     continue t;
                   }
                   if (32 & y) {
@@ -50856,7 +51332,7 @@ function requireJszip_min() {
         r.inflateReset = o, r.inflateReset2 = h, r.inflateResetKeep = a, r.inflateInit = function(e2) {
           return u(e2, 15);
         }, r.inflateInit2 = u, r.inflate = function(e2, t2) {
-          var r2, n22, i2, s22, a2, o2, h2, u2, l2, f2, c2, d, p, m, _, g, b, v, y, w, k, x, S2, z, C5 = 0, E = new I.Buf8(4), A2 = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+          var r2, n22, i2, s22, a2, o2, h2, u2, l2, f2, c2, d, p, m2, _, g, b, v, y, w, k, x, S2, z, C5 = 0, E = new I.Buf8(4), A2 = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
           if (!e2 || !e2.state || !e2.output || !e2.input && 0 !== e2.avail_in) return U;
           12 === (r2 = e2.state).mode && (r2.mode = 13), a2 = e2.next_out, i2 = e2.output, h2 = e2.avail_out, s22 = e2.next_in, n22 = e2.input, o2 = e2.avail_in, u2 = r2.hold, l2 = r2.bits, f2 = o2, c2 = h2, x = N;
           e: for (; ; ) switch (r2.mode) {
@@ -51163,9 +51639,9 @@ function requireJszip_min() {
                   e2.msg = "invalid distance too far back", r2.mode = 30;
                   break;
                 }
-                p = d > r2.wnext ? (d -= r2.wnext, r2.wsize - d) : r2.wnext - d, d > r2.length && (d = r2.length), m = r2.window;
-              } else m = i2, p = a2 - r2.offset, d = r2.length;
-              for (h2 < d && (d = h2), h2 -= d, r2.length -= d; i2[a2++] = m[p++], --d; ) ;
+                p = d > r2.wnext ? (d -= r2.wnext, r2.wsize - d) : r2.wnext - d, d > r2.length && (d = r2.length), m2 = r2.window;
+              } else m2 = i2, p = a2 - r2.offset, d = r2.length;
+              for (h2 < d && (d = h2), h2 -= d, r2.length -= d; i2[a2++] = m2[p++], --d; ) ;
               0 === r2.length && (r2.mode = 21);
               break;
             case 26:
@@ -51225,7 +51701,7 @@ function requireJszip_min() {
       }, { "../utils/common": 41, "./adler32": 43, "./crc32": 45, "./inffast": 48, "./inftrees": 50 }], 50: [function(e, t, r) {
         var D = e("../utils/common"), F = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258, 0, 0], N = [16, 16, 16, 16, 16, 16, 16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 21, 21, 21, 21, 16, 72, 78], U = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577, 0, 0], P = [16, 16, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 64, 64];
         t.exports = function(e2, t2, r2, n3, i, s5, a, o) {
-          var h, u, l, f, c, d, p, m, _, g = o.bits, b = 0, v = 0, y = 0, w = 0, k = 0, x = 0, S2 = 0, z = 0, C5 = 0, E = 0, A2 = null, I = 0, O = new D.Buf16(16), B = new D.Buf16(16), R3 = null, T = 0;
+          var h, u, l, f, c, d, p, m2, _, g = o.bits, b = 0, v = 0, y = 0, w = 0, k = 0, x = 0, S2 = 0, z = 0, C5 = 0, E = 0, A2 = null, I = 0, O = new D.Buf16(16), B = new D.Buf16(16), R3 = null, T = 0;
           for (b = 0; b <= 15; b++) O[b] = 0;
           for (v = 0; v < n3; v++) O[t2[r2 + v]]++;
           for (k = g, w = 15; 1 <= w && 0 === O[w]; w--) ;
@@ -51237,7 +51713,7 @@ function requireJszip_min() {
           for (v = 0; v < n3; v++) 0 !== t2[r2 + v] && (a[B[t2[r2 + v]]++] = v);
           if (d = 0 === e2 ? (A2 = R3 = a, 19) : 1 === e2 ? (A2 = F, I -= 257, R3 = N, T -= 257, 256) : (A2 = U, R3 = P, -1), b = y, c = s5, S2 = v = E = 0, l = -1, f = (C5 = 1 << (x = k)) - 1, 1 === e2 && 852 < C5 || 2 === e2 && 592 < C5) return 1;
           for (; ; ) {
-            for (p = b - S2, _ = a[v] < d ? (m = 0, a[v]) : a[v] > d ? (m = R3[T + a[v]], A2[I + a[v]]) : (m = 96, 0), h = 1 << b - S2, y = u = 1 << x; i[c + (E >> S2) + (u -= h)] = p << 24 | m << 16 | _ | 0, 0 !== u; ) ;
+            for (p = b - S2, _ = a[v] < d ? (m2 = 0, a[v]) : a[v] > d ? (m2 = R3[T + a[v]], A2[I + a[v]]) : (m2 = 96, 0), h = 1 << b - S2, y = u = 1 << x; i[c + (E >> S2) + (u -= h)] = p << 24 | m2 << 16 | _ | 0, 0 !== u; ) ;
             for (h = 1 << b - 1; E & h; ) h >>= 1;
             if (0 !== h ? (E &= h - 1, E += h) : E = 0, v++, 0 == --O[b]) {
               if (b === w) break;
@@ -51258,7 +51734,7 @@ function requireJszip_min() {
         function n3(e2) {
           for (var t2 = e2.length; 0 <= --t2; ) e2[t2] = 0;
         }
-        var s5 = 0, a = 29, u = 256, l = u + 1 + a, f = 30, c = 19, _ = 2 * l + 1, g = 15, d = 16, p = 7, m = 256, b = 16, v = 17, y = 18, w = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0], k = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13], x = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 7], S2 = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15], z = new Array(2 * (l + 2));
+        var s5 = 0, a = 29, u = 256, l = u + 1 + a, f = 30, c = 19, _ = 2 * l + 1, g = 15, d = 16, p = 7, m2 = 256, b = 16, v = 17, y = 18, w = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0], k = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13], x = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 7], S2 = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15], z = new Array(2 * (l + 2));
         n3(z);
         var C5 = new Array(2 * f);
         n3(C5);
@@ -51304,7 +51780,7 @@ function requireJszip_min() {
           for (t2 = 0; t2 < l; t2++) e2.dyn_ltree[2 * t2] = 0;
           for (t2 = 0; t2 < f; t2++) e2.dyn_dtree[2 * t2] = 0;
           for (t2 = 0; t2 < c; t2++) e2.bl_tree[2 * t2] = 0;
-          e2.dyn_ltree[2 * m] = 1, e2.opt_len = e2.static_len = 0, e2.last_lit = e2.matches = 0;
+          e2.dyn_ltree[2 * m2] = 1, e2.opt_len = e2.static_len = 0, e2.last_lit = e2.matches = 0;
         }
         function M(e2) {
           8 < e2.bi_valid ? U(e2, e2.bi_buf) : 0 < e2.bi_valid && (e2.pending_buf[e2.pending++] = e2.bi_buf), e2.bi_buf = 0, e2.bi_valid = 0;
@@ -51320,7 +51796,7 @@ function requireJszip_min() {
         function K(e2, t2, r2) {
           var n22, i2, s22, a2, o2 = 0;
           if (0 !== e2.last_lit) for (; n22 = e2.pending_buf[e2.d_buf + 2 * o2] << 8 | e2.pending_buf[e2.d_buf + 2 * o2 + 1], i2 = e2.pending_buf[e2.l_buf + o2], o2++, 0 === n22 ? L(e2, i2, t2) : (L(e2, (s22 = A2[i2]) + u + 1, t2), 0 !== (a2 = w[s22]) && P(e2, i2 -= I[s22], a2), L(e2, s22 = N(--n22), r2), 0 !== (a2 = k[s22]) && P(e2, n22 -= T[s22], a2)), o2 < e2.last_lit; ) ;
-          L(e2, m, t2);
+          L(e2, m2, t2);
         }
         function Y(e2, t2) {
           var r2, n22, i2, s22 = t2.dyn_tree, a2 = t2.stat_desc.static_tree, o2 = t2.stat_desc.has_stree, h2 = t2.stat_desc.elems, u2 = -1;
@@ -51329,14 +51805,14 @@ function requireJszip_min() {
           for (t2.max_code = u2, r2 = e2.heap_len >> 1; 1 <= r2; r2--) G(e2, s22, r2);
           for (i2 = h2; r2 = e2.heap[1], e2.heap[1] = e2.heap[e2.heap_len--], G(e2, s22, 1), n22 = e2.heap[1], e2.heap[--e2.heap_max] = r2, e2.heap[--e2.heap_max] = n22, s22[2 * i2] = s22[2 * r2] + s22[2 * n22], e2.depth[i2] = (e2.depth[r2] >= e2.depth[n22] ? e2.depth[r2] : e2.depth[n22]) + 1, s22[2 * r2 + 1] = s22[2 * n22 + 1] = i2, e2.heap[1] = i2++, G(e2, s22, 1), 2 <= e2.heap_len; ) ;
           e2.heap[--e2.heap_max] = e2.heap[1], (function(e3, t3) {
-            var r3, n32, i3, s32, a3, o3, h3 = t3.dyn_tree, u3 = t3.max_code, l2 = t3.stat_desc.static_tree, f2 = t3.stat_desc.has_stree, c2 = t3.stat_desc.extra_bits, d2 = t3.stat_desc.extra_base, p2 = t3.stat_desc.max_length, m2 = 0;
+            var r3, n32, i3, s32, a3, o3, h3 = t3.dyn_tree, u3 = t3.max_code, l2 = t3.stat_desc.static_tree, f2 = t3.stat_desc.has_stree, c2 = t3.stat_desc.extra_bits, d2 = t3.stat_desc.extra_base, p2 = t3.stat_desc.max_length, m22 = 0;
             for (s32 = 0; s32 <= g; s32++) e3.bl_count[s32] = 0;
-            for (h3[2 * e3.heap[e3.heap_max] + 1] = 0, r3 = e3.heap_max + 1; r3 < _; r3++) p2 < (s32 = h3[2 * h3[2 * (n32 = e3.heap[r3]) + 1] + 1] + 1) && (s32 = p2, m2++), h3[2 * n32 + 1] = s32, u3 < n32 || (e3.bl_count[s32]++, a3 = 0, d2 <= n32 && (a3 = c2[n32 - d2]), o3 = h3[2 * n32], e3.opt_len += o3 * (s32 + a3), f2 && (e3.static_len += o3 * (l2[2 * n32 + 1] + a3)));
-            if (0 !== m2) {
+            for (h3[2 * e3.heap[e3.heap_max] + 1] = 0, r3 = e3.heap_max + 1; r3 < _; r3++) p2 < (s32 = h3[2 * h3[2 * (n32 = e3.heap[r3]) + 1] + 1] + 1) && (s32 = p2, m22++), h3[2 * n32 + 1] = s32, u3 < n32 || (e3.bl_count[s32]++, a3 = 0, d2 <= n32 && (a3 = c2[n32 - d2]), o3 = h3[2 * n32], e3.opt_len += o3 * (s32 + a3), f2 && (e3.static_len += o3 * (l2[2 * n32 + 1] + a3)));
+            if (0 !== m22) {
               do {
                 for (s32 = p2 - 1; 0 === e3.bl_count[s32]; ) s32--;
-                e3.bl_count[s32]--, e3.bl_count[s32 + 1] += 2, e3.bl_count[p2]--, m2 -= 2;
-              } while (0 < m2);
+                e3.bl_count[s32]--, e3.bl_count[s32 + 1] += 2, e3.bl_count[p2]--, m22 -= 2;
+              } while (0 < m22);
               for (s32 = p2; 0 !== s32; s32--) for (n32 = e3.bl_count[s32]; 0 !== n32; ) u3 < (i3 = e3.heap[--r3]) || (h3[2 * i3 + 1] !== s32 && (e3.opt_len += (s32 - h3[2 * i3 + 1]) * h3[2 * i3], h3[2 * i3 + 1] = s32), n32--);
             }
           })(e2, t2), Z(s22, u2, e2.bl_count);
@@ -51394,7 +51870,7 @@ function requireJszip_min() {
         }, r._tr_tally = function(e2, t2, r2) {
           return e2.pending_buf[e2.d_buf + 2 * e2.last_lit] = t2 >>> 8 & 255, e2.pending_buf[e2.d_buf + 2 * e2.last_lit + 1] = 255 & t2, e2.pending_buf[e2.l_buf + e2.last_lit] = 255 & r2, e2.last_lit++, 0 === t2 ? e2.dyn_ltree[2 * r2]++ : (e2.matches++, t2--, e2.dyn_ltree[2 * (A2[r2] + u + 1)]++, e2.dyn_dtree[2 * N(t2)]++), e2.last_lit === e2.lit_bufsize - 1;
         }, r._tr_align = function(e2) {
-          P(e2, 2, 3), L(e2, m, z), (function(e3) {
+          P(e2, 2, 3), L(e2, m2, z), (function(e3) {
             16 === e3.bi_valid ? (U(e3, e3.bi_buf), e3.bi_buf = 0, e3.bi_valid = 0) : 8 <= e3.bi_valid && (e3.pending_buf[e3.pending++] = 255 & e3.bi_buf, e3.bi_buf >>= 8, e3.bi_valid -= 8);
           })(e2);
         };
@@ -51494,7 +51970,7 @@ function requireEscapeForXML() {
     ">": "&gt;"
   };
   function escapeForXML(string) {
-    return string && string.replace ? string.replace(/([&"<>'])/g, function(str4, item) {
+    return string && string.replace ? string.replace(/([&"<>'])/g, function(str5, item) {
       return XML_CHARACTER_MAP[item];
     }) : string;
   }
@@ -51637,10 +52113,10 @@ function requireXml() {
     }
     var attributes = [], content = [];
     var isStringContent;
-    function get_attributes(obj4) {
-      var keys2 = Object.keys(obj4);
+    function get_attributes(obj5) {
+      var keys2 = Object.keys(obj5);
       keys2.forEach(function(key) {
-        attributes.push(attribute(key, obj4[key]));
+        attributes.push(attribute(key, obj5[key]));
       });
     }
     switch (typeof values) {
@@ -51744,7 +52220,7 @@ var init_dist = __esm({
     __getOwnPropSymbols = Object.getOwnPropertySymbols;
     __hasOwnProp2 = Object.prototype.hasOwnProperty;
     __propIsEnum = Object.prototype.propertyIsEnumerable;
-    __defNormalProp = (obj4, key, value) => key in obj4 ? __defProp2(obj4, key, { enumerable: true, configurable: true, writable: true, value }) : obj4[key] = value;
+    __defNormalProp = (obj5, key, value) => key in obj5 ? __defProp2(obj5, key, { enumerable: true, configurable: true, writable: true, value }) : obj5[key] = value;
     __spreadValues = (a, b) => {
       for (var prop in b || (b = {}))
         if (__hasOwnProp2.call(b, prop))
@@ -51769,7 +52245,7 @@ var init_dist = __esm({
         }
       return target;
     };
-    __publicField = (obj4, key, value) => __defNormalProp(obj4, typeof key !== "symbol" ? key + "" : key, value);
+    __publicField = (obj5, key, value) => __defNormalProp(obj5, typeof key !== "symbol" ? key + "" : key, value);
     __async = (__this, __arguments, generator) => {
       return new Promise((resolve, reject) => {
         var fulfilled = (value) => {
@@ -58931,13 +59407,13 @@ var init_dist = __esm({
         const zip = new JSZip();
         const xmlifiedFileMapping = this.xmlifyFile(file, prettifyXml);
         const map = new Map(Object.entries(xmlifiedFileMapping));
-        for (const [, obj4] of map) {
-          if (Array.isArray(obj4)) {
-            for (const subFile of obj4) {
+        for (const [, obj5] of map) {
+          if (Array.isArray(obj5)) {
+            for (const subFile of obj5) {
               zip.file(subFile.path, subFile.data);
             }
           } else {
-            zip.file(obj4.path, obj4.data);
+            zip.file(obj5.path, obj5.data);
           }
         }
         for (const subFile of overrides) {
@@ -59949,7 +60425,7 @@ var init_dist = __esm({
     });
     toXml = (jsonObj) => {
       const output = libExports.js2xml(jsonObj, {
-        attributeValueFn: (str4) => String(str4).replace(/&(?!amp;|lt;|gt;|quot;|apos;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;")
+        attributeValueFn: (str5) => String(str5).replace(/&(?!amp;|lt;|gt;|quot;|apos;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;")
         // cspell:words apos
       });
       return output;
@@ -60172,14 +60648,14 @@ var require_html2canvas = __commonJS({
         var height = Math.max(Math.max(body.scrollHeight, documentElement.scrollHeight), Math.max(body.offsetHeight, documentElement.offsetHeight), Math.max(body.clientHeight, documentElement.clientHeight));
         return new Bounds(0, 0, width, height);
       };
-      var toCodePoints$1 = function(str4) {
+      var toCodePoints$1 = function(str5) {
         var codePoints = [];
         var i2 = 0;
-        var length = str4.length;
+        var length = str5.length;
         while (i2 < length) {
-          var value = str4.charCodeAt(i2++);
+          var value = str5.charCodeAt(i2++);
           if (value >= 55296 && value <= 56319 && i2 < length) {
-            var extra = str4.charCodeAt(i2++);
+            var extra = str5.charCodeAt(i2++);
             if ((extra & 64512) === 56320) {
               codePoints.push(((value & 1023) << 10) + (extra & 1023) + 65536);
             } else {
@@ -60701,8 +61177,8 @@ var require_html2canvas = __commonJS({
           return Break4;
         })()
       );
-      var LineBreaker = function(str4, options) {
-        var codePoints = toCodePoints$1(str4);
+      var LineBreaker = function(str5, options) {
+        var codePoints = toCodePoints$1(str5);
         var _a = cssFormattedClasses(codePoints, options), indicies = _a[0], classTypes = _a[1], forbiddenBreakpoints = _a[2];
         var length = codePoints.length;
         var lastEnd = 0;
@@ -63913,14 +64389,14 @@ var require_html2canvas = __commonJS({
       var ZWJ = 13;
       var Extended_Pictographic = 14;
       var RI = 15;
-      var toCodePoints = function(str4) {
+      var toCodePoints = function(str5) {
         var codePoints = [];
         var i2 = 0;
-        var length = str4.length;
+        var length = str5.length;
         while (i2 < length) {
-          var value = str4.charCodeAt(i2++);
+          var value = str5.charCodeAt(i2++);
           if (value >= 55296 && value <= 56319 && i2 < length) {
-            var extra = str4.charCodeAt(i2++);
+            var extra = str5.charCodeAt(i2++);
             if ((extra & 64512) === 56320) {
               codePoints.push(((value & 1023) << 10) + (extra & 1023) + 65536);
             } else {
@@ -64021,8 +64497,8 @@ var require_html2canvas = __commonJS({
         }
         return BREAK_ALLOWED;
       };
-      var GraphemeBreaker = function(str4) {
-        var codePoints = toCodePoints(str4);
+      var GraphemeBreaker = function(str5) {
+        var codePoints = toCodePoints(str5);
         var length = codePoints.length;
         var index = 0;
         var lastEnd = 0;
@@ -64044,8 +64520,8 @@ var require_html2canvas = __commonJS({
           }
         };
       };
-      var splitGraphemes = function(str4) {
-        var breaker = GraphemeBreaker(str4);
+      var splitGraphemes = function(str5) {
+        var breaker = GraphemeBreaker(str5);
         var graphemes = [];
         var bk;
         while (!(bk = breaker.next()).done) {
@@ -64322,12 +64798,12 @@ var require_html2canvas = __commonJS({
         return styles.letterSpacing !== 0 ? segmentGraphemes(value) : segmentWords(value, styles);
       };
       var wordSeparators = [32, 160, 4961, 65792, 65793, 4153, 4241];
-      var breakWords = function(str4, styles) {
-        var breaker = LineBreaker(str4, {
+      var breakWords = function(str5, styles) {
+        var breaker = LineBreaker(str5, {
           lineBreak: styles.lineBreak,
           wordBreak: styles.overflowWrap === "break-word" ? "break-word" : styles.wordBreak
         });
-        var words2 = [];
+        var words3 = [];
         var bk;
         var _loop_1 = function() {
           if (bk.value) {
@@ -64339,21 +64815,21 @@ var require_html2canvas = __commonJS({
                 word_1 += fromCodePoint$1(codePoint);
               } else {
                 if (word_1.length) {
-                  words2.push(word_1);
+                  words3.push(word_1);
                 }
-                words2.push(fromCodePoint$1(codePoint));
+                words3.push(fromCodePoint$1(codePoint));
                 word_1 = "";
               }
             });
             if (word_1.length) {
-              words2.push(word_1);
+              words3.push(word_1);
             }
           }
         };
         while (!(bk = breaker.next()).done) {
           _loop_1();
         }
-        return words2;
+        return words3;
       };
       var TextContainer = (
         /** @class */
@@ -64378,11 +64854,11 @@ var require_html2canvas = __commonJS({
         }
       };
       var CAPITALIZE = /(^|\s|:|-|\(|\))([a-z])/g;
-      var capitalize = function(m, p1, p2) {
-        if (m.length > 0) {
+      var capitalize = function(m2, p1, p2) {
+        if (m2.length > 0) {
           return p1 + p2.toUpperCase();
         }
-        return m;
+        return m2;
       };
       var ImageElementContainer = (
         /** @class */
@@ -65595,24 +66071,24 @@ var require_html2canvas = __commonJS({
         return target;
       };
       var serializeDoctype = function(doctype) {
-        var str4 = "";
+        var str5 = "";
         if (doctype) {
-          str4 += "<!DOCTYPE ";
+          str5 += "<!DOCTYPE ";
           if (doctype.name) {
-            str4 += doctype.name;
+            str5 += doctype.name;
           }
           if (doctype.internalSubset) {
-            str4 += doctype.internalSubset;
+            str5 += doctype.internalSubset;
           }
           if (doctype.publicId) {
-            str4 += '"' + doctype.publicId + '"';
+            str5 += '"' + doctype.publicId + '"';
           }
           if (doctype.systemId) {
-            str4 += '"' + doctype.systemId + '"';
+            str5 += '"' + doctype.systemId + '"';
           }
-          str4 += ">";
+          str5 += ">";
         }
-        return str4;
+        return str5;
       };
       var restoreOwnerScroll = function(ownerDocument, x, y) {
         if (ownerDocument && ownerDocument.defaultView && (x !== ownerDocument.defaultView.pageXOffset || y !== ownerDocument.defaultView.pageYOffset)) {
@@ -65931,11 +66407,11 @@ var require_html2canvas = __commonJS({
         CORNER2[CORNER2["BOTTOM_RIGHT"] = 2] = "BOTTOM_RIGHT";
         CORNER2[CORNER2["BOTTOM_LEFT"] = 3] = "BOTTOM_LEFT";
       })(CORNER || (CORNER = {}));
-      var getCurvePoints = function(x, y, r1, r2, position2) {
+      var getCurvePoints = function(x, y, r12, r2, position2) {
         var kappa = 4 * ((Math.sqrt(2) - 1) / 3);
-        var ox = r1 * kappa;
+        var ox = r12 * kappa;
         var oy = r2 * kappa;
-        var xm = x + r1;
+        var xm = x + r12;
         var ym = y + r2;
         switch (position2) {
           case CORNER.TOP_LEFT:
@@ -67795,8 +68271,8 @@ var require_node2 = __commonJS({
       var done = false;
       var w = new Worker(c + workerAdd, { eval: true }).on("error", function(e) {
         return cb(e, null);
-      }).on("message", function(m) {
-        return cb(null, m);
+      }).on("message", function(m2) {
+        return cb(null, m2);
       }).on("exit", function(c2) {
         if (c2 && !done)
           cb(new Error("exited with code " + c2), null);
@@ -67943,7 +68419,7 @@ var require_node2 = __commonJS({
             var sv = i2 << 4 | cd[i2];
             var r_1 = mb - cd[i2];
             var v = le[cd[i2] - 1]++ << r_1;
-            for (var m = v | (1 << r_1) - 1; v <= m; ++v) {
+            for (var m2 = v | (1 << r_1) - 1; v <= m2; ++v) {
               co[rev[v] >> rvb] = sv;
             }
           }
@@ -67980,16 +68456,16 @@ var require_node2 = __commonJS({
     var fdm = /* @__PURE__ */ hMap(fdt, 5, 0);
     var fdrm = /* @__PURE__ */ hMap(fdt, 5, 1);
     var max2 = function(a) {
-      var m = a[0];
+      var m2 = a[0];
       for (var i2 = 1; i2 < a.length; ++i2) {
-        if (a[i2] > m)
-          m = a[i2];
+        if (a[i2] > m2)
+          m2 = a[i2];
       }
-      return m;
+      return m2;
     };
-    var bits = function(d, p, m) {
+    var bits = function(d, p, m2) {
       var o = p / 8 | 0;
-      return (d[o] | d[o + 1] << 8) >> (p & 7) & m;
+      return (d[o] | d[o + 1] << 8) >> (p & 7) & m2;
     };
     var bits16 = function(d, p) {
       var o = p / 8 | 0;
@@ -68389,10 +68865,10 @@ var require_node2 = __commonJS({
     };
     var deo = /* @__PURE__ */ new i32([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]);
     var et = /* @__PURE__ */ new u8(0);
-    var dflt = function(dat, lvl, plvl, pre, post4, st) {
+    var dflt = function(dat, lvl, plvl, pre, post5, st) {
       var s5 = st.z || dat.length;
-      var o = new u8(pre + s5 + 5 * (1 + Math.ceil(s5 / 7e3)) + post4);
-      var w = o.subarray(pre, o.length - post4);
+      var o = new u8(pre + s5 + 5 * (1 + Math.ceil(s5 / 7e3)) + post5);
+      var w = o.subarray(pre, o.length - post5);
       var lst = st.l;
       var pos = (st.r || 0) & 7;
       if (lvl) {
@@ -68455,9 +68931,9 @@ var require_node2 = __commonJS({
             }
             if (d) {
               syms[li++] = 268435456 | revfl[l] << 18 | revfd[d];
-              var lin = revfl[l] & 31, din = revfd[d] & 31;
-              eb += fleb[lin] + fdeb[din];
-              ++lf[257 + lin];
+              var lin2 = revfl[l] & 31, din = revfd[d] & 31;
+              eb += fleb[lin2] + fdeb[din];
+              ++lf[257 + lin2];
               ++df[din];
               wi = i2 + l;
               ++lc_1;
@@ -68488,7 +68964,7 @@ var require_node2 = __commonJS({
         }
         st.i = s5;
       }
-      return slc(o, 0, pre + shft(pos) + post4);
+      return slc(o, 0, pre + shft(pos) + post5);
     };
     var crct = /* @__PURE__ */ (function() {
       var t = new Int32Array(256);
@@ -68518,15 +68994,15 @@ var require_node2 = __commonJS({
       var a = 1, b = 0;
       return {
         p: function(d) {
-          var n3 = a, m = b;
+          var n3 = a, m2 = b;
           var l = d.length | 0;
           for (var i2 = 0; i2 != l; ) {
             var e = Math.min(i2 + 2655, l);
             for (; i2 < e; ++i2)
-              m += n3 += d[i2];
-            n3 = (n3 & 65535) + 15 * (n3 >> 16), m = (m & 65535) + 15 * (m >> 16);
+              m2 += n3 += d[i2];
+            n3 = (n3 & 65535) + 15 * (n3 >> 16), m2 = (m2 & 65535) + 15 * (m2 >> 16);
           }
-          a = n3, b = m;
+          a = n3, b = m2;
         },
         d: function() {
           a %= 65521, b %= 65521;
@@ -68534,7 +69010,7 @@ var require_node2 = __commonJS({
         }
       };
     };
-    var dopt = function(dat, opt, pre, post4, st) {
+    var dopt = function(dat, opt, pre, post5, st) {
       if (!st) {
         st = { l: 1 };
         if (opt.dictionary) {
@@ -68546,7 +69022,7 @@ var require_node2 = __commonJS({
           st.w = dict.length;
         }
       }
-      return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post4, st);
+      return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post5, st);
     };
     var mrg = function(a, b) {
       var o = {};
@@ -68593,10 +69069,10 @@ var require_node2 = __commonJS({
     };
     var wrkr = function(fns, init, id, cb) {
       if (!ch[id]) {
-        var fnStr = "", td_1 = {}, m = fns.length - 1;
-        for (var i2 = 0; i2 < m; ++i2)
+        var fnStr = "", td_1 = {}, m2 = fns.length - 1;
+        for (var i2 = 0; i2 < m2; ++i2)
           fnStr = wcln(fns[i2], fnStr, td_1);
-        ch[id] = { c: wcln(fns[m], fnStr, td_1), e: td_1 };
+        ch[id] = { c: wcln(fns[m2], fnStr, td_1), e: td_1 };
       }
       var td2 = mrg({}, ch[id].e);
       return (0, node_worker_1.default)(ch[id].c + ";onmessage=function(e){for(var k in e.data)self[k]=e.data[k];onmessage=" + init.toString() + "}", id, td2, cbfs(td2), cb);
@@ -69340,17 +69816,17 @@ var require_node2 = __commonJS({
       return EncodeUTF82;
     })();
     exports.EncodeUTF8 = EncodeUTF8;
-    function strToU8(str4, latin1) {
+    function strToU8(str5, latin1) {
       if (latin1) {
-        var ar_1 = new u8(str4.length);
-        for (var i2 = 0; i2 < str4.length; ++i2)
-          ar_1[i2] = str4.charCodeAt(i2);
+        var ar_1 = new u8(str5.length);
+        for (var i2 = 0; i2 < str5.length; ++i2)
+          ar_1[i2] = str5.charCodeAt(i2);
         return ar_1;
       }
       if (te)
-        return te.encode(str4);
-      var l = str4.length;
-      var ar = new u8(str4.length + (str4.length >> 1));
+        return te.encode(str5);
+      var l = str5.length;
+      var ar = new u8(str5.length + (str5.length >> 1));
       var ai = 0;
       var w = function(v) {
         ar[ai++] = v;
@@ -69361,13 +69837,13 @@ var require_node2 = __commonJS({
           n3.set(ar);
           ar = n3;
         }
-        var c = str4.charCodeAt(i2);
+        var c = str5.charCodeAt(i2);
         if (c < 128 || latin1)
           w(c);
         else if (c < 2048)
           w(192 | c >> 6), w(128 | c & 63);
         else if (c > 55295 && c < 57344)
-          c = 65536 + (c & 1023 << 10) | str4.charCodeAt(++i2) & 1023, w(240 | c >> 18), w(128 | c >> 12 & 63), w(128 | c >> 6 & 63), w(128 | c & 63);
+          c = 65536 + (c & 1023 << 10) | str5.charCodeAt(++i2) & 1023, w(240 | c >> 18), w(128 | c >> 12 & 63), w(128 | c >> 6 & 63), w(128 | c & 63);
         else
           w(224 | c >> 12), w(128 | c >> 6 & 63), w(128 | c & 63);
       }
@@ -69708,7 +70184,7 @@ var require_node2 = __commonJS({
         var c = crc(), size = file.length;
         c.p(file);
         var f = strToU8(fn), s5 = f.length;
-        var com = p.comment, m = com && strToU8(com), ms = m && m.length;
+        var com = p.comment, m2 = com && strToU8(com), ms = m2 && m2.length;
         var exl = exfl(p.extra);
         var compression = p.level == 0 ? 0 : 8;
         var cbl = function(e, d) {
@@ -69722,8 +70198,8 @@ var require_node2 = __commonJS({
               crc: c.d(),
               c: d,
               f,
-              m,
-              u: s5 != fn.length || m && com.length != ms,
+              m: m2,
+              u: s5 != fn.length || m2 && com.length != ms,
               compression
             });
             o += 30 + s5 + exl + l;
@@ -69763,7 +70239,7 @@ var require_node2 = __commonJS({
         var _a2 = r[fn], file = _a2[0], p = _a2[1];
         var compression = p.level == 0 ? 0 : 8;
         var f = strToU8(fn), s5 = f.length;
-        var com = p.comment, m = com && strToU8(com), ms = m && m.length;
+        var com = p.comment, m2 = com && strToU8(com), ms = m2 && m2.length;
         var exl = exfl(p.extra);
         if (s5 > 65535)
           err(11);
@@ -69775,8 +70251,8 @@ var require_node2 = __commonJS({
           crc: c.d(),
           c: d,
           f,
-          m,
-          u: s5 != fn.length || m && com.length != ms,
+          m: m2,
+          u: s5 != fn.length || m2 && com.length != ms,
           o,
           compression
         }));
@@ -70126,8 +70602,8 @@ var require_text = __commonJS({
       return decoder.decode(bytes);
     }
     var encoder = new TextEncoder();
-    function encode(str4) {
-      return encoder.encode(str4);
+    function encode(str5) {
+      return encoder.encode(str5);
     }
   }
 });
@@ -70698,8 +71174,8 @@ var require_IOBuffer = __commonJS({
        * @param str - The character to write.
        * @returns This.
        */
-      writeChar(str4) {
-        return this.writeUint8(str4.charCodeAt(0));
+      writeChar(str5) {
+        return this.writeUint8(str5.charCodeAt(0));
       }
       /**
        * Write the charCodes of all `str`'s characters as 8-bit unsigned integers
@@ -70707,9 +71183,9 @@ var require_IOBuffer = __commonJS({
        * @param str - The characters to write.
        * @returns This.
        */
-      writeChars(str4) {
-        for (let i = 0; i < str4.length; i++) {
-          this.writeUint8(str4.charCodeAt(i));
+      writeChars(str5) {
+        for (let i = 0; i < str5.length; i++) {
+          this.writeUint8(str5.charCodeAt(i));
         }
         return this;
       }
@@ -70719,8 +71195,8 @@ var require_IOBuffer = __commonJS({
        * @param str - The string to write.
        * @returns This.
        */
-      writeUtf8(str4) {
-        return this.writeBytes((0, text_1.encode)(str4));
+      writeUtf8(str5) {
+        return this.writeBytes((0, text_1.encode)(str5));
       }
       /**
        * Export a Uint8Array view of the internal buffer.
@@ -70881,7 +71357,7 @@ var require_trees2 = __commonJS({
       const base = desc.stat_desc.extra_base;
       const max_length = desc.stat_desc.max_length;
       let h;
-      let n3, m;
+      let n3, m2;
       let bits;
       let xbits;
       let f;
@@ -70928,13 +71404,13 @@ var require_trees2 = __commonJS({
       for (bits = max_length; bits !== 0; bits--) {
         n3 = s5.bl_count[bits];
         while (n3 !== 0) {
-          m = s5.heap[--h];
-          if (m > max_code) {
+          m2 = s5.heap[--h];
+          if (m2 > max_code) {
             continue;
           }
-          if (tree[m * 2 + 1] !== bits) {
-            s5.opt_len += (bits - tree[m * 2 + 1]) * tree[m * 2];
-            tree[m * 2 + 1] = bits;
+          if (tree[m2 * 2 + 1] !== bits) {
+            s5.opt_len += (bits - tree[m2 * 2 + 1]) * tree[m2 * 2];
+            tree[m2 * 2 + 1] = bits;
           }
           n3--;
         }
@@ -71043,10 +71519,10 @@ var require_trees2 = __commonJS({
       s5.bi_buf = 0;
       s5.bi_valid = 0;
     };
-    var smaller = (tree, n3, m, depth) => {
+    var smaller = (tree, n3, m2, depth) => {
       const _n2 = n3 * 2;
-      const _m2 = m * 2;
-      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n3] <= depth[m];
+      const _m2 = m2 * 2;
+      return tree[_n2] < tree[_m2] || tree[_n2] === tree[_m2] && depth[n3] <= depth[m2];
     };
     var pqdownheap = (s5, tree, k) => {
       const v = s5.heap[k];
@@ -71103,7 +71579,7 @@ var require_trees2 = __commonJS({
       const stree = desc.stat_desc.static_tree;
       const has_stree = desc.stat_desc.has_stree;
       const elems = desc.stat_desc.elems;
-      let n3, m;
+      let n3, m2;
       let max_code = -1;
       let node;
       s5.heap_len = 0;
@@ -71145,15 +71621,15 @@ var require_trees2 = __commonJS({
           1
           /*SMALLEST*/
         );
-        m = s5.heap[
+        m2 = s5.heap[
           1
           /*SMALLEST*/
         ];
         s5.heap[--s5.heap_max] = n3;
-        s5.heap[--s5.heap_max] = m;
-        tree[node * 2] = tree[n3 * 2] + tree[m * 2];
-        s5.depth[node] = (s5.depth[n3] >= s5.depth[m] ? s5.depth[n3] : s5.depth[m]) + 1;
-        tree[n3 * 2 + 1] = tree[m * 2 + 1] = node;
+        s5.heap[--s5.heap_max] = m2;
+        tree[node * 2] = tree[n3 * 2] + tree[m2 * 2];
+        s5.depth[node] = (s5.depth[n3] >= s5.depth[m2] ? s5.depth[n3] : s5.depth[m2]) + 1;
+        tree[n3 * 2 + 1] = tree[m2 * 2 + 1] = node;
         s5.heap[
           1
           /*SMALLEST*/
@@ -71584,20 +72060,20 @@ var require_deflate3 = __commonJS({
       }
     };
     var slide_hash = (s5) => {
-      let n3, m;
+      let n3, m2;
       let p;
       let wsize = s5.w_size;
       n3 = s5.hash_size;
       p = n3;
       do {
-        m = s5.head[--p];
-        s5.head[p] = m >= wsize ? m - wsize : 0;
+        m2 = s5.head[--p];
+        s5.head[p] = m2 >= wsize ? m2 - wsize : 0;
       } while (--n3);
       n3 = wsize;
       p = n3;
       do {
-        m = s5.prev[--p];
-        s5.prev[p] = m >= wsize ? m - wsize : 0;
+        m2 = s5.prev[--p];
+        s5.prev[p] = m2 >= wsize ? m2 - wsize : 0;
       } while (--n3);
     };
     var HASH_ZLIB = (s5, prev, data) => (prev << s5.hash_shift ^ data) & s5.hash_mask;
@@ -71700,7 +72176,7 @@ var require_deflate3 = __commonJS({
     };
     var fill_window = (s5) => {
       const _w_size = s5.w_size;
-      let n3, more, str4;
+      let n3, more, str5;
       do {
         more = s5.window_size - s5.lookahead - s5.strstart;
         if (s5.strstart >= _w_size + (_w_size - MIN_LOOKAHEAD)) {
@@ -71720,14 +72196,14 @@ var require_deflate3 = __commonJS({
         n3 = read_buf(s5.strm, s5.window, s5.strstart + s5.lookahead, more);
         s5.lookahead += n3;
         if (s5.lookahead + s5.insert >= MIN_MATCH) {
-          str4 = s5.strstart - s5.insert;
-          s5.ins_h = s5.window[str4];
-          s5.ins_h = HASH(s5, s5.ins_h, s5.window[str4 + 1]);
+          str5 = s5.strstart - s5.insert;
+          s5.ins_h = s5.window[str5];
+          s5.ins_h = HASH(s5, s5.ins_h, s5.window[str5 + 1]);
           while (s5.insert) {
-            s5.ins_h = HASH(s5, s5.ins_h, s5.window[str4 + MIN_MATCH - 1]);
-            s5.prev[str4 & s5.w_mask] = s5.head[s5.ins_h];
-            s5.head[s5.ins_h] = str4;
-            str4++;
+            s5.ins_h = HASH(s5, s5.ins_h, s5.window[str5 + MIN_MATCH - 1]);
+            s5.prev[str5 & s5.w_mask] = s5.head[s5.ins_h];
+            s5.head[s5.ins_h] = str5;
+            str5++;
             s5.insert--;
             if (s5.lookahead + s5.insert < MIN_MATCH) {
               break;
@@ -72619,15 +73095,15 @@ var require_deflate3 = __commonJS({
       strm.input = dictionary;
       fill_window(s5);
       while (s5.lookahead >= MIN_MATCH) {
-        let str4 = s5.strstart;
+        let str5 = s5.strstart;
         let n3 = s5.lookahead - (MIN_MATCH - 1);
         do {
-          s5.ins_h = HASH(s5, s5.ins_h, s5.window[str4 + MIN_MATCH - 1]);
-          s5.prev[str4 & s5.w_mask] = s5.head[s5.ins_h];
-          s5.head[s5.ins_h] = str4;
-          str4++;
+          s5.ins_h = HASH(s5, s5.ins_h, s5.window[str5 + MIN_MATCH - 1]);
+          s5.prev[str5 & s5.w_mask] = s5.head[s5.ins_h];
+          s5.head[s5.ins_h] = str5;
+          str5++;
         } while (--n3);
-        s5.strstart = str4;
+        s5.strstart = str5;
         s5.lookahead = MIN_MATCH - 1;
         fill_window(s5);
       }
@@ -72659,10 +73135,10 @@ var require_deflate3 = __commonJS({
 var require_common2 = __commonJS({
   "node_modules/pako/lib/utils/common.js"(exports, module) {
     "use strict";
-    var _has = (obj4, key) => {
-      return Object.prototype.hasOwnProperty.call(obj4, key);
+    var _has = (obj5, key) => {
+      return Object.prototype.hasOwnProperty.call(obj5, key);
     };
-    module.exports.assign = function(obj4) {
+    module.exports.assign = function(obj5) {
       const sources = Array.prototype.slice.call(arguments, 1);
       while (sources.length) {
         const source = sources.shift();
@@ -72674,11 +73150,11 @@ var require_common2 = __commonJS({
         }
         for (const p in source) {
           if (_has(source, p)) {
-            obj4[p] = source[p];
+            obj5[p] = source[p];
           }
         }
       }
-      return obj4;
+      return obj5;
     };
     module.exports.flattenChunks = (chunks) => {
       let len = 0;
@@ -72711,15 +73187,15 @@ var require_strings2 = __commonJS({
       _utf8len[q] = q >= 252 ? 6 : q >= 248 ? 5 : q >= 240 ? 4 : q >= 224 ? 3 : q >= 192 ? 2 : 1;
     }
     _utf8len[254] = _utf8len[254] = 1;
-    module.exports.string2buf = (str4) => {
+    module.exports.string2buf = (str5) => {
       if (typeof TextEncoder === "function" && TextEncoder.prototype.encode) {
-        return new TextEncoder().encode(str4);
+        return new TextEncoder().encode(str5);
       }
-      let buf, c, c2, m_pos, i, str_len = str4.length, buf_len = 0;
+      let buf, c, c2, m_pos, i, str_len = str5.length, buf_len = 0;
       for (m_pos = 0; m_pos < str_len; m_pos++) {
-        c = str4.charCodeAt(m_pos);
+        c = str5.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str4.charCodeAt(m_pos + 1);
+          c2 = str5.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -72729,9 +73205,9 @@ var require_strings2 = __commonJS({
       }
       buf = new Uint8Array(buf_len);
       for (i = 0, m_pos = 0; i < buf_len; m_pos++) {
-        c = str4.charCodeAt(m_pos);
+        c = str5.charCodeAt(m_pos);
         if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
-          c2 = str4.charCodeAt(m_pos + 1);
+          c2 = str5.charCodeAt(m_pos + 1);
           if ((c2 & 64512) === 56320) {
             c = 65536 + (c - 55296 << 10) + (c2 - 56320);
             m_pos++;
@@ -76251,21 +76727,21 @@ var require_convertIndexedToRgb = __commonJS({
 var require_lib4 = __commonJS({
   "node_modules/fast-png/lib/index.js"(exports) {
     "use strict";
-    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      var desc = Object.getOwnPropertyDescriptor(m2, k);
+      if (!desc || ("get" in desc ? !m2.__esModule : desc.writable || desc.configurable)) {
         desc = { enumerable: true, get: function() {
-          return m[k];
+          return m2[k];
         } };
       }
       Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
+    }) : (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
+      o[k2] = m2[k];
     }));
-    var __exportStar = exports && exports.__exportStar || function(m, exports2) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m, p);
+    var __exportStar = exports && exports.__exportStar || function(m2, exports2) {
+      for (var p in m2) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m2, p);
     };
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -78352,8 +78828,8 @@ var require_length_of_array_like = __commonJS({
   "node_modules/core-js/internals/length-of-array-like.js"(exports, module) {
     "use strict";
     var toLength = require_to_length();
-    module.exports = function(obj4) {
-      return toLength(obj4.length);
+    module.exports = function(obj5) {
+      return toLength(obj5.length);
     };
   }
 });
@@ -80744,12 +81220,12 @@ var require_regexp_exec = __commonJS({
       patchedExec = function exec(string) {
         var re = this;
         var state2 = getInternalState(re);
-        var str4 = toString(string);
+        var str5 = toString(string);
         var raw = state2.raw;
         var result, reCopy, lastIndex, match, i, object, group;
         if (raw) {
           raw.lastIndex = re.lastIndex;
-          result = call(patchedExec, raw, str4);
+          result = call(patchedExec, raw, str5);
           re.lastIndex = raw.lastIndex;
           return result;
         }
@@ -80758,14 +81234,14 @@ var require_regexp_exec = __commonJS({
         var flags = call(regexpFlags, re);
         var source = re.source;
         var charsAdded = 0;
-        var strCopy = str4;
+        var strCopy = str5;
         if (sticky) {
           flags = replace(flags, "y", "");
           if (indexOf(flags, "g") === -1) {
             flags += "g";
           }
-          strCopy = stringSlice(str4, re.lastIndex);
-          if (re.lastIndex > 0 && (!re.multiline || re.multiline && charAt(str4, re.lastIndex - 1) !== "\n")) {
+          strCopy = stringSlice(str5, re.lastIndex);
+          if (re.lastIndex > 0 && (!re.multiline || re.multiline && charAt(str5, re.lastIndex - 1) !== "\n")) {
             source = "(?: " + source + ")";
             strCopy = " " + strCopy;
             charsAdded++;
@@ -80862,13 +81338,13 @@ var require_fix_regexp_well_known_symbol_logic = __commonJS({
       });
       if (!DELEGATES_TO_SYMBOL || !DELEGATES_TO_EXEC || FORCED) {
         var nativeRegExpMethod = /./[SYMBOL];
-        var methods = exec(SYMBOL, ""[KEY], function(nativeMethod, regexp, str4, arg2, forceStringMethod) {
+        var methods = exec(SYMBOL, ""[KEY], function(nativeMethod, regexp, str5, arg2, forceStringMethod) {
           var $exec = regexp.exec;
           if ($exec === regexpExec || $exec === RegExpPrototype.exec) {
             if (DELEGATES_TO_SYMBOL && !forceStringMethod) {
-              return { done: true, value: call(nativeRegExpMethod, regexp, str4, arg2) };
+              return { done: true, value: call(nativeRegExpMethod, regexp, str5, arg2) };
             }
-            return { done: true, value: call(nativeMethod, str4, regexp, arg2) };
+            return { done: true, value: call(nativeMethod, str5, regexp, arg2) };
           }
           return { done: false };
         });
@@ -81069,9 +81545,9 @@ var require_get_substitution = __commonJS({
     var stringSlice = uncurryThis("".slice);
     var SUBSTITUTION_SYMBOLS = /\$([$&'`]|\d{1,2}|<[^>]*>)/g;
     var SUBSTITUTION_SYMBOLS_NO_NAMED = /\$([$&'`]|\d{1,2})/g;
-    module.exports = function(matched, str4, position, captures, namedCaptures, replacement) {
+    module.exports = function(matched, str5, position, captures, namedCaptures, replacement) {
       var tailPos = position + matched.length;
-      var m = captures.length;
+      var m2 = captures.length;
       var symbols = SUBSTITUTION_SYMBOLS_NO_NAMED;
       if (namedCaptures !== void 0) {
         namedCaptures = toObject(namedCaptures);
@@ -81085,19 +81561,19 @@ var require_get_substitution = __commonJS({
           case "&":
             return matched;
           case "`":
-            return stringSlice(str4, 0, position);
+            return stringSlice(str5, 0, position);
           case "'":
-            return stringSlice(str4, tailPos);
+            return stringSlice(str5, tailPos);
           case "<":
             capture = namedCaptures[stringSlice(ch, 1, -1)];
             break;
           default:
             var n3 = +ch;
             if (n3 === 0) return match;
-            if (n3 > m) {
+            if (n3 > m2) {
               var f = floor2(n3 / 10);
               if (f === 0) return match;
-              if (f <= m) return captures[f - 1] === void 0 ? charAt(ch, 1) : captures[f - 1] + charAt(ch, 1);
+              if (f <= m2) return captures[f - 1] === void 0 ? charAt(ch, 1) : captures[f - 1] + charAt(ch, 1);
               return match;
             }
             capture = captures[n3 - 1];
@@ -83152,10 +83628,10 @@ var require_SVGPathData = __commonJS({
         t2.lArcFlag = 0 === t2.lArcFlag ? 0 : 1, t2.sweepFlag = 0 === t2.sweepFlag ? 0 : 1;
         var a2 = t2.rX, i2 = t2.rY, o2 = t2.x, u2 = t2.y;
         a2 = Math.abs(t2.rX), i2 = Math.abs(t2.rY);
-        var h2 = n3([(r2 - o2) / 2, (e2 - u2) / 2], -t2.xRot / 180 * s5), c2 = h2[0], m2 = h2[1], y2 = Math.pow(c2, 2) / Math.pow(a2, 2) + Math.pow(m2, 2) / Math.pow(i2, 2);
+        var h2 = n3([(r2 - o2) / 2, (e2 - u2) / 2], -t2.xRot / 180 * s5), c2 = h2[0], m3 = h2[1], y2 = Math.pow(c2, 2) / Math.pow(a2, 2) + Math.pow(m3, 2) / Math.pow(i2, 2);
         1 < y2 && (a2 *= Math.sqrt(y2), i2 *= Math.sqrt(y2)), t2.rX = a2, t2.rY = i2;
-        var p2 = Math.pow(a2, 2) * Math.pow(m2, 2) + Math.pow(i2, 2) * Math.pow(c2, 2), f2 = (t2.lArcFlag !== t2.sweepFlag ? 1 : -1) * Math.sqrt(Math.max(0, (Math.pow(a2, 2) * Math.pow(i2, 2) - p2) / p2)), T2 = a2 * m2 / i2 * f2, O2 = -i2 * c2 / a2 * f2, l2 = n3([T2, O2], t2.xRot / 180 * s5);
-        t2.cX = l2[0] + (r2 + o2) / 2, t2.cY = l2[1] + (e2 + u2) / 2, t2.phi1 = Math.atan2((m2 - O2) / i2, (c2 - T2) / a2), t2.phi2 = Math.atan2((-m2 - O2) / i2, (-c2 - T2) / a2), 0 === t2.sweepFlag && t2.phi2 > t2.phi1 && (t2.phi2 -= 2 * s5), 1 === t2.sweepFlag && t2.phi2 < t2.phi1 && (t2.phi2 += 2 * s5), t2.phi1 *= 180 / s5, t2.phi2 *= 180 / s5;
+        var p2 = Math.pow(a2, 2) * Math.pow(m3, 2) + Math.pow(i2, 2) * Math.pow(c2, 2), f2 = (t2.lArcFlag !== t2.sweepFlag ? 1 : -1) * Math.sqrt(Math.max(0, (Math.pow(a2, 2) * Math.pow(i2, 2) - p2) / p2)), T2 = a2 * m3 / i2 * f2, O2 = -i2 * c2 / a2 * f2, l2 = n3([T2, O2], t2.xRot / 180 * s5);
+        t2.cX = l2[0] + (r2 + o2) / 2, t2.cY = l2[1] + (e2 + u2) / 2, t2.phi1 = Math.atan2((m3 - O2) / i2, (c2 - T2) / a2), t2.phi2 = Math.atan2((-m3 - O2) / i2, (-c2 - T2) / a2), 0 === t2.sweepFlag && t2.phi2 > t2.phi1 && (t2.phi2 -= 2 * s5), 1 === t2.sweepFlag && t2.phi2 < t2.phi1 && (t2.phi2 += 2 * s5), t2.phi1 *= 180 / s5, t2.phi2 *= 180 / s5;
       }
       function h(t2, r2, e2) {
         o(t2, r2, e2);
@@ -83166,7 +83642,7 @@ var require_SVGPathData = __commonJS({
         return [[(t2 * e2 + r2 * i2) / (t2 * t2 + r2 * r2), (r2 * e2 - t2 * i2) / (t2 * t2 + r2 * r2)], [(t2 * e2 - r2 * i2) / (t2 * t2 + r2 * r2), (r2 * e2 + t2 * i2) / (t2 * t2 + r2 * r2)]];
       }
       var c = Math.PI / 180;
-      function m(t2, r2, e2) {
+      function m2(t2, r2, e2) {
         return (1 - e2) * t2 + e2 * r2;
       }
       function y(t2, r2, e2, a2) {
@@ -83220,11 +83696,11 @@ var require_SVGPathData = __commonJS({
         }
         function s6(t3, r3, e3, a3, n4, s7) {
           return o(t3, r3, e3, a3, n4, s7), i2((function(i3, o2, u2, h2) {
-            var c2 = i3.x1, m2 = i3.x2, y2 = i3.relative && !isNaN(h2), p2 = void 0 !== i3.x ? i3.x : y2 ? 0 : o2, f2 = void 0 !== i3.y ? i3.y : y2 ? 0 : u2;
+            var c2 = i3.x1, m3 = i3.x2, y2 = i3.relative && !isNaN(h2), p2 = void 0 !== i3.x ? i3.x : y2 ? 0 : o2, f2 = void 0 !== i3.y ? i3.y : y2 ? 0 : u2;
             function T3(t4) {
               return t4 * t4;
             }
-            i3.type & N.HORIZ_LINE_TO && 0 !== r3 && (i3.type = N.LINE_TO, i3.y = i3.relative ? 0 : u2), i3.type & N.VERT_LINE_TO && 0 !== e3 && (i3.type = N.LINE_TO, i3.x = i3.relative ? 0 : o2), void 0 !== i3.x && (i3.x = i3.x * t3 + f2 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y && (i3.y = p2 * r3 + i3.y * a3 + (y2 ? 0 : s7)), void 0 !== i3.x1 && (i3.x1 = i3.x1 * t3 + i3.y1 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y1 && (i3.y1 = c2 * r3 + i3.y1 * a3 + (y2 ? 0 : s7)), void 0 !== i3.x2 && (i3.x2 = i3.x2 * t3 + i3.y2 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y2 && (i3.y2 = m2 * r3 + i3.y2 * a3 + (y2 ? 0 : s7));
+            i3.type & N.HORIZ_LINE_TO && 0 !== r3 && (i3.type = N.LINE_TO, i3.y = i3.relative ? 0 : u2), i3.type & N.VERT_LINE_TO && 0 !== e3 && (i3.type = N.LINE_TO, i3.x = i3.relative ? 0 : o2), void 0 !== i3.x && (i3.x = i3.x * t3 + f2 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y && (i3.y = p2 * r3 + i3.y * a3 + (y2 ? 0 : s7)), void 0 !== i3.x1 && (i3.x1 = i3.x1 * t3 + i3.y1 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y1 && (i3.y1 = c2 * r3 + i3.y1 * a3 + (y2 ? 0 : s7)), void 0 !== i3.x2 && (i3.x2 = i3.x2 * t3 + i3.y2 * e3 + (y2 ? 0 : n4)), void 0 !== i3.y2 && (i3.y2 = m3 * r3 + i3.y2 * a3 + (y2 ? 0 : s7));
             var O2 = t3 * a3 - r3 * e3;
             if (void 0 !== i3.xRot && (1 !== t3 || 0 !== r3 || 0 !== e3 || 1 !== a3)) if (0 === O2) delete i3.rX, delete i3.rY, delete i3.xRot, delete i3.lArcFlag, delete i3.sweepFlag, i3.type = N.LINE_TO;
             else {
@@ -83261,14 +83737,14 @@ var require_SVGPathData = __commonJS({
           void 0 === t3 && (t3 = 0), o(t3);
           var r3 = NaN, e3 = NaN, a3 = NaN, n4 = NaN;
           return i2((function(i3, o2, s7, u2, h2) {
-            var c2 = Math.abs, m2 = false, y2 = 0, p2 = 0;
+            var c2 = Math.abs, m3 = false, y2 = 0, p2 = 0;
             if (i3.type & N.SMOOTH_CURVE_TO && (y2 = isNaN(r3) ? 0 : o2 - r3, p2 = isNaN(e3) ? 0 : s7 - e3), i3.type & (N.CURVE_TO | N.SMOOTH_CURVE_TO) ? (r3 = i3.relative ? o2 + i3.x2 : i3.x2, e3 = i3.relative ? s7 + i3.y2 : i3.y2) : (r3 = NaN, e3 = NaN), i3.type & N.SMOOTH_QUAD_TO ? (a3 = isNaN(a3) ? o2 : 2 * o2 - a3, n4 = isNaN(n4) ? s7 : 2 * s7 - n4) : i3.type & N.QUAD_TO ? (a3 = i3.relative ? o2 + i3.x1 : i3.x1, n4 = i3.relative ? s7 + i3.y1 : i3.y2) : (a3 = NaN, n4 = NaN), i3.type & N.LINE_COMMANDS || i3.type & N.ARC && (0 === i3.rX || 0 === i3.rY || !i3.lArcFlag) || i3.type & N.CURVE_TO || i3.type & N.SMOOTH_CURVE_TO || i3.type & N.QUAD_TO || i3.type & N.SMOOTH_QUAD_TO) {
               var f2 = void 0 === i3.x ? 0 : i3.relative ? i3.x : i3.x - o2, T3 = void 0 === i3.y ? 0 : i3.relative ? i3.y : i3.y - s7;
               y2 = isNaN(a3) ? void 0 === i3.x1 ? y2 : i3.relative ? i3.x : i3.x1 - o2 : a3 - o2, p2 = isNaN(n4) ? void 0 === i3.y1 ? p2 : i3.relative ? i3.y : i3.y1 - s7 : n4 - s7;
               var O2 = void 0 === i3.x2 ? 0 : i3.relative ? i3.x : i3.x2 - o2, l2 = void 0 === i3.y2 ? 0 : i3.relative ? i3.y : i3.y2 - s7;
-              c2(f2) <= t3 && c2(T3) <= t3 && c2(y2) <= t3 && c2(p2) <= t3 && c2(O2) <= t3 && c2(l2) <= t3 && (m2 = true);
+              c2(f2) <= t3 && c2(T3) <= t3 && c2(y2) <= t3 && c2(p2) <= t3 && c2(O2) <= t3 && c2(l2) <= t3 && (m3 = true);
             }
-            return i3.type & N.CLOSE_PATH && c2(o2 - u2) <= t3 && c2(s7 - h2) <= t3 && (m2 = true), m2 ? [] : i3;
+            return i3.type & N.CLOSE_PATH && c2(o2 - u2) <= t3 && c2(s7 - h2) <= t3 && (m3 = true), m3 ? [] : i3;
           }));
         }, t2.MATRIX = s6, t2.ROTATE = function(t3, r3, e3) {
           void 0 === r3 && (r3 = 0), void 0 === e3 && (e3 = 0), o(t3, r3, e3);
@@ -83292,7 +83768,7 @@ var require_SVGPathData = __commonJS({
               var a3, i3, o2, s7;
               t4.cX || u(t4, r4, e4);
               for (var h2 = Math.min(t4.phi1, t4.phi2), y2 = Math.max(t4.phi1, t4.phi2) - h2, p2 = Math.ceil(y2 / 90), f2 = new Array(p2), T3 = r4, O2 = e4, l2 = 0; l2 < p2; l2++) {
-                var v2 = m(t4.phi1, t4.phi2, l2 / p2), _2 = m(t4.phi1, t4.phi2, (l2 + 1) / p2), d2 = _2 - v2, x = 4 / 3 * Math.tan(d2 * c / 4), A2 = [Math.cos(v2 * c) - x * Math.sin(v2 * c), Math.sin(v2 * c) + x * Math.cos(v2 * c)], E = A2[0], C5 = A2[1], M = [Math.cos(_2 * c), Math.sin(_2 * c)], R3 = M[0], S2 = M[1], g = [R3 + x * Math.sin(_2 * c), S2 - x * Math.cos(_2 * c)], I = g[0], V = g[1];
+                var v2 = m2(t4.phi1, t4.phi2, l2 / p2), _2 = m2(t4.phi1, t4.phi2, (l2 + 1) / p2), d2 = _2 - v2, x = 4 / 3 * Math.tan(d2 * c / 4), A2 = [Math.cos(v2 * c) - x * Math.sin(v2 * c), Math.sin(v2 * c) + x * Math.cos(v2 * c)], E = A2[0], C5 = A2[1], M = [Math.cos(_2 * c), Math.sin(_2 * c)], R3 = M[0], S2 = M[1], g = [R3 + x * Math.sin(_2 * c), S2 - x * Math.cos(_2 * c)], I = g[0], V = g[1];
                 f2[l2] = { relative: t4.relative, type: N.CURVE_TO };
                 var D = function(r5, e5) {
                   var a4 = n3([r5 * t4.rX, e5 * t4.rY], t4.xRot), i4 = a4[0], o3 = a4[1];
@@ -83314,28 +83790,28 @@ var require_SVGPathData = __commonJS({
             return r3;
           }, n4 = r2(), o2 = a2(), s7 = e2(), c2 = i2((function(r3, e3, a3) {
             var i3 = s7(o2(n4(t3(r3))));
-            function m2(t4) {
+            function m3(t4) {
               t4 > c2.maxX && (c2.maxX = t4), t4 < c2.minX && (c2.minX = t4);
             }
             function T3(t4) {
               t4 > c2.maxY && (c2.maxY = t4), t4 < c2.minY && (c2.minY = t4);
             }
-            if (i3.type & N.DRAWING_COMMANDS && (m2(e3), T3(a3)), i3.type & N.HORIZ_LINE_TO && m2(i3.x), i3.type & N.VERT_LINE_TO && T3(i3.y), i3.type & N.LINE_TO && (m2(i3.x), T3(i3.y)), i3.type & N.CURVE_TO) {
-              m2(i3.x), T3(i3.y);
+            if (i3.type & N.DRAWING_COMMANDS && (m3(e3), T3(a3)), i3.type & N.HORIZ_LINE_TO && m3(i3.x), i3.type & N.VERT_LINE_TO && T3(i3.y), i3.type & N.LINE_TO && (m3(i3.x), T3(i3.y)), i3.type & N.CURVE_TO) {
+              m3(i3.x), T3(i3.y);
               for (var O2 = 0, l2 = p(e3, i3.x1, i3.x2, i3.x); O2 < l2.length; O2++) {
-                0 < (H = l2[O2]) && 1 > H && m2(f(e3, i3.x1, i3.x2, i3.x, H));
+                0 < (H = l2[O2]) && 1 > H && m3(f(e3, i3.x1, i3.x2, i3.x, H));
               }
               for (var v2 = 0, _2 = p(a3, i3.y1, i3.y2, i3.y); v2 < _2.length; v2++) {
                 0 < (H = _2[v2]) && 1 > H && T3(f(a3, i3.y1, i3.y2, i3.y, H));
               }
             }
             if (i3.type & N.ARC) {
-              m2(i3.x), T3(i3.y), u(i3, e3, a3);
+              m3(i3.x), T3(i3.y), u(i3, e3, a3);
               for (var d2 = i3.xRot / 180 * Math.PI, x = Math.cos(d2) * i3.rX, A2 = Math.sin(d2) * i3.rX, E = -Math.sin(d2) * i3.rY, C5 = Math.cos(d2) * i3.rY, M = i3.phi1 < i3.phi2 ? [i3.phi1, i3.phi2] : -180 > i3.phi2 ? [i3.phi2 + 360, i3.phi1 + 360] : [i3.phi2, i3.phi1], R3 = M[0], S2 = M[1], g = function(t4) {
                 var r4 = t4[0], e4 = t4[1], a4 = 180 * Math.atan2(e4, r4) / Math.PI;
                 return a4 < R3 ? a4 + 360 : a4;
               }, I = 0, V = h(E, -x, 0).map(g); I < V.length; I++) {
-                (H = V[I]) > R3 && H < S2 && m2(y(i3.cX, x, E, H));
+                (H = V[I]) > R3 && H < S2 && m3(y(i3.cX, x, E, H));
               }
               for (var D = 0, L = h(C5, -A2, 0).map(g); D < L.length; D++) {
                 var H;
@@ -84105,18 +84581,18 @@ var require_stackblur = __commonJS({
       typeof exports === "object" && typeof module !== "undefined" ? factory(exports) : typeof define === "function" && define.amd ? define(["exports"], factory) : (global2 = typeof globalThis !== "undefined" ? globalThis : global2 || self, factory(global2.StackBlur = {}));
     })(exports, (function(exports2) {
       "use strict";
-      function _typeof(obj4) {
+      function _typeof(obj5) {
         "@babel/helpers - typeof";
         if (typeof Symbol === "function" && typeof Symbol.iterator === "symbol") {
-          _typeof = function(obj5) {
-            return typeof obj5;
+          _typeof = function(obj6) {
+            return typeof obj6;
           };
         } else {
-          _typeof = function(obj5) {
-            return obj5 && typeof Symbol === "function" && obj5.constructor === Symbol && obj5 !== Symbol.prototype ? "symbol" : typeof obj5;
+          _typeof = function(obj6) {
+            return obj6 && typeof Symbol === "function" && obj6.constructor === Symbol && obj6 !== Symbol.prototype ? "symbol" : typeof obj6;
           };
         }
-        return _typeof(obj4);
+        return _typeof(obj5);
       }
       function _classCallCheck(instance, Constructor) {
         if (!(instance instanceof Constructor)) {
@@ -84643,17 +85119,17 @@ var require_lib5 = __commonJS({
       offscreen,
       node
     });
-    function compressSpaces(str4) {
-      return str4.replace(/(?!\u3000)\s+/gm, " ");
+    function compressSpaces(str5) {
+      return str5.replace(/(?!\u3000)\s+/gm, " ");
     }
-    function trimLeft(str4) {
-      return str4.replace(/^[\n \t]+/, "");
+    function trimLeft(str5) {
+      return str5.replace(/^[\n \t]+/, "");
     }
-    function trimRight(str4) {
-      return str4.replace(/[\n \t]+$/, "");
+    function trimRight(str5) {
+      return str5.replace(/[\n \t]+$/, "");
     }
-    function toNumbers(str4) {
-      var matches = (str4 || "").match(/-?(\d+(?:\.\d*(?:[eE][+-]?\d+)?)?|\.\d+)(?=\D|$)/gm) || [];
+    function toNumbers(str5) {
+      var matches = (str5 || "").match(/-?(\d+(?:\.\d*(?:[eE][+-]?\d+)?)?|\.\d+)(?=\D|$)/gm) || [];
       return matches.map(parseFloat);
     }
     var allUppercase = /^[A-Z-]+$/;
@@ -89254,10 +89730,10 @@ var require_lib5 = __commonJS({
       if (n3 === "Map" || n3 === "Set") return Array.from(o);
       if (n3 === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n3)) return _arrayLikeToArray$1(o, minLen);
     }
-    function _arrayLikeToArray$1(arr3, len) {
-      if (len == null || len > arr3.length) len = arr3.length;
+    function _arrayLikeToArray$1(arr4, len) {
+      if (len == null || len > arr4.length) len = arr4.length;
       for (var i = 0, arr22 = new Array(len); i < len; i++) {
-        arr22[i] = arr3[i];
+        arr22[i] = arr4[i];
       }
       return arr22;
     }
@@ -89598,10 +90074,10 @@ var require_lib5 = __commonJS({
       if (n3 === "Map" || n3 === "Set") return Array.from(o);
       if (n3 === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n3)) return _arrayLikeToArray(o, minLen);
     }
-    function _arrayLikeToArray(arr3, len) {
-      if (len == null || len > arr3.length) len = arr3.length;
+    function _arrayLikeToArray(arr4, len) {
+      if (len == null || len > arr4.length) len = arr4.length;
       for (var i = 0, arr22 = new Array(len); i < len; i++) {
-        arr22[i] = arr3[i];
+        arr22[i] = arr4[i];
       }
       return arr22;
     }
@@ -90098,19 +90574,19 @@ var require_lib5 = __commonJS({
         value: function getPointOnLine(dist, p1x, p1y, p2x, p2y) {
           var fromX = arguments.length > 5 && arguments[5] !== void 0 ? arguments[5] : p1x;
           var fromY = arguments.length > 6 && arguments[6] !== void 0 ? arguments[6] : p1y;
-          var m2 = (p2y - p1y) / (p2x - p1x + PSEUDO_ZERO);
-          var run2 = Math.sqrt(dist * dist / (1 + m2 * m2));
+          var m3 = (p2y - p1y) / (p2x - p1x + PSEUDO_ZERO);
+          var run2 = Math.sqrt(dist * dist / (1 + m3 * m3));
           if (p2x < p1x) {
             run2 *= -1;
           }
-          var rise = m2 * run2;
+          var rise = m3 * run2;
           var pt3 = null;
           if (p2x === p1x) {
             pt3 = {
               x: fromX,
               y: fromY + rise
             };
-          } else if ((fromY - p1y) / (fromX - p1x + PSEUDO_ZERO) === m2) {
+          } else if ((fromY - p1y) / (fromX - p1x + PSEUDO_ZERO) === m3) {
             pt3 = {
               x: fromX + run2,
               y: fromY + rise
@@ -90128,11 +90604,11 @@ var require_lib5 = __commonJS({
             iy = p1y + u * (p2y - p1y);
             var pRise = this.getLineLength(fromX, fromY, ix, iy);
             var pRun = Math.sqrt(dist * dist - pRise * pRise);
-            run2 = Math.sqrt(pRun * pRun / (1 + m2 * m2));
+            run2 = Math.sqrt(pRun * pRun / (1 + m3 * m3));
             if (p2x < p1x) {
               run2 *= -1;
             }
-            rise = m2 * run2;
+            rise = m3 * run2;
             pt3 = {
               x: ix + run2,
               y: iy + rise
@@ -90808,12 +91284,12 @@ var require_lib5 = __commonJS({
     function imSet(img, x, y, width, _height, rgba, val) {
       img[y * width * 4 + x * 4 + rgba] = val;
     }
-    function m(matrix, i, v) {
+    function m2(matrix, i, v) {
       var mi = matrix[i];
       return mi * v;
     }
-    function c(a, m1, m2, m3) {
-      return m1 + Math.cos(a) * m2 + Math.sin(a) * m3;
+    function c(a, m1, m22, m3) {
+      return m1 + Math.cos(a) * m22 + Math.sin(a) * m3;
     }
     var FeColorMatrixElement = /* @__PURE__ */ (function(_Element) {
       _inherits__default["default"](FeColorMatrixElement2, _Element);
@@ -90855,10 +91331,10 @@ var require_lib5 = __commonJS({
               var g = imGet(srcData.data, x, y, width, height, 1);
               var b = imGet(srcData.data, x, y, width, height, 2);
               var a = imGet(srcData.data, x, y, width, height, 3);
-              var nr = m(matrix, 0, r) + m(matrix, 1, g) + m(matrix, 2, b) + m(matrix, 3, a) + m(matrix, 4, 1);
-              var ng = m(matrix, 5, r) + m(matrix, 6, g) + m(matrix, 7, b) + m(matrix, 8, a) + m(matrix, 9, 1);
-              var nb = m(matrix, 10, r) + m(matrix, 11, g) + m(matrix, 12, b) + m(matrix, 13, a) + m(matrix, 14, 1);
-              var na = m(matrix, 15, r) + m(matrix, 16, g) + m(matrix, 17, b) + m(matrix, 18, a) + m(matrix, 19, 1);
+              var nr = m2(matrix, 0, r) + m2(matrix, 1, g) + m2(matrix, 2, b) + m2(matrix, 3, a) + m2(matrix, 4, 1);
+              var ng = m2(matrix, 5, r) + m2(matrix, 6, g) + m2(matrix, 7, b) + m2(matrix, 8, a) + m2(matrix, 9, 1);
+              var nb = m2(matrix, 10, r) + m2(matrix, 11, g) + m2(matrix, 12, b) + m2(matrix, 13, a) + m2(matrix, 14, 1);
+              var na = m2(matrix, 15, r) + m2(matrix, 16, g) + m2(matrix, 17, b) + m2(matrix, 18, a) + m2(matrix, 19, 1);
               if (includeOpacity) {
                 nr = 0;
                 ng = 0;
@@ -91975,9 +92451,9 @@ var require_jspdf_node_min = __commonJS({
       for (e2 = 0; e2 < 64; e2 += 4) r2[e2 >> 2] = t2.charCodeAt(e2) + (t2.charCodeAt(e2 + 1) << 8) + (t2.charCodeAt(e2 + 2) << 16) + (t2.charCodeAt(e2 + 3) << 24);
       return r2;
     }
-    var m = "0123456789abcdef".split("");
+    var m2 = "0123456789abcdef".split("");
     function v(t2) {
-      for (var e2 = "", r2 = 0; r2 < 4; r2++) e2 += m[t2 >> 8 * r2 + 4 & 15] + m[t2 >> 8 * r2 & 15];
+      for (var e2 = "", r2 = 0; r2 < 4; r2++) e2 += m2[t2 >> 8 * r2 + 4 & 15] + m2[t2 >> 8 * r2 & 15];
       return e2;
     }
     function b(t2) {
@@ -92080,7 +92556,7 @@ var require_jspdf_node_min = __commonJS({
     function j(t2) {
       var e2, i2 = "string" == typeof arguments[0] ? arguments[0] : "p", o2 = arguments[1], c2 = arguments[2], u2 = arguments[3], l2 = [], h2 = 1, f2 = 16, d2 = "S", p2 = null;
       "object" == typeof (t2 = t2 || {}) && (i2 = t2.orientation, o2 = t2.unit || o2, c2 = t2.format || c2, u2 = t2.compress || t2.compressPdf || u2, null !== (p2 = t2.encryption || null) && (p2.userPassword = p2.userPassword || "", p2.ownerPassword = p2.ownerPassword || "", p2.userPermissions = p2.userPermissions || []), h2 = "number" == typeof t2.userUnit ? Math.abs(t2.userUnit) : 1, void 0 !== t2.precision && (e2 = t2.precision), void 0 !== t2.floatPrecision && (f2 = t2.floatPrecision), d2 = t2.defaultPathOperation || "S"), l2 = t2.filters || (true === u2 ? ["FlateEncode"] : l2), o2 = o2 || "mm", i2 = ("" + (i2 || "P")).toLowerCase();
-      var g2 = t2.putOnlyUsedFonts || false, m2 = {}, v2 = { internal: {}, __private__: {} };
+      var g2 = t2.putOnlyUsedFonts || false, m3 = {}, v2 = { internal: {}, __private__: {} };
       v2.__private__.PubSub = _;
       var b2 = "1.3", y2 = v2.__private__.getPdfVersion = function() {
         return b2;
@@ -92485,7 +92961,7 @@ var require_jspdf_node_min = __commonJS({
         ct2(">>"), ct2("endobj");
       }, le2 = function(t3) {
         Xt2(t3.resourcesOid, true), ct2("<<"), ct2("/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]"), (function() {
-          for (var t4 in ct2("/Font <<"), Pt2) Pt2.hasOwnProperty(t4) && (false === g2 || true === g2 && m2.hasOwnProperty(t4)) && ct2("/" + t4 + " " + Pt2[t4].objectNumber + " 0 R");
+          for (var t4 in ct2("/Font <<"), Pt2) Pt2.hasOwnProperty(t4) && (false === g2 || true === g2 && m3.hasOwnProperty(t4)) && ct2("/" + t4 + " " + Pt2[t4].objectNumber + " 0 R");
           ct2(">>");
         })(), (function() {
           if (Object.keys(It2).length > 0) {
@@ -92606,7 +93082,7 @@ var require_jspdf_node_min = __commonJS({
           }
           Et2.publish("postPutAdditionalObjects");
         })(), t3 = [], (function() {
-          for (var t4 in Pt2) Pt2.hasOwnProperty(t4) && (false === g2 || true === g2 && m2.hasOwnProperty(t4)) && ae2(Pt2[t4]);
+          for (var t4 in Pt2) Pt2.hasOwnProperty(t4) && (false === g2 || true === g2 && m3.hasOwnProperty(t4)) && ae2(Pt2[t4]);
         })(), (function() {
           var t4;
           for (t4 in Ct2) Ct2.hasOwnProperty(t4) && ue2(Ct2[t4]);
@@ -92641,7 +93117,7 @@ var require_jspdf_node_min = __commonJS({
             var n4 = "", i3 = Se();
             try {
               n4 = a(i3);
-            } catch (m3) {
+            } catch (m4) {
               n4 = a(unescape(encodeURIComponent(i3)));
             }
             return "data:application/pdf;filename=" + e3.filename + ";base64," + n4;
@@ -92905,7 +93381,7 @@ var require_jspdf_node_min = __commonJS({
         }
         t3 = 0 === at3 ? t3.join(" Tj\nT* ") : t3.join(" Tj\n"), t3 += " Tj\n";
         var lt3 = "BT\n/";
-        return lt3 += Lt2 + " " + ft2 + " Tf\n", lt3 += q2(ft2 * y3) + " TL\n", lt3 += ar + "\n", lt3 += b3, lt3 += t3, ct2(lt3 += "ET"), m2[Lt2] = true, p3;
+        return lt3 += Lt2 + " " + ft2 + " Tf\n", lt3 += q2(ft2 * y3) + " TL\n", lt3 += ar + "\n", lt3 += b3, lt3 += t3, ct2(lt3 += "ET"), m3[Lt2] = true, p3;
       };
       var Oe = v2.__private__.clip = v2.clip = function(t3) {
         return ct2("evenodd" === t3 ? "W*" : "W"), this;
@@ -93000,9 +93476,9 @@ var require_jspdf_node_min = __commonJS({
         if (isNaN(t3) || isNaN(e3) || isNaN(r2) || isNaN(n4) || !Be(i3)) throw new Error("Invalid arguments passed to jsPDF.line");
         return k2 === L2 ? this.lines([[r2 - t3, n4 - e3]], t3, e3, [1, 1], i3 || "S") : this.lines([[r2 - t3, n4 - e3]], t3, e3, [1, 1]).stroke();
       }, v2.__private__.lines = v2.lines = function(t3, e3, r2, n4, i3, a2) {
-        var o3, s6, c3, u3, l3, h3, f3, d3, p3, g3, m3, v3;
+        var o3, s6, c3, u3, l3, h3, f3, d3, p3, g3, m4, v3;
         if ("number" == typeof t3 && (v3 = r2, r2 = e3, e3 = t3, t3 = v3), n4 = n4 || [1, 1], a2 = a2 || false, isNaN(e3) || isNaN(r2) || !Array.isArray(t3) || !Array.isArray(n4) || !Be(i3) || "boolean" != typeof a2) throw new Error("Invalid arguments passed to jsPDF.lines");
-        for (Ue(e3, r2), o3 = n4[0], s6 = n4[1], u3 = t3.length, g3 = e3, m3 = r2, c3 = 0; c3 < u3; c3++) 2 === (l3 = t3[c3]).length ? (g3 = l3[0] * o3 + g3, m3 = l3[1] * s6 + m3, He(g3, m3)) : (h3 = l3[0] * o3 + g3, f3 = l3[1] * s6 + m3, d3 = l3[2] * o3 + g3, p3 = l3[3] * s6 + m3, g3 = l3[4] * o3 + g3, m3 = l3[5] * s6 + m3, We(h3, f3, d3, p3, g3, m3));
+        for (Ue(e3, r2), o3 = n4[0], s6 = n4[1], u3 = t3.length, g3 = e3, m4 = r2, c3 = 0; c3 < u3; c3++) 2 === (l3 = t3[c3]).length ? (g3 = l3[0] * o3 + g3, m4 = l3[1] * s6 + m4, He(g3, m4)) : (h3 = l3[0] * o3 + g3, f3 = l3[1] * s6 + m4, d3 = l3[2] * o3 + g3, p3 = l3[3] * s6 + m4, g3 = l3[4] * o3 + g3, m4 = l3[5] * s6 + m4, We(h3, f3, d3, p3, g3, m4));
         return a2 && Me(), Re(i3), this;
       }, v2.path = function(t3) {
         for (var e3 = 0; e3 < t3.length; e3++) {
@@ -93271,7 +93747,7 @@ var require_jspdf_node_min = __commonJS({
       }, enumerable: true, configurable: true }), function(t3) {
         for (var e3 = 0, r2 = ht2.length; e3 < r2; e3++) {
           var n4 = fe2.call(this, t3[e3][0], t3[e3][1], t3[e3][2], ht2[e3][3], true);
-          false === g2 && (m2[n4] = true);
+          false === g2 && (m3[n4] = true);
           var i3 = t3[e3][0].split("-");
           he2({ id: n4, fontName: i3[0], fontStyle: i3[1] || "" });
         }
@@ -93385,7 +93861,7 @@ var require_jspdf_node_min = __commonJS({
       a2++;
       t: for (; a2 > 0; ) {
         e2 = "", a2--;
-        var u2, l2, h2 = K("3", t2, a2).height, f2 = t2.multiline ? o2 - a2 : (o2 - h2) / 2, d2 = f2 += 2, p2 = 0, g2 = 0, m2 = 0;
+        var u2, l2, h2 = K("3", t2, a2).height, f2 = t2.multiline ? o2 - a2 : (o2 - h2) / 2, d2 = f2 += 2, p2 = 0, g2 = 0, m3 = 0;
         if (a2 <= 0) {
           e2 = "(...) Tj\n", e2 += "% Width of Text: " + K(e2, t2, a2 = 12).width + ", FieldWidth:" + s6 + "\n";
           break;
@@ -93393,14 +93869,14 @@ var require_jspdf_node_min = __commonJS({
         var v2 = "", b2 = 0;
         e: for (var y2 = 0; y2 < i2.length; y2++) if (i2.hasOwnProperty(y2)) {
           let r3 = false;
-          if (1 !== i2[y2].length && m2 !== i2[y2].length - 1) {
+          if (1 !== i2[y2].length && m3 !== i2[y2].length - 1) {
             if ((h2 + 2) * (b2 + 2) + 2 > o2) continue t;
-            v2 += i2[y2][m2], r3 = true, g2 = y2, y2--;
+            v2 += i2[y2][m3], r3 = true, g2 = y2, y2--;
           } else {
-            v2 = " " == (v2 += i2[y2][m2] + " ").substr(v2.length - 1) ? v2.substr(0, v2.length - 1) : v2;
+            v2 = " " == (v2 += i2[y2][m3] + " ").substr(v2.length - 1) ? v2.substr(0, v2.length - 1) : v2;
             var w2 = parseInt(y2), N2 = c2(w2, v2, a2), L2 = y2 >= i2.length - 1;
             if (N2 && !L2) {
-              v2 += " ", m2 = 0;
+              v2 += " ", m3 = 0;
               continue;
             }
             if (N2 || L2) {
@@ -93416,7 +93892,7 @@ var require_jspdf_node_min = __commonJS({
             var S3 = i2[A3];
             if (t2.multiline) {
               if (A3 === g2) {
-                x2 += S3[m2] + " ", m2 = (m2 + 1) % S3.length;
+                x2 += S3[m3] + " ", m3 = (m3 + 1) % S3.length;
                 continue;
               }
               if (A3 === p2) {
@@ -94194,10 +94670,10 @@ var require_jspdf_node_min = __commonJS({
         if (r3) {
           for (var n5 in r3) if (t3 === r3[n5].alias) return r3[n5];
         }
-      }, m2 = function(t3, e3, r3) {
+      }, m3 = function(t3, e3, r3) {
         return t3 || e3 || (t3 = -96, e3 = -96), t3 < 0 && (t3 = -1 * r3.width * 72 / t3 / this.internal.scaleFactor), e3 < 0 && (e3 = -1 * r3.height * 72 / e3 / this.internal.scaleFactor), 0 === t3 && (t3 = e3 * r3.width / r3.height), 0 === e3 && (e3 = t3 * r3.height / r3.width), [t3, e3];
       }, v2 = function(t3, e3, r3, n5, i2, a3) {
-        var o3 = m2.call(this, r3, n5, i2), s7 = this.internal.getCoordinateString, c3 = this.internal.getVerticalCoordinateString, u3 = l2.call(this);
+        var o3 = m3.call(this, r3, n5, i2), s7 = this.internal.getCoordinateString, c3 = this.internal.getVerticalCoordinateString, u3 = l2.call(this);
         if (r3 = o3[0], n5 = o3[1], u3[i2.index] = i2, a3) {
           a3 *= Math.PI / 180;
           var h3 = Math.cos(a3), f3 = Math.sin(a3), d3 = function(t4) {
@@ -94312,8 +94788,8 @@ var require_jspdf_node_min = __commonJS({
                 this.internal.write(" " + r2.object.objId + " 0 R ");
                 break;
               case "text":
-                var p2 = this.internal.newAdditionalObject(), g2 = this.internal.newAdditionalObject(), m2 = this.internal.getEncryptor(p2.objId), v2 = r2.title || "Note";
-                i2 = "<</Type /Annot /Subtype /Text " + (n4 = "/Rect [" + a2(r2.bounds.x) + " " + o2(r2.bounds.y + r2.bounds.h) + " " + a2(r2.bounds.x + r2.bounds.w) + " " + o2(r2.bounds.y) + "] ") + "/Contents (" + f2(m2(r2.contents)) + ")", i2 += " /Popup " + g2.objId + " 0 R", i2 += " /P " + s6.objId + " 0 R", i2 += " /T (" + f2(m2(v2)) + ") >>", p2.content = i2;
+                var p2 = this.internal.newAdditionalObject(), g2 = this.internal.newAdditionalObject(), m3 = this.internal.getEncryptor(p2.objId), v2 = r2.title || "Note";
+                i2 = "<</Type /Annot /Subtype /Text " + (n4 = "/Rect [" + a2(r2.bounds.x) + " " + o2(r2.bounds.y + r2.bounds.h) + " " + a2(r2.bounds.x + r2.bounds.w) + " " + o2(r2.bounds.y) + "] ") + "/Contents (" + f2(m3(r2.contents)) + ")", i2 += " /Popup " + g2.objId + " 0 R", i2 += " /P " + s6.objId + " 0 R", i2 += " /T (" + f2(m3(v2)) + ") >>", p2.content = i2;
                 var b2 = p2.objId + " 0 R";
                 i2 = "<</Type /Annot /Subtype /Popup " + (n4 = "/Rect [" + a2(r2.bounds.x + 30) + " " + o2(r2.bounds.y + r2.bounds.h) + " " + a2(r2.bounds.x + r2.bounds.w + 30) + " " + o2(r2.bounds.y) + "] ") + " /Parent " + b2, r2.open && (i2 += " /Open true"), i2 += " >>", g2.content = i2, this.internal.write(p2.objId, "0 R", g2.objId, "0 R");
                 break;
@@ -94598,29 +95074,29 @@ var require_jspdf_node_min = __commonJS({
       };
       t2.table = function(t3, r3, c2, u2, l2) {
         if (n4.call(this), !c2) throw new Error("No data for PDF table.");
-        var h2, f2, d2, p2, g2 = [], m2 = [], v2 = [], b2 = {}, y2 = {}, w2 = [], N2 = [], L2 = (l2 = l2 || {}).autoSize || false, x2 = false !== l2.printHeaders, A3 = l2.css && void 0 !== l2.css["font-size"] ? 16 * l2.css["font-size"] : l2.fontSize || 12, S3 = l2.margins || Object.assign({ width: this.getPageWidth() }, e2), _2 = "number" == typeof l2.padding ? l2.padding : 3, P2 = l2.headerBackgroundColor || "#c8c8c8", k2 = l2.headerTextColor || "#000";
-        if (i2.call(this), this.internal.__cell__.printHeaders = x2, this.internal.__cell__.margins = S3, this.internal.__cell__.table_font_size = A3, this.internal.__cell__.padding = _2, this.internal.__cell__.headerBackgroundColor = P2, this.internal.__cell__.headerTextColor = k2, this.setFontSize(A3), null == u2) m2 = g2 = Object.keys(c2[0]), v2 = g2.map(function() {
+        var h2, f2, d2, p2, g2 = [], m3 = [], v2 = [], b2 = {}, y2 = {}, w2 = [], N2 = [], L2 = (l2 = l2 || {}).autoSize || false, x2 = false !== l2.printHeaders, A3 = l2.css && void 0 !== l2.css["font-size"] ? 16 * l2.css["font-size"] : l2.fontSize || 12, S3 = l2.margins || Object.assign({ width: this.getPageWidth() }, e2), _2 = "number" == typeof l2.padding ? l2.padding : 3, P2 = l2.headerBackgroundColor || "#c8c8c8", k2 = l2.headerTextColor || "#000";
+        if (i2.call(this), this.internal.__cell__.printHeaders = x2, this.internal.__cell__.margins = S3, this.internal.__cell__.table_font_size = A3, this.internal.__cell__.padding = _2, this.internal.__cell__.headerBackgroundColor = P2, this.internal.__cell__.headerTextColor = k2, this.setFontSize(A3), null == u2) m3 = g2 = Object.keys(c2[0]), v2 = g2.map(function() {
           return "left";
         });
         else if (Array.isArray(u2) && "object" == typeof u2[0]) for (g2 = u2.map(function(t4) {
           return t4.name;
-        }), m2 = u2.map(function(t4) {
+        }), m3 = u2.map(function(t4) {
           return t4.prompt || t4.name || "";
         }), v2 = u2.map(function(t4) {
           return t4.align || "left";
         }), h2 = 0; h2 < u2.length; h2 += 1) y2[u2[h2].name] = 0.7499990551181103 * u2[h2].width;
-        else Array.isArray(u2) && "string" == typeof u2[0] && (m2 = g2 = u2, v2 = g2.map(function() {
+        else Array.isArray(u2) && "string" == typeof u2[0] && (m3 = g2 = u2, v2 = g2.map(function() {
           return "left";
         }));
         if (L2 || Array.isArray(u2) && "string" == typeof u2[0]) for (h2 = 0; h2 < g2.length; h2 += 1) {
           for (b2[p2 = g2[h2]] = c2.map(function(t4) {
             return t4[p2];
-          }), this.setFont(void 0, "bold"), w2.push(this.getTextDimensions(m2[h2], { fontSize: this.internal.__cell__.table_font_size, scaleFactor: this.internal.scaleFactor }).w), f2 = b2[p2], this.setFont(void 0, "normal"), d2 = 0; d2 < f2.length; d2 += 1) w2.push(this.getTextDimensions(f2[d2], { fontSize: this.internal.__cell__.table_font_size, scaleFactor: this.internal.scaleFactor }).w);
+          }), this.setFont(void 0, "bold"), w2.push(this.getTextDimensions(m3[h2], { fontSize: this.internal.__cell__.table_font_size, scaleFactor: this.internal.scaleFactor }).w), f2 = b2[p2], this.setFont(void 0, "normal"), d2 = 0; d2 < f2.length; d2 += 1) w2.push(this.getTextDimensions(f2[d2], { fontSize: this.internal.__cell__.table_font_size, scaleFactor: this.internal.scaleFactor }).w);
           y2[p2] = Math.max.apply(null, w2) + _2 + _2, w2 = [];
         }
         if (x2) {
           var F2 = {};
-          for (h2 = 0; h2 < g2.length; h2 += 1) F2[g2[h2]] = {}, F2[g2[h2]].text = m2[h2], F2[g2[h2]].align = v2[h2];
+          for (h2 = 0; h2 < g2.length; h2 += 1) F2[g2[h2]] = {}, F2[g2[h2]].text = m3[h2], F2[g2[h2]].align = v2[h2];
           var I2 = s6.call(this, F2, y2);
           N2 = g2.map(function(e3) {
             return new a2(t3, r3, y2[e3], I2, F2[e3].text, void 0, F2[e3].align);
@@ -94851,7 +95327,7 @@ var require_jspdf_node_min = __commonJS({
           }
           break;
         case 44:
-          var m2 = t2[e2++] | t2[e2++] << 8, v2 = t2[e2++] | t2[e2++] << 8, b2 = t2[e2++] | t2[e2++] << 8, y2 = t2[e2++] | t2[e2++] << 8, w2 = t2[e2++], N2 = w2 >> 6 & 1, L2 = 1 << 1 + (7 & w2), x2 = s6, A3 = c2, S3 = false;
+          var m3 = t2[e2++] | t2[e2++] << 8, v2 = t2[e2++] | t2[e2++] << 8, b2 = t2[e2++] | t2[e2++] << 8, y2 = t2[e2++] | t2[e2++] << 8, w2 = t2[e2++], N2 = w2 >> 6 & 1, L2 = 1 << 1 + (7 & w2), x2 = s6, A3 = c2, S3 = false;
           w2 >> 7 && (S3 = true, x2 = e2, A3 = L2, e2 += 3 * L2);
           var _2 = e2;
           for (e2++; ; ) {
@@ -94860,7 +95336,7 @@ var require_jspdf_node_min = __commonJS({
             if (0 === P2) break;
             e2 += P2;
           }
-          l2.push({ x: m2, y: v2, width: b2, height: y2, has_local_palette: S3, palette_offset: x2, palette_size: A3, data_offset: _2, data_length: e2 - _2, transparent_index: f2, interlaced: !!N2, delay: h2, disposal: d2 });
+          l2.push({ x: m3, y: v2, width: b2, height: y2, has_local_palette: S3, palette_offset: x2, palette_size: A3, data_offset: _2, data_length: e2 - _2, transparent_index: f2, interlaced: !!N2, delay: h2, disposal: d2 });
           break;
         case 59:
           u2 = false;
@@ -94882,9 +95358,9 @@ var require_jspdf_node_min = __commonJS({
         null === c3 && (c3 = 256);
         var u3 = i3.width, l3 = r2 - u3, h3 = u3, f3 = 4 * (i3.y * r2 + i3.x), d3 = 4 * ((i3.y + i3.height) * r2 + i3.x), p3 = f3, g3 = 4 * l3;
         true === i3.interlaced && (g3 += 4 * r2 * 7);
-        for (var m3 = 8, v3 = 0, b3 = o3.length; v3 < b3; ++v3) {
+        for (var m4 = 8, v3 = 0, b3 = o3.length; v3 < b3; ++v3) {
           var y3 = o3[v3];
-          if (0 === h3 && (h3 = u3, (p3 += g3) >= d3 && (g3 = 4 * l3 + 4 * r2 * (m3 - 1), p3 = f3 + (u3 + l3) * (m3 << 1), m3 >>= 1)), y3 === c3) p3 += 4;
+          if (0 === h3 && (h3 = u3, (p3 += g3) >= d3 && (g3 = 4 * l3 + 4 * r2 * (m4 - 1), p3 = f3 + (u3 + l3) * (m4 << 1), m4 >>= 1)), y3 === c3) p3 += 4;
           else {
             var w3 = t2[s7 + 3 * y3], N3 = t2[s7 + 3 * y3 + 1], L3 = t2[s7 + 3 * y3 + 2];
             n5[p3++] = L3, n5[p3++] = N3, n5[p3++] = w3, n5[p3++] = 255;
@@ -94898,9 +95374,9 @@ var require_jspdf_node_min = __commonJS({
         null === c3 && (c3 = 256);
         var u3 = i3.width, l3 = r2 - u3, h3 = u3, f3 = 4 * (i3.y * r2 + i3.x), d3 = 4 * ((i3.y + i3.height) * r2 + i3.x), p3 = f3, g3 = 4 * l3;
         true === i3.interlaced && (g3 += 4 * r2 * 7);
-        for (var m3 = 8, v3 = 0, b3 = o3.length; v3 < b3; ++v3) {
+        for (var m4 = 8, v3 = 0, b3 = o3.length; v3 < b3; ++v3) {
           var y3 = o3[v3];
-          if (0 === h3 && (h3 = u3, (p3 += g3) >= d3 && (g3 = 4 * l3 + 4 * r2 * (m3 - 1), p3 = f3 + (u3 + l3) * (m3 << 1), m3 >>= 1)), y3 === c3) p3 += 4;
+          if (0 === h3 && (h3 = u3, (p3 += g3) >= d3 && (g3 = 4 * l3 + 4 * r2 * (m4 - 1), p3 = f3 + (u3 + l3) * (m4 << 1), m4 >>= 1)), y3 === c3) p3 += 4;
           else {
             var w3 = t2[s7 + 3 * y3], N3 = t2[s7 + 3 * y3 + 1], L3 = t2[s7 + 3 * y3 + 2];
             n5[p3++] = w3, n5[p3++] = N3, n5[p3++] = L3, n5[p3++] = 255;
@@ -94910,25 +95386,25 @@ var require_jspdf_node_min = __commonJS({
       };
     }
     function te(t2, e2, r2, n4) {
-      for (var i2 = t2[e2++], a2 = 1 << i2, o2 = a2 + 1, c2 = o2 + 1, u2 = i2 + 1, l2 = (1 << u2) - 1, h2 = 0, f2 = 0, d2 = 0, p2 = t2[e2++], g2 = new Int32Array(4096), m2 = null; ; ) {
+      for (var i2 = t2[e2++], a2 = 1 << i2, o2 = a2 + 1, c2 = o2 + 1, u2 = i2 + 1, l2 = (1 << u2) - 1, h2 = 0, f2 = 0, d2 = 0, p2 = t2[e2++], g2 = new Int32Array(4096), m3 = null; ; ) {
         for (; h2 < 16 && 0 !== p2; ) f2 |= t2[e2++] << h2, h2 += 8, 1 === p2 ? p2 = t2[e2++] : --p2;
         if (h2 < u2) break;
         var v2 = f2 & l2;
         if (f2 >>= u2, h2 -= u2, v2 !== a2) {
           if (v2 === o2) break;
-          for (var b2 = v2 < c2 ? v2 : m2, y2 = 0, w2 = b2; w2 > a2; ) w2 = g2[w2] >> 8, ++y2;
+          for (var b2 = v2 < c2 ? v2 : m3, y2 = 0, w2 = b2; w2 > a2; ) w2 = g2[w2] >> 8, ++y2;
           var N2 = w2;
           if (d2 + y2 + (b2 !== v2 ? 1 : 0) > n4) return void s5.log("Warning, gif stream longer than expected.");
           r2[d2++] = N2;
           var L2 = d2 += y2;
           for (b2 !== v2 && (r2[d2++] = N2), w2 = b2; y2--; ) w2 = g2[w2], r2[--L2] = 255 & w2, w2 >>= 8;
-          null !== m2 && c2 < 4096 && (g2[c2++] = m2 << 8 | N2, c2 >= l2 + 1 && u2 < 12 && (++u2, l2 = l2 << 1 | 1)), m2 = v2;
-        } else c2 = o2 + 1, l2 = (1 << (u2 = i2 + 1)) - 1, m2 = null;
+          null !== m3 && c2 < 4096 && (g2[c2++] = m3 << 8 | N2, c2 >= l2 + 1 && u2 < 12 && (++u2, l2 = l2 << 1 | 1)), m3 = v2;
+        } else c2 = o2 + 1, l2 = (1 << (u2 = i2 + 1)) - 1, m3 = null;
       }
       return d2 !== n4 && s5.log("Warning, gif stream shorter than expected."), r2;
     }
     function ee(t2) {
-      var e2, r2, n4, i2, a2, o2 = Math.floor, s6 = new Array(64), c2 = new Array(64), u2 = new Array(64), l2 = new Array(64), h2 = new Array(65535), f2 = new Array(65535), d2 = new Array(64), p2 = new Array(64), g2 = [], m2 = 0, v2 = 7, b2 = new Array(64), y2 = new Array(64), w2 = new Array(64), N2 = new Array(256), L2 = new Array(2048), x2 = [0, 1, 5, 6, 14, 15, 27, 28, 2, 4, 7, 13, 16, 26, 29, 42, 3, 8, 12, 17, 25, 30, 41, 43, 9, 11, 18, 24, 31, 40, 44, 53, 10, 19, 23, 32, 39, 45, 52, 54, 20, 22, 33, 38, 46, 51, 55, 60, 21, 34, 37, 47, 50, 56, 59, 61, 35, 36, 48, 49, 57, 58, 62, 63], A3 = [0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], S3 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], _2 = [0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125], P2 = [1, 2, 3, 0, 4, 17, 5, 18, 33, 49, 65, 6, 19, 81, 97, 7, 34, 113, 20, 50, 129, 145, 161, 8, 35, 66, 177, 193, 21, 82, 209, 240, 36, 51, 98, 114, 130, 9, 10, 22, 23, 24, 25, 26, 37, 38, 39, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250], k2 = [0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], F2 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], I2 = [0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 119], j2 = [0, 1, 2, 3, 17, 4, 5, 33, 49, 6, 18, 65, 81, 7, 97, 113, 19, 34, 50, 129, 8, 20, 66, 145, 161, 177, 193, 9, 35, 51, 82, 240, 21, 98, 114, 209, 10, 22, 36, 52, 225, 37, 241, 23, 24, 25, 26, 38, 39, 40, 41, 42, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 226, 227, 228, 229, 230, 231, 232, 233, 234, 242, 243, 244, 245, 246, 247, 248, 249, 250];
+      var e2, r2, n4, i2, a2, o2 = Math.floor, s6 = new Array(64), c2 = new Array(64), u2 = new Array(64), l2 = new Array(64), h2 = new Array(65535), f2 = new Array(65535), d2 = new Array(64), p2 = new Array(64), g2 = [], m3 = 0, v2 = 7, b2 = new Array(64), y2 = new Array(64), w2 = new Array(64), N2 = new Array(256), L2 = new Array(2048), x2 = [0, 1, 5, 6, 14, 15, 27, 28, 2, 4, 7, 13, 16, 26, 29, 42, 3, 8, 12, 17, 25, 30, 41, 43, 9, 11, 18, 24, 31, 40, 44, 53, 10, 19, 23, 32, 39, 45, 52, 54, 20, 22, 33, 38, 46, 51, 55, 60, 21, 34, 37, 47, 50, 56, 59, 61, 35, 36, 48, 49, 57, 58, 62, 63], A3 = [0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], S3 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], _2 = [0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125], P2 = [1, 2, 3, 0, 4, 17, 5, 18, 33, 49, 65, 6, 19, 81, 97, 7, 34, 113, 20, 50, 129, 145, 161, 8, 35, 66, 177, 193, 21, 82, 209, 240, 36, 51, 98, 114, 130, 9, 10, 22, 23, 24, 25, 26, 37, 38, 39, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250], k2 = [0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], F2 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], I2 = [0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 119], j2 = [0, 1, 2, 3, 17, 4, 5, 33, 49, 6, 18, 65, 81, 7, 97, 113, 19, 34, 50, 129, 8, 20, 66, 145, 161, 177, 193, 9, 35, 51, 82, 240, 21, 98, 114, 209, 10, 22, 36, 52, 225, 37, 241, 23, 24, 25, 26, 38, 39, 40, 41, 42, 53, 54, 55, 56, 57, 58, 67, 68, 69, 70, 71, 72, 73, 74, 83, 84, 85, 86, 87, 88, 89, 90, 99, 100, 101, 102, 103, 104, 105, 106, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131, 132, 133, 134, 135, 136, 137, 138, 146, 147, 148, 149, 150, 151, 152, 153, 154, 162, 163, 164, 165, 166, 167, 168, 169, 170, 178, 179, 180, 181, 182, 183, 184, 185, 186, 194, 195, 196, 197, 198, 199, 200, 201, 202, 210, 211, 212, 213, 214, 215, 216, 217, 218, 226, 227, 228, 229, 230, 231, 232, 233, 234, 242, 243, 244, 245, 246, 247, 248, 249, 250];
       function C6(t3, e3) {
         for (var r3 = 0, n5 = 0, i3 = new Array(), a3 = 1; a3 <= 16; a3++) {
           for (var o3 = 1; o3 <= t3[a3]; o3++) i3[e3[n5]] = [], i3[e3[n5]][0] = r3, i3[e3[n5]][1] = a3, n5++, r3++;
@@ -94937,7 +95413,7 @@ var require_jspdf_node_min = __commonJS({
         return i3;
       }
       function O2(t3) {
-        for (var e3 = t3[0], r3 = t3[1] - 1; r3 >= 0; ) e3 & 1 << r3 && (m2 |= 1 << v2), r3--, --v2 < 0 && (255 == m2 ? (B2(255), B2(0)) : B2(m2), v2 = 7, m2 = 0);
+        for (var e3 = t3[0], r3 = t3[1] - 1; r3 >= 0; ) e3 & 1 << r3 && (m3 |= 1 << v2), r3--, --v2 < 0 && (255 == m3 ? (B2(255), B2(0)) : B2(m3), v2 = 7, m3 = 0);
       }
       function B2(t3) {
         g2.push(t3);
@@ -94950,7 +95426,7 @@ var require_jspdf_node_min = __commonJS({
           var r4, n6, i4, a4, o4, s8, c4, u4, l4, h3, f3 = 0;
           for (l4 = 0; l4 < 8; ++l4) {
             r4 = t4[f3], n6 = t4[f3 + 1], i4 = t4[f3 + 2], a4 = t4[f3 + 3], o4 = t4[f3 + 4], s8 = t4[f3 + 5], c4 = t4[f3 + 6];
-            var p3 = r4 + (u4 = t4[f3 + 7]), g4 = r4 - u4, m4 = n6 + c4, v4 = n6 - c4, b4 = i4 + s8, y4 = i4 - s8, w4 = a4 + o4, N3 = a4 - o4, L3 = p3 + w4, x3 = p3 - w4, A4 = m4 + b4, S4 = m4 - b4;
+            var p3 = r4 + (u4 = t4[f3 + 7]), g4 = r4 - u4, m5 = n6 + c4, v4 = n6 - c4, b4 = i4 + s8, y4 = i4 - s8, w4 = a4 + o4, N3 = a4 - o4, L3 = p3 + w4, x3 = p3 - w4, A4 = m5 + b4, S4 = m5 - b4;
             t4[f3] = L3 + A4, t4[f3 + 4] = L3 - A4;
             var _3 = 0.707106781 * (S4 + x3);
             t4[f3 + 2] = x3 + _3, t4[f3 + 6] = x3 - _3;
@@ -94973,12 +95449,12 @@ var require_jspdf_node_min = __commonJS({
         r3 = p2[0], 0 == l3 ? O2(n5[0]) : (O2(n5[f2[a3 = 32767 + l3]]), O2(h2[a3]));
         for (var g3 = 63; g3 > 0 && 0 == p2[g3]; ) g3--;
         if (0 == g3) return O2(o3), r3;
-        for (var m3, v3 = 1; v3 <= g3; ) {
+        for (var m4, v3 = 1; v3 <= g3; ) {
           for (var b3 = v3; 0 == p2[v3] && v3 <= g3; ) ++v3;
           var y3 = v3 - b3;
           if (y3 >= 16) {
-            m3 = y3 >> 4;
-            for (var w3 = 1; w3 <= m3; ++w3) O2(s7);
+            m4 = y3 >> 4;
+            for (var w3 = 1; w3 <= m4; ++w3) O2(s7);
             y3 &= 15;
           }
           a3 = 32767 + p2[v3], O2(i3[(y3 << 4) + f2[a3]]), O2(h2[a3]), v3++;
@@ -94999,7 +95475,7 @@ var require_jspdf_node_min = __commonJS({
         })(t3 < 50 ? Math.floor(5e3 / t3) : Math.floor(200 - 2 * t3)), a2 = t3);
       }
       this.encode = function(t3, a3) {
-        a3 && E2(a3), g2 = new Array(), m2 = 0, v2 = 7, q2(65496), q2(65504), q2(16), B2(74), B2(70), B2(73), B2(70), B2(0), B2(1), B2(1), B2(0), q2(1), q2(1), B2(0), B2(0), (function() {
+        a3 && E2(a3), g2 = new Array(), m3 = 0, v2 = 7, q2(65496), q2(65504), q2(16), B2(74), B2(70), B2(73), B2(70), B2(0), B2(1), B2(1), B2(0), q2(1), q2(1), B2(0), B2(0), (function() {
           q2(65499), q2(132), B2(0);
           for (var t4 = 0; t4 < 64; t4++) B2(s6[t4]);
           B2(1);
@@ -95021,7 +95497,7 @@ var require_jspdf_node_min = __commonJS({
           for (var s7 = 0; s7 <= 161; s7++) B2(j2[s7]);
         })(), q2(65498), q2(12), B2(3), B2(1), B2(0), B2(2), B2(17), B2(3), B2(17), B2(0), B2(63), B2(0);
         var o3 = 0, h3 = 0, f3 = 0;
-        m2 = 0, v2 = 7, this.encode.displayName = "_encode_";
+        m3 = 0, v2 = 7, this.encode.displayName = "_encode_";
         for (var d3, p3, N3, x3, C7, R4, D2, T2, z2, U2 = t3.data, H2 = t3.width, W2 = t3.height, V2 = 4 * H2, G2 = 0; G2 < W2; ) {
           for (d3 = 0; d3 < V2; ) {
             for (C7 = V2 * G2 + d3, D2 = -1, T2 = 0, z2 = 0; z2 < 64; z2++) R4 = C7 + (T2 = z2 >> 3) * V2 + (D2 = 4 * (7 & z2)), G2 + T2 >= W2 && (R4 -= V2 * (G2 + 1 + T2 - W2)), d3 + D2 >= V2 && (R4 -= d3 + D2 - V2 + 4), p3 = U2[R4++], N3 = U2[R4++], x3 = U2[R4++], b2[z2] = (L2[p3] + L2[N3 + 256 | 0] + L2[x3 + 512 | 0] >> 16) - 128, y2[z2] = (L2[p3 + 768 | 0] + L2[N3 + 1024 | 0] + L2[x3 + 1280 | 0] >> 16) - 128, w2[z2] = (L2[p3 + 1280 | 0] + L2[N3 + 1536 | 0] + L2[x3 + 1792 | 0] >> 16) - 128;
@@ -95093,18 +95569,18 @@ var require_jspdf_node_min = __commonJS({
           if (e2(2328 >= o3), 512 >= o3) var s7 = a2(512);
           else if (null == (s7 = a2(o3))) return 0;
           return (function(t5, r4, n6, i4, o4, s8) {
-            var l4, f4, d4 = r4, p4 = 1 << n6, g4 = a2(16), m4 = a2(16);
+            var l4, f4, d4 = r4, p4 = 1 << n6, g4 = a2(16), m5 = a2(16);
             for (e2(0 != o4), e2(null != i4), e2(null != t5), e2(0 < n6), f4 = 0; f4 < o4; ++f4) {
               if (15 < i4[f4]) return 0;
               ++g4[i4[f4]];
             }
             if (g4[0] == o4) return 0;
-            for (m4[1] = 0, l4 = 1; 15 > l4; ++l4) {
+            for (m5[1] = 0, l4 = 1; 15 > l4; ++l4) {
               if (g4[l4] > 1 << l4) return 0;
-              m4[l4 + 1] = m4[l4] + g4[l4];
+              m5[l4 + 1] = m5[l4] + g4[l4];
             }
-            for (f4 = 0; f4 < o4; ++f4) l4 = i4[f4], 0 < i4[f4] && (s8[m4[l4]++] = f4);
-            if (1 == m4[15]) return (i4 = new h3()).g = 0, i4.value = s8[0], u3(t5, d4, 1, p4, i4), p4;
+            for (f4 = 0; f4 < o4; ++f4) l4 = i4[f4], 0 < i4[f4] && (s8[m5[l4]++] = f4);
+            if (1 == m5[15]) return (i4 = new h3()).g = 0, i4.value = s8[0], u3(t5, d4, 1, p4, i4), p4;
             var v4, b4 = -1, y4 = p4 - 1, w4 = 0, N4 = 1, L4 = 1, x4 = 1 << n6;
             for (f4 = 0, l4 = 1, o4 = 2; l4 <= n6; ++l4, o4 <<= 1) {
               if (N4 += L4 <<= 1, 0 > (L4 -= g4[l4])) return 0;
@@ -95120,7 +95596,7 @@ var require_jspdf_node_min = __commonJS({
                 i4.g = l4 - n6, i4.value = s8[f4++], u3(t5, d4 + (w4 >> n6), o4, x4, i4), w4 = c3(w4, l4);
               }
             }
-            return N4 != 2 * m4[15] - 1 ? 0 : p4;
+            return N4 != 2 * m5[15] - 1 ? 0 : p4;
           })(t4, r3, n5, i3, o3, s7);
         }
         function h3() {
@@ -95139,7 +95615,7 @@ var require_jspdf_node_min = __commonJS({
           for (var r3 = 0; 0 < e3--; ) r3 |= k2(t4, 128) << e3;
           return r3;
         }
-        function m3(t4, e3) {
+        function m4(t4, e3) {
           var r3 = g3(t4, e3);
           return P2(t4) ? -r3 : r3;
         }
@@ -95273,8 +95749,8 @@ var require_jspdf_node_min = __commonJS({
           }, t3[e3] = function(e4, r4, o3, s7, c4, u4, l4) {
             var h4 = 8 >> e4.b, f4 = e4.Ea, d4 = e4.K[0], p4 = e4.w;
             if (8 > h4) for (e4 = (1 << e4.b) - 1, p4 = (1 << h4) - 1; r4 < o3; ++r4) {
-              var g4, m4 = 0;
-              for (g4 = 0; g4 < f4; ++g4) g4 & e4 || (m4 = i3(s7[c4++])), u4[l4++] = a3(d4[m4 & p4]), m4 >>= h4;
+              var g4, m5 = 0;
+              for (g4 = 0; g4 < f4; ++g4) g4 & e4 || (m5 = i3(s7[c4++])), u4[l4++] = a3(d4[m5 & p4]), m5 >>= h4;
             }
             else t3["VP8LMapColor" + n5](s7, c4, d4, p4, u4, l4, r4, o3, f4);
           };
@@ -95338,8 +95814,8 @@ var require_jspdf_node_min = __commonJS({
           return alert("todo:WebPSamplerProcessPlane"), t4.T;
         }
         function lt2(t4, e3) {
-          var r3 = t4.T, i3 = e3.ba.f.RGBA, a3 = i3.eb, o3 = i3.fb + t4.ka * i3.A, s7 = mi[e3.ba.S], c4 = t4.y, u4 = t4.O, l4 = t4.f, h4 = t4.N, f4 = t4.ea, d4 = t4.W, p4 = e3.cc, g4 = e3.dc, m4 = e3.Mc, v4 = e3.Nc, b4 = t4.ka, y4 = t4.ka + t4.T, w4 = t4.U, N4 = w4 + 1 >> 1;
-          for (0 == b4 ? s7(c4, u4, null, null, l4, h4, f4, d4, l4, h4, f4, d4, a3, o3, null, null, w4) : (s7(e3.ec, e3.fc, c4, u4, p4, g4, m4, v4, l4, h4, f4, d4, a3, o3 - i3.A, a3, o3, w4), ++r3); b4 + 2 < y4; b4 += 2) p4 = l4, g4 = h4, m4 = f4, v4 = d4, h4 += t4.Rc, d4 += t4.Rc, o3 += 2 * i3.A, s7(c4, (u4 += 2 * t4.fa) - t4.fa, c4, u4, p4, g4, m4, v4, l4, h4, f4, d4, a3, o3 - i3.A, a3, o3, w4);
+          var r3 = t4.T, i3 = e3.ba.f.RGBA, a3 = i3.eb, o3 = i3.fb + t4.ka * i3.A, s7 = mi[e3.ba.S], c4 = t4.y, u4 = t4.O, l4 = t4.f, h4 = t4.N, f4 = t4.ea, d4 = t4.W, p4 = e3.cc, g4 = e3.dc, m5 = e3.Mc, v4 = e3.Nc, b4 = t4.ka, y4 = t4.ka + t4.T, w4 = t4.U, N4 = w4 + 1 >> 1;
+          for (0 == b4 ? s7(c4, u4, null, null, l4, h4, f4, d4, l4, h4, f4, d4, a3, o3, null, null, w4) : (s7(e3.ec, e3.fc, c4, u4, p4, g4, m5, v4, l4, h4, f4, d4, a3, o3 - i3.A, a3, o3, w4), ++r3); b4 + 2 < y4; b4 += 2) p4 = l4, g4 = h4, m5 = f4, v4 = d4, h4 += t4.Rc, d4 += t4.Rc, o3 += 2 * i3.A, s7(c4, (u4 += 2 * t4.fa) - t4.fa, c4, u4, p4, g4, m5, v4, l4, h4, f4, d4, a3, o3 - i3.A, a3, o3, w4);
           return u4 += t4.fa, t4.j + y4 < t4.o ? (n4(e3.ec, e3.fc, c4, u4, w4), n4(e3.cc, e3.dc, l4, h4, N4), n4(e3.Mc, e3.Nc, f4, d4, N4), r3--) : 1 & y4 || s7(c4, u4, null, null, l4, h4, f4, d4, l4, h4, f4, d4, a3, o3 + i3.A, null, null, w4), r3;
         }
         function ht2(t4, r3, n5) {
@@ -95409,10 +95885,10 @@ var require_jspdf_node_min = __commonJS({
           r3 = c4 + r3;
           var u4 = i3, l4 = a3;
           for (a3 = t4.Ta, i3 = t4.Ua; 0 < o3--; ) {
-            var h4 = t4.gc[o3], f4 = c4, d4 = r3, p4 = u4, g4 = l4, m4 = (l4 = a3, u4 = i3, h4.Ea);
+            var h4 = t4.gc[o3], f4 = c4, d4 = r3, p4 = u4, g4 = l4, m5 = (l4 = a3, u4 = i3, h4.Ea);
             switch (e2(f4 < d4), e2(d4 <= h4.nc), h4.hc) {
               case 2:
-                Vr(p4, g4, (d4 - f4) * m4, l4, u4);
+                Vr(p4, g4, (d4 - f4) * m5, l4, u4);
                 break;
               case 0:
                 var v4 = f4, b4 = d4, y4 = l4, w4 = u4, N4 = (_3 = h4).Ea;
@@ -95425,19 +95901,19 @@ var require_jspdf_node_min = __commonJS({
                   }
                   g4 += N4, w4 += N4, ++v4 & x4 || (_3 += A5);
                 }
-                d4 != h4.nc && n4(l4, u4 - m4, l4, u4 + (d4 - f4 - 1) * m4, m4);
+                d4 != h4.nc && n4(l4, u4 - m5, l4, u4 + (d4 - f4 - 1) * m5, m5);
                 break;
               case 1:
-                for (m4 = p4, b4 = g4, N4 = (p4 = h4.Ea) - (w4 = p4 & ~(y4 = (g4 = 1 << h4.b) - 1)), v4 = E2(p4, h4.b), L4 = h4.K, h4 = h4.w + (f4 >> h4.b) * v4; f4 < d4; ) {
-                  for (x4 = L4, A5 = h4, S4 = new T2(), _3 = b4 + w4, P3 = b4 + p4; b4 < _3; ) Y2(x4[A5++], S4), $r(S4, m4, b4, g4, l4, u4), b4 += g4, u4 += g4;
-                  b4 < P3 && (Y2(x4[A5++], S4), $r(S4, m4, b4, N4, l4, u4), b4 += N4, u4 += N4), ++f4 & y4 || (h4 += v4);
+                for (m5 = p4, b4 = g4, N4 = (p4 = h4.Ea) - (w4 = p4 & ~(y4 = (g4 = 1 << h4.b) - 1)), v4 = E2(p4, h4.b), L4 = h4.K, h4 = h4.w + (f4 >> h4.b) * v4; f4 < d4; ) {
+                  for (x4 = L4, A5 = h4, S4 = new T2(), _3 = b4 + w4, P3 = b4 + p4; b4 < _3; ) Y2(x4[A5++], S4), $r(S4, m5, b4, g4, l4, u4), b4 += g4, u4 += g4;
+                  b4 < P3 && (Y2(x4[A5++], S4), $r(S4, m5, b4, N4, l4, u4), b4 += N4, u4 += N4), ++f4 & y4 || (h4 += v4);
                 }
                 break;
               case 3:
                 if (p4 == l4 && g4 == u4 && 0 < h4.b) {
-                  for (b4 = l4, p4 = m4 = u4 + (d4 - f4) * m4 - (w4 = (d4 - f4) * E2(h4.Ea, h4.b)), g4 = l4, y4 = u4, v4 = [], w4 = (N4 = w4) - 1; 0 <= w4; --w4) v4[w4] = g4[y4 + w4];
+                  for (b4 = l4, p4 = m5 = u4 + (d4 - f4) * m5 - (w4 = (d4 - f4) * E2(h4.Ea, h4.b)), g4 = l4, y4 = u4, v4 = [], w4 = (N4 = w4) - 1; 0 <= w4; --w4) v4[w4] = g4[y4 + w4];
                   for (w4 = N4 - 1; 0 <= w4; --w4) b4[p4 + w4] = v4[w4];
-                  Gr(h4, f4, d4, l4, m4, l4, u4);
+                  Gr(h4, f4, d4, l4, m5, l4, u4);
                 } else Gr(h4, f4, d4, p4, g4, l4, u4);
             }
             u4 = a3, l4 = i3;
@@ -95456,40 +95932,40 @@ var require_jspdf_node_min = __commonJS({
               if (c4 = c4[0], 11 > (n5 = t4.ca).S) {
                 var h4 = n5.f.RGBA, f4 = (i3 = n5.S, a3 = o3.U, o3 = o3.T, l4 = h4.eb, h4.A), d4 = o3;
                 for (h4 = h4.fb + t4.Ma * h4.A; 0 < d4--; ) {
-                  var p4 = s7, g4 = c4, m4 = a3, v4 = l4, b4 = h4;
+                  var p4 = s7, g4 = c4, m5 = a3, v4 = l4, b4 = h4;
                   switch (i3) {
                     case qn:
-                      Zr(p4, g4, m4, v4, b4);
+                      Zr(p4, g4, m5, v4, b4);
                       break;
                     case Mn:
-                      Qr(p4, g4, m4, v4, b4);
+                      Qr(p4, g4, m5, v4, b4);
                       break;
                     case Un:
-                      Qr(p4, g4, m4, v4, b4), Ln(v4, b4, 0, m4, 1, 0);
+                      Qr(p4, g4, m5, v4, b4), Ln(v4, b4, 0, m5, 1, 0);
                       break;
                     case En:
-                      rn(p4, g4, m4, v4, b4);
+                      rn(p4, g4, m5, v4, b4);
                       break;
                     case Rn:
-                      et2(p4, g4, m4, v4, b4, 1);
+                      et2(p4, g4, m5, v4, b4, 1);
                       break;
                     case Hn:
-                      et2(p4, g4, m4, v4, b4, 1), Ln(v4, b4, 0, m4, 1, 0);
+                      et2(p4, g4, m5, v4, b4, 1), Ln(v4, b4, 0, m5, 1, 0);
                       break;
                     case Dn:
-                      et2(p4, g4, m4, v4, b4, 0);
+                      et2(p4, g4, m5, v4, b4, 0);
                       break;
                     case Wn:
-                      et2(p4, g4, m4, v4, b4, 0), Ln(v4, b4, 1, m4, 1, 0);
+                      et2(p4, g4, m5, v4, b4, 0), Ln(v4, b4, 1, m5, 1, 0);
                       break;
                     case Tn:
-                      tn(p4, g4, m4, v4, b4);
+                      tn(p4, g4, m5, v4, b4);
                       break;
                     case Vn:
-                      tn(p4, g4, m4, v4, b4), xn(v4, b4, m4, 1, 0);
+                      tn(p4, g4, m5, v4, b4), xn(v4, b4, m5, 1, 0);
                       break;
                     case zn:
-                      en(p4, g4, m4, v4, b4);
+                      en2(p4, g4, m5, v4, b4);
                       break;
                     default:
                       e2(0);
@@ -95530,15 +96006,15 @@ var require_jspdf_node_min = __commonJS({
         function _t2(t4, r3, n5, i3, a3, o3, s7) {
           var c4 = t4.$ / i3, u4 = t4.$ % i3, l4 = t4.m, h4 = t4.s, f4 = n5 + t4.$, d4 = f4;
           a3 = n5 + i3 * a3;
-          var p4 = n5 + i3 * o3, g4 = 280 + h4.ua, m4 = t4.Pb ? c4 : 16777216, v4 = 0 < h4.ua ? h4.Wa : null, b4 = h4.wc, y4 = f4 < p4 ? wt2(h4, u4, c4) : null;
+          var p4 = n5 + i3 * o3, g4 = 280 + h4.ua, m5 = t4.Pb ? c4 : 16777216, v4 = 0 < h4.ua ? h4.Wa : null, b4 = h4.wc, y4 = f4 < p4 ? wt2(h4, u4, c4) : null;
           e2(t4.C < o3), e2(p4 <= a3);
           var w4 = false;
           t: for (; ; ) {
             for (; w4 || f4 < p4; ) {
               var N4 = 0;
-              if (c4 >= m4) {
+              if (c4 >= m5) {
                 var _3 = f4 - n5;
-                e2((m4 = t4).Pb), m4.wd = m4.m, m4.xd = _3, 0 < m4.s.ua && B2(m4.s.Wa, m4.s.vb), m4 = c4 + Qn;
+                e2((m5 = t4).Pb), m5.wd = m5.m, m5.xd = _3, 0 < m5.s.ua && B2(m5.s.Wa, m5.s.vb), m5 = c4 + Qn;
               }
               if (u4 & b4 || (y4 = wt2(h4, u4, c4)), e2(null != y4), y4.Qb && (r3[f4] = y4.qb, w4 = true), !w4) if (S3(l4), y4.jc) {
                 N4 = l4, _3 = r3;
@@ -95582,10 +96058,10 @@ var require_jspdf_node_min = __commonJS({
         }
         function kt2() {
           var e3 = new ar();
-          return null == e3 ? null : (e3.a = 0, e3.xb = pi, rt2("Predictor", "VP8LPredictors"), rt2("Predictor", "VP8LPredictors_C"), rt2("PredictorAdd", "VP8LPredictorsAdd"), rt2("PredictorAdd", "VP8LPredictorsAdd_C"), Vr = G2, $r = J2, Zr = K2, Qr = $2, tn = Z2, en = Q2, rn = tt2, t3.VP8LMapColor32b = Yr, t3.VP8LMapColor8b = Xr, e3);
+          return null == e3 ? null : (e3.a = 0, e3.xb = pi, rt2("Predictor", "VP8LPredictors"), rt2("Predictor", "VP8LPredictors_C"), rt2("PredictorAdd", "VP8LPredictorsAdd"), rt2("PredictorAdd", "VP8LPredictorsAdd_C"), Vr = G2, $r = J2, Zr = K2, Qr = $2, tn = Z2, en2 = Q2, rn = tt2, t3.VP8LMapColor32b = Yr, t3.VP8LMapColor8b = Xr, e3);
         }
         function Ft2(t4, r3, n5, s7, c4) {
-          var u4 = 1, f4 = [t4], p4 = [r3], g4 = s7.m, m4 = s7.s, v4 = null, b4 = 0;
+          var u4 = 1, f4 = [t4], p4 = [r3], g4 = s7.m, m5 = s7.s, v4 = null, b4 = 0;
           t: for (; ; ) {
             if (n5) for (; u4 && y3(g4, 1); ) {
               var w4 = f4, N4 = p4, x4 = s7, _3 = 1, P3 = x4.m, k3 = x4.gc[x4.ab], F3 = y3(P3, 2);
@@ -95716,11 +96192,11 @@ var require_jspdf_node_min = __commonJS({
               break t;
             }
             if (0 < b4) {
-              if (m4.ua = 1 << b4, !O2(m4.Wa, b4)) {
+              if (m5.ua = 1 << b4, !O2(m5.Wa, b4)) {
                 s7.a = 1, u4 = 0;
                 break t;
               }
-            } else m4.ua = 0;
+            } else m5.ua = 0;
             var de3 = s7, pe3 = f4, ge3 = p4, me3 = de3.s, ve3 = me3.xc;
             if (de3.c = pe3, de3.i = ge3, me3.md = E2(pe3, ve3), me3.wc = 0 == ve3 ? -1 : (1 << ve3) - 1, n5) {
               s7.xb = di;
@@ -95733,7 +96209,7 @@ var require_jspdf_node_min = __commonJS({
             u4 = (u4 = _t2(s7, v4, 0, f4, p4, p4, null)) && !g4.h;
             break t;
           }
-          return u4 ? (null != c4 ? c4[0] = v4 : (e2(null == v4), e2(n5)), s7.$ = 0, n5 || Pt2(m4)) : Pt2(m4), u4;
+          return u4 ? (null != c4 ? c4[0] = v4 : (e2(null == v4), e2(n5)), s7.$ = 0, n5 || Pt2(m5)) : Pt2(m5), u4;
         }
         function It2(t4, r3) {
           var n5 = t4.c * t4.i, i3 = n5 + r3 + 16 * r3;
@@ -95827,15 +96303,15 @@ var require_jspdf_node_min = __commonJS({
           var l4, h4 = t4.Pa;
           if (e2(null != s7), e2(null != u4), u4.Cb = P2(s7), u4.Cb) {
             if (u4.Bb = P2(s7), P2(s7)) {
-              for (u4.Fb = P2(s7), l4 = 0; 4 > l4; ++l4) u4.Zb[l4] = P2(s7) ? m3(s7, 7) : 0;
-              for (l4 = 0; 4 > l4; ++l4) u4.Lb[l4] = P2(s7) ? m3(s7, 6) : 0;
+              for (u4.Fb = P2(s7), l4 = 0; 4 > l4; ++l4) u4.Zb[l4] = P2(s7) ? m4(s7, 7) : 0;
+              for (l4 = 0; 4 > l4; ++l4) u4.Lb[l4] = P2(s7) ? m4(s7, 6) : 0;
             }
             if (u4.Bb) for (l4 = 0; 3 > l4; ++l4) h4.jb[l4] = P2(s7) ? g3(s7, 8) : 255;
           } else u4.Bb = 0;
           if (s7.Ka) return Jt2(t4, 3, "cannot parse segment header");
           if ((u4 = t4.ed).zd = P2(s7), u4.Tb = g3(s7, 6), u4.wb = g3(s7, 3), u4.Pc = P2(s7), u4.Pc && P2(s7)) {
-            for (h4 = 0; 4 > h4; ++h4) P2(s7) && (u4.vd[h4] = m3(s7, 6));
-            for (h4 = 0; 4 > h4; ++h4) P2(s7) && (u4.od[h4] = m3(s7, 6));
+            for (h4 = 0; 4 > h4; ++h4) P2(s7) && (u4.vd[h4] = m4(s7, 6));
+            for (h4 = 0; 4 > h4; ++h4) P2(s7) && (u4.od[h4] = m4(s7, 6));
           }
           if (t4.L = 0 == u4.Tb ? 0 : u4.zd ? 1 : 2, s7.Ka) return Jt2(t4, 3, "cannot parse filter header");
           var f4 = o3;
@@ -95848,7 +96324,7 @@ var require_jspdf_node_min = __commonJS({
             p3(t4.Jc[+h4], n5, l4, u4), n5 = l4 < a3 ? 0 : 5;
           }
           if (0 != n5) return Jt2(t4, n5, "cannot parse partitions");
-          for (n5 = g3(l4 = t4.m, 7), o3 = P2(l4) ? m3(l4, 4) : 0, a3 = P2(l4) ? m3(l4, 4) : 0, u4 = P2(l4) ? m3(l4, 4) : 0, h4 = P2(l4) ? m3(l4, 4) : 0, l4 = P2(l4) ? m3(l4, 4) : 0, f4 = t4.Qa, d4 = 0; 4 > d4; ++d4) {
+          for (n5 = g3(l4 = t4.m, 7), o3 = P2(l4) ? m4(l4, 4) : 0, a3 = P2(l4) ? m4(l4, 4) : 0, u4 = P2(l4) ? m4(l4, 4) : 0, h4 = P2(l4) ? m4(l4, 4) : 0, l4 = P2(l4) ? m4(l4, 4) : 0, f4 = t4.Qa, d4 = 0; 4 > d4; ++d4) {
             if (f4.Cb) {
               var v4 = f4.Zb[d4];
               f4.Fb || (v4 += n5);
@@ -96088,8 +96564,8 @@ var require_jspdf_node_min = __commonJS({
           for (a3 = 2 * a3 + 1; 0 < i3--; ) {
             if (Te(t4, e3, r3, a3, o3)) if (Re(t4, e3, r3, s7)) Ee(t4, e3, r3);
             else {
-              var c4 = t4, u4 = e3, l4 = r3, h4 = c4[u4 - 2 * l4], f4 = c4[u4 - l4], d4 = c4[u4 + 0], p4 = c4[u4 + l4], g4 = c4[u4 + 2 * l4], m4 = 27 * (b4 = jn[1020 + 3 * (d4 - f4) + jn[1020 + h4 - p4]]) + 63 >> 7, v4 = 18 * b4 + 63 >> 7, b4 = 9 * b4 + 63 >> 7;
-              c4[u4 - 3 * l4] = On[255 + c4[u4 - 3 * l4] + b4], c4[u4 - 2 * l4] = On[255 + h4 + v4], c4[u4 - l4] = On[255 + f4 + m4], c4[u4 + 0] = On[255 + d4 - m4], c4[u4 + l4] = On[255 + p4 - v4], c4[u4 + 2 * l4] = On[255 + g4 - b4];
+              var c4 = t4, u4 = e3, l4 = r3, h4 = c4[u4 - 2 * l4], f4 = c4[u4 - l4], d4 = c4[u4 + 0], p4 = c4[u4 + l4], g4 = c4[u4 + 2 * l4], m5 = 27 * (b4 = jn[1020 + 3 * (d4 - f4) + jn[1020 + h4 - p4]]) + 63 >> 7, v4 = 18 * b4 + 63 >> 7, b4 = 9 * b4 + 63 >> 7;
+              c4[u4 - 3 * l4] = On[255 + c4[u4 - 3 * l4] + b4], c4[u4 - 2 * l4] = On[255 + h4 + v4], c4[u4 - l4] = On[255 + f4 + m5], c4[u4 + 0] = On[255 + d4 - m5], c4[u4 + l4] = On[255 + p4 - v4], c4[u4 + 2 * l4] = On[255 + g4 - b4];
             }
             e3 += n5;
           }
@@ -96098,8 +96574,8 @@ var require_jspdf_node_min = __commonJS({
           for (a3 = 2 * a3 + 1; 0 < i3--; ) {
             if (Te(t4, e3, r3, a3, o3)) if (Re(t4, e3, r3, s7)) Ee(t4, e3, r3);
             else {
-              var c4 = t4, u4 = e3, l4 = r3, h4 = c4[u4 - l4], f4 = c4[u4 + 0], d4 = c4[u4 + l4], p4 = Cn[112 + (4 + (g4 = 3 * (f4 - h4)) >> 3)], g4 = Cn[112 + (g4 + 3 >> 3)], m4 = p4 + 1 >> 1;
-              c4[u4 - 2 * l4] = On[255 + c4[u4 - 2 * l4] + m4], c4[u4 - l4] = On[255 + h4 + g4], c4[u4 + 0] = On[255 + f4 - p4], c4[u4 + l4] = On[255 + d4 - m4];
+              var c4 = t4, u4 = e3, l4 = r3, h4 = c4[u4 - l4], f4 = c4[u4 + 0], d4 = c4[u4 + l4], p4 = Cn[112 + (4 + (g4 = 3 * (f4 - h4)) >> 3)], g4 = Cn[112 + (g4 + 3 >> 3)], m5 = p4 + 1 >> 1;
+              c4[u4 - 2 * l4] = On[255 + c4[u4 - 2 * l4] + m5], c4[u4 - l4] = On[255 + h4 + g4], c4[u4 + 0] = On[255 + f4 - p4], c4[u4 + l4] = On[255 + d4 - m5];
             }
             e3 += n5;
           }
@@ -96171,7 +96647,7 @@ var require_jspdf_node_min = __commonJS({
               var u4;
               if (t4.ga = new or(), (u4 = null == t4.ga) || (u4 = r3.width * r3.o, e2(0 == t4.Gb.length), t4.Gb = a2(u4), t4.Uc = 0, null == t4.Gb ? u4 = 0 : (t4.mb = t4.Gb, t4.nb = t4.Uc, t4.rc = null, u4 = 1), u4 = !u4), !u4) {
                 u4 = t4.ga;
-                var l4 = t4.Fa, h4 = t4.P, f4 = t4.qc, d4 = t4.mb, p4 = t4.nb, g4 = h4 + 1, m4 = f4 - 1, b4 = u4.l;
+                var l4 = t4.Fa, h4 = t4.P, f4 = t4.qc, d4 = t4.mb, p4 = t4.nb, g4 = h4 + 1, m5 = f4 - 1, b4 = u4.l;
                 if (e2(null != l4 && null != d4 && null != r3), gi[0] = null, gi[1] = sr, gi[2] = cr, gi[3] = ur, u4.ca = d4, u4.tb = p4, u4.c = r3.width, u4.i = r3.height, e2(0 < u4.c && 0 < u4.i), 1 >= f4) r3 = 0;
                 else if (u4.$a = 3 & l4[h4 + 0], u4.Z = l4[h4 + 0] >> 2 & 3, u4.Lc = l4[h4 + 0] >> 4 & 3, h4 = l4[h4 + 0] >> 6 & 3, 0 > u4.$a || 1 < u4.$a || 4 <= u4.Z || 1 < u4.Lc || h4) r3 = 0;
                 else if (b4.put = dt2, b4.ac = ft2, b4.bc = pt4, b4.ma = u4, b4.width = r3.width, b4.height = r3.height, b4.Da = r3.Da, b4.v = r3.v, b4.va = r3.va, b4.j = r3.j, b4.o = r3.o, u4.$a) t: {
@@ -96181,14 +96657,14 @@ var require_jspdf_node_min = __commonJS({
                       r3 = 0;
                       break t;
                     }
-                    if (e2(null != u4), u4.mc = r3, r3.c = u4.c, r3.i = u4.i, r3.l = u4.l, r3.l.ma = u4, r3.l.width = u4.c, r3.l.height = u4.i, r3.a = 0, v3(r3.m, l4, g4, m4), !Ft2(u4.c, u4.i, 1, r3, null)) break e;
+                    if (e2(null != u4), u4.mc = r3, r3.c = u4.c, r3.i = u4.i, r3.l = u4.l, r3.l.ma = u4, r3.l.width = u4.c, r3.l.height = u4.i, r3.a = 0, v3(r3.m, l4, g4, m5), !Ft2(u4.c, u4.i, 1, r3, null)) break e;
                     if (1 == r3.ab && 3 == r3.gc[0].hc && xt2(r3.s) ? (u4.ic = 1, l4 = r3.c * r3.i, r3.Ta = null, r3.Ua = 0, r3.V = a2(l4), r3.Ba = 0, null == r3.V ? (r3.a = 1, r3 = 0) : r3 = 1) : (u4.ic = 0, r3 = It2(r3, u4.c)), !r3) break e;
                     r3 = 1;
                     break t;
                   }
                   u4.mc = null, r3 = 0;
                 }
-                else r3 = m4 >= u4.c * u4.i;
+                else r3 = m5 >= u4.c * u4.i;
                 u4 = !r3;
               }
               if (u4) return null;
@@ -96197,18 +96673,18 @@ var require_jspdf_node_min = __commonJS({
             e2(null != t4.ga), e2(i3 + o3 <= c4);
             t: {
               if (r3 = (l4 = t4.ga).c, c4 = l4.l.o, 0 == l4.$a) {
-                if (g4 = t4.rc, m4 = t4.Vc, b4 = t4.Fa, h4 = t4.P + 1 + i3 * r3, f4 = t4.mb, d4 = t4.nb + i3 * r3, e2(h4 <= t4.P + t4.qc), 0 != l4.Z) for (e2(null != gi[l4.Z]), u4 = 0; u4 < o3; ++u4) gi[l4.Z](g4, m4, b4, h4, f4, d4, r3), g4 = f4, m4 = d4, d4 += r3, h4 += r3;
-                else for (u4 = 0; u4 < o3; ++u4) n4(f4, d4, b4, h4, r3), g4 = f4, m4 = d4, d4 += r3, h4 += r3;
-                t4.rc = g4, t4.Vc = m4;
+                if (g4 = t4.rc, m5 = t4.Vc, b4 = t4.Fa, h4 = t4.P + 1 + i3 * r3, f4 = t4.mb, d4 = t4.nb + i3 * r3, e2(h4 <= t4.P + t4.qc), 0 != l4.Z) for (e2(null != gi[l4.Z]), u4 = 0; u4 < o3; ++u4) gi[l4.Z](g4, m5, b4, h4, f4, d4, r3), g4 = f4, m5 = d4, d4 += r3, h4 += r3;
+                else for (u4 = 0; u4 < o3; ++u4) n4(f4, d4, b4, h4, r3), g4 = f4, m5 = d4, d4 += r3, h4 += r3;
+                t4.rc = g4, t4.Vc = m5;
               } else {
                 if (e2(null != l4.mc), r3 = i3 + o3, e2(null != (u4 = l4.mc)), e2(r3 <= u4.i), u4.C >= r3) r3 = 1;
                 else if (l4.ic || gr(), l4.ic) {
-                  l4 = u4.V, g4 = u4.Ba, m4 = u4.c;
-                  var y4 = u4.i, w4 = (b4 = 1, h4 = u4.$ / m4, f4 = u4.$ % m4, d4 = u4.m, p4 = u4.s, u4.$), N4 = m4 * y4, L4 = m4 * r3, A5 = p4.wc, _3 = w4 < L4 ? wt2(p4, f4, h4) : null;
+                  l4 = u4.V, g4 = u4.Ba, m5 = u4.c;
+                  var y4 = u4.i, w4 = (b4 = 1, h4 = u4.$ / m5, f4 = u4.$ % m5, d4 = u4.m, p4 = u4.s, u4.$), N4 = m5 * y4, L4 = m5 * r3, A5 = p4.wc, _3 = w4 < L4 ? wt2(p4, f4, h4) : null;
                   e2(w4 <= N4), e2(r3 <= y4), e2(xt2(p4));
                   e: for (; ; ) {
                     for (; !d4.h && w4 < L4; ) {
-                      if (f4 & A5 || (_3 = wt2(p4, f4, h4)), e2(null != _3), S3(d4), 256 > (y4 = bt2(_3.G[0], _3.H[0], d4))) l4[g4 + w4] = y4, ++w4, ++f4 >= m4 && (f4 = 0, ++h4 <= r3 && !(h4 % 16) && St2(u4, h4));
+                      if (f4 & A5 || (_3 = wt2(p4, f4, h4)), e2(null != _3), S3(d4), 256 > (y4 = bt2(_3.G[0], _3.H[0], d4))) l4[g4 + w4] = y4, ++w4, ++f4 >= m5 && (f4 = 0, ++h4 <= r3 && !(h4 % 16) && St2(u4, h4));
                       else {
                         if (!(280 > y4)) {
                           b4 = 0;
@@ -96216,12 +96692,12 @@ var require_jspdf_node_min = __commonJS({
                         }
                         y4 = mt2(y4 - 256, d4);
                         var P3, k3 = bt2(_3.G[4], _3.H[4], d4);
-                        if (S3(d4), !(w4 >= (k3 = vt2(m4, k3 = mt2(k3, d4))) && N4 - w4 >= y4)) {
+                        if (S3(d4), !(w4 >= (k3 = vt2(m5, k3 = mt2(k3, d4))) && N4 - w4 >= y4)) {
                           b4 = 0;
                           break e;
                         }
                         for (P3 = 0; P3 < y4; ++P3) l4[g4 + w4 + P3] = l4[g4 + w4 + P3 - k3];
-                        for (w4 += y4, f4 += y4; f4 >= m4; ) f4 -= m4, ++h4 <= r3 && !(h4 % 16) && St2(u4, h4);
+                        for (w4 += y4, f4 += y4; f4 >= m5; ) f4 -= m5, ++h4 <= r3 && !(h4 % 16) && St2(u4, h4);
                         w4 < L4 && f4 & A5 && (_3 = wt2(p4, f4, h4));
                       }
                       e2(d4.h == x3(d4));
@@ -96282,15 +96758,15 @@ var require_jspdf_node_min = __commonJS({
           Ln = hr, xn = fr, An = dr, Sn = pr;
         }
         function mr(r3, n5, i3) {
-          t3[r3] = function(t4, r4, a3, o3, s7, c4, u4, l4, h4, f4, d4, p4, g4, m4, v4, b4, y4) {
+          t3[r3] = function(t4, r4, a3, o3, s7, c4, u4, l4, h4, f4, d4, p4, g4, m5, v4, b4, y4) {
             var w4, N4 = y4 - 1 >> 1, L4 = s7[c4 + 0] | u4[l4 + 0] << 16, x4 = h4[f4 + 0] | d4[p4 + 0] << 16;
             e2(null != t4);
             var A5 = 3 * L4 + x4 + 131074 >> 2;
-            for (n5(t4[r4 + 0], 255 & A5, A5 >> 16, g4, m4), null != a3 && (A5 = 3 * x4 + L4 + 131074 >> 2, n5(a3[o3 + 0], 255 & A5, A5 >> 16, v4, b4)), w4 = 1; w4 <= N4; ++w4) {
+            for (n5(t4[r4 + 0], 255 & A5, A5 >> 16, g4, m5), null != a3 && (A5 = 3 * x4 + L4 + 131074 >> 2, n5(a3[o3 + 0], 255 & A5, A5 >> 16, v4, b4)), w4 = 1; w4 <= N4; ++w4) {
               var S4 = s7[c4 + w4] | u4[l4 + w4] << 16, _3 = h4[f4 + w4] | d4[p4 + w4] << 16, P3 = L4 + S4 + x4 + _3 + 524296, k3 = P3 + 2 * (S4 + x4) >> 3;
-              A5 = k3 + L4 >> 1, L4 = (P3 = P3 + 2 * (L4 + _3) >> 3) + S4 >> 1, n5(t4[r4 + 2 * w4 - 1], 255 & A5, A5 >> 16, g4, m4 + (2 * w4 - 1) * i3), n5(t4[r4 + 2 * w4 - 0], 255 & L4, L4 >> 16, g4, m4 + (2 * w4 - 0) * i3), null != a3 && (A5 = P3 + x4 >> 1, L4 = k3 + _3 >> 1, n5(a3[o3 + 2 * w4 - 1], 255 & A5, A5 >> 16, v4, b4 + (2 * w4 - 1) * i3), n5(a3[o3 + 2 * w4 + 0], 255 & L4, L4 >> 16, v4, b4 + (2 * w4 + 0) * i3)), L4 = S4, x4 = _3;
+              A5 = k3 + L4 >> 1, L4 = (P3 = P3 + 2 * (L4 + _3) >> 3) + S4 >> 1, n5(t4[r4 + 2 * w4 - 1], 255 & A5, A5 >> 16, g4, m5 + (2 * w4 - 1) * i3), n5(t4[r4 + 2 * w4 - 0], 255 & L4, L4 >> 16, g4, m5 + (2 * w4 - 0) * i3), null != a3 && (A5 = P3 + x4 >> 1, L4 = k3 + _3 >> 1, n5(a3[o3 + 2 * w4 - 1], 255 & A5, A5 >> 16, v4, b4 + (2 * w4 - 1) * i3), n5(a3[o3 + 2 * w4 + 0], 255 & L4, L4 >> 16, v4, b4 + (2 * w4 + 0) * i3)), L4 = S4, x4 = _3;
             }
-            1 & y4 || (A5 = 3 * L4 + x4 + 131074 >> 2, n5(t4[r4 + y4 - 1], 255 & A5, A5 >> 16, g4, m4 + (y4 - 1) * i3), null != a3 && (A5 = 3 * x4 + L4 + 131074 >> 2, n5(a3[o3 + y4 - 1], 255 & A5, A5 >> 16, v4, b4 + (y4 - 1) * i3)));
+            1 & y4 || (A5 = 3 * L4 + x4 + 131074 >> 2, n5(t4[r4 + y4 - 1], 255 & A5, A5 >> 16, g4, m5 + (y4 - 1) * i3), null != a3 && (A5 = 3 * x4 + L4 + 131074 >> 2, n5(a3[o3 + y4 - 1], 255 & A5, A5 >> 16, v4, b4 + (y4 - 1) * i3)));
           };
         }
         function vr() {
@@ -96362,13 +96838,13 @@ var require_jspdf_node_min = __commonJS({
               for (r3 = -1; 16 > r3; ++r3) n4(c4, u4 + 32 * r3 - 4, c4, u4 + 32 * r3 + 12, 4);
               for (r3 = -1; 8 > r3; ++r3) n4(l4, h4 + 32 * r3 - 4, l4, h4 + 32 * r3 + 4, 4), n4(f4, d4 + 32 * r3 - 4, f4, d4 + 32 * r3 + 4, 4);
             }
-            var g4 = t4.Gd, m4 = t4.Hd + a3, v4 = p4.ad, b4 = p4.Hc;
-            if (0 < o3 && (n4(c4, u4 - 32, g4[m4].y, 0, 16), n4(l4, h4 - 32, g4[m4].f, 0, 8), n4(f4, d4 - 32, g4[m4].ea, 0, 8)), p4.Za) {
+            var g4 = t4.Gd, m5 = t4.Hd + a3, v4 = p4.ad, b4 = p4.Hc;
+            if (0 < o3 && (n4(c4, u4 - 32, g4[m5].y, 0, 16), n4(l4, h4 - 32, g4[m5].f, 0, 8), n4(f4, d4 - 32, g4[m5].ea, 0, 8)), p4.Za) {
               var y4 = c4, w4 = u4 - 32 + 16;
-              for (0 < o3 && (a3 >= t4.za - 1 ? i2(y4, w4, g4[m4].y[15], 4) : n4(y4, w4, g4[m4 + 1].y, 0, 4)), r3 = 0; 4 > r3; r3++) y4[w4 + 128 + r3] = y4[w4 + 256 + r3] = y4[w4 + 384 + r3] = y4[w4 + 0 + r3];
+              for (0 < o3 && (a3 >= t4.za - 1 ? i2(y4, w4, g4[m5].y[15], 4) : n4(y4, w4, g4[m5 + 1].y, 0, 4)), r3 = 0; 4 > r3; r3++) y4[w4 + 128 + r3] = y4[w4 + 256 + r3] = y4[w4 + 384 + r3] = y4[w4 + 0 + r3];
               for (r3 = 0; 16 > r3; ++r3, b4 <<= 2) y4 = c4, w4 = u4 + Ei[r3], hi[p4.Ob[r3]](y4, w4), jr(b4, v4, 16 * +r3, y4, w4);
             } else if (y4 = Ir(a3, o3, p4.Ob[0]), li[y4](c4, u4), 0 != b4) for (r3 = 0; 16 > r3; ++r3, b4 <<= 2) jr(b4, v4, 16 * +r3, c4, u4 + Ei[r3]);
-            for (r3 = p4.Gc, y4 = Ir(a3, o3, p4.Dd), fi[y4](l4, h4), fi[y4](f4, d4), b4 = v4, y4 = l4, w4 = h4, 255 & (p4 = 0 | r3) && (170 & p4 ? sn(b4, 256, y4, w4) : un(b4, 256, y4, w4)), p4 = f4, b4 = d4, 255 & (r3 >>= 8) && (170 & r3 ? sn(v4, 320, p4, b4) : un(v4, 320, p4, b4)), o3 < t4.Ub - 1 && (n4(g4[m4].y, 0, c4, u4 + 480, 16), n4(g4[m4].f, 0, l4, h4 + 224, 8), n4(g4[m4].ea, 0, f4, d4 + 224, 8)), r3 = 8 * s7 * t4.B, g4 = t4.sa, m4 = t4.ta + 16 * a3 + 16 * s7 * t4.R, v4 = t4.qa, p4 = t4.ra + 8 * a3 + r3, b4 = t4.Ha, y4 = t4.Ia + 8 * a3 + r3, r3 = 0; 16 > r3; ++r3) n4(g4, m4 + r3 * t4.R, c4, u4 + 32 * r3, 16);
+            for (r3 = p4.Gc, y4 = Ir(a3, o3, p4.Dd), fi[y4](l4, h4), fi[y4](f4, d4), b4 = v4, y4 = l4, w4 = h4, 255 & (p4 = 0 | r3) && (170 & p4 ? sn(b4, 256, y4, w4) : un(b4, 256, y4, w4)), p4 = f4, b4 = d4, 255 & (r3 >>= 8) && (170 & r3 ? sn(v4, 320, p4, b4) : un(v4, 320, p4, b4)), o3 < t4.Ub - 1 && (n4(g4[m5].y, 0, c4, u4 + 480, 16), n4(g4[m5].f, 0, l4, h4 + 224, 8), n4(g4[m5].ea, 0, f4, d4 + 224, 8)), r3 = 8 * s7 * t4.B, g4 = t4.sa, m5 = t4.ta + 16 * a3 + 16 * s7 * t4.R, v4 = t4.qa, p4 = t4.ra + 8 * a3 + r3, b4 = t4.Ha, y4 = t4.Ia + 8 * a3 + r3, r3 = 0; 16 > r3; ++r3) n4(g4, m5 + r3 * t4.R, c4, u4 + 32 * r3, 16);
             for (r3 = 0; 8 > r3; ++r3) n4(v4, p4 + r3 * t4.B, l4, h4 + 32 * r3, 8), n4(b4, y4 + r3 * t4.B, f4, d4 + 32 * r3, 8);
           }
         }
@@ -96377,13 +96853,13 @@ var require_jspdf_node_min = __commonJS({
           if (null == t4 || 12 > i3) return 7;
           g4.data = t4, g4.w = n5, g4.ha = i3, n5 = [n5], i3 = [i3], g4.gb = [g4.gb];
           t: {
-            var m4 = n5, b4 = i3, y4 = g4.gb;
-            if (e2(null != t4), e2(null != b4), e2(null != y4), y4[0] = 0, 12 <= b4[0] && !r2(t4, m4[0], "RIFF")) {
-              if (r2(t4, m4[0] + 8, "WEBP")) {
+            var m5 = n5, b4 = i3, y4 = g4.gb;
+            if (e2(null != t4), e2(null != b4), e2(null != y4), y4[0] = 0, 12 <= b4[0] && !r2(t4, m5[0], "RIFF")) {
+              if (r2(t4, m5[0] + 8, "WEBP")) {
                 y4 = 3;
                 break t;
               }
-              var w4 = C6(t4, m4[0] + 4);
+              var w4 = C6(t4, m5[0] + 4);
               if (12 > w4 || 4294967286 < w4) {
                 y4 = 3;
                 break t;
@@ -96392,7 +96868,7 @@ var require_jspdf_node_min = __commonJS({
                 y4 = 7;
                 break t;
               }
-              y4[0] = w4, m4[0] += 12, b4[0] -= 12;
+              y4[0] = w4, m5[0] += 12, b4[0] -= 12;
             }
             y4 = 0;
           }
@@ -96401,7 +96877,7 @@ var require_jspdf_node_min = __commonJS({
             t: {
               var L4 = t4;
               b4 = n5, y4 = i3;
-              var x4 = h4, A5 = f4, S4 = m4 = [0];
+              var x4 = h4, A5 = f4, S4 = m5 = [0];
               if ((k3 = d4 = [d4])[0] = 0, 8 > y4[0]) y4 = 7;
               else {
                 if (!r2(L4, b4[0], "VP8X")) {
@@ -96423,9 +96899,9 @@ var require_jspdf_node_min = __commonJS({
                 y4 = 0;
               }
             }
-            if (d4 = d4[0], m4 = m4[0], 0 != y4) return y4;
-            if (b4 = !!(2 & m4), !w4 && d4) return 3;
-            if (null != s7 && (s7[0] = !!(16 & m4)), null != c4 && (c4[0] = b4), null != u4 && (u4[0] = 0), c4 = h4[0], m4 = f4[0], d4 && b4 && null == l4) {
+            if (d4 = d4[0], m5 = m5[0], 0 != y4) return y4;
+            if (b4 = !!(2 & m5), !w4 && d4) return 3;
+            if (null != s7 && (s7[0] = !!(16 & m5)), null != c4 && (c4[0] = b4), null != u4 && (u4[0] = 0), c4 = h4[0], m5 = f4[0], d4 && b4 && null == l4) {
               y4 = 0;
               break;
             }
@@ -96486,25 +96962,25 @@ var require_jspdf_node_min = __commonJS({
             }
             if (i3 = i3[0], g4.Ja = g4.Ja[0], g4.xa = g4.xa[0], n5 = n5[0], 0 != y4) break;
             if (4294967286 < g4.Ja) return 3;
-            if (null == u4 || b4 || (u4[0] = g4.xa ? 2 : 1), c4 = [c4], m4 = [m4], g4.xa) {
+            if (null == u4 || b4 || (u4[0] = g4.xa ? 2 : 1), c4 = [c4], m5 = [m5], g4.xa) {
               if (5 > i3) {
                 y4 = 7;
                 break;
               }
-              u4 = c4, p4 = m4, b4 = s7, null == t4 || 5 > i3 ? t4 = 0 : 5 <= i3 && 47 == t4[n5 + 0] && !(t4[n5 + 4] >> 5) ? (w4 = [0], k3 = [0], x4 = [0], v3(A5 = new N3(), t4, n5, i3), gt2(A5, w4, k3, x4) ? (null != u4 && (u4[0] = w4[0]), null != p4 && (p4[0] = k3[0]), null != b4 && (b4[0] = x4[0]), t4 = 1) : t4 = 0) : t4 = 0;
+              u4 = c4, p4 = m5, b4 = s7, null == t4 || 5 > i3 ? t4 = 0 : 5 <= i3 && 47 == t4[n5 + 0] && !(t4[n5 + 4] >> 5) ? (w4 = [0], k3 = [0], x4 = [0], v3(A5 = new N3(), t4, n5, i3), gt2(A5, w4, k3, x4) ? (null != u4 && (u4[0] = w4[0]), null != p4 && (p4[0] = k3[0]), null != b4 && (b4[0] = x4[0]), t4 = 1) : t4 = 0) : t4 = 0;
             } else {
               if (10 > i3) {
                 y4 = 7;
                 break;
               }
-              u4 = m4, null == t4 || 10 > i3 || !Xt2(t4, n5 + 3, i3 - 3) ? t4 = 0 : (p4 = t4[n5 + 0] | t4[n5 + 1] << 8 | t4[n5 + 2] << 16, b4 = 16383 & (t4[n5 + 7] << 8 | t4[n5 + 6]), t4 = 16383 & (t4[n5 + 9] << 8 | t4[n5 + 8]), 1 & p4 || 3 < (p4 >> 1 & 7) || !(p4 >> 4 & 1) || p4 >> 5 >= g4.Ja || !b4 || !t4 ? t4 = 0 : (c4 && (c4[0] = b4), u4 && (u4[0] = t4), t4 = 1));
+              u4 = m5, null == t4 || 10 > i3 || !Xt2(t4, n5 + 3, i3 - 3) ? t4 = 0 : (p4 = t4[n5 + 0] | t4[n5 + 1] << 8 | t4[n5 + 2] << 16, b4 = 16383 & (t4[n5 + 7] << 8 | t4[n5 + 6]), t4 = 16383 & (t4[n5 + 9] << 8 | t4[n5 + 8]), 1 & p4 || 3 < (p4 >> 1 & 7) || !(p4 >> 4 & 1) || p4 >> 5 >= g4.Ja || !b4 || !t4 ? t4 = 0 : (c4 && (c4[0] = b4), u4 && (u4[0] = t4), t4 = 1));
             }
             if (!t4) return 3;
-            if (c4 = c4[0], m4 = m4[0], d4 && (h4[0] != c4 || f4[0] != m4)) return 3;
+            if (c4 = c4[0], m5 = m5[0], d4 && (h4[0] != c4 || f4[0] != m5)) return 3;
             null != l4 && (l4[0] = g4, l4.offset = n5 - l4.w, e2(4294967286 > n5 - l4.w), e2(l4.offset == l4.ha - i3));
             break;
           }
-          return 0 == y4 || 7 == y4 && d4 && null == l4 ? (null != s7 && (s7[0] |= null != g4.na && 0 < g4.na.length), null != a3 && (a3[0] = c4), null != o3 && (o3[0] = m4), 0) : y4;
+          return 0 == y4 || 7 == y4 && d4 && null == l4 ? (null != s7 && (s7[0] |= null != g4.na && 0 < g4.na.length), null != a3 && (a3[0] = c4), null != o3 && (o3[0] = m5), 0) : y4;
         }
         function Br(t4, e3, r3) {
           var n5 = e3.width, i3 = e3.height, a3 = 0, o3 = 0, s7 = n5, c4 = i3;
@@ -96609,7 +97085,7 @@ var require_jspdf_node_min = __commonJS({
         });
         var Vr, Gr = t3.ColorIndexInverseTransform, Yr = t3.MapARGB, Jr = t3.VP8LColorIndexInverseTransformAlpha, Xr = t3.MapAlpha, Kr = t3.VP8LPredictorsAdd = [];
         Kr.length = 16, (t3.VP8LPredictors = []).length = 16, (t3.VP8LPredictorsAdd_C = []).length = 16, (t3.VP8LPredictors_C = []).length = 16;
-        var $r, Zr, Qr, tn, en, rn, nn, an, on, sn, cn, un, ln, hn, fn, dn, pn, gn, mn, vn, bn, yn, wn, Nn, Ln, xn, An, Sn, _n = a2(511), Pn = a2(2041), kn = a2(225), Fn = a2(767), In = 0, jn = Pn, Cn = kn, On = Fn, Bn = _n, qn = 0, Mn = 1, En = 2, Rn = 3, Dn = 4, Tn = 5, zn = 6, Un = 7, Hn = 8, Wn = 9, Vn = 10, Gn = [2, 3, 7], Yn = [3, 3, 11], Jn = [280, 256, 256, 256, 40], Xn = [0, 1, 1, 1, 0], Kn = [17, 18, 0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], $n = [24, 7, 23, 25, 40, 6, 39, 41, 22, 26, 38, 42, 56, 5, 55, 57, 21, 27, 54, 58, 37, 43, 72, 4, 71, 73, 20, 28, 53, 59, 70, 74, 36, 44, 88, 69, 75, 52, 60, 3, 87, 89, 19, 29, 86, 90, 35, 45, 68, 76, 85, 91, 51, 61, 104, 2, 103, 105, 18, 30, 102, 106, 34, 46, 84, 92, 67, 77, 101, 107, 50, 62, 120, 1, 119, 121, 83, 93, 17, 31, 100, 108, 66, 78, 118, 122, 33, 47, 117, 123, 49, 63, 99, 109, 82, 94, 0, 116, 124, 65, 79, 16, 32, 98, 110, 48, 115, 125, 81, 95, 64, 114, 126, 97, 111, 80, 113, 127, 96, 112], Zn = [2954, 2956, 2958, 2962, 2970, 2986, 3018, 3082, 3212, 3468, 3980, 5004], Qn = 8, ti = [4, 5, 6, 7, 8, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17, 17, 18, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 25, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 91, 93, 95, 96, 98, 100, 101, 102, 104, 106, 108, 110, 112, 114, 116, 118, 122, 124, 126, 128, 130, 132, 134, 136, 138, 140, 143, 145, 148, 151, 154, 157], ei = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 119, 122, 125, 128, 131, 134, 137, 140, 143, 146, 149, 152, 155, 158, 161, 164, 167, 170, 173, 177, 181, 185, 189, 193, 197, 201, 205, 209, 213, 217, 221, 225, 229, 234, 239, 245, 249, 254, 259, 264, 269, 274, 279, 284], ri = null, ni = [[173, 148, 140, 0], [176, 155, 140, 135, 0], [180, 157, 141, 134, 130, 0], [254, 254, 243, 230, 196, 177, 153, 140, 133, 130, 129, 0]], ii = [0, 1, 4, 8, 5, 2, 3, 6, 9, 12, 13, 10, 7, 11, 14, 15], ai = [-0, 1, -1, 2, -2, 3, 4, 6, -3, 5, -4, -5, -6, 7, -7, 8, -8, -9], oi = [[[[128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128], [128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128], [128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128]], [[253, 136, 254, 255, 228, 219, 128, 128, 128, 128, 128], [189, 129, 242, 255, 227, 213, 255, 219, 128, 128, 128], [106, 126, 227, 252, 214, 209, 255, 255, 128, 128, 128]], [[1, 98, 248, 255, 236, 226, 255, 255, 128, 128, 128], [181, 133, 238, 254, 221, 234, 255, 154, 128, 128, 128], [78, 134, 202, 247, 198, 180, 255, 219, 128, 128, 128]], [[1, 185, 249, 255, 243, 255, 128, 128, 128, 128, 128], [184, 150, 247, 255, 236, 224, 128, 128, 128, 128, 128], [77, 110, 216, 255, 236, 230, 128, 128, 128, 128, 128]], [[1, 101, 251, 255, 241, 255, 128, 128, 128, 128, 128], [170, 139, 241, 252, 236, 209, 255, 255, 128, 128, 128], [37, 116, 196, 243, 228, 255, 255, 255, 128, 128, 128]], [[1, 204, 254, 255, 245, 255, 128, 128, 128, 128, 128], [207, 160, 250, 255, 238, 128, 128, 128, 128, 128, 128], [102, 103, 231, 255, 211, 171, 128, 128, 128, 128, 128]], [[1, 152, 252, 255, 240, 255, 128, 128, 128, 128, 128], [177, 135, 243, 255, 234, 225, 128, 128, 128, 128, 128], [80, 129, 211, 255, 194, 224, 128, 128, 128, 128, 128]], [[1, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128], [246, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128], [255, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128]]], [[[198, 35, 237, 223, 193, 187, 162, 160, 145, 155, 62], [131, 45, 198, 221, 172, 176, 220, 157, 252, 221, 1], [68, 47, 146, 208, 149, 167, 221, 162, 255, 223, 128]], [[1, 149, 241, 255, 221, 224, 255, 255, 128, 128, 128], [184, 141, 234, 253, 222, 220, 255, 199, 128, 128, 128], [81, 99, 181, 242, 176, 190, 249, 202, 255, 255, 128]], [[1, 129, 232, 253, 214, 197, 242, 196, 255, 255, 128], [99, 121, 210, 250, 201, 198, 255, 202, 128, 128, 128], [23, 91, 163, 242, 170, 187, 247, 210, 255, 255, 128]], [[1, 200, 246, 255, 234, 255, 128, 128, 128, 128, 128], [109, 178, 241, 255, 231, 245, 255, 255, 128, 128, 128], [44, 130, 201, 253, 205, 192, 255, 255, 128, 128, 128]], [[1, 132, 239, 251, 219, 209, 255, 165, 128, 128, 128], [94, 136, 225, 251, 218, 190, 255, 255, 128, 128, 128], [22, 100, 174, 245, 186, 161, 255, 199, 128, 128, 128]], [[1, 182, 249, 255, 232, 235, 128, 128, 128, 128, 128], [124, 143, 241, 255, 227, 234, 128, 128, 128, 128, 128], [35, 77, 181, 251, 193, 211, 255, 205, 128, 128, 128]], [[1, 157, 247, 255, 236, 231, 255, 255, 128, 128, 128], [121, 141, 235, 255, 225, 227, 255, 255, 128, 128, 128], [45, 99, 188, 251, 195, 217, 255, 224, 128, 128, 128]], [[1, 1, 251, 255, 213, 255, 128, 128, 128, 128, 128], [203, 1, 248, 255, 255, 128, 128, 128, 128, 128, 128], [137, 1, 177, 255, 224, 255, 128, 128, 128, 128, 128]]], [[[253, 9, 248, 251, 207, 208, 255, 192, 128, 128, 128], [175, 13, 224, 243, 193, 185, 249, 198, 255, 255, 128], [73, 17, 171, 221, 161, 179, 236, 167, 255, 234, 128]], [[1, 95, 247, 253, 212, 183, 255, 255, 128, 128, 128], [239, 90, 244, 250, 211, 209, 255, 255, 128, 128, 128], [155, 77, 195, 248, 188, 195, 255, 255, 128, 128, 128]], [[1, 24, 239, 251, 218, 219, 255, 205, 128, 128, 128], [201, 51, 219, 255, 196, 186, 128, 128, 128, 128, 128], [69, 46, 190, 239, 201, 218, 255, 228, 128, 128, 128]], [[1, 191, 251, 255, 255, 128, 128, 128, 128, 128, 128], [223, 165, 249, 255, 213, 255, 128, 128, 128, 128, 128], [141, 124, 248, 255, 255, 128, 128, 128, 128, 128, 128]], [[1, 16, 248, 255, 255, 128, 128, 128, 128, 128, 128], [190, 36, 230, 255, 236, 255, 128, 128, 128, 128, 128], [149, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128]], [[1, 226, 255, 128, 128, 128, 128, 128, 128, 128, 128], [247, 192, 255, 128, 128, 128, 128, 128, 128, 128, 128], [240, 128, 255, 128, 128, 128, 128, 128, 128, 128, 128]], [[1, 134, 252, 255, 255, 128, 128, 128, 128, 128, 128], [213, 62, 250, 255, 255, 128, 128, 128, 128, 128, 128], [55, 93, 255, 128, 128, 128, 128, 128, 128, 128, 128]], [[128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128], [128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128], [128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128]]], [[[202, 24, 213, 235, 186, 191, 220, 160, 240, 175, 255], [126, 38, 182, 232, 169, 184, 228, 174, 255, 187, 128], [61, 46, 138, 219, 151, 178, 240, 170, 255, 216, 128]], [[1, 112, 230, 250, 199, 191, 247, 159, 255, 255, 128], [166, 109, 228, 252, 211, 215, 255, 174, 128, 128, 128], [39, 77, 162, 232, 172, 180, 245, 178, 255, 255, 128]], [[1, 52, 220, 246, 198, 199, 249, 220, 255, 255, 128], [124, 74, 191, 243, 183, 193, 250, 221, 255, 255, 128], [24, 71, 130, 219, 154, 170, 243, 182, 255, 255, 128]], [[1, 182, 225, 249, 219, 240, 255, 224, 128, 128, 128], [149, 150, 226, 252, 216, 205, 255, 171, 128, 128, 128], [28, 108, 170, 242, 183, 194, 254, 223, 255, 255, 128]], [[1, 81, 230, 252, 204, 203, 255, 192, 128, 128, 128], [123, 102, 209, 247, 188, 196, 255, 233, 128, 128, 128], [20, 95, 153, 243, 164, 173, 255, 203, 128, 128, 128]], [[1, 222, 248, 255, 216, 213, 128, 128, 128, 128, 128], [168, 175, 246, 252, 235, 205, 255, 255, 128, 128, 128], [47, 116, 215, 255, 211, 212, 255, 255, 128, 128, 128]], [[1, 121, 236, 253, 212, 214, 255, 255, 128, 128, 128], [141, 84, 213, 252, 201, 202, 255, 219, 128, 128, 128], [42, 80, 160, 240, 162, 185, 255, 205, 128, 128, 128]], [[1, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128], [244, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128], [238, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128]]]], si = [[[231, 120, 48, 89, 115, 113, 120, 152, 112], [152, 179, 64, 126, 170, 118, 46, 70, 95], [175, 69, 143, 80, 85, 82, 72, 155, 103], [56, 58, 10, 171, 218, 189, 17, 13, 152], [114, 26, 17, 163, 44, 195, 21, 10, 173], [121, 24, 80, 195, 26, 62, 44, 64, 85], [144, 71, 10, 38, 171, 213, 144, 34, 26], [170, 46, 55, 19, 136, 160, 33, 206, 71], [63, 20, 8, 114, 114, 208, 12, 9, 226], [81, 40, 11, 96, 182, 84, 29, 16, 36]], [[134, 183, 89, 137, 98, 101, 106, 165, 148], [72, 187, 100, 130, 157, 111, 32, 75, 80], [66, 102, 167, 99, 74, 62, 40, 234, 128], [41, 53, 9, 178, 241, 141, 26, 8, 107], [74, 43, 26, 146, 73, 166, 49, 23, 157], [65, 38, 105, 160, 51, 52, 31, 115, 128], [104, 79, 12, 27, 217, 255, 87, 17, 7], [87, 68, 71, 44, 114, 51, 15, 186, 23], [47, 41, 14, 110, 182, 183, 21, 17, 194], [66, 45, 25, 102, 197, 189, 23, 18, 22]], [[88, 88, 147, 150, 42, 46, 45, 196, 205], [43, 97, 183, 117, 85, 38, 35, 179, 61], [39, 53, 200, 87, 26, 21, 43, 232, 171], [56, 34, 51, 104, 114, 102, 29, 93, 77], [39, 28, 85, 171, 58, 165, 90, 98, 64], [34, 22, 116, 206, 23, 34, 43, 166, 73], [107, 54, 32, 26, 51, 1, 81, 43, 31], [68, 25, 106, 22, 64, 171, 36, 225, 114], [34, 19, 21, 102, 132, 188, 16, 76, 124], [62, 18, 78, 95, 85, 57, 50, 48, 51]], [[193, 101, 35, 159, 215, 111, 89, 46, 111], [60, 148, 31, 172, 219, 228, 21, 18, 111], [112, 113, 77, 85, 179, 255, 38, 120, 114], [40, 42, 1, 196, 245, 209, 10, 25, 109], [88, 43, 29, 140, 166, 213, 37, 43, 154], [61, 63, 30, 155, 67, 45, 68, 1, 209], [100, 80, 8, 43, 154, 1, 51, 26, 71], [142, 78, 78, 16, 255, 128, 34, 197, 171], [41, 40, 5, 102, 211, 183, 4, 1, 221], [51, 50, 17, 168, 209, 192, 23, 25, 82]], [[138, 31, 36, 171, 27, 166, 38, 44, 229], [67, 87, 58, 169, 82, 115, 26, 59, 179], [63, 59, 90, 180, 59, 166, 93, 73, 154], [40, 40, 21, 116, 143, 209, 34, 39, 175], [47, 15, 16, 183, 34, 223, 49, 45, 183], [46, 17, 33, 183, 6, 98, 15, 32, 183], [57, 46, 22, 24, 128, 1, 54, 17, 37], [65, 32, 73, 115, 28, 128, 23, 128, 205], [40, 3, 9, 115, 51, 192, 18, 6, 223], [87, 37, 9, 115, 59, 77, 64, 21, 47]], [[104, 55, 44, 218, 9, 54, 53, 130, 226], [64, 90, 70, 205, 40, 41, 23, 26, 57], [54, 57, 112, 184, 5, 41, 38, 166, 213], [30, 34, 26, 133, 152, 116, 10, 32, 134], [39, 19, 53, 221, 26, 114, 32, 73, 255], [31, 9, 65, 234, 2, 15, 1, 118, 73], [75, 32, 12, 51, 192, 255, 160, 43, 51], [88, 31, 35, 67, 102, 85, 55, 186, 85], [56, 21, 23, 111, 59, 205, 45, 37, 192], [55, 38, 70, 124, 73, 102, 1, 34, 98]], [[125, 98, 42, 88, 104, 85, 117, 175, 82], [95, 84, 53, 89, 128, 100, 113, 101, 45], [75, 79, 123, 47, 51, 128, 81, 171, 1], [57, 17, 5, 71, 102, 57, 53, 41, 49], [38, 33, 13, 121, 57, 73, 26, 1, 85], [41, 10, 67, 138, 77, 110, 90, 47, 114], [115, 21, 2, 10, 102, 255, 166, 23, 6], [101, 29, 16, 10, 85, 128, 101, 196, 26], [57, 18, 10, 102, 102, 213, 34, 20, 43], [117, 20, 15, 36, 163, 128, 68, 1, 26]], [[102, 61, 71, 37, 34, 53, 31, 243, 192], [69, 60, 71, 38, 73, 119, 28, 222, 37], [68, 45, 128, 34, 1, 47, 11, 245, 171], [62, 17, 19, 70, 146, 85, 55, 62, 70], [37, 43, 37, 154, 100, 163, 85, 160, 1], [63, 9, 92, 136, 28, 64, 32, 201, 85], [75, 15, 9, 9, 64, 255, 184, 119, 16], [86, 6, 28, 5, 64, 255, 25, 248, 1], [56, 8, 17, 132, 137, 255, 55, 116, 128], [58, 15, 20, 82, 135, 57, 26, 121, 40]], [[164, 50, 31, 137, 154, 133, 25, 35, 218], [51, 103, 44, 131, 131, 123, 31, 6, 158], [86, 40, 64, 135, 148, 224, 45, 183, 128], [22, 26, 17, 131, 240, 154, 14, 1, 209], [45, 16, 21, 91, 64, 222, 7, 1, 197], [56, 21, 39, 155, 60, 138, 23, 102, 213], [83, 12, 13, 54, 192, 255, 68, 47, 28], [85, 26, 85, 85, 128, 128, 32, 146, 171], [18, 11, 7, 63, 144, 171, 4, 4, 246], [35, 27, 10, 146, 174, 171, 12, 26, 128]], [[190, 80, 35, 99, 180, 80, 126, 54, 45], [85, 126, 47, 87, 176, 51, 41, 20, 32], [101, 75, 128, 139, 118, 146, 116, 128, 85], [56, 41, 15, 176, 236, 85, 37, 9, 62], [71, 30, 17, 119, 118, 255, 17, 18, 138], [101, 38, 60, 138, 55, 70, 43, 26, 142], [146, 36, 19, 30, 171, 255, 97, 27, 20], [138, 45, 61, 62, 219, 1, 81, 188, 64], [32, 41, 20, 117, 151, 142, 20, 21, 163], [112, 19, 12, 61, 195, 128, 48, 4, 24]]], ci = [[[[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[176, 246, 255, 255, 255, 255, 255, 255, 255, 255, 255], [223, 241, 252, 255, 255, 255, 255, 255, 255, 255, 255], [249, 253, 253, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 244, 252, 255, 255, 255, 255, 255, 255, 255, 255], [234, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [253, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 246, 254, 255, 255, 255, 255, 255, 255, 255, 255], [239, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 254, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 248, 254, 255, 255, 255, 255, 255, 255, 255, 255], [251, 255, 254, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [251, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 254, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 254, 253, 255, 254, 255, 255, 255, 255, 255, 255], [250, 255, 254, 255, 254, 255, 255, 255, 255, 255, 255], [254, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]]], [[[217, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [225, 252, 241, 253, 255, 255, 254, 255, 255, 255, 255], [234, 250, 241, 250, 253, 255, 253, 254, 255, 255, 255]], [[255, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255], [223, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [238, 253, 254, 254, 255, 255, 255, 255, 255, 255, 255]], [[255, 248, 254, 255, 255, 255, 255, 255, 255, 255, 255], [249, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 253, 255, 255, 255, 255, 255, 255, 255, 255, 255], [247, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [252, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [253, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 254, 253, 255, 255, 255, 255, 255, 255, 255, 255], [250, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]]], [[[186, 251, 250, 255, 255, 255, 255, 255, 255, 255, 255], [234, 251, 244, 254, 255, 255, 255, 255, 255, 255, 255], [251, 251, 243, 253, 254, 255, 254, 255, 255, 255, 255]], [[255, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [236, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [251, 253, 253, 254, 254, 255, 255, 255, 255, 255, 255]], [[255, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [254, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255], [254, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]]], [[[248, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [250, 254, 252, 254, 255, 255, 255, 255, 255, 255, 255], [248, 254, 249, 253, 255, 255, 255, 255, 255, 255, 255]], [[255, 253, 253, 255, 255, 255, 255, 255, 255, 255, 255], [246, 253, 253, 255, 255, 255, 255, 255, 255, 255, 255], [252, 254, 251, 254, 254, 255, 255, 255, 255, 255, 255]], [[255, 254, 252, 255, 255, 255, 255, 255, 255, 255, 255], [248, 254, 253, 255, 255, 255, 255, 255, 255, 255, 255], [253, 255, 254, 254, 255, 255, 255, 255, 255, 255, 255]], [[255, 251, 254, 255, 255, 255, 255, 255, 255, 255, 255], [245, 251, 254, 255, 255, 255, 255, 255, 255, 255, 255], [253, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 251, 253, 255, 255, 255, 255, 255, 255, 255, 255], [252, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [255, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 252, 255, 255, 255, 255, 255, 255, 255, 255, 255], [249, 255, 254, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 254, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 253, 255, 255, 255, 255, 255, 255, 255, 255], [250, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]]]], ui = [0, 1, 2, 3, 6, 4, 5, 6, 6, 6, 6, 6, 6, 6, 6, 7, 0], li = [], hi = [], fi = [], di = 1, pi = 2, gi = [], mi = [];
+        var $r, Zr, Qr, tn, en2, rn, nn, an, on, sn, cn, un, ln, hn, fn, dn, pn, gn, mn, vn, bn, yn2, wn, Nn, Ln, xn, An, Sn, _n = a2(511), Pn = a2(2041), kn = a2(225), Fn = a2(767), In = 0, jn = Pn, Cn = kn, On = Fn, Bn = _n, qn = 0, Mn = 1, En = 2, Rn = 3, Dn = 4, Tn = 5, zn = 6, Un = 7, Hn = 8, Wn = 9, Vn = 10, Gn = [2, 3, 7], Yn = [3, 3, 11], Jn = [280, 256, 256, 256, 40], Xn = [0, 1, 1, 1, 0], Kn = [17, 18, 0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], $n = [24, 7, 23, 25, 40, 6, 39, 41, 22, 26, 38, 42, 56, 5, 55, 57, 21, 27, 54, 58, 37, 43, 72, 4, 71, 73, 20, 28, 53, 59, 70, 74, 36, 44, 88, 69, 75, 52, 60, 3, 87, 89, 19, 29, 86, 90, 35, 45, 68, 76, 85, 91, 51, 61, 104, 2, 103, 105, 18, 30, 102, 106, 34, 46, 84, 92, 67, 77, 101, 107, 50, 62, 120, 1, 119, 121, 83, 93, 17, 31, 100, 108, 66, 78, 118, 122, 33, 47, 117, 123, 49, 63, 99, 109, 82, 94, 0, 116, 124, 65, 79, 16, 32, 98, 110, 48, 115, 125, 81, 95, 64, 114, 126, 97, 111, 80, 113, 127, 96, 112], Zn = [2954, 2956, 2958, 2962, 2970, 2986, 3018, 3082, 3212, 3468, 3980, 5004], Qn = 8, ti = [4, 5, 6, 7, 8, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17, 17, 18, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 25, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 91, 93, 95, 96, 98, 100, 101, 102, 104, 106, 108, 110, 112, 114, 116, 118, 122, 124, 126, 128, 130, 132, 134, 136, 138, 140, 143, 145, 148, 151, 154, 157], ei = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 119, 122, 125, 128, 131, 134, 137, 140, 143, 146, 149, 152, 155, 158, 161, 164, 167, 170, 173, 177, 181, 185, 189, 193, 197, 201, 205, 209, 213, 217, 221, 225, 229, 234, 239, 245, 249, 254, 259, 264, 269, 274, 279, 284], ri = null, ni = [[173, 148, 140, 0], [176, 155, 140, 135, 0], [180, 157, 141, 134, 130, 0], [254, 254, 243, 230, 196, 177, 153, 140, 133, 130, 129, 0]], ii = [0, 1, 4, 8, 5, 2, 3, 6, 9, 12, 13, 10, 7, 11, 14, 15], ai = [-0, 1, -1, 2, -2, 3, 4, 6, -3, 5, -4, -5, -6, 7, -7, 8, -8, -9], oi = [[[[128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128], [128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128], [128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128]], [[253, 136, 254, 255, 228, 219, 128, 128, 128, 128, 128], [189, 129, 242, 255, 227, 213, 255, 219, 128, 128, 128], [106, 126, 227, 252, 214, 209, 255, 255, 128, 128, 128]], [[1, 98, 248, 255, 236, 226, 255, 255, 128, 128, 128], [181, 133, 238, 254, 221, 234, 255, 154, 128, 128, 128], [78, 134, 202, 247, 198, 180, 255, 219, 128, 128, 128]], [[1, 185, 249, 255, 243, 255, 128, 128, 128, 128, 128], [184, 150, 247, 255, 236, 224, 128, 128, 128, 128, 128], [77, 110, 216, 255, 236, 230, 128, 128, 128, 128, 128]], [[1, 101, 251, 255, 241, 255, 128, 128, 128, 128, 128], [170, 139, 241, 252, 236, 209, 255, 255, 128, 128, 128], [37, 116, 196, 243, 228, 255, 255, 255, 128, 128, 128]], [[1, 204, 254, 255, 245, 255, 128, 128, 128, 128, 128], [207, 160, 250, 255, 238, 128, 128, 128, 128, 128, 128], [102, 103, 231, 255, 211, 171, 128, 128, 128, 128, 128]], [[1, 152, 252, 255, 240, 255, 128, 128, 128, 128, 128], [177, 135, 243, 255, 234, 225, 128, 128, 128, 128, 128], [80, 129, 211, 255, 194, 224, 128, 128, 128, 128, 128]], [[1, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128], [246, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128], [255, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128]]], [[[198, 35, 237, 223, 193, 187, 162, 160, 145, 155, 62], [131, 45, 198, 221, 172, 176, 220, 157, 252, 221, 1], [68, 47, 146, 208, 149, 167, 221, 162, 255, 223, 128]], [[1, 149, 241, 255, 221, 224, 255, 255, 128, 128, 128], [184, 141, 234, 253, 222, 220, 255, 199, 128, 128, 128], [81, 99, 181, 242, 176, 190, 249, 202, 255, 255, 128]], [[1, 129, 232, 253, 214, 197, 242, 196, 255, 255, 128], [99, 121, 210, 250, 201, 198, 255, 202, 128, 128, 128], [23, 91, 163, 242, 170, 187, 247, 210, 255, 255, 128]], [[1, 200, 246, 255, 234, 255, 128, 128, 128, 128, 128], [109, 178, 241, 255, 231, 245, 255, 255, 128, 128, 128], [44, 130, 201, 253, 205, 192, 255, 255, 128, 128, 128]], [[1, 132, 239, 251, 219, 209, 255, 165, 128, 128, 128], [94, 136, 225, 251, 218, 190, 255, 255, 128, 128, 128], [22, 100, 174, 245, 186, 161, 255, 199, 128, 128, 128]], [[1, 182, 249, 255, 232, 235, 128, 128, 128, 128, 128], [124, 143, 241, 255, 227, 234, 128, 128, 128, 128, 128], [35, 77, 181, 251, 193, 211, 255, 205, 128, 128, 128]], [[1, 157, 247, 255, 236, 231, 255, 255, 128, 128, 128], [121, 141, 235, 255, 225, 227, 255, 255, 128, 128, 128], [45, 99, 188, 251, 195, 217, 255, 224, 128, 128, 128]], [[1, 1, 251, 255, 213, 255, 128, 128, 128, 128, 128], [203, 1, 248, 255, 255, 128, 128, 128, 128, 128, 128], [137, 1, 177, 255, 224, 255, 128, 128, 128, 128, 128]]], [[[253, 9, 248, 251, 207, 208, 255, 192, 128, 128, 128], [175, 13, 224, 243, 193, 185, 249, 198, 255, 255, 128], [73, 17, 171, 221, 161, 179, 236, 167, 255, 234, 128]], [[1, 95, 247, 253, 212, 183, 255, 255, 128, 128, 128], [239, 90, 244, 250, 211, 209, 255, 255, 128, 128, 128], [155, 77, 195, 248, 188, 195, 255, 255, 128, 128, 128]], [[1, 24, 239, 251, 218, 219, 255, 205, 128, 128, 128], [201, 51, 219, 255, 196, 186, 128, 128, 128, 128, 128], [69, 46, 190, 239, 201, 218, 255, 228, 128, 128, 128]], [[1, 191, 251, 255, 255, 128, 128, 128, 128, 128, 128], [223, 165, 249, 255, 213, 255, 128, 128, 128, 128, 128], [141, 124, 248, 255, 255, 128, 128, 128, 128, 128, 128]], [[1, 16, 248, 255, 255, 128, 128, 128, 128, 128, 128], [190, 36, 230, 255, 236, 255, 128, 128, 128, 128, 128], [149, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128]], [[1, 226, 255, 128, 128, 128, 128, 128, 128, 128, 128], [247, 192, 255, 128, 128, 128, 128, 128, 128, 128, 128], [240, 128, 255, 128, 128, 128, 128, 128, 128, 128, 128]], [[1, 134, 252, 255, 255, 128, 128, 128, 128, 128, 128], [213, 62, 250, 255, 255, 128, 128, 128, 128, 128, 128], [55, 93, 255, 128, 128, 128, 128, 128, 128, 128, 128]], [[128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128], [128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128], [128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128]]], [[[202, 24, 213, 235, 186, 191, 220, 160, 240, 175, 255], [126, 38, 182, 232, 169, 184, 228, 174, 255, 187, 128], [61, 46, 138, 219, 151, 178, 240, 170, 255, 216, 128]], [[1, 112, 230, 250, 199, 191, 247, 159, 255, 255, 128], [166, 109, 228, 252, 211, 215, 255, 174, 128, 128, 128], [39, 77, 162, 232, 172, 180, 245, 178, 255, 255, 128]], [[1, 52, 220, 246, 198, 199, 249, 220, 255, 255, 128], [124, 74, 191, 243, 183, 193, 250, 221, 255, 255, 128], [24, 71, 130, 219, 154, 170, 243, 182, 255, 255, 128]], [[1, 182, 225, 249, 219, 240, 255, 224, 128, 128, 128], [149, 150, 226, 252, 216, 205, 255, 171, 128, 128, 128], [28, 108, 170, 242, 183, 194, 254, 223, 255, 255, 128]], [[1, 81, 230, 252, 204, 203, 255, 192, 128, 128, 128], [123, 102, 209, 247, 188, 196, 255, 233, 128, 128, 128], [20, 95, 153, 243, 164, 173, 255, 203, 128, 128, 128]], [[1, 222, 248, 255, 216, 213, 128, 128, 128, 128, 128], [168, 175, 246, 252, 235, 205, 255, 255, 128, 128, 128], [47, 116, 215, 255, 211, 212, 255, 255, 128, 128, 128]], [[1, 121, 236, 253, 212, 214, 255, 255, 128, 128, 128], [141, 84, 213, 252, 201, 202, 255, 219, 128, 128, 128], [42, 80, 160, 240, 162, 185, 255, 205, 128, 128, 128]], [[1, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128], [244, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128], [238, 1, 255, 128, 128, 128, 128, 128, 128, 128, 128]]]], si = [[[231, 120, 48, 89, 115, 113, 120, 152, 112], [152, 179, 64, 126, 170, 118, 46, 70, 95], [175, 69, 143, 80, 85, 82, 72, 155, 103], [56, 58, 10, 171, 218, 189, 17, 13, 152], [114, 26, 17, 163, 44, 195, 21, 10, 173], [121, 24, 80, 195, 26, 62, 44, 64, 85], [144, 71, 10, 38, 171, 213, 144, 34, 26], [170, 46, 55, 19, 136, 160, 33, 206, 71], [63, 20, 8, 114, 114, 208, 12, 9, 226], [81, 40, 11, 96, 182, 84, 29, 16, 36]], [[134, 183, 89, 137, 98, 101, 106, 165, 148], [72, 187, 100, 130, 157, 111, 32, 75, 80], [66, 102, 167, 99, 74, 62, 40, 234, 128], [41, 53, 9, 178, 241, 141, 26, 8, 107], [74, 43, 26, 146, 73, 166, 49, 23, 157], [65, 38, 105, 160, 51, 52, 31, 115, 128], [104, 79, 12, 27, 217, 255, 87, 17, 7], [87, 68, 71, 44, 114, 51, 15, 186, 23], [47, 41, 14, 110, 182, 183, 21, 17, 194], [66, 45, 25, 102, 197, 189, 23, 18, 22]], [[88, 88, 147, 150, 42, 46, 45, 196, 205], [43, 97, 183, 117, 85, 38, 35, 179, 61], [39, 53, 200, 87, 26, 21, 43, 232, 171], [56, 34, 51, 104, 114, 102, 29, 93, 77], [39, 28, 85, 171, 58, 165, 90, 98, 64], [34, 22, 116, 206, 23, 34, 43, 166, 73], [107, 54, 32, 26, 51, 1, 81, 43, 31], [68, 25, 106, 22, 64, 171, 36, 225, 114], [34, 19, 21, 102, 132, 188, 16, 76, 124], [62, 18, 78, 95, 85, 57, 50, 48, 51]], [[193, 101, 35, 159, 215, 111, 89, 46, 111], [60, 148, 31, 172, 219, 228, 21, 18, 111], [112, 113, 77, 85, 179, 255, 38, 120, 114], [40, 42, 1, 196, 245, 209, 10, 25, 109], [88, 43, 29, 140, 166, 213, 37, 43, 154], [61, 63, 30, 155, 67, 45, 68, 1, 209], [100, 80, 8, 43, 154, 1, 51, 26, 71], [142, 78, 78, 16, 255, 128, 34, 197, 171], [41, 40, 5, 102, 211, 183, 4, 1, 221], [51, 50, 17, 168, 209, 192, 23, 25, 82]], [[138, 31, 36, 171, 27, 166, 38, 44, 229], [67, 87, 58, 169, 82, 115, 26, 59, 179], [63, 59, 90, 180, 59, 166, 93, 73, 154], [40, 40, 21, 116, 143, 209, 34, 39, 175], [47, 15, 16, 183, 34, 223, 49, 45, 183], [46, 17, 33, 183, 6, 98, 15, 32, 183], [57, 46, 22, 24, 128, 1, 54, 17, 37], [65, 32, 73, 115, 28, 128, 23, 128, 205], [40, 3, 9, 115, 51, 192, 18, 6, 223], [87, 37, 9, 115, 59, 77, 64, 21, 47]], [[104, 55, 44, 218, 9, 54, 53, 130, 226], [64, 90, 70, 205, 40, 41, 23, 26, 57], [54, 57, 112, 184, 5, 41, 38, 166, 213], [30, 34, 26, 133, 152, 116, 10, 32, 134], [39, 19, 53, 221, 26, 114, 32, 73, 255], [31, 9, 65, 234, 2, 15, 1, 118, 73], [75, 32, 12, 51, 192, 255, 160, 43, 51], [88, 31, 35, 67, 102, 85, 55, 186, 85], [56, 21, 23, 111, 59, 205, 45, 37, 192], [55, 38, 70, 124, 73, 102, 1, 34, 98]], [[125, 98, 42, 88, 104, 85, 117, 175, 82], [95, 84, 53, 89, 128, 100, 113, 101, 45], [75, 79, 123, 47, 51, 128, 81, 171, 1], [57, 17, 5, 71, 102, 57, 53, 41, 49], [38, 33, 13, 121, 57, 73, 26, 1, 85], [41, 10, 67, 138, 77, 110, 90, 47, 114], [115, 21, 2, 10, 102, 255, 166, 23, 6], [101, 29, 16, 10, 85, 128, 101, 196, 26], [57, 18, 10, 102, 102, 213, 34, 20, 43], [117, 20, 15, 36, 163, 128, 68, 1, 26]], [[102, 61, 71, 37, 34, 53, 31, 243, 192], [69, 60, 71, 38, 73, 119, 28, 222, 37], [68, 45, 128, 34, 1, 47, 11, 245, 171], [62, 17, 19, 70, 146, 85, 55, 62, 70], [37, 43, 37, 154, 100, 163, 85, 160, 1], [63, 9, 92, 136, 28, 64, 32, 201, 85], [75, 15, 9, 9, 64, 255, 184, 119, 16], [86, 6, 28, 5, 64, 255, 25, 248, 1], [56, 8, 17, 132, 137, 255, 55, 116, 128], [58, 15, 20, 82, 135, 57, 26, 121, 40]], [[164, 50, 31, 137, 154, 133, 25, 35, 218], [51, 103, 44, 131, 131, 123, 31, 6, 158], [86, 40, 64, 135, 148, 224, 45, 183, 128], [22, 26, 17, 131, 240, 154, 14, 1, 209], [45, 16, 21, 91, 64, 222, 7, 1, 197], [56, 21, 39, 155, 60, 138, 23, 102, 213], [83, 12, 13, 54, 192, 255, 68, 47, 28], [85, 26, 85, 85, 128, 128, 32, 146, 171], [18, 11, 7, 63, 144, 171, 4, 4, 246], [35, 27, 10, 146, 174, 171, 12, 26, 128]], [[190, 80, 35, 99, 180, 80, 126, 54, 45], [85, 126, 47, 87, 176, 51, 41, 20, 32], [101, 75, 128, 139, 118, 146, 116, 128, 85], [56, 41, 15, 176, 236, 85, 37, 9, 62], [71, 30, 17, 119, 118, 255, 17, 18, 138], [101, 38, 60, 138, 55, 70, 43, 26, 142], [146, 36, 19, 30, 171, 255, 97, 27, 20], [138, 45, 61, 62, 219, 1, 81, 188, 64], [32, 41, 20, 117, 151, 142, 20, 21, 163], [112, 19, 12, 61, 195, 128, 48, 4, 24]]], ci = [[[[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[176, 246, 255, 255, 255, 255, 255, 255, 255, 255, 255], [223, 241, 252, 255, 255, 255, 255, 255, 255, 255, 255], [249, 253, 253, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 244, 252, 255, 255, 255, 255, 255, 255, 255, 255], [234, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [253, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 246, 254, 255, 255, 255, 255, 255, 255, 255, 255], [239, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 254, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 248, 254, 255, 255, 255, 255, 255, 255, 255, 255], [251, 255, 254, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [251, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 254, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 254, 253, 255, 254, 255, 255, 255, 255, 255, 255], [250, 255, 254, 255, 254, 255, 255, 255, 255, 255, 255], [254, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]]], [[[217, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [225, 252, 241, 253, 255, 255, 254, 255, 255, 255, 255], [234, 250, 241, 250, 253, 255, 253, 254, 255, 255, 255]], [[255, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255], [223, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [238, 253, 254, 254, 255, 255, 255, 255, 255, 255, 255]], [[255, 248, 254, 255, 255, 255, 255, 255, 255, 255, 255], [249, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 253, 255, 255, 255, 255, 255, 255, 255, 255, 255], [247, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [252, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [253, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 254, 253, 255, 255, 255, 255, 255, 255, 255, 255], [250, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]]], [[[186, 251, 250, 255, 255, 255, 255, 255, 255, 255, 255], [234, 251, 244, 254, 255, 255, 255, 255, 255, 255, 255], [251, 251, 243, 253, 254, 255, 254, 255, 255, 255, 255]], [[255, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [236, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [251, 253, 253, 254, 254, 255, 255, 255, 255, 255, 255]], [[255, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [254, 254, 254, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255], [254, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]]], [[[248, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [250, 254, 252, 254, 255, 255, 255, 255, 255, 255, 255], [248, 254, 249, 253, 255, 255, 255, 255, 255, 255, 255]], [[255, 253, 253, 255, 255, 255, 255, 255, 255, 255, 255], [246, 253, 253, 255, 255, 255, 255, 255, 255, 255, 255], [252, 254, 251, 254, 254, 255, 255, 255, 255, 255, 255]], [[255, 254, 252, 255, 255, 255, 255, 255, 255, 255, 255], [248, 254, 253, 255, 255, 255, 255, 255, 255, 255, 255], [253, 255, 254, 254, 255, 255, 255, 255, 255, 255, 255]], [[255, 251, 254, 255, 255, 255, 255, 255, 255, 255, 255], [245, 251, 254, 255, 255, 255, 255, 255, 255, 255, 255], [253, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 251, 253, 255, 255, 255, 255, 255, 255, 255, 255], [252, 253, 254, 255, 255, 255, 255, 255, 255, 255, 255], [255, 254, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 252, 255, 255, 255, 255, 255, 255, 255, 255, 255], [249, 255, 254, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 254, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 253, 255, 255, 255, 255, 255, 255, 255, 255], [250, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]], [[255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [254, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]]]], ui = [0, 1, 2, 3, 6, 4, 5, 6, 6, 6, 6, 6, 6, 6, 6, 7, 0], li = [], hi = [], fi = [], di = 1, pi = 2, gi = [], mi = [];
         mr("UpsampleRgbLinePair", Lr, 3), mr("UpsampleBgrLinePair", xr, 3), mr("UpsampleRgbaLinePair", kr, 4), mr("UpsampleBgraLinePair", Pr, 4), mr("UpsampleArgbLinePair", _r, 4), mr("UpsampleRgba4444LinePair", Sr, 2), mr("UpsampleRgb565LinePair", Ar, 2);
         var vi = t3.UpsampleRgbLinePair, bi = t3.UpsampleBgrLinePair, yi = t3.UpsampleRgbaLinePair, wi = t3.UpsampleBgraLinePair, Ni = t3.UpsampleArgbLinePair, Li = t3.UpsampleRgba4444LinePair, xi = t3.UpsampleRgb565LinePair, Ai = 16, Si = 1 << Ai - 1, _i = -227, Pi = 482, ki = 6, Fi = (256 << ki) - 1, Ii = 0, ji = a2(256), Ci = a2(256), Oi = a2(256), Bi = a2(256), qi = a2(Pi - _i), Mi = a2(Pi - _i);
         Fr("YuvToRgbRow", Lr, 3), Fr("YuvToBgrRow", xr, 3), Fr("YuvToRgbaRow", kr, 4), Fr("YuvToBgraRow", Pr, 4), Fr("YuvToArgbRow", _r, 4), Fr("YuvToRgba4444Row", Sr, 2), Fr("YuvToRgb565Row", Ar, 2);
@@ -96618,9 +97094,9 @@ var require_jspdf_node_min = __commonJS({
           var l4 = Mn, h4 = new er(), f4 = new ot2();
           h4.ba = f4, f4.S = l4, f4.width = [f4.width], f4.height = [f4.height];
           var d4 = f4.width, p4 = f4.height, g4 = new st2();
-          if (null == g4 || null == t4) var m4 = 2;
-          else e2(null != g4), m4 = Or(t4, r3, s7, g4.width, g4.height, g4.Pd, g4.Qd, g4.format, null);
-          if (0 != m4 ? d4 = 0 : (null != d4 && (d4[0] = g4.width[0]), null != p4 && (p4[0] = g4.height[0]), d4 = 1), d4) {
+          if (null == g4 || null == t4) var m5 = 2;
+          else e2(null != g4), m5 = Or(t4, r3, s7, g4.width, g4.height, g4.Pd, g4.Qd, g4.format, null);
+          if (0 != m5 ? d4 = 0 : (null != d4 && (d4[0] = g4.width[0]), null != p4 && (p4[0] = g4.height[0]), d4 = 1), d4) {
             f4.width = f4.width[0], f4.height = f4.height[0], null != c4 && (c4[0] = f4.width), null != u4 && (u4[0] = f4.height);
             t: {
               if (c4 = new Gt2(), (u4 = new rr()).data = t4, u4.w = r3, u4.ha = s7, u4.kd = 1, r3 = [0], e2(null != u4), (0 == (t4 = Or(u4.data, u4.w, u4.ha, null, null, null, r3, null, u4)) || 7 == t4) && r3[0] && (t4 = 4), 0 == (r3 = t4)) {
@@ -96683,7 +97159,7 @@ var require_jspdf_node_min = __commonJS({
                     if (0 == (r3 = Mr(c4.width, c4.height, h4.Oa, h4.ba))) {
                       if (t4.Aa = 0, s7 = h4.Oa, e2(null != (u4 = t4)), null != s7) {
                         if (0 < (d4 = 0 > (d4 = s7.Md) ? 0 : 100 < d4 ? 255 : 255 * d4 / 100)) {
-                          for (p4 = g4 = 0; 4 > p4; ++p4) 12 > (m4 = u4.pb[p4]).lc && (m4.ia = d4 * Di[0 > m4.lc ? 0 : m4.lc] >> 3), g4 |= m4.ia;
+                          for (p4 = g4 = 0; 4 > p4; ++p4) 12 > (m5 = u4.pb[p4]).lc && (m5.ia = d4 * Di[0 > m5.lc ? 0 : m5.lc] >> 3), g4 |= m5.ia;
                           g4 && (alert("todo:VP8InitRandom"), u4.ia = 1);
                         }
                         u4.Ga = s7.Id, 100 < u4.Ga ? u4.Ga = 100 : 0 > u4.Ga && (u4.Ga = 0);
@@ -96720,7 +97196,7 @@ var require_jspdf_node_min = __commonJS({
                             t5.$c = 0, 0 < t5.Aa || (t5.Ic = Ti);
                             e: {
                               s8 = t5.Ic, c5 = 4 * (d5 = t5.za);
-                              var p5 = 32 * d5, g5 = d5 + 1, m5 = 0 < t5.L ? d5 * (0 < t5.Aa ? 2 : 1) : 0, v4 = (2 == t5.Aa ? 2 : 1) * d5;
+                              var p5 = 32 * d5, g5 = d5 + 1, m6 = 0 < t5.L ? d5 * (0 < t5.Aa ? 2 : 1) : 0, v4 = (2 == t5.Aa ? 2 : 1) * d5;
                               if ((h5 = c5 + 832 + (u5 = 3 * (16 * s8 + Ri[t5.L]) / 2 * p5) + (l5 = null != t5.Fa && 0 < t5.Fa.length ? t5.Kc.c * t5.Kc.i : 0)) != h5) s8 = 0;
                               else {
                                 if (h5 > t5.Vb) {
@@ -96730,7 +97206,7 @@ var require_jspdf_node_min = __commonJS({
                                   }
                                   t5.Vb = h5;
                                 }
-                                h5 = t5.Ec, f5 = t5.Fc, t5.Ac = h5, t5.Bc = f5, f5 += c5, t5.Gd = o2(p5, Ht2), t5.Hd = 0, t5.rb = o2(g5 + 1, Dt2), t5.sb = 1, t5.wa = m5 ? o2(m5, Rt2) : null, t5.Y = 0, t5.D.Nb = 0, t5.D.wa = t5.wa, t5.D.Y = t5.Y, 0 < t5.Aa && (t5.D.Y += d5), e2(true), t5.oc = h5, t5.pc = f5, f5 += 832, t5.ya = o2(v4, zt2), t5.aa = 0, t5.D.ya = t5.ya, t5.D.aa = t5.aa, 2 == t5.Aa && (t5.D.aa += d5), t5.R = 16 * d5, t5.B = 8 * d5, d5 = (p5 = Ri[t5.L]) * t5.R, p5 = p5 / 2 * t5.B, t5.sa = h5, t5.ta = f5 + d5, t5.qa = t5.sa, t5.ra = t5.ta + 16 * s8 * t5.R + p5, t5.Ha = t5.qa, t5.Ia = t5.ra + 8 * s8 * t5.B + p5, t5.$c = 0, f5 += u5, t5.mb = l5 ? h5 : null, t5.nb = l5 ? f5 : null, e2(f5 + l5 <= t5.Fc + t5.Vb), Zt2(t5), i2(t5.Ac, t5.Bc, 0, c5), s8 = 1;
+                                h5 = t5.Ec, f5 = t5.Fc, t5.Ac = h5, t5.Bc = f5, f5 += c5, t5.Gd = o2(p5, Ht2), t5.Hd = 0, t5.rb = o2(g5 + 1, Dt2), t5.sb = 1, t5.wa = m6 ? o2(m6, Rt2) : null, t5.Y = 0, t5.D.Nb = 0, t5.D.wa = t5.wa, t5.D.Y = t5.Y, 0 < t5.Aa && (t5.D.Y += d5), e2(true), t5.oc = h5, t5.pc = f5, f5 += 832, t5.ya = o2(v4, zt2), t5.aa = 0, t5.D.ya = t5.ya, t5.D.aa = t5.aa, 2 == t5.Aa && (t5.D.aa += d5), t5.R = 16 * d5, t5.B = 8 * d5, d5 = (p5 = Ri[t5.L]) * t5.R, p5 = p5 / 2 * t5.B, t5.sa = h5, t5.ta = f5 + d5, t5.qa = t5.sa, t5.ra = t5.ta + 16 * s8 * t5.R + p5, t5.Ha = t5.qa, t5.Ia = t5.ra + 8 * s8 * t5.B + p5, t5.$c = 0, f5 += u5, t5.mb = l5 ? h5 : null, t5.nb = l5 ? f5 : null, e2(f5 + l5 <= t5.Fc + t5.Vb), Zt2(t5), i2(t5.Ac, t5.Bc, 0, c5), s8 = 1;
                               }
                             }
                             if (s8) {
@@ -96741,7 +97217,7 @@ var require_jspdf_node_min = __commonJS({
                                 for (s8 = -255; 510 >= s8; ++s8) Fn[255 + s8] = 0 > s8 ? 0 : 255 < s8 ? 255 : s8;
                                 In = 1;
                               }
-                              nn = ce2, an = ie2, sn = ae2, cn = oe2, un = se2, on = ne2, ln = Ye, hn = Je, fn = $e, dn = Ze, pn = Xe, gn = Ke, mn = Qe, vn = tr, bn = ze, yn = Ue, wn = He, Nn = We, hi[0] = xe2, hi[1] = le2, hi[2] = Ne2, hi[3] = Le2, hi[4] = Ae2, hi[5] = _e, hi[6] = Se, hi[7] = Pe, hi[8] = Fe, hi[9] = ke, li[0] = me2, li[1] = fe2, li[2] = de2, li[3] = pe2, li[4] = ve2, li[5] = be2, li[6] = ye2, fi[0] = Oe, fi[1] = he2, fi[2] = Ie, fi[3] = je, fi[4] = qe, fi[5] = Be, fi[6] = Me, s8 = 1;
+                              nn = ce2, an = ie2, sn = ae2, cn = oe2, un = se2, on = ne2, ln = Ye, hn = Je, fn = $e, dn = Ze, pn = Xe, gn = Ke, mn = Qe, vn = tr, bn = ze, yn2 = Ue, wn = He, Nn = We, hi[0] = xe2, hi[1] = le2, hi[2] = Ne2, hi[3] = Le2, hi[4] = Ae2, hi[5] = _e, hi[6] = Se, hi[7] = Pe, hi[8] = Fe, hi[9] = ke, li[0] = me2, li[1] = fe2, li[2] = de2, li[3] = pe2, li[4] = ve2, li[5] = be2, li[6] = ye2, fi[0] = Oe, fi[1] = he2, fi[2] = Ie, fi[3] = je, fi[4] = qe, fi[5] = Be, fi[6] = Me, s8 = 1;
                             } else s8 = 0;
                           }
                           s8 && (s8 = (function(t6, r5) {
@@ -96750,7 +97226,7 @@ var require_jspdf_node_min = __commonJS({
                               for (o3 = 0; o3 < u6.za; ++o3) {
                                 var l6 = c6, h6 = u6, f6 = h6.Ac, d6 = h6.Bc + 4 * o3, p6 = h6.zc, g6 = h6.ya[h6.aa + o3];
                                 if (h6.Qa.Bb ? g6.$b = k2(l6, h6.Pa.jb[0]) ? 2 + k2(l6, h6.Pa.jb[2]) : k2(l6, h6.Pa.jb[1]) : g6.$b = 0, h6.kc && (g6.Ad = k2(l6, h6.Bd)), g6.Za = !k2(l6, 145) + 0, g6.Za) {
-                                  var m6 = g6.Ob, v5 = 0;
+                                  var m7 = g6.Ob, v5 = 0;
                                   for (h6 = 0; 4 > h6; ++h6) {
                                     var b4, y4 = p6[0 + h6];
                                     for (b4 = 0; 4 > b4; ++b4) {
@@ -96758,7 +97234,7 @@ var require_jspdf_node_min = __commonJS({
                                       for (var w4 = ai[k2(l6, y4[0])]; 0 < w4; ) w4 = ai[2 * w4 + k2(l6, y4[w4])];
                                       y4 = -w4, f6[d6 + b4] = y4;
                                     }
-                                    n4(m6, v5, f6, d6, 4), v5 += 4, p6[0 + h6] = y4;
+                                    n4(m7, v5, f6, d6, 4), v5 += 4, p6[0 + h6] = y4;
                                   }
                                 } else y4 = k2(l6, 156) ? k2(l6, 128) ? 1 : 3 : k2(l6, 163) ? 2 : 0, g6.Ob[0] = y4, i2(f6, d6, y4, 4), i2(p6, 0, y4, 4);
                                 g6.Dd = k2(l6, 142) ? k2(l6, 114) ? k2(l6, 183) ? 1 : 3 : 2 : 0;
@@ -96768,26 +97244,26 @@ var require_jspdf_node_min = __commonJS({
                                 if (u6 = s9, l6 = (c6 = t6).rb[c6.sb - 1], f6 = c6.rb[c6.sb + c6.ja], o3 = c6.ya[c6.aa + c6.ja], d6 = c6.kc ? o3.Ad : 0) l6.la = f6.la = 0, o3.Za || (l6.Na = f6.Na = 0), o3.Hc = 0, o3.Gc = 0, o3.ia = 0;
                                 else {
                                   var N4, L4;
-                                  if (l6 = f6, f6 = u6, d6 = c6.Pa.Xc, p6 = c6.ya[c6.aa + c6.ja], g6 = c6.pb[p6.$b], h6 = p6.ad, m6 = 0, v5 = c6.rb[c6.sb - 1], y4 = b4 = 0, i2(h6, m6, 0, 384), p6.Za) var x4 = 0, A5 = d6[3];
+                                  if (l6 = f6, f6 = u6, d6 = c6.Pa.Xc, p6 = c6.ya[c6.aa + c6.ja], g6 = c6.pb[p6.$b], h6 = p6.ad, m7 = 0, v5 = c6.rb[c6.sb - 1], y4 = b4 = 0, i2(h6, m7, 0, 384), p6.Za) var x4 = 0, A5 = d6[3];
                                   else {
                                     w4 = a2(16);
                                     var S4 = l6.Na + v5.Na;
-                                    if (S4 = ri(f6, d6[1], S4, g6.Eb, 0, w4, 0), l6.Na = v5.Na = (0 < S4) + 0, 1 < S4) nn(w4, 0, h6, m6);
+                                    if (S4 = ri(f6, d6[1], S4, g6.Eb, 0, w4, 0), l6.Na = v5.Na = (0 < S4) + 0, 1 < S4) nn(w4, 0, h6, m7);
                                     else {
                                       var _3 = w4[0] + 3 >> 3;
-                                      for (w4 = 0; 256 > w4; w4 += 16) h6[m6 + w4] = _3;
+                                      for (w4 = 0; 256 > w4; w4 += 16) h6[m7 + w4] = _3;
                                     }
                                     x4 = 1, A5 = d6[0];
                                   }
                                   var P3 = 15 & l6.la, F3 = 15 & v5.la;
                                   for (w4 = 0; 4 > w4; ++w4) {
                                     var I3 = 1 & F3;
-                                    for (_3 = L4 = 0; 4 > _3; ++_3) P3 = P3 >> 1 | (I3 = (S4 = ri(f6, A5, S4 = I3 + (1 & P3), g6.Sc, x4, h6, m6)) > x4) << 7, L4 = L4 << 2 | (3 < S4 ? 3 : 1 < S4 ? 2 : 0 != h6[m6 + 0]), m6 += 16;
+                                    for (_3 = L4 = 0; 4 > _3; ++_3) P3 = P3 >> 1 | (I3 = (S4 = ri(f6, A5, S4 = I3 + (1 & P3), g6.Sc, x4, h6, m7)) > x4) << 7, L4 = L4 << 2 | (3 < S4 ? 3 : 1 < S4 ? 2 : 0 != h6[m7 + 0]), m7 += 16;
                                     P3 >>= 4, F3 = F3 >> 1 | I3 << 7, b4 = (b4 << 8 | L4) >>> 0;
                                   }
                                   for (A5 = P3, x4 = F3 >> 4, N4 = 0; 4 > N4; N4 += 2) {
                                     for (L4 = 0, P3 = l6.la >> 4 + N4, F3 = v5.la >> 4 + N4, w4 = 0; 2 > w4; ++w4) {
-                                      for (I3 = 1 & F3, _3 = 0; 2 > _3; ++_3) S4 = I3 + (1 & P3), P3 = P3 >> 1 | (I3 = 0 < (S4 = ri(f6, d6[2], S4, g6.Qc, 0, h6, m6))) << 3, L4 = L4 << 2 | (3 < S4 ? 3 : 1 < S4 ? 2 : 0 != h6[m6 + 0]), m6 += 16;
+                                      for (I3 = 1 & F3, _3 = 0; 2 > _3; ++_3) S4 = I3 + (1 & P3), P3 = P3 >> 1 | (I3 = 0 < (S4 = ri(f6, d6[2], S4, g6.Qc, 0, h6, m7))) << 3, L4 = L4 << 2 | (3 < S4 ? 3 : 1 < S4 ? 2 : 0 != h6[m7 + 0]), m7 += 16;
                                       P3 >>= 2, F3 = F3 >> 1 | I3 << 5;
                                     }
                                     y4 |= L4 << 4 * N4, A5 |= P3 << 4 << N4, x4 |= (240 & F3) << N4;
@@ -96797,25 +97273,25 @@ var require_jspdf_node_min = __commonJS({
                                 if (0 < c6.L && (c6.wa[c6.Y + c6.ja] = c6.gd[o3.$b][o3.Za], c6.wa[c6.Y + c6.ja].La |= !d6), u6.Ka) return Jt2(t6, 7, "Premature end-of-file encountered.");
                               }
                               if (Zt2(t6), c6 = r5, u6 = 1, o3 = (s9 = t6).D, l6 = 0 < s9.L && s9.M >= s9.zb && s9.M <= s9.Va, 0 == s9.Aa) e: {
-                                if (o3.M = s9.M, o3.uc = l6, Cr(s9, o3), u6 = 1, o3 = (L4 = s9.D).Nb, l6 = (y4 = Ri[s9.L]) * s9.R, f6 = y4 / 2 * s9.B, w4 = 16 * o3 * s9.R, _3 = 8 * o3 * s9.B, d6 = s9.sa, p6 = s9.ta - l6 + w4, g6 = s9.qa, h6 = s9.ra - f6 + _3, m6 = s9.Ha, v5 = s9.Ia - f6 + _3, F3 = 0 == (P3 = L4.M), b4 = P3 >= s9.Va - 1, 2 == s9.Aa && Cr(s9, L4), L4.uc) for (I3 = (S4 = s9).D.M, e2(S4.D.uc), L4 = S4.yb; L4 < S4.Hb; ++L4) {
+                                if (o3.M = s9.M, o3.uc = l6, Cr(s9, o3), u6 = 1, o3 = (L4 = s9.D).Nb, l6 = (y4 = Ri[s9.L]) * s9.R, f6 = y4 / 2 * s9.B, w4 = 16 * o3 * s9.R, _3 = 8 * o3 * s9.B, d6 = s9.sa, p6 = s9.ta - l6 + w4, g6 = s9.qa, h6 = s9.ra - f6 + _3, m7 = s9.Ha, v5 = s9.Ia - f6 + _3, F3 = 0 == (P3 = L4.M), b4 = P3 >= s9.Va - 1, 2 == s9.Aa && Cr(s9, L4), L4.uc) for (I3 = (S4 = s9).D.M, e2(S4.D.uc), L4 = S4.yb; L4 < S4.Hb; ++L4) {
                                   x4 = L4, A5 = I3;
                                   var j3 = (C7 = (z3 = S4).D).Nb;
                                   N4 = z3.R;
                                   var C7 = C7.wa[C7.Y + x4], O3 = z3.sa, B3 = z3.ta + 16 * j3 * N4 + 16 * x4, q3 = C7.dd, M3 = C7.tc;
-                                  if (0 != M3) if (e2(3 <= M3), 1 == z3.L) 0 < x4 && yn(O3, B3, N4, M3 + 4), C7.La && Nn(O3, B3, N4, M3), 0 < A5 && bn(O3, B3, N4, M3 + 4), C7.La && wn(O3, B3, N4, M3);
+                                  if (0 != M3) if (e2(3 <= M3), 1 == z3.L) 0 < x4 && yn2(O3, B3, N4, M3 + 4), C7.La && Nn(O3, B3, N4, M3), 0 < A5 && bn(O3, B3, N4, M3 + 4), C7.La && wn(O3, B3, N4, M3);
                                   else {
                                     var E3 = z3.B, R5 = z3.qa, D3 = z3.ra + 8 * j3 * E3 + 8 * x4, T3 = z3.Ha, z3 = z3.Ia + 8 * j3 * E3 + 8 * x4;
                                     j3 = C7.ld, 0 < x4 && (hn(O3, B3, N4, M3 + 4, q3, j3), dn(R5, D3, T3, z3, E3, M3 + 4, q3, j3)), C7.La && (gn(O3, B3, N4, M3, q3, j3), vn(R5, D3, T3, z3, E3, M3, q3, j3)), 0 < A5 && (ln(O3, B3, N4, M3 + 4, q3, j3), fn(R5, D3, T3, z3, E3, M3 + 4, q3, j3)), C7.La && (pn(O3, B3, N4, M3, q3, j3), mn(R5, D3, T3, z3, E3, M3, q3, j3));
                                   }
                                 }
                                 if (s9.ia && alert("todo:DitherRow"), null != c6.put) {
-                                  if (L4 = 16 * P3, P3 = 16 * (P3 + 1), F3 ? (c6.y = s9.sa, c6.O = s9.ta + w4, c6.f = s9.qa, c6.N = s9.ra + _3, c6.ea = s9.Ha, c6.W = s9.Ia + _3) : (L4 -= y4, c6.y = d6, c6.O = p6, c6.f = g6, c6.N = h6, c6.ea = m6, c6.W = v5), b4 || (P3 -= y4), P3 > c6.o && (P3 = c6.o), c6.F = null, c6.J = null, null != s9.Fa && 0 < s9.Fa.length && L4 < P3 && (c6.J = lr(s9, c6, L4, P3 - L4), c6.F = s9.mb, null == c6.F && 0 == c6.F.length)) {
+                                  if (L4 = 16 * P3, P3 = 16 * (P3 + 1), F3 ? (c6.y = s9.sa, c6.O = s9.ta + w4, c6.f = s9.qa, c6.N = s9.ra + _3, c6.ea = s9.Ha, c6.W = s9.Ia + _3) : (L4 -= y4, c6.y = d6, c6.O = p6, c6.f = g6, c6.N = h6, c6.ea = m7, c6.W = v5), b4 || (P3 -= y4), P3 > c6.o && (P3 = c6.o), c6.F = null, c6.J = null, null != s9.Fa && 0 < s9.Fa.length && L4 < P3 && (c6.J = lr(s9, c6, L4, P3 - L4), c6.F = s9.mb, null == c6.F && 0 == c6.F.length)) {
                                     u6 = Jt2(s9, 3, "Could not decode alpha data.");
                                     break e;
                                   }
                                   L4 < c6.j && (y4 = c6.j - L4, L4 = c6.j, e2(!(1 & y4)), c6.O += s9.R * y4, c6.N += s9.B * (y4 >> 1), c6.W += s9.B * (y4 >> 1), null != c6.F && (c6.J += c6.width * y4)), L4 < P3 && (c6.O += c6.v, c6.N += c6.v >> 1, c6.W += c6.v >> 1, null != c6.F && (c6.J += c6.v), c6.ka = L4 - c6.j, c6.U = c6.va - c6.v, c6.T = P3 - L4, u6 = c6.put(c6));
                                 }
-                                o3 + 1 != s9.Ic || b4 || (n4(s9.sa, s9.ta - l6, d6, p6 + 16 * s9.R, l6), n4(s9.qa, s9.ra - f6, g6, h6 + 8 * s9.B, f6), n4(s9.Ha, s9.Ia - f6, m6, v5 + 8 * s9.B, f6));
+                                o3 + 1 != s9.Ic || b4 || (n4(s9.sa, s9.ta - l6, d6, p6 + 16 * s9.R, l6), n4(s9.qa, s9.ra - f6, g6, h6 + 8 * s9.B, f6), n4(s9.Ha, s9.Ia - f6, m7, v5 + 8 * s9.B, f6));
                               }
                               if (!u6) return Jt2(t6, 6, "Output aborted.");
                             }
@@ -96851,7 +97327,7 @@ var require_jspdf_node_min = __commonJS({
         return (t3[e3 + 0] | t3[e3 + 1] << 8 | t3[e3 + 2] << 16 | t3[e3 + 3] << 24) >>> 0;
       }
       new c2();
-      var d2 = [0], p2 = [0], g2 = [], m2 = new c2(), v2 = t2, b2 = (function(t3, e3) {
+      var d2 = [0], p2 = [0], g2 = [], m3 = new c2(), v2 = t2, b2 = (function(t3, e3) {
         var r3 = {}, n5 = 0, i3 = false, a3 = 0, o3 = 0;
         if (r3.frames = [], !/** @license
            * Copyright (c) 2017 Dominik Homberger
@@ -96876,22 +97352,22 @@ var require_jspdf_node_min = __commonJS({
             switch (s7) {
               case "VP8 ":
               case "VP8L":
-                void 0 === r3.frames[n5] && (r3.frames[n5] = {}), (m3 = r3.frames[n5]).src_off = i3 ? o3 : e3 - 8, m3.src_size = a3 + c3 + 8, n5++, i3 && (i3 = false, a3 = 0, o3 = 0);
+                void 0 === r3.frames[n5] && (r3.frames[n5] = {}), (m4 = r3.frames[n5]).src_off = i3 ? o3 : e3 - 8, m4.src_size = a3 + c3 + 8, n5++, i3 && (i3 = false, a3 = 0, o3 = 0);
                 break;
               case "VP8X":
-                (m3 = r3.header = {}).feature_flags = t3[e3];
+                (m4 = r3.header = {}).feature_flags = t3[e3];
                 var p3 = e3 + 4;
-                m3.canvas_width = 1 + h2(t3, p3), p3 += 3, m3.canvas_height = 1 + h2(t3, p3), p3 += 3;
+                m4.canvas_width = 1 + h2(t3, p3), p3 += 3, m4.canvas_height = 1 + h2(t3, p3), p3 += 3;
                 break;
               case "ALPH":
                 i3 = true, a3 = d3 + 8, o3 = e3 - 8;
                 break;
               case "ANIM":
-                (m3 = r3.header).bgcolor = f2(t3, e3), p3 = e3 + 4, m3.loop_count = l2(t3, p3), p3 += 2;
+                (m4 = r3.header).bgcolor = f2(t3, e3), p3 = e3 + 4, m4.loop_count = l2(t3, p3), p3 += 2;
                 break;
               case "ANMF":
-                var g3, m3;
-                (m3 = r3.frames[n5] = {}).offset_x = 2 * h2(t3, e3), e3 += 3, m3.offset_y = 2 * h2(t3, e3), e3 += 3, m3.width = 1 + h2(t3, e3), e3 += 3, m3.height = 1 + h2(t3, e3), e3 += 3, m3.duration = h2(t3, e3), e3 += 3, g3 = t3[e3++], m3.dispose = 1 & g3, m3.blend = g3 >> 1 & 1;
+                var g3, m4;
+                (m4 = r3.frames[n5] = {}).offset_x = 2 * h2(t3, e3), e3 += 3, m4.offset_y = 2 * h2(t3, e3), e3 += 3, m4.width = 1 + h2(t3, e3), e3 += 3, m4.height = 1 + h2(t3, e3), e3 += 3, m4.duration = h2(t3, e3), e3 += 3, g3 = t3[e3++], m4.dispose = 1 & g3, m4.blend = g3 >> 1 & 1;
             }
             "ANMF" != s7 && (e3 += d3);
           }
@@ -96904,7 +97380,7 @@ var require_jspdf_node_min = __commonJS({
         y2.loop_counter = y2.loop_count, d2 = [y2.canvas_height], p2 = [y2.canvas_width];
         for (var N2 = 0; N2 < w2.length && 0 != w2[N2].blend; N2++) ;
       }
-      var L2 = w2[0], x2 = m2.WebPDecodeRGBA(v2, L2.src_off, L2.src_size, p2, d2);
+      var L2 = w2[0], x2 = m3.WebPDecodeRGBA(v2, L2.src_off, L2.src_size, p2, d2);
       L2.rgba = x2, L2.imgwidth = p2[0], L2.imgheight = d2[0];
       for (var A3 = 0; A3 < p2[0] * d2[0] * 4; A3++) g2[A3] = x2[A3];
       return this.width = p2, this.height = d2, this.data = g2, this;
@@ -97122,14 +97598,14 @@ var require_jspdf_node_min = __commonJS({
             } else {
               var f3 = "";
               ("bold" === n5 || parseInt(n5, 10) >= 700 || "bold" === r4) && (f3 = "bold"), "italic" === r4 && (f3 += "italic"), 0 === f3.length && (f3 = "normal");
-              for (var p3 = "", g4 = { arial: "Helvetica", Arial: "Helvetica", verdana: "Helvetica", Verdana: "Helvetica", helvetica: "Helvetica", Helvetica: "Helvetica", "sans-serif": "Helvetica", fixed: "Courier", monospace: "Courier", terminal: "Courier", cursive: "Times", fantasy: "Times", serif: "Times" }, m3 = 0; m3 < s7.length; m3++) {
-                if (void 0 !== this.pdf.internal.getFont(s7[m3], f3, { noFallback: true, disableWarning: true })) {
-                  p3 = s7[m3];
+              for (var p3 = "", g4 = { arial: "Helvetica", Arial: "Helvetica", verdana: "Helvetica", Verdana: "Helvetica", helvetica: "Helvetica", Helvetica: "Helvetica", "sans-serif": "Helvetica", fixed: "Courier", monospace: "Courier", terminal: "Courier", cursive: "Times", fantasy: "Times", serif: "Times" }, m4 = 0; m4 < s7.length; m4++) {
+                if (void 0 !== this.pdf.internal.getFont(s7[m4], f3, { noFallback: true, disableWarning: true })) {
+                  p3 = s7[m4];
                   break;
                 }
-                if ("bolditalic" === f3 && void 0 !== this.pdf.internal.getFont(s7[m3], "bold", { noFallback: true, disableWarning: true })) p3 = s7[m3], f3 = "bold";
-                else if (void 0 !== this.pdf.internal.getFont(s7[m3], "normal", { noFallback: true, disableWarning: true })) {
-                  p3 = s7[m3], f3 = "normal";
+                if ("bolditalic" === f3 && void 0 !== this.pdf.internal.getFont(s7[m4], "bold", { noFallback: true, disableWarning: true })) p3 = s7[m4], f3 = "bold";
+                else if (void 0 !== this.pdf.internal.getFont(s7[m4], "normal", { noFallback: true, disableWarning: true })) {
+                  p3 = s7[m4], f3 = "normal";
                   break;
                 }
               }
@@ -97221,7 +97697,7 @@ var require_jspdf_node_min = __commonJS({
         }
       }, d2.prototype.strokeRect = function(t3, e3, r3, n4) {
         if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s5.error("jsPDF.context2d.strokeRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.strokeRect");
-        m2.call(this) || (this.beginPath(), this.rect(t3, e3, r3, n4), this.stroke());
+        m3.call(this) || (this.beginPath(), this.rect(t3, e3, r3, n4), this.stroke());
       }, d2.prototype.clearRect = function(t3, e3, r3, n4) {
         if (isNaN(t3) || isNaN(e3) || isNaN(r3) || isNaN(n4)) throw s5.error("jsPDF.context2d.clearRect: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.clearRect");
         this.ignoreClearRect || (this.fillStyle = "#ffffff", this.fillRect(t3, e3, r3, n4));
@@ -97259,7 +97735,7 @@ var require_jspdf_node_min = __commonJS({
         return { r: e3, g: r3, b: i3, a: a3, style: t3 };
       }, g2 = function() {
         return this.ctx.isFillTransparent || 0 == this.globalAlpha;
-      }, m2 = function() {
+      }, m3 = function() {
         return Boolean(this.ctx.isStrokeTransparent || 0 == this.globalAlpha);
       };
       d2.prototype.fillText = function(t3, e3, r3, n4) {
@@ -97270,7 +97746,7 @@ var require_jspdf_node_min = __commonJS({
         }
       }, d2.prototype.strokeText = function(t3, e3, r3, n4) {
         if (isNaN(e3) || isNaN(r3) || "string" != typeof t3) throw s5.error("jsPDF.context2d.strokeText: Invalid arguments", arguments), new Error("Invalid arguments passed to jsPDF.context2d.strokeText");
-        if (!m2.call(this)) {
+        if (!m3.call(this)) {
           n4 = isNaN(n4) ? void 0 : n4;
           var i3 = M2(this.ctx.transform.rotation), a3 = this.ctx.transform.scaleX;
           I2.call(this, { text: t3, x: e3, y: r3, scale: a3, renderingMode: "stroke", angle: i3, align: this.textAlign, maxWidth: n4 });
@@ -97309,7 +97785,7 @@ var require_jspdf_node_min = __commonJS({
       d2.prototype.drawImage = function(t3, e3, r3, n4, i3, a3, o3, s6, c3) {
         var h3 = this.pdf.getImageProperties(t3), f3 = 1, d3 = 1, p3 = 1, g3 = 1;
         void 0 !== n4 && void 0 !== s6 && (p3 = s6 / n4, g3 = c3 / i3, f3 = h3.width / n4 * s6 / n4, d3 = h3.height / i3 * c3 / i3), void 0 === a3 && (a3 = e3, o3 = r3, e3 = 0, r3 = 0), void 0 !== n4 && void 0 === s6 && (s6 = n4, c3 = i3), void 0 === n4 && void 0 === s6 && (s6 = h3.width, c3 = h3.height);
-        var m3 = this.ctx.transform.decompose(), y3 = M2(m3.rotate.shx), L3 = new l2(), A4 = (L3 = (L3 = (L3 = L3.multiply(m3.translate)).multiply(m3.skew)).multiply(m3.scale)).applyToRectangle(new u2(a3 - e3 * p3, o3 - r3 * g3, n4 * f3, i3 * d3));
+        var m4 = this.ctx.transform.decompose(), y3 = M2(m4.rotate.shx), L3 = new l2(), A4 = (L3 = (L3 = (L3 = L3.multiply(m4.translate)).multiply(m4.skew)).multiply(m4.scale)).applyToRectangle(new u2(a3 - e3 * p3, o3 - r3 * g3, n4 * f3, i3 * d3));
         if (this.autoPaging) {
           for (var S4, _3 = b2.call(this, A4), P3 = [], k3 = 0; k3 < _3.length; k3 += 1) -1 === P3.indexOf(_3[k3]) && P3.push(_3[k3]);
           N2(P3);
@@ -97374,7 +97850,7 @@ var require_jspdf_node_min = __commonJS({
         var r3 = this.fillStyle, n4 = this.strokeStyle, i3 = this.lineCap, a3 = this.lineWidth, o3 = Math.abs(a3 * this.ctx.transform.scaleX), s6 = this.lineJoin;
         if (this.autoPaging) {
           for (var c3, u3, l3 = JSON.parse(JSON.stringify(this.path)), h3 = JSON.parse(JSON.stringify(this.path)), f3 = [], d3 = 0; d3 < h3.length; d3++) if (void 0 !== h3[d3].x) for (var p3 = b2.call(this, h3[d3]), g3 = 0; g3 < p3.length; g3 += 1) -1 === f3.indexOf(p3[g3]) && f3.push(p3[g3]);
-          for (var m3 = 0; m3 < f3.length; m3++) for (; this.pdf.internal.getNumberOfPages() < f3[m3]; ) y2.call(this);
+          for (var m4 = 0; m4 < f3.length; m4++) for (; this.pdf.internal.getNumberOfPages() < f3[m4]; ) y2.call(this);
           N2(f3);
           for (var L3 = f3[0], A4 = f3[f3.length - 1], S4 = L3; S4 < A4 + 1; S4++) {
             this.pdf.setPage(S4), this.fillStyle = r3, this.strokeStyle = n4, this.lineCap = i3, this.lineWidth = o3, this.lineJoin = s6;
@@ -97392,7 +97868,7 @@ var require_jspdf_node_min = __commonJS({
           this.path = l3;
         } else this.lineWidth = o3, x2.call(this, t3, e3), this.lineWidth = a3;
       }, x2 = function(t3, e3) {
-        if (("stroke" !== t3 || e3 || !m2.call(this)) && ("stroke" === t3 || e3 || !g2.call(this))) {
+        if (("stroke" !== t3 || e3 || !m3.call(this)) && ("stroke" === t3 || e3 || !g2.call(this))) {
           for (var r3, n4, i3 = [], a3 = this.path, o3 = 0; o3 < a3.length; o3++) {
             var s6 = a3[o3];
             switch (s6.type) {
@@ -97502,7 +97978,7 @@ var require_jspdf_node_min = __commonJS({
         if (this.autoPaging) {
           var f3 = this.ctx.transform.decompose(), d3 = new l2();
           d3 = (d3 = (d3 = d3.multiply(f3.translate)).multiply(f3.skew)).multiply(f3.scale);
-          for (var p3 = this.ctx.transform.applyToRectangle(new u2(t3.x, o3, a3.w, a3.h)), g3 = d3.applyToRectangle(new u2(t3.x, s6, a3.w, a3.h)), m3 = b2.call(this, g3), y3 = [], L3 = 0; L3 < m3.length; L3 += 1) -1 === y3.indexOf(m3[L3]) && y3.push(m3[L3]);
+          for (var p3 = this.ctx.transform.applyToRectangle(new u2(t3.x, o3, a3.w, a3.h)), g3 = d3.applyToRectangle(new u2(t3.x, s6, a3.w, a3.h)), m4 = b2.call(this, g3), y3 = [], L3 = 0; L3 < m4.length; L3 += 1) -1 === y3.indexOf(m4[L3]) && y3.push(m4[L3]);
           N2(y3);
           for (var _3 = y3[0], P3 = y3[y3.length - 1], k3 = _3; k3 < P3 + 1; k3++) {
             this.pdf.setPage(k3);
@@ -97540,16 +98016,16 @@ var require_jspdf_node_min = __commonJS({
         }
         return s6;
       }, q2 = function(t3, e3, r3) {
-        var n4 = (r3 - e3) / 2, i3 = t3 * Math.cos(n4), a3 = t3 * Math.sin(n4), o3 = i3, s6 = -a3, c3 = o3 * o3 + s6 * s6, u3 = c3 + o3 * i3 + s6 * a3, l3 = 4 / 3 * (Math.sqrt(2 * c3 * u3) - u3) / (o3 * a3 - s6 * i3), h3 = o3 - l3 * s6, f3 = s6 + l3 * o3, d3 = h3, p3 = -f3, g3 = n4 + e3, m3 = Math.cos(g3), v3 = Math.sin(g3);
-        return { x1: t3 * Math.cos(e3), y1: t3 * Math.sin(e3), x2: h3 * m3 - f3 * v3, y2: h3 * v3 + f3 * m3, x3: d3 * m3 - p3 * v3, y3: d3 * v3 + p3 * m3, x4: t3 * Math.cos(r3), y4: t3 * Math.sin(r3) };
+        var n4 = (r3 - e3) / 2, i3 = t3 * Math.cos(n4), a3 = t3 * Math.sin(n4), o3 = i3, s6 = -a3, c3 = o3 * o3 + s6 * s6, u3 = c3 + o3 * i3 + s6 * a3, l3 = 4 / 3 * (Math.sqrt(2 * c3 * u3) - u3) / (o3 * a3 - s6 * i3), h3 = o3 - l3 * s6, f3 = s6 + l3 * o3, d3 = h3, p3 = -f3, g3 = n4 + e3, m4 = Math.cos(g3), v3 = Math.sin(g3);
+        return { x1: t3 * Math.cos(e3), y1: t3 * Math.sin(e3), x2: h3 * m4 - f3 * v3, y2: h3 * v3 + f3 * m4, x3: d3 * m4 - p3 * v3, y3: d3 * v3 + p3 * m4, x4: t3 * Math.cos(r3), y4: t3 * Math.sin(r3) };
       }, M2 = function(t3) {
         return 180 * t3 / Math.PI;
       }, E2 = function(t3, e3, r3, n4, i3, a3) {
         var o3 = t3 + 0.5 * (r3 - t3), s6 = e3 + 0.5 * (n4 - e3), c3 = i3 + 0.5 * (r3 - i3), l3 = a3 + 0.5 * (n4 - a3), h3 = Math.min(t3, i3, o3, c3), f3 = Math.max(t3, i3, o3, c3), d3 = Math.min(e3, a3, s6, l3), p3 = Math.max(e3, a3, s6, l3);
         return new u2(h3, d3, f3 - h3, p3 - d3);
       }, R4 = function(t3, e3, r3, n4, i3, a3, o3, s6) {
-        var c3, l3, h3, f3, d3, p3, g3, m3, v3, b3, y3, w3, N3, L3, x3 = r3 - t3, A4 = n4 - e3, S4 = i3 - r3, _3 = a3 - n4, P3 = o3 - i3, k3 = s6 - a3;
-        for (l3 = 0; l3 < 41; l3++) v3 = (g3 = (h3 = t3 + (c3 = l3 / 40) * x3) + c3 * ((d3 = r3 + c3 * S4) - h3)) + c3 * (d3 + c3 * (i3 + c3 * P3 - d3) - g3), b3 = (m3 = (f3 = e3 + c3 * A4) + c3 * ((p3 = n4 + c3 * _3) - f3)) + c3 * (p3 + c3 * (a3 + c3 * k3 - p3) - m3), 0 == l3 ? (y3 = v3, w3 = b3, N3 = v3, L3 = b3) : (y3 = Math.min(y3, v3), w3 = Math.min(w3, b3), N3 = Math.max(N3, v3), L3 = Math.max(L3, b3));
+        var c3, l3, h3, f3, d3, p3, g3, m4, v3, b3, y3, w3, N3, L3, x3 = r3 - t3, A4 = n4 - e3, S4 = i3 - r3, _3 = a3 - n4, P3 = o3 - i3, k3 = s6 - a3;
+        for (l3 = 0; l3 < 41; l3++) v3 = (g3 = (h3 = t3 + (c3 = l3 / 40) * x3) + c3 * ((d3 = r3 + c3 * S4) - h3)) + c3 * (d3 + c3 * (i3 + c3 * P3 - d3) - g3), b3 = (m4 = (f3 = e3 + c3 * A4) + c3 * ((p3 = n4 + c3 * _3) - f3)) + c3 * (p3 + c3 * (a3 + c3 * k3 - p3) - m4), 0 == l3 ? (y3 = v3, w3 = b3, N3 = v3, L3 = b3) : (y3 = Math.min(y3, v3), w3 = Math.min(w3, b3), N3 = Math.max(N3, v3), L3 = Math.max(L3, b3));
         return new u2(Math.round(y3), Math.round(w3), Math.round(N3 - y3), Math.round(L3 - w3));
       }, D2 = function() {
         if (!this.prevLineDash && !this.ctx.lineDash.length && !this.ctx.lineDashOffset) return;
@@ -98153,12 +98629,12 @@ var require_jspdf_node_min = __commonJS({
         } else 0 === h3 && (u3 = void 0);
         return { colorSpace: "Indexed", colorsPerPixel: 1, sMaskBitsPerComponent: s7 ? 8 : void 0, colorBytes: n5, alphaBytes: o3, needSMask: s7, palette: c3, mask: u3 };
       })(o2) : 2 === u2 || 4 === u2 ? (function(t2) {
-        const { data: e2, width: r3, height: n5, channels: i3, depth: a3 } = t2, o3 = 2 === i3 ? "DeviceGray" : "DeviceRGB", s7 = i3 - 1, c3 = r3 * n5, u3 = s7, l3 = c3 * u3, h3 = 1 * c3, f3 = Math.ceil(l3 * a3 / 8), d3 = Math.ceil(h3 * a3 / 8), p3 = new Uint8Array(f3), g3 = new Uint8Array(d3), m3 = new DataView(e2.buffer), v3 = new DataView(p3.buffer), b3 = new DataView(g3.buffer);
+        const { data: e2, width: r3, height: n5, channels: i3, depth: a3 } = t2, o3 = 2 === i3 ? "DeviceGray" : "DeviceRGB", s7 = i3 - 1, c3 = r3 * n5, u3 = s7, l3 = c3 * u3, h3 = 1 * c3, f3 = Math.ceil(l3 * a3 / 8), d3 = Math.ceil(h3 * a3 / 8), p3 = new Uint8Array(f3), g3 = new Uint8Array(d3), m4 = new DataView(e2.buffer), v3 = new DataView(p3.buffer), b3 = new DataView(g3.buffer);
         let y3 = false;
         for (let w3 = 0; w3 < c3; w3++) {
           const t3 = w3 * i3;
-          for (let r4 = 0; r4 < u3; r4++) $t(v3, Kt(m3, t3 + r4, a3), w3 * u3 + r4, a3);
-          const e3 = Kt(m3, t3 + u3, a3);
+          for (let r4 = 0; r4 < u3; r4++) $t(v3, Kt(m4, t3 + r4, a3), w3 * u3 + r4, a3);
+          const e3 = Kt(m4, t3 + u3, a3);
           e3 < (1 << a3) - 1 && (y3 = true), $t(b3, e3, 1 * w3, a3);
         }
         return { colorSpace: o3, colorsPerPixel: s7, sMaskBitsPerComponent: y3 ? a3 : void 0, colorBytes: p3, alphaBytes: g3, needSMask: y3 };
@@ -98171,7 +98647,7 @@ var require_jspdf_node_min = __commonJS({
           return r4;
         })(e2) : e2, { colorSpace: n5, colorsPerPixel: i3, colorBytes: a3, needSMask: false };
       })(o2);
-      const { colorSpace: d2, colorsPerPixel: p2, sMaskBitsPerComponent: g2, colorBytes: m2, alphaBytes: v2, needSMask: b2, palette: y2, mask: w2 } = f2;
+      const { colorSpace: d2, colorsPerPixel: p2, sMaskBitsPerComponent: g2, colorBytes: m3, alphaBytes: v2, needSMask: b2, palette: y2, mask: w2 } = f2;
       let N2, L2, x2, A3 = null;
       return a2 !== j.API.image_compression.NONE && "function" == typeof t.zlibSync ? (A3 = (function(t2) {
         let e2;
@@ -98189,7 +98665,7 @@ var require_jspdf_node_min = __commonJS({
             e2 = 12;
         }
         return e2;
-      })(a2), N2 = this.decode.FLATE_DECODE, L2 = `/Predictor ${A3} /Colors ${p2} /BitsPerComponent ${h2} /Columns ${s6}`, r2 = Ut(m2, Math.ceil(s6 * p2 * h2 / 8), p2, h2, a2), b2 && (x2 = Ut(v2, Math.ceil(s6 * g2 / 8), 1, g2, a2))) : (N2 = void 0, L2 = void 0, r2 = m2, b2 && (x2 = v2)), (this.__addimage__.isArrayBuffer(r2) || this.__addimage__.isArrayBufferView(r2)) && (r2 = this.__addimage__.arrayBufferToBinaryString(r2)), (x2 && this.__addimage__.isArrayBuffer(x2) || this.__addimage__.isArrayBufferView(x2)) && (x2 = this.__addimage__.arrayBufferToBinaryString(x2)), { alias: i2, data: r2, index: n4, filter: N2, decodeParameters: L2, transparency: w2, palette: y2, sMask: x2, predictor: A3, width: s6, height: c2, bitsPerComponent: h2, sMaskBitsPerComponent: g2, colorSpace: d2 };
+      })(a2), N2 = this.decode.FLATE_DECODE, L2 = `/Predictor ${A3} /Colors ${p2} /BitsPerComponent ${h2} /Columns ${s6}`, r2 = Ut(m3, Math.ceil(s6 * p2 * h2 / 8), p2, h2, a2), b2 && (x2 = Ut(v2, Math.ceil(s6 * g2 / 8), 1, g2, a2))) : (N2 = void 0, L2 = void 0, r2 = m3, b2 && (x2 = v2)), (this.__addimage__.isArrayBuffer(r2) || this.__addimage__.isArrayBufferView(r2)) && (r2 = this.__addimage__.arrayBufferToBinaryString(r2)), (x2 && this.__addimage__.isArrayBuffer(x2) || this.__addimage__.isArrayBufferView(x2)) && (x2 = this.__addimage__.arrayBufferToBinaryString(x2)), { alias: i2, data: r2, index: n4, filter: N2, decodeParameters: L2, transparency: w2, palette: y2, sMask: x2, predictor: A3, width: s6, height: c2, bitsPerComponent: h2, sMaskBitsPerComponent: g2, colorSpace: d2 };
     }, (function(t2) {
       t2.processGIF89A = function(e2, r2, n4, i2) {
         var a2 = new Qt(e2), o2 = a2.width, s6 = a2.height, c2 = [];
@@ -98342,9 +98818,9 @@ var require_jspdf_node_min = __commonJS({
      * ====================================================================
      */
     Mt = j.API, Et = Mt.getCharWidthsArray = function(t2, e2) {
-      var r2, n4, i2 = (e2 = e2 || {}).font || this.internal.getFont(), a2 = e2.fontSize || this.internal.getFontSize(), o2 = e2.charSpace || this.internal.getCharSpace(), s6 = e2.widths ? e2.widths : i2.metadata.Unicode.widths, c2 = s6.fof ? s6.fof : 1, u2 = e2.kerning ? e2.kerning : i2.metadata.Unicode.kerning, l2 = u2.fof ? u2.fof : 1, h2 = false !== e2.doKerning, f2 = 0, d2 = t2.length, p2 = 0, g2 = s6[0] || c2, m2 = [];
-      for (r2 = 0; r2 < d2; r2++) n4 = t2.charCodeAt(r2), "function" == typeof i2.metadata.widthOfString ? m2.push((i2.metadata.widthOfGlyph(i2.metadata.characterToGlyph(n4)) + o2 * (1e3 / a2) || 0) / 1e3) : (f2 = h2 && "object" == typeof u2[n4] && !isNaN(parseInt(u2[n4][p2], 10)) ? u2[n4][p2] / l2 : 0, m2.push((s6[n4] || g2) / c2 + f2)), p2 = n4;
-      return m2;
+      var r2, n4, i2 = (e2 = e2 || {}).font || this.internal.getFont(), a2 = e2.fontSize || this.internal.getFontSize(), o2 = e2.charSpace || this.internal.getCharSpace(), s6 = e2.widths ? e2.widths : i2.metadata.Unicode.widths, c2 = s6.fof ? s6.fof : 1, u2 = e2.kerning ? e2.kerning : i2.metadata.Unicode.kerning, l2 = u2.fof ? u2.fof : 1, h2 = false !== e2.doKerning, f2 = 0, d2 = t2.length, p2 = 0, g2 = s6[0] || c2, m3 = [];
+      for (r2 = 0; r2 < d2; r2++) n4 = t2.charCodeAt(r2), "function" == typeof i2.metadata.widthOfString ? m3.push((i2.metadata.widthOfGlyph(i2.metadata.characterToGlyph(n4)) + o2 * (1e3 / a2) || 0) / 1e3) : (f2 = h2 && "object" == typeof u2[n4] && !isNaN(parseInt(u2[n4][p2], 10)) ? u2[n4][p2] / l2 : 0, m3.push((s6[n4] || g2) / c2 + f2)), p2 = n4;
+      return m3;
     }, Rt = Mt.getStringUnitWidth = function(t2, e2) {
       var r2 = (e2 = e2 || {}).fontSize || this.internal.getFontSize(), n4 = e2.font || this.internal.getFont(), i2 = e2.charSpace || this.internal.getCharSpace();
       return Mt.processArabic && (t2 = Mt.processArabic(t2)), "function" == typeof n4.metadata.widthOfString ? n4.metadata.widthOfString(t2, r2, i2) / r2 : Et.apply(this, arguments).reduce(function(t3, e3) {
@@ -98358,7 +98834,7 @@ var require_jspdf_node_min = __commonJS({
       return c2 !== a2 && i2.push(t2.slice(c2, a2)), i2;
     }, Tt = function(t2, e2, r2) {
       r2 || (r2 = {});
-      var n4, i2, a2, o2, s6, c2, u2, l2 = [], h2 = [l2], f2 = r2.textIndent || 0, d2 = 0, p2 = 0, g2 = t2.split(" "), m2 = Et.apply(this, [" ", r2])[0];
+      var n4, i2, a2, o2, s6, c2, u2, l2 = [], h2 = [l2], f2 = r2.textIndent || 0, d2 = 0, p2 = 0, g2 = t2.split(" "), m3 = Et.apply(this, [" ", r2])[0];
       if (c2 = -1 === r2.lineIndent ? g2[0].length + 2 : r2.lineIndent || 0) {
         var v2 = Array(c2).join(" "), b2 = [];
         g2.map(function(t3) {
@@ -98378,8 +98854,8 @@ var require_jspdf_node_min = __commonJS({
               return t3 + e3;
             }, 0);
           } else l2 = [n4];
-          h2.push(l2), f2 = p2 + c2, d2 = m2;
-        } else l2.push(n4), f2 += d2 + p2, d2 = m2;
+          h2.push(l2), f2 = p2 + c2, d2 = m3;
+        } else l2.push(n4), f2 += d2 + p2, d2 = m3;
       }
       return u2 = c2 ? function(t3, e3) {
         return (e3 ? v2 : "") + t3.join(" ");
@@ -98625,10 +99101,10 @@ var require_jspdf_node_min = __commonJS({
         var e3, n5 = t3.text || "", i3 = t3.x, a2 = t3.y, o2 = t3.options || {}, s6 = t3.mutex || {}, c2 = s6.pdfEscape, u2 = s6.activeFontKey, l2 = s6.fonts, h2 = u2, f2 = "", d2 = 0, p2 = "", g2 = l2[h2].encoding;
         if ("Identity-H" !== l2[h2].encoding) return { text: n5, x: i3, y: a2, options: o2, mutex: s6 };
         for (p2 = n5, h2 = u2, Array.isArray(n5) && (p2 = n5[0]), d2 = 0; d2 < p2.length; d2 += 1) l2[h2].metadata.hasOwnProperty("cmap") && (e3 = l2[h2].metadata.cmap.unicode.codeMap[p2[d2].charCodeAt(0)]), e3 || p2[d2].charCodeAt(0) < 256 && l2[h2].metadata.hasOwnProperty("Unicode") ? f2 += p2[d2] : f2 += "";
-        var m2 = "";
-        return parseInt(h2.slice(1)) < 14 || "WinAnsiEncoding" === g2 ? m2 = c2(f2, h2).split("").map(function(t4) {
+        var m3 = "";
+        return parseInt(h2.slice(1)) < 14 || "WinAnsiEncoding" === g2 ? m3 = c2(f2, h2).split("").map(function(t4) {
           return t4.charCodeAt(0).toString(16);
-        }).join("") : "Identity-H" === g2 && (m2 = r2(f2, l2[h2])), s6.isHex = true, { text: m2, x: i3, y: a2, options: o2, mutex: s6 };
+        }).join("") : "Identity-H" === g2 && (m3 = r2(f2, l2[h2])), s6.isHex = true, { text: m3, x: i3, y: a2, options: o2, mutex: s6 };
       };
       e2.events.push(["postProcessText", function(t3) {
         var e3 = t3.text || "", r3 = [], n5 = { text: e3, x: t3.x, y: t3.y, options: t3.options, mutex: t3.mutex };
@@ -98663,7 +99139,7 @@ var require_jspdf_node_min = __commonJS({
      */
     (function(t2) {
       t2.__bidiEngine__ = t2.prototype.__bidiEngine__ = function(t3) {
-        var r3, n4, i2, a2, o2, s6, c2, u2 = e2, l2 = [[0, 3, 0, 1, 0, 0, 0], [0, 3, 0, 1, 2, 2, 0], [0, 3, 0, 17, 2, 0, 1], [0, 3, 5, 5, 4, 1, 0], [0, 3, 21, 21, 4, 0, 1], [0, 3, 5, 5, 4, 2, 0]], h2 = [[2, 0, 1, 1, 0, 1, 0], [2, 0, 1, 1, 0, 2, 0], [2, 0, 2, 1, 3, 2, 0], [2, 0, 2, 33, 3, 1, 1]], f2 = { L: 0, R: 1, EN: 2, AN: 3, N: 4, B: 5, S: 6 }, d2 = { 0: 0, 5: 1, 6: 2, 7: 3, 32: 4, 251: 5, 254: 6, 255: 7 }, p2 = ["(", ")", "(", "<", ">", "<", "[", "]", "[", "{", "}", "{", "\xAB", "\xBB", "\xAB", "\u2039", "\u203A", "\u2039", "\u2045", "\u2046", "\u2045", "\u207D", "\u207E", "\u207D", "\u208D", "\u208E", "\u208D", "\u2264", "\u2265", "\u2264", "\u2329", "\u232A", "\u2329", "\uFE59", "\uFE5A", "\uFE59", "\uFE5B", "\uFE5C", "\uFE5B", "\uFE5D", "\uFE5E", "\uFE5D", "\uFE64", "\uFE65", "\uFE64"], g2 = new RegExp(/^([1-4|9]|1[0-9]|2[0-9]|3[0168]|4[04589]|5[012]|7[78]|159|16[0-9]|17[0-2]|21[569]|22[03489]|250)$/), m2 = false, v2 = 0;
+        var r3, n4, i2, a2, o2, s6, c2, u2 = e2, l2 = [[0, 3, 0, 1, 0, 0, 0], [0, 3, 0, 1, 2, 2, 0], [0, 3, 0, 17, 2, 0, 1], [0, 3, 5, 5, 4, 1, 0], [0, 3, 21, 21, 4, 0, 1], [0, 3, 5, 5, 4, 2, 0]], h2 = [[2, 0, 1, 1, 0, 1, 0], [2, 0, 1, 1, 0, 2, 0], [2, 0, 2, 1, 3, 2, 0], [2, 0, 2, 33, 3, 1, 1]], f2 = { L: 0, R: 1, EN: 2, AN: 3, N: 4, B: 5, S: 6 }, d2 = { 0: 0, 5: 1, 6: 2, 7: 3, 32: 4, 251: 5, 254: 6, 255: 7 }, p2 = ["(", ")", "(", "<", ">", "<", "[", "]", "[", "{", "}", "{", "\xAB", "\xBB", "\xAB", "\u2039", "\u203A", "\u2039", "\u2045", "\u2046", "\u2045", "\u207D", "\u207E", "\u207D", "\u208D", "\u208E", "\u208D", "\u2264", "\u2265", "\u2264", "\u2329", "\u232A", "\u2329", "\uFE59", "\uFE5A", "\uFE59", "\uFE5B", "\uFE5C", "\uFE5B", "\uFE5D", "\uFE5E", "\uFE5D", "\uFE64", "\uFE65", "\uFE64"], g2 = new RegExp(/^([1-4|9]|1[0-9]|2[0-9]|3[0168]|4[04589]|5[012]|7[78]|159|16[0-9]|17[0-2]|21[569]|22[03489]|250)$/), m3 = false, v2 = 0;
         this.__bidiEngine__ = {};
         var b2 = function(t4) {
           var e3 = t4.charCodeAt(), r4 = e3 >> 8, n5 = d2[r4];
@@ -98684,23 +99160,23 @@ var require_jspdf_node_min = __commonJS({
             case "LRO":
             case "RLO":
             case "PDF":
-              m2 = false;
+              m3 = false;
               break;
             case "N":
             case "AN":
               break;
             case "EN":
-              m2 && (f3 = "AN");
+              m3 && (f3 = "AN");
               break;
             case "AL":
-              m2 = true, f3 = "R";
+              m3 = true, f3 = "R";
               break;
             case "WS":
             case "BN":
               f3 = "N";
               break;
             case "CS":
-              s7 < 1 || s7 + 1 >= e3.length || "EN" !== (c3 = o3[s7 - 1]) && "AN" !== c3 || "EN" !== (u3 = e3[s7 + 1]) && "AN" !== u3 ? f3 = "N" : m2 && (u3 = "AN"), f3 = u3 === c3 ? u3 : "N";
+              s7 < 1 || s7 + 1 >= e3.length || "EN" !== (c3 = o3[s7 - 1]) && "AN" !== c3 || "EN" !== (u3 = e3[s7 + 1]) && "AN" !== u3 ? f3 = "N" : m3 && (u3 = "AN"), f3 = u3 === c3 ? u3 : "N";
               break;
             case "ES":
               f3 = "EN" === (c3 = s7 > 0 ? o3[s7 - 1] : "B") && s7 + 1 < e3.length && "EN" === e3[s7 + 1] ? "EN" : "N";
@@ -98710,7 +99186,7 @@ var require_jspdf_node_min = __commonJS({
                 f3 = "EN";
                 break;
               }
-              if (m2) {
+              if (m3) {
                 f3 = "N";
                 break;
               }
@@ -98731,7 +99207,7 @@ var require_jspdf_node_min = __commonJS({
               f3 = s7 < 1 || "B" === (c3 = e3[s7 - 1]) ? "N" : o3[s7 - 1];
               break;
             case "B":
-              m2 = false, r3 = true, f3 = v2;
+              m3 = false, r3 = true, f3 = v2;
               break;
             case "S":
               n4 = true, f3 = "N";
@@ -98742,7 +99218,7 @@ var require_jspdf_node_min = __commonJS({
           return r4 && L2(n5, r4, { hiLevel: v2 }), n5.reverse(), e3 && e3.reverse(), n5.join("");
         }, L2 = function(t4, e3, i3) {
           var a3, o3, s7, c3, u3, d3 = -1, p3 = t4.length, g3 = 0, y3 = [], N3 = v2 ? h2 : l2, L3 = [];
-          for (m2 = false, r3 = false, n4 = false, o3 = 0; o3 < p3; o3++) L3[o3] = b2(t4[o3]);
+          for (m3 = false, r3 = false, n4 = false, o3 = 0; o3 < p3; o3++) L3[o3] = b2(t4[o3]);
           for (s7 = 0; s7 < p3; s7++) {
             if (u3 = g3, y3[s7] = w2(t4, L3, y3, s7), a3 = 240 & (g3 = N3[u3][f2[y3[s7]]]), g3 &= 15, e3[s7] = c3 = N3[g3][5], a3 > 0) if (16 === a3) {
               for (o3 = d3; o3 < s7; o3++) e3[o3] = 1;
@@ -98953,7 +99429,7 @@ var require_jspdf_node_min = __commonJS({
     })();
     var le = (function() {
       function t2(t3, e2) {
-        var r2, n4, i2, a2, o2, s6, c2, u2, l2, h2, f2, d2, p2, g2, m2, v2, b2;
+        var r2, n4, i2, a2, o2, s6, c2, u2, l2, h2, f2, d2, p2, g2, m3, v2, b2;
         switch (this.platformID = t3.readUInt16(), this.encodingID = t3.readShort(), this.offset = e2 + t3.readInt(), l2 = t3.pos, t3.pos = this.offset, this.format = t3.readUInt16(), this.length = t3.readUInt16(), this.language = t3.readUInt16(), this.isUnicode = 3 === this.platformID && 1 === this.encodingID && 4 === this.format || 0 === this.platformID && 4 === this.format, this.codeMap = {}, this.format) {
           case 0:
             for (s6 = 0; s6 < 256; ++s6) this.codeMap[s6] = t3.readByte();
@@ -98979,12 +99455,12 @@ var require_jspdf_node_min = __commonJS({
               var e3, r3;
               for (r3 = [], s6 = e3 = 0; 0 <= n4 ? e3 < n4 : e3 > n4; s6 = 0 <= n4 ? ++e3 : --e3) r3.push(t3.readUInt16());
               return r3;
-            })(), s6 = m2 = 0, b2 = i2.length; m2 < b2; s6 = ++m2) for (g2 = i2[s6], r2 = v2 = d2 = p2[s6]; d2 <= g2 ? v2 <= g2 : v2 >= g2; r2 = d2 <= g2 ? ++v2 : --v2) 0 === u2[s6] ? a2 = r2 + c2[s6] : 0 !== (a2 = o2[u2[s6] / 2 + (r2 - d2) - (h2 - s6)] || 0) && (a2 += c2[s6]), this.codeMap[r2] = 65535 & a2;
+            })(), s6 = m3 = 0, b2 = i2.length; m3 < b2; s6 = ++m3) for (g2 = i2[s6], r2 = v2 = d2 = p2[s6]; d2 <= g2 ? v2 <= g2 : v2 >= g2; r2 = d2 <= g2 ? ++v2 : --v2) 0 === u2[s6] ? a2 = r2 + c2[s6] : 0 !== (a2 = o2[u2[s6] / 2 + (r2 - d2) - (h2 - s6)] || 0) && (a2 += c2[s6]), this.codeMap[r2] = 65535 & a2;
         }
         t3.pos = l2;
       }
       return t2.encode = function(t3, e2) {
-        var r2, n4, i2, a2, o2, s6, c2, u2, l2, h2, f2, d2, p2, g2, m2, v2, b2, y2, w2, N2, L2, x2, A3, S3, _2, P2, k2, F2, I2, j2, C6, O2, B2, q2, M2, E2, R4, D2, T2, z2, U2, H2, W2, V2, G2, Y2;
+        var r2, n4, i2, a2, o2, s6, c2, u2, l2, h2, f2, d2, p2, g2, m3, v2, b2, y2, w2, N2, L2, x2, A3, S3, _2, P2, k2, F2, I2, j2, C6, O2, B2, q2, M2, E2, R4, D2, T2, z2, U2, H2, W2, V2, G2, Y2;
         switch (F2 = new ae(), a2 = Object.keys(t3).sort(function(t4, e3) {
           return t4 - e3;
         }), e2) {
@@ -98996,8 +99472,8 @@ var require_jspdf_node_min = __commonJS({
             })(), v2 = { 0: 0 }, i2 = {}, I2 = 0, B2 = a2.length; I2 < B2; I2++) null == v2[W2 = t3[n4 = a2[I2]]] && (v2[W2] = ++p2), i2[n4] = { old: t3[n4], new: v2[t3[n4]] }, g2[n4] = v2[t3[n4]];
             return F2.writeUInt16(1), F2.writeUInt16(0), F2.writeUInt32(12), F2.writeUInt16(0), F2.writeUInt16(262), F2.writeUInt16(0), F2.write(g2), { charMap: i2, subtable: F2.data, maxGlyphID: p2 + 1 };
           case "unicode":
-            for (P2 = [], l2 = [], b2 = 0, v2 = {}, r2 = {}, m2 = c2 = null, j2 = 0, q2 = a2.length; j2 < q2; j2++) null == v2[w2 = t3[n4 = a2[j2]]] && (v2[w2] = ++b2), r2[n4] = { old: w2, new: v2[w2] }, o2 = v2[w2] - n4, null != m2 && o2 === c2 || (m2 && l2.push(m2), P2.push(n4), c2 = o2), m2 = n4;
-            for (m2 && l2.push(m2), l2.push(65535), P2.push(65535), S3 = 2 * (A3 = P2.length), x2 = 2 * Math.pow(Math.log(A3) / Math.LN2, 2), h2 = Math.log(x2 / 2) / Math.LN2, L2 = 2 * A3 - x2, s6 = [], N2 = [], f2 = [], d2 = C6 = 0, M2 = P2.length; C6 < M2; d2 = ++C6) {
+            for (P2 = [], l2 = [], b2 = 0, v2 = {}, r2 = {}, m3 = c2 = null, j2 = 0, q2 = a2.length; j2 < q2; j2++) null == v2[w2 = t3[n4 = a2[j2]]] && (v2[w2] = ++b2), r2[n4] = { old: w2, new: v2[w2] }, o2 = v2[w2] - n4, null != m3 && o2 === c2 || (m3 && l2.push(m3), P2.push(n4), c2 = o2), m3 = n4;
+            for (m3 && l2.push(m3), l2.push(65535), P2.push(65535), S3 = 2 * (A3 = P2.length), x2 = 2 * Math.pow(Math.log(A3) / Math.LN2, 2), h2 = Math.log(x2 / 2) / Math.LN2, L2 = 2 * A3 - x2, s6 = [], N2 = [], f2 = [], d2 = C6 = 0, M2 = P2.length; C6 < M2; d2 = ++C6) {
               if (_2 = P2[d2], u2 = l2[d2], 65535 === _2) {
                 s6.push(0), N2.push(0);
                 break;
@@ -99209,8 +99685,8 @@ var require_jspdf_node_min = __commonJS({
         if (e2.length > 0) for (i2 in s6 = this.glyphsFor(e2)) r2 = s6[i2], n4[i2] = r2;
         return n4;
       }, t2.prototype.encode = function(t3, e2) {
-        var r2, n4, i2, a2, o2, s6, c2, u2, l2, h2, f2, d2, p2, g2, m2;
-        for (n4 in r2 = he.encode(this.generateCmap(), "unicode"), a2 = this.glyphsFor(t3), f2 = { 0: 0 }, m2 = r2.charMap) f2[(s6 = m2[n4]).old] = s6.new;
+        var r2, n4, i2, a2, o2, s6, c2, u2, l2, h2, f2, d2, p2, g2, m3;
+        for (n4 in r2 = he.encode(this.generateCmap(), "unicode"), a2 = this.glyphsFor(t3), f2 = { 0: 0 }, m3 = r2.charMap) f2[(s6 = m3[n4]).old] = s6.new;
         for (d2 in h2 = r2.maxGlyphID, a2) d2 in f2 || (f2[d2] = h2++);
         return u2 = (function(t4) {
           var e3, r3;
@@ -100069,9 +100545,9 @@ function normalizeAudit2(raw, { pages = [] } = {}) {
       valueProposition: clip5(j.positioning?.valueProposition, 500),
       narrative: clip5(j.positioning?.narrative, 900),
       purpose: clip5(j.positioning?.purpose, 300),
-      messages: list2(j.positioning?.messages, 6, (m) => clip5(m, 250)).filter(Boolean),
-      proofPoints: list2(j.positioning?.proofPoints, 8, (m) => clip5(m, 250)).filter(Boolean),
-      themes: list2(j.positioning?.themes, 6, (m) => clip5(m, 150)).filter(Boolean)
+      messages: list2(j.positioning?.messages, 6, (m2) => clip5(m2, 250)).filter(Boolean),
+      proofPoints: list2(j.positioning?.proofPoints, 8, (m2) => clip5(m2, 250)).filter(Boolean),
+      themes: list2(j.positioning?.themes, 6, (m2) => clip5(m2, 150)).filter(Boolean)
     },
     copy: list2(j.copy, 8, (c) => ({ kind: ["homepage", "positioning", "valueProposition", "rewrite"].includes(c.kind) ? c.kind : "rewrite", original: clip5(c.original, 600), proposed: clip5(c.proposed, 600), why: clip5(c.why, 400) })).filter((c) => c.proposed),
     external: { summary: clip5(j.external?.summary, 900), linkedin: clip5(j.external?.linkedin, 500), media: clip5(j.external?.media, 600), recognition: clip5(j.external?.recognition, 500), sources: list2(j.external?.sources, 12, (x) => ({ title: clip5(x.title, 140), url: clip5(x.url, 300) })).filter((x) => /^https?:\/\//.test(x.url)) },
@@ -100175,6 +100651,146 @@ async function waitForCopyAudit(id, discovery, { fetchImpl = fetch, every = 1e4,
   }
 }
 
+// src/lib/impactVoiceClient.js
+init_impactVoice();
+var SUS_RE = /(sustainab|esg|impact|responsib|csr|climate|planet|environment)/i;
+var REPORT_RE = /(report|\.pdf)/i;
+var hostOf2 = (u) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+};
+var yearsAgoOf = (label) => /today/i.test(label) ? 0 : Number(String(label).match(/(\d+)/)?.[1] ?? NaN);
+var getJson = async (fetchImpl, url, opts) => {
+  const r = await fetchImpl(url, opts);
+  const d = await r.json().catch(() => ({}));
+  return r.ok ? d : { error: d.error || `HTTP ${r.status}`, notConfigured: !!d.notConfigured };
+};
+var outside = (fetchImpl, body) => getJson(fetchImpl, "/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function findReport(home, susPageUrl, { fetchImpl = fetch } = {}) {
+  const links = [];
+  for (const u of [home, susPageUrl].filter(Boolean)) {
+    const d = await getJson(fetchImpl, `/api/scrape?url=${encodeURIComponent(u)}&maxChars=2000&links=1`).catch(() => ({}));
+    (Array.isArray(d.links) ? d.links : []).forEach((l) => links.push({ url: l.url, text: l.text || "" }));
+  }
+  const homeHost = hostOf2(home);
+  const sus = links.filter((l) => SUS_RE.test(`${l.url} ${l.text}`));
+  const otherHost = sus.some((l) => hostOf2(l.url) && hostOf2(l.url) !== homeHost && !/\.pdf($|\?)/i.test(l.url) && !/(linkedin|twitter|x\.com|facebook|instagram|youtube)/i.test(l.url));
+  const cand = sus.filter((l) => REPORT_RE.test(`${l.url} ${l.text}`)).sort((a, b) => (/\.pdf/i.test(b.url) ? 1 : 0) - (/\.pdf/i.test(a.url) ? 1 : 0));
+  let report = null;
+  for (const c of cand.slice(0, 3)) {
+    const d = await getJson(fetchImpl, `/api/scrape?url=${encodeURIComponent(c.url)}&maxChars=40000`).catch(() => ({}));
+    const text = String(d.readable || d.text || "");
+    if (text.length > 800) {
+      report = { url: c.url, text: text.slice(0, 4e4) };
+      break;
+    }
+  }
+  return { report, otherHost };
+}
+async function gatherNews(brand, { fetchImpl = fetch } = {}) {
+  const q = `"${String(brand).replace(/"/g, "")}"`;
+  const spans = [[365, 0, 0], [730, 365, 1], [1095, 730, 2]];
+  const [y0, y1, y2, imp] = await Promise.all([
+    ...spans.map(([fromDays, toDays]) => outside(fetchImpl, { check: "news", q, fromDays, toDays })),
+    outside(fetchImpl, { check: "news", q: `${q} (sustainability OR climate OR emissions OR "net zero" OR "social impact")`, fromDays: 365 })
+  ]);
+  if ([y0, y1, y2, imp].every((x) => x.error)) return { error: y0.error, notConfigured: y0.notConfigured };
+  const byYear = [y0, y1, y2].map((r, i) => r.error ? null : { yearsAgo: spans[i][2], total: r.items.length, impact: r.items.filter(isImpactNews).length }).filter(Boolean);
+  const seen = /* @__PURE__ */ new Set();
+  const impactItems = [...imp.items || [], ...(y0.items || []).filter(isImpactNews)].filter((x) => seen.has(x.link) ? false : seen.add(x.link));
+  return { items: y0.items || [], byYear, impactItems };
+}
+async function gatherEngines(brand, { fetchImpl = fetch, askClaude = null } = {}) {
+  const question = `What is ${brand} doing on sustainability or social impact, and how does that connect to what ${brand} sells? Name specific programmes, targets or results if you know them.`;
+  const ask = async (key, name) => {
+    const d = await outside(fetchImpl, { check: "answer", engine: key, question });
+    return { key, name, text: d.error ? "" : String(d.text || "").slice(0, 4e3), error: d.error || null };
+  };
+  const runs = [ask("chatgpt", "ChatGPT"), ask("perplexity", "Perplexity"), ask("grok", "Grok")];
+  if (askClaude) runs.push(askClaude(question).then((t) => ({ key: "claude", name: "Claude", text: String(t || "").slice(0, 4e3) })).catch((e) => ({ key: "claude", name: "Claude", text: "", error: e.message })));
+  return Promise.all(runs);
+}
+function archiveFrom(points) {
+  return (points || []).map((p) => ({ yearsAgo: yearsAgoOf(p.label), label: p.label, density: p.text ? impactDensity(p.text) : null })).filter((p) => Number.isFinite(p.yearsAgo));
+}
+async function gatherImpact({ brand, websiteUrl }, { fetchImpl = fetch, onProgress = () => {
+}, discovery = null, timeline = null, greenClaims = null, askClaude = null } = {}) {
+  const home = /^https?:\/\//.test(websiteUrl) ? websiteUrl : `https://${websiteUrl}`;
+  const disc = discovery || await discoverSite({ websiteUrl: home }, { fetchImpl, onProgress });
+  onProgress("Looking for the sustainability report, news, the archive and the AI engines");
+  const susPage = disc.pages.find((p) => p.area === "sustainability");
+  const [rep, news, engines, wb] = await Promise.all([
+    findReport(home, susPage?.url, { fetchImpl }).catch(() => ({ report: null, otherHost: false })),
+    gatherNews(brand, { fetchImpl }).catch((e) => ({ error: e.message })),
+    gatherEngines(brand, { fetchImpl, askClaude }).catch(() => []),
+    timeline ? Promise.resolve({ points: timeline }) : outside(fetchImpl, { check: "wayback", url: home, years: [5, 3, 2, 1, 0] }).catch(() => ({}))
+  ]);
+  const sentences = impactSentences([...disc.pages, ...rep.report ? [{ url: rep.report.url, area: "report", text: rep.report.text.slice(0, 2e4) }] : []]);
+  const pageSentences = sentences.filter((s5) => s5.area !== "report");
+  const pageM = {
+    ...pageMeasures(disc.pages, pageSentences),
+    separation: rep.otherHost ? "other-host" : !susPage && rep.report ? "pdf-only" : null
+  };
+  return {
+    pages: disc.pages,
+    sentences,
+    pageM,
+    report: rep.report,
+    news: news.error ? null : news,
+    engines,
+    archive: archiveFrom(wb.points),
+    greenClaims,
+    found: {
+      pages: disc.pages.length,
+      sustainabilityPage: !!susPage,
+      report: !!rep.report,
+      news: !news.error,
+      newsError: news.error || null,
+      engines: engines.filter((e) => e.text).map((e) => e.name),
+      archive: archiveFrom(wb.points).filter((p) => p.density != null).length
+    }
+  };
+}
+var post2 = (body, fetchImpl) => getJson(fetchImpl, "/api/copy-audit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function startImpactJob({ brand, url, sector }, gathered, { fetchImpl = fetch, full = false } = {}) {
+  const brief = impactBrief({ brand, url, sector, sentences: gathered.sentences, pages: gathered.pages, report: gathered.report, engines: gathered.engines, news: gathered.news, full });
+  return post2({ action: "start", kind: full ? "impact-full" : "impact", brief }, fetchImpl);
+}
+var materialOf = (g) => [...g.pages.map((p) => p.text), g.report?.text || "", ...g.engines.map((e) => e.text)].join("\n");
+async function waitForImpact(id, gathered, { fetchImpl = fetch, full = false, every = 8e3, limitMs = 15 * 6e4, onProgress = () => {
+}, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), cancelled = () => false } = {}) {
+  const started = Date.now();
+  for (; ; ) {
+    if (cancelled()) return { error: "Stopped." };
+    const d = await post2({ action: "status", id }, fetchImpl);
+    if (d.status === "completed") {
+      const judged = normalizeImpact(d.text, { material: materialOf(gathered), sentences: gathered.sentences, engines: gathered.engines });
+      if (!judged) return { error: "The Impact Voice pass came back in a shape that could not be read. Run it again." };
+      return { impactVoice: buildImpactVoice({ gathered, judged, full, model: d.model || null }) };
+    }
+    if (d.status === "failed" || d.error && !d.status) return { error: d.error || "The Impact Voice pass failed." };
+    if (Date.now() - started > limitMs) return { error: "The Impact Voice pass is taking longer than expected. Check again later.", pending: true };
+    onProgress(`ChatGPT is reading the impact story (${Math.round((Date.now() - started) / 6e4)} min)`);
+    await sleep(every);
+  }
+}
+async function runImpactVoice({ brand, websiteUrl, sector }, opts = {}) {
+  const { fetchImpl = fetch, onProgress = () => {
+  }, full = false } = opts;
+  const gathered = await gatherImpact({ brand, websiteUrl }, opts);
+  if (!gathered.pages.length) return { error: "The website could not be read." };
+  onProgress("Starting the ChatGPT pass");
+  const job = await startImpactJob({ brand, url: websiteUrl, sector }, gathered, { fetchImpl, full });
+  if (job.error) return { error: job.error };
+  return waitForImpact(job.id, gathered, { ...opts, full });
+}
+
+// src/App.jsx
+init_impactVoice();
+
 // src/lib/copyAuditDocx.js
 var SANS = "Hanken Grotesk";
 var SERIF = "Newsreader";
@@ -100184,16 +100800,16 @@ var POS = "2F6B55";
 var AMBER = "9A6A12";
 var RULE = "DEDAD2";
 var SAND = "EFEDE9";
-var clean = (t) => String(t ?? "").replace(/[—–]/g, ", ");
+var clean2 = (t) => String(t ?? "").replace(/[—–]/g, ", ");
 function copyAuditDocument(docx, a, { brand, url, date = /* @__PURE__ */ new Date() } = {}) {
   const { Document: Document2, Paragraph: Paragraph2, TextRun: TextRun2, HeadingLevel: HeadingLevel2, Table: Table2, TableRow: TableRow2, TableCell: TableCell2, WidthType: WidthType2, BorderStyle: BorderStyle2, ShadingType: ShadingType2 } = docx;
-  const t = (text, o = {}) => new TextRun2({ text: clean(text), font: SANS, size: 20, color: INK, ...o });
+  const t = (text, o = {}) => new TextRun2({ text: clean2(text), font: SANS, size: 20, color: INK, ...o });
   const p = (children2, o = {}) => new Paragraph2({ spacing: { after: 100, line: 276, lineRule: "auto" }, children: Array.isArray(children2) ? children2 : [t(children2)], ...o });
-  const h1 = (text) => new Paragraph2({ heading: HeadingLevel2.HEADING_1, spacing: { before: 360, after: 120 }, children: [new TextRun2({ text: clean(text), font: SERIF, size: 36, color: INK })] });
-  const h2 = (text) => new Paragraph2({ heading: HeadingLevel2.HEADING_2, spacing: { before: 220, after: 80 }, children: [new TextRun2({ text: clean(text), font: SANS, size: 24, bold: true, color: INK })] });
+  const h1 = (text) => new Paragraph2({ heading: HeadingLevel2.HEADING_1, spacing: { before: 360, after: 120 }, children: [new TextRun2({ text: clean2(text), font: SERIF, size: 36, color: INK })] });
+  const h2 = (text) => new Paragraph2({ heading: HeadingLevel2.HEADING_2, spacing: { before: 220, after: 80 }, children: [new TextRun2({ text: clean2(text), font: SANS, size: 24, bold: true, color: INK })] });
   const bullet = (children2) => new Paragraph2({ bullet: { level: 0 }, spacing: { after: 60, line: 276, lineRule: "auto" }, children: Array.isArray(children2) ? children2 : [t(children2)] });
   const label = (text) => t(`${String(text).toUpperCase()}  `, { bold: true, size: 15, color: MUTED, characterSpacing: 20 });
-  const quote = (text) => new Paragraph2({ indent: { left: 240 }, border: { left: { style: BorderStyle2.SINGLE, size: 12, color: INK, space: 8 } }, spacing: { after: 60, line: 276, lineRule: "auto" }, children: [new TextRun2({ text: `\u201C${clean(text)}\u201D`, font: SERIF, italics: true, size: 21, color: INK })] });
+  const quote = (text) => new Paragraph2({ indent: { left: 240 }, border: { left: { style: BorderStyle2.SINGLE, size: 12, color: INK, space: 8 } }, spacing: { after: 60, line: 276, lineRule: "auto" }, children: [new TextRun2({ text: `\u201C${clean2(text)}\u201D`, font: SERIF, italics: true, size: 21, color: INK })] });
   const hair = { style: BorderStyle2.SINGLE, size: 4, color: RULE };
   const cell2 = (children2, w, fill = null) => new TableCell2({ width: { size: w, type: WidthType2.DXA }, margins: { top: 80, bottom: 80, left: 100, right: 100 }, borders: { top: hair, bottom: hair, left: hair, right: hair }, ...fill ? { shading: { type: ShadingType2.CLEAR, color: "auto", fill } } : {}, children: Array.isArray(children2) ? children2 : [p(children2, { spacing: { after: 0 } })] });
   const tone = (v) => v === "strong" || v === "yes" ? POS : v === "weak" || v === "no" ? INK : AMBER;
@@ -100201,7 +100817,7 @@ function copyAuditDocument(docx, a, { brand, url, date = /* @__PURE__ */ new Dat
   const day3 = new Date(a.auditedAt || date).toLocaleDateString("en-US", { dateStyle: "long" });
   const children = [
     new Paragraph2({ spacing: { after: 60 }, children: [label("Corporate Brand and Communications Audit"), t(a.version, { size: 15, color: MUTED })] }),
-    new Paragraph2({ spacing: { after: 120 }, children: [new TextRun2({ text: clean(brand), font: SERIF, size: 56, color: INK })] }),
+    new Paragraph2({ spacing: { after: 120 }, children: [new TextRun2({ text: clean2(brand), font: SERIF, size: 56, color: INK })] }),
     p([t(`${url} \xB7 ${day3} \xB7 ${a.pagesRead} pages reviewed \xB7 audited by ChatGPT${a.model ? ` (${a.model})` : ""}`, { color: MUTED, size: 18 })]),
     h1("1. Executive summary"),
     p([t(`${a.overall}`, { font: SERIF, size: 48 }), t(" / 10 overall", { color: MUTED })]),
@@ -100236,9 +100852,9 @@ function copyAuditDocument(docx, a, { brand, url, date = /* @__PURE__ */ new Dat
     p([label("Value proposition"), t(a.positioning.valueProposition)]),
     p([label("Purpose"), t(a.positioning.purpose)]),
     p([label("Narrative"), t(a.positioning.narrative)]),
-    ...a.positioning.messages.length ? [h2("Supporting messages"), ...a.positioning.messages.map((m) => bullet(m))] : [],
-    ...a.positioning.proofPoints.length ? [h2("Proof points"), ...a.positioning.proofPoints.map((m) => bullet(m))] : [],
-    ...a.positioning.themes.length ? [h2("Themes to own"), ...a.positioning.themes.map((m) => bullet(m))] : [],
+    ...a.positioning.messages.length ? [h2("Supporting messages"), ...a.positioning.messages.map((m2) => bullet(m2))] : [],
+    ...a.positioning.proofPoints.length ? [h2("Proof points"), ...a.positioning.proofPoints.map((m2) => bullet(m2))] : [],
+    ...a.positioning.themes.length ? [h2("Themes to own"), ...a.positioning.themes.map((m2) => bullet(m2))] : [],
     h1("8. Illustrative copy improvements"),
     ...a.copy.flatMap((c) => [h2(COPY_KIND_WORDS[c.kind] || "Rewrite"), ...c.original ? [p([label("Today"), t(c.original, { color: MUTED })])] : [], p([label("Proposed"), t(c.proposed, { bold: true })]), p([label("Why"), t(c.why)])]),
     h1("9. Commercial effectiveness"),
@@ -100273,26 +100889,26 @@ init_rubric();
 init_rubric();
 var TOP = 5;
 var plural2 = (n3, one, many) => `${n3} ${n3 === 1 ? one : many}`;
-var clean2 = (v) => typeof v === "string" ? v.trim() : "";
+var clean3 = (v) => typeof v === "string" ? v.trim() : "";
 function normaliseCampaigns(list2) {
   if (!Array.isArray(list2)) return [];
   return list2.filter((c) => c && typeof c === "object").map((c) => ({
-    title: clean2(c.name) || "Unnamed campaign",
-    channels: Array.isArray(c.channels) ? c.channels.map(clean2).filter(Boolean) : [],
-    idea: clean2(c.idea),
-    evidence: clean2(c.evidence)
+    title: clean3(c.name) || "Unnamed campaign",
+    channels: Array.isArray(c.channels) ? c.channels.map(clean3).filter(Boolean) : [],
+    idea: clean3(c.idea),
+    evidence: clean3(c.evidence)
   }));
 }
 function confidenceText(confidence, campaigns) {
-  const c = clean2(confidence).toLowerCase();
+  const c = clean3(confidence).toLowerCase();
   if (!c) return "";
   const label = c.charAt(0).toUpperCase() + c.slice(1);
   const n3 = campaigns.length;
   if (n3 === 0) return `${label}. No campaigns found in the sources reviewed.`;
   const channels = /* @__PURE__ */ new Set();
   campaigns.forEach((x) => x.channels.forEach((ch) => channels.add(ch.toLowerCase())));
-  const m = channels.size;
-  return m ? `${label}. Based on ${plural2(n3, "campaign", "campaigns")} found across ${plural2(m, "channel", "channels")}.` : `${label}. Based on ${plural2(n3, "campaign", "campaigns")} found.`;
+  const m2 = channels.size;
+  return m2 ? `${label}. Based on ${plural2(n3, "campaign", "campaigns")} found across ${plural2(m2, "channel", "channels")}.` : `${label}. Based on ${plural2(n3, "campaign", "campaigns")} found.`;
 }
 function campaignCoherenceView(coherence, { showCampaigns = true, showConfidence = true } = {}) {
   if (!coherence || typeof coherence !== "object") return null;
@@ -100302,9 +100918,9 @@ function campaignCoherenceView(coherence, { showCampaigns = true, showConfidence
   const rung = getCampaignLevel(level);
   const campaigns = normaliseCampaigns(coherence.campaigns);
   const notes = [];
-  const rationale = clean2(coherence.rationale);
+  const rationale = clean3(coherence.rationale);
   if (rationale) notes.push({ label: "Why this level", text: rationale });
-  const next = clean2(coherence.toNextLevel);
+  const next = clean3(coherence.toNextLevel);
   if (level < TOP && next) notes.push({ label: `To reach level ${level + 1}`, text: next });
   const conf = showConfidence ? confidenceText(coherence.confidence, campaigns) : "";
   if (conf) notes.push({ label: "Confidence", text: conf });
@@ -100313,7 +100929,7 @@ function campaignCoherenceView(coherence, { showCampaigns = true, showConfidence
     kicker: level === 0 ? "Below level 1" : `Level ${level} of ${TOP}`,
     name: rung.name,
     definition: rung.summary,
-    verdict: clean2(coherence.verdict),
+    verdict: clean3(coherence.verdict),
     scaleLabel: level === 0 ? `Campaign coherence: below level 1, ${rung.name}` : `Campaign coherence: level ${level} of ${TOP}, ${rung.name}`,
     scale: CAMPAIGN_LADDER.filter((l) => l.level > 0).map((l) => ({
       n: l.level,
@@ -100398,11 +101014,11 @@ Return ONLY JSON:
 ${blocks}`;
 }
 function parseEngineScores(text, keys = AI_ENGINES.map((e) => e.key)) {
-  const m = String(text || "").match(/\{[\s\S]*\}/);
-  if (!m) return null;
+  const m2 = String(text || "").match(/\{[\s\S]*\}/);
+  if (!m2) return null;
   let j;
   try {
-    j = JSON.parse(m[0]);
+    j = JSON.parse(m2[0]);
   } catch {
     return null;
   }
@@ -100505,6 +101121,7 @@ Score on the findings first: what the engines and the other sources say about th
 }
 
 // src/lib/reportDraft.js
+init_impactVoice();
 var INK2 = "#0E161D";
 var LIME = "#DDE22F";
 var SLATE = "#475B64";
@@ -100551,6 +101168,9 @@ ${AI_ENGINES.filter((e) => a.aiAnswers?.[e.key]).map((e) => `${e.name}: ${clip6(
 THE SUSTAINABILITY NARRATIVE
 ${a.sustainability?.present ? `${clip6(a.sustainability.summary, 500)}${a.sustainability.verdict ? ` Verdict: ${a.sustainability.verdict.label}, ${a.sustainability.verdict.meaning}` : ""} Principles: ${THESIS_TENETS.map((t) => `${t.name} ${levelLabel(a.sustainability.tenets?.[t.id]?.level)}`).join("; ")}.` : "Not gathered."}
 
+THE IMPACT VOICE INDEX
+${a.impactVoice?.tests ? impactText(a.impactVoice) : "Not run."}
+
 STORY MATERIAL
 Ideas from what the brand's audiences are asking: ${(a.audienceIdeas || []).slice(0, 6).map((x) => `${x.title} (${[x.format, x.channel].filter(Boolean).join(", ")}). Questions: ${(x.questions || []).slice(0, 2).join(" / ")}. Why: ${clip6(x.why, 160)}`).join(" | ") || "Not gathered."}
 Earned creative starters: ${(a.eco?.opportunities || []).map((o) => `Idea: ${clip6(o.idea, 200)} Built on: ${clip6(o.truth, 160)} Changes: ${clip6(o.change, 140)}`).join(" | ") || "Not gathered."}
@@ -100559,7 +101179,7 @@ RECOMMENDATIONS IN THE REPORT
 ${(a.recommendations || []).slice(0, 6).map((r, i) => `${i + 1}. ${r.title}: ${clip6(r.description, 260)} Benefit: ${clip6(r.impact, 160)}`).join("\n") || "None."}
 
 Return JSON only:
-{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 40 words: what drives this score, citing the evidence we found","move":"at most 22 words: the one thing that would raise it, and why it would work"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"Near term | Mid term | Longer term","title":"at most 5 words","text":"at most 24 words, with no timings"}],"stories":[{"title":"at most 9 words: a story or content idea","format":"at most 3 words, such as Explainer, Case study or Op-ed","channel":"at most 3 words","text":"at most 30 words: the angle and why the audience cares"}],"starters":[{"idea":"at most 28 words: an earned creative thought starter, an early idea to explore together, not a finished campaign","builtOn":"at most 16 words: the brand truth it builds on","change":"at most 14 words: what it would change for you"}],"aiLede":"how the AI engines describe you and what that means when buyers ask them, at most 40 words; empty if no engine answers are given","aiSynthesis":"at most 70 words: the synthesis of what the engines conclude, where they agree, where they differ and what that means when buyers ask them","aiViews":[{"engine":"the engine's name as given above","concludes":"at most 28 words: the conclusion this engine reaches about you"}],"reddit":{"summary":"at most 50 words: what people on Reddit say about you, or that there is little discussion","tone":"positive | mixed | negative | quiet"},"aiIdeal":"at most 30 words: what you would want the engines to say about you, in your own voice","webLede":"at most 45 words: what your website and messaging do well and where they fall short; empty if no copy audit is given","sustainLede":"at most 45 words on how you tell your sustainability story; empty if not gathered","nextSteps":"how we would start working together, at most 40 words, with no timings"}
+{"coverLine":"one line for the cover, at most 12 words","headline":"the report's verdict in one sentence, at most 16 words","summary":"what this read found, 2 or 3 sentences, at most 70 words","attributes":{${ATTRIBUTES.map((x) => `"${x.id}":{"drives":"at most 40 words: what drives this score, citing the evidence we found","move":"at most 22 words: the one thing that would raise it, and why it would work"}`).join(",")}},"strengths":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on why it matters to the business"}],"priorities":[{"title":"at most 6 words","text":"at most 30 words, with the evidence","soWhat":"at most 14 words on what it costs the business today"}],"opportunity":"the single biggest opportunity this read shows, at most 45 words","recommendations":[{"title":"at most 5 words","attributes":["attribute names it moves, at most 2"],"text":"at most 28 words: what to do and why","firstStep":"at most 16 words: the first concrete step"}],"roadmap":[{"when":"Near term | Mid term | Longer term","title":"at most 5 words","text":"at most 24 words, with no timings"}],"stories":[{"title":"at most 9 words: a story or content idea","format":"at most 3 words, such as Explainer, Case study or Op-ed","channel":"at most 3 words","text":"at most 30 words: the angle and why the audience cares"}],"starters":[{"idea":"at most 28 words: an earned creative thought starter, an early idea to explore together, not a finished campaign","builtOn":"at most 16 words: the brand truth it builds on","change":"at most 14 words: what it would change for you"}],"aiLede":"how the AI engines describe you and what that means when buyers ask them, at most 40 words; empty if no engine answers are given","aiSynthesis":"at most 70 words: the synthesis of what the engines conclude, where they agree, where they differ and what that means when buyers ask them","aiViews":[{"engine":"the engine's name as given above","concludes":"at most 28 words: the conclusion this engine reaches about you"}],"reddit":{"summary":"at most 50 words: what people on Reddit say about you, or that there is little discussion","tone":"positive | mixed | negative | quiet"},"aiIdeal":"at most 30 words: what you would want the engines to say about you, in your own voice","webLede":"at most 45 words: what your website and messaging do well and where they fall short; empty if no copy audit is given","sustainLede":"at most 45 words on how you tell your sustainability story; empty if not gathered","ivLede":"at most 45 words: how well your impact story is heard, from the Impact Voice Index; empty if it was not run","nextSteps":"how we would start working together, at most 40 words, with no timings"}
 Exactly 3 strengths, 3 priorities, 4 recommendations, 3 roadmap phases (near term, mid term, longer term, in that order), 4 stories and 3 starters. The recommendations come from the report's recommendations, in your words, most valuable first. Stories come from the story material where it is given, otherwise from the findings; each must be something this brand can credibly tell. Starters come from the earned creative starters where given. aiViews: one per engine whose answer is given above, at most 6. reddit: empty summary if Reddit was not gathered.`;
 }
 var HORIZONS = ["Near term", "Mid term", "Longer term"];
@@ -100575,7 +101195,8 @@ var CLIENT_WORDS = [
   // Nothing absolute: "zero" as a judgement becomes "few" (a figure stays).
   [/\bregister zero\b/gi, "barely register"],
   [/\bregisters zero\b/gi, "barely registers"],
-  [/\bzero\b(?!\s*(?:percent|%|out of|\/))/gi, "few"]
+  // Never the names of things: net zero, zero waste, zero emissions, zero carbon.
+  [/(?<!net[- ])\bzero\b(?![- ]?(?:percent|%|out of|\/|waste|emission|carbon|-))/gi, "few"]
 ];
 var clientVoice = (t) => CLIENT_WORDS.reduce((x, [re, to]) => x.replace(re, to), String(t ?? ""));
 var voiced = (v) => typeof v === "string" ? clientVoice(v) : Array.isArray(v) ? v.map(voiced) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, voiced(x)])) : v;
@@ -100659,6 +101280,7 @@ function normalizeDraft(raw, input) {
     aiIdeal: clip6(j.aiIdeal, 220),
     webLede: clip6(j.webLede, 340),
     sustainLede: clip6(j.sustainLede, 340),
+    ivLede: clip6(j.ivLede, 340),
     compareLede: clip6(j.compareLede, 300),
     nextSteps: !TIMING.test(String(j.nextSteps || "")) && clip6(j.nextSteps, 300) || "We would start by confirming these findings with your team, setting the baseline with your channel and analytics data, and agreeing the priorities that matter most to your business."
   };
@@ -100774,7 +101396,7 @@ var modular = () => {
   const callout = `<div class="mo-call" style="left:${dxp + 8}px;top:0">We usually start here, but we plug in wherever you need us</div><svg width="${W}" height="${H}" aria-hidden="true" style="position:absolute;left:0;top:0;overflow:visible"><path d="M ${dxp + 4} 12 C ${dxp - 6} 12, ${dxp - 6} 22, ${dxp - 6} ${dyp - S2 / 2 - 18}" fill="none" stroke="${LIME}" stroke-width="1.5"/><path d="M ${dxp - 10.5} ${dyp - S2 / 2 - 20} L ${dxp - 6} ${dyp - S2 / 2 - 12} L ${dxp - 1.5} ${dyp - S2 / 2 - 20}" fill="none" stroke="${LIME}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
   return `<div class="mo" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" aria-hidden="true" style="position:absolute;left:0;top:0"><g stroke="rgba(255,255,255,0.55)" stroke-width="1.2" stroke-dasharray="4 4" fill="none">${lines.filter((l) => l.startsWith("<line")).join("")}</g>${lines.filter((l) => !l.startsWith("<line")).join("")}<circle cx="${cx}" cy="${cy}" r="${R3}" fill="rgba(255,255,255,0.16)"/></svg><div class="mo-c" style="left:${cx - R3}px;top:${cy - R3}px;width:${2 * R3}px;height:${2 * R3}px">Your<br>team</div>${nodes}${callout}</div>`;
 };
-var FOUNDATIONS = [
+var FOUNDATIONS2 = [
   ["Relevance", "You speak to what your audiences need now."],
   ["Authenticity", "What you say matches what you do."],
   ["Trust", "People believe you, and your claims hold up."],
@@ -100894,7 +101516,8 @@ function draftHtml({ input, draft, origin = "", assessor = null, contact = null,
   const thesis = input.sustainability?.present ? input.sustainability : null;
   const green = o.greenClaims?.claims?.length ? o.greenClaims : null;
   const cmp = compareRows(input);
-  const has = { outside: SHOW_OUTSIDE, ai: !!(draft.aiViews?.length || draft.aiSynthesis || conv || o.aiAccuracy || draft.reddit), web: !!audit, web2: !!(audit?.recommendations?.length || audit?.copy?.length), sus: !!(thesis || green) };
+  const iv = input.impactVoice?.tests ? input.impactVoice : null;
+  const has = { iv: !!iv, outside: SHOW_OUTSIDE, ai: !!(draft.aiViews?.length || draft.aiSynthesis || conv || o.aiAccuracy || draft.reddit), web: !!audit, web2: !!(audit?.recommendations?.length || audit?.copy?.length), sus: !iv && !!(thesis || green) };
   const plan = [
     ["compass", "The Compass"],
     ["score", "Your score"],
@@ -100904,7 +101527,7 @@ function draftHtml({ input, draft, origin = "", assessor = null, contact = null,
     ...has.ai ? [["ai", "What AI says"]] : [],
     ...has.web ? [["web", "Your website"]] : [],
     ...has.web2 ? [["web2", "Sharpen it"]] : [],
-    ...has.sus ? [["sus", "Sustainability"]] : [],
+    ...has.iv ? [["iv", "Impact voice"], ["iv2", "Make it heard"]] : has.sus ? [["sus", "Sustainability"]] : [],
     ["recs", "What to do"],
     ["stories", "Story ideas"],
     ["caps", "About Antenna"]
@@ -100947,7 +101570,7 @@ ${ed("p", draft.coverLine, 'style="font-size:20px;line-height:1.35;font-weight:3
 <h1 class="h1">How you show up means something.</h1>
 <p class="lede">The Conscious Compass is Antenna Group's proprietary brand diagnostic. It measures the four foundations of an effective brand through eight conscious attributes, and shows where to act to grow your impact.</p></div>
 <div class="sec"><span class="sec-t">Four foundations</span><span class="sec-m">The benefits a brand can target, informed by the eight attributes</span></div>
-<div class="g4">${FOUNDATIONS.map(([t, d]) => `<div class="fnd"><span class="fnd-t">${esc2(t)}</span><span class="fnd-d">${esc2(d)}</span></div>`).join("")}</div>
+<div class="g4">${FOUNDATIONS2.map(([t, d]) => `<div class="fnd"><span class="fnd-t">${esc2(t)}</span><span class="fnd-d">${esc2(d)}</span></div>`).join("")}</div>
 <div class="sec"><span class="sec-t">Judged by eight conscious attributes</span><span class="sec-m">Each scored out of 100</span></div>
 <div class="g4">${ATTRIBUTES.map((a) => `<div class="att0"><span class="att0-t">${esc2(a.name)}</span><span class="att0-d">${esc2(ATTRIBUTE_LINES[a.id] || a.fullName)}</span></div>`).join("")}</div>
 <div class="sec"><span class="sec-t">How we read a brand</span></div>
@@ -101013,9 +101636,9 @@ ${(() => {
     return nx ? `<div style="display:flex;flex-direction:column;gap:4px;border-left:3px solid ${LIME};padding-left:12px"><span class="lbl" style="color:${SLATE}">${esc2(nx.label)}</span>${ed("p", nx.text, 'style="font-size:11.5px;line-height:1.45"')}</div>` : "<div></div>";
   })()}
 </div>` : `<div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Out of 100</span></div>
-<div class="g4">${(input.lenses || []).map((l) => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc2(l.name)}</span><span class="lens-n">${l.score}</span></div><span class="att-b"><span style="width:${l.score}%"></span></span><span class="lens-d">${esc2((FOUNDATIONS.find((f) => f[0] === l.name) || [])[1] || "")}</span></div>`).join("")}</div>`}
+<div class="g4">${(input.lenses || []).map((l) => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc2(l.name)}</span><span class="lens-n">${l.score}</span></div><span class="att-b"><span style="width:${l.score}%"></span></span><span class="lens-d">${esc2((FOUNDATIONS2.find((f) => f[0] === l.name) || [])[1] || "")}</span></div>`).join("")}</div>`}
 ${draft.opportunity ? `<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start"><span class="lbl" style="color:${LIME};padding-top:4px">The biggest opportunity</span>${ed("p", draft.opportunity, 'style="font-size:17px;line-height:1.4;font-weight:500"')}</div>` : ""}`);
-  const outside = !has.outside ? "" : page(num7.outside, "The view from outside", `
+  const outside2 = !has.outside ? "" : page(num7.outside, "The view from outside", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">The view from outside</span>
 <h1 class="h1">How you show up beyond your own channels.</h1>
 ${draft.outside ? ed("p", draft.outside, 'class="lede"') : '<p class="lede">What buyers, search engines and AI engines see when they look for you or your category.</p>'}</div>
@@ -101090,6 +101713,42 @@ ${recsSorted.length ? `<div class="sec"><span class="sec-t">What we recommend</s
 ${(audit?.copy || []).length ? `<div class="sec"><span class="sec-t">How it could read</span><span class="sec-m">Illustrative rewrites</span></div>
 <div class="g2">${audit.copy.slice(0, 2).map((c) => `<div class="rw"><span class="lbl" style="color:${SLATE}">${esc2(COPY_KIND_WORDS[c.kind] || "Rewrite")}</span>${c.original ? `<p class="rw-o"><b>Today:</b> ${esc2(clip6(c.original, 170))}</p>` : ""}${ed("p", clip6(c.proposed, 220), 'class="rw-p"')}${c.why ? `<p class="rw-w">${esc2(clip6(clientVoice(c.why), 160))}</p>` : ""}</div>`).join("")}</div>` : ""}
 ${(audit?.gaps || []).length ? `<div style="background:${SAND2};padding:14px 18px;display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${SLATE}">What your website does not yet say</span>${audit.gaps.slice(0, 3).map((g) => `<p style="font-size:11.5px;line-height:1.42">${esc2(clip6(clientVoice(g), 170))}</p>`).join("")}</div>` : ""}`);
+  const ivAdj = input.scores?.impactVoice?.adjustments || null;
+  const ivPage = !iv ? "" : page(num7.iv, "Your impact voice", `
+<div class="ph"><span class="lbl" style="color:${SLATE}">Your impact voice</span>
+<h1 class="h1">How your impact story is heard.</h1>
+${ed("p", draft.ivLede || clip6(clientVoice(iv.summary), 340), 'class="lede"')}</div>
+<div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${LIME}">Impact Voice Index</span><span style="font-size:60px;font-weight:600;line-height:1;letter-spacing:-0.03em">${iv.index ?? "-"}<span style="font-size:16px;font-weight:400;color:rgba(255,255,255,0.7)"> /100</span></span><span style="font-size:13px;font-weight:600">${esc2(levelWord(iv.level))}</span></div>
+<div style="display:flex;flex-direction:column;gap:8px">${iv.verdict ? `<p style="font-size:20px;font-weight:600;line-height:1.2">${esc2(iv.verdict.label)}</p><p style="font-size:13px;line-height:1.45;color:rgba(255,255,255,0.85)">${esc2(iv.verdict.meaning)}</p>` : ""}${iv.goingQuiet ? `<p style="font-size:11.5px;color:${LIME};font-weight:600">Going quiet: impact mentions are falling while the progress behind them is real.</p>` : ""}<p style="font-size:10.5px;line-height:1.45;color:rgba(255,255,255,0.7)">How well real sustainability and impact progress becomes a story people hear and believe: eight tests from Antenna's Impact Leaders thesis.</p></div>
+</div>
+<div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Relevance, Authenticity and Reputation 30 points each, Trust 10</span></div>
+<div class="g4">${iv.foundations.map((f) => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc2(f.name)}</span><span class="lens-n">${f.score ?? "-"}</span></div><span class="att-b"><span style="width:${f.score || 0}%"></span></span><span class="lens-d">${esc2(f.line)}</span></div>`).join("")}</div>
+<div class="sec"><span class="sec-t">The eight tests</span><span class="sec-m">Out of 100 \xB7 Buried, Surfacing, Breaking through</span></div>
+<div class="ivt">${iv.tests.map((t) => `<span class="ivt-n">${esc2(t.name)}<i>${t.weight} points</i></span><span class="ivt-b"><span style="width:${t.score || 0}%"></span></span><b>${t.score ?? "-"}</b><span class="ivt-l">${t.score == null ? "Not measured" : esc2(levelWord(t.level))}</span>`).join("")}</div>
+${ivAdj ? `<p style="font-size:10.5px;line-height:1.45;color:${SLATE}"><b style="color:${INK2}">What it moved in your Compass score:</b> ${ATTRIBUTES.map((a) => `${esc2(a.name)} ${ivAdj[a.id] > 0 ? "+" : ""}${ivAdj[a.id] || 0}`).join(" \xB7 ")}. Each attribute moves by up to 5 points from the tests that inform it.</p>` : ""}`);
+  const ivF = iv?.framing?.counts || {};
+  const ivEng = ["innovation", "exploration", "integrity"].reduce((t, k) => t + (ivF[k] || 0), 0);
+  const ivBrake = ["obligation", "complexity", "compromise"].reduce((t, k) => t + (ivF[k] || 0), 0);
+  const ivSeg = { advocates: 0, middle: 1, skeptics: 2 }[iv?.audience];
+  const ivArch = (iv?.trend?.archive || []).filter((p) => p.density != null).sort((a, b) => b.yearsAgo - a.yearsAgo);
+  const check = (ok, label, note = "") => `<p class="ivc"><b class="${ok ? "on" : ""}">${ok ? "Yes" : "Not yet"}</b><span>${esc2(label)}${note ? `<i>${esc2(clip6(note, 140))}</i>` : ""}</span></p>`;
+  const iv2Page = !iv ? "" : page(num7.iv2, "Making your impact heard", `
+<div class="ph"><span class="lbl" style="color:${SLATE}">Making your impact heard</span>
+<h1 class="h1">Where your impact story breaks through, and where it stalls.</h1>
+<p class="lede">The evidence behind the index, and the moves that would raise it.</p></div>
+${ivEng + ivBrake > 0 ? `<div class="sec"><span class="sec-t">Engine, not brake</span><span class="sec-m">${iv.framing.engineShare ?? Math.round(ivEng / (ivEng + ivBrake) * 100)}% framed as innovation, exploration or integrity</span></div>
+<div class="ivs"><span style="flex:${ivEng || 1e-3};background:${LIME}">Innovation, exploration, integrity \xB7 ${ivEng}</span><span style="flex:${ivBrake || 1e-3};background:${SAND2}">Obligation, complexity, compromise \xB7 ${ivBrake}</span></div>
+<div class="g2" style="gap:6px 24px">${[...(iv.quotes?.engine || []).map((q) => [q, true]), ...(iv.quotes?.brake || []).map((q) => [q, false])].slice(0, 4).map(([q, e]) => `<p style="font-size:11px;line-height:1.42;font-style:italic;border-left:3px solid ${e ? LIME : "#C9C4BA"};padding-left:9px;color:${e ? INK2 : SLATE}">\u201C${esc2(clip6(q.text, 170))}\u201D</p>`).join("")}</div>` : ""}
+<div class="sec"><span class="sec-t">The missing middle</span><span class="sec-m">US audiences, Yale Program on Climate Change Communication, Fall 2025</span></div>
+<div class="ivm">${[["Advocates", 25], ["The persuadable middle", 64], ["Skeptics", 11]].map(([l, n3], i) => `<div style="flex:${n3}" class="${ivSeg === i ? "on" : ""}"><b>${n3}%</b><span>${l}</span>${ivSeg === i ? "<i>Your impact copy is written for this group</i>" : ""}</div>`).join("")}</div>
+<p style="font-size:11px;line-height:1.45;color:${SLATE}">${ivSeg == null ? `<b style="color:${INK2}">Your impact copy is written for: ${esc2(AUDIENCE_WORDS[iv.audience] || "no clear audience")}.</b> ` : ""}Reading level ${iv.readingGrade ?? "-"} (grade 10 or below reaches the middle) \xB7 ESG jargon ${iv.jargonPer1000 ?? "-"} per 1,000 words (5 or fewer).</p>
+<div class="g2c" style="gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px"><div class="sec"><span class="sec-t">One brand, one story</span></div>${(iv.ladder || []).length ? `<div class="ivl">${iv.ladder.map((l) => `<span class="${l.proof ? "on" : ""}">${esc2({ home: "Homepage", products: "Products", solutions: "Solutions", industries: "Industries", cases: "Case studies" }[l.area] || l.area)}</span>`).join("")}</div><p style="font-size:10.5px;color:${SLATE}">Dark: commercial pages that carry an impact proof point.</p>` : ""}${iv.commercialStory ? `<p style="font-size:11px;line-height:1.42"><b>You sell:</b> ${esc2(clip6(clientVoice(iv.commercialStory), 160))}</p><p style="font-size:11px;line-height:1.42"><b>Your impact story:</b> ${esc2(clip6(clientVoice(iv.impactStory), 160))}</p>` : ""}</div>
+<div style="display:flex;flex-direction:column;gap:6px"><div class="sec"><span class="sec-t">Show your scars</span></div>${iv.scars ? `${check(iv.scars.datedTargets, "Dated targets")}${check(iv.scars.progressReported, "Progress reported against them")}${check(iv.scars.candour !== "none", "Candour about misses and hard areas", iv.scars.candourQuote ? `\u201C${iv.scars.candourQuote}\u201D` : "")}${(iv.verification || []).slice(0, 3).map((v) => check(true, `${v.scheme} ${v.status ? `(${v.status})` : ""}`)).join("")}` : ""}${ivArch.length >= 2 ? `<p style="font-size:10.5px;line-height:1.45;color:${SLATE}"><b style="color:${INK2}">Not going quiet:</b> impact mentions per 1,000 words ${ivArch.map((p) => `${esc2(p.label)} ${p.density}`).join(", ")}.</p>` : ""}</div>
+</div>
+${(iv.recommendations || []).length ? `<div class="sec"><span class="sec-t">What would raise it</span></div>
+<div class="g3">${iv.recommendations.slice(0, 3).map((r, i) => `<div style="border-top:3px solid ${i === 0 ? LIME : INK2};padding-top:8px;display:flex;flex-direction:column;gap:4px">${ed("p", clip6(clientVoice(r.title), 80), 'style="font-size:13px;font-weight:600;line-height:1.25"')}${ed("p", clip6(clientVoice(r.detail), 220), 'style="font-size:10.5px;line-height:1.42"')}</div>`).join("")}</div>` : ""}`);
   const susPage = !has.sus ? "" : page(num7.sus, "Your sustainability story", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Your sustainability story</span>
 <h1 class="h1">How you tell your sustainability story.</h1>
@@ -101206,12 +101865,17 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .ls{display:grid;grid-template-columns:18px 1fr;gap:8px;font-size:11.5px;line-height:1.42;padding:6px 0;border-bottom:1px solid ${HAIR}}.ls b{font-weight:700}
 .hm{display:grid;gap:2px;align-items:stretch}.hm-h{font-size:9px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:${SLATE};text-align:center;padding-bottom:4px;align-self:end}.hm-l{font-size:11px;display:flex;align-items:center;padding-right:8px}.hm-c{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11.5px;min-height:25px;color:${INK2}}.hm-ol{border-top:1px solid ${INK2};margin-top:4px;font-weight:600}.hm-o{margin-top:4px;font-weight:700}.hm-a{display:flex;align-items:center;gap:7px;padding-left:8px;font-size:11px}.hm-t{flex:1;height:5px;background:#ECEBE7;position:relative}.hm-t span{position:absolute;left:0;top:0;bottom:0;background:#E83B30}.hm-a b{width:24px;font-weight:600}.hm-g{display:flex;align-items:center;justify-content:center}.hm-chip{font-size:8.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:3px 7px}
 .hm-k{display:flex;align-items:center;gap:3px;font-size:9.5px;color:${SLATE}}.hm-k i{display:inline-block;width:18px;height:9px}.hm-k span:first-child{margin-right:5px}.hm-k span:nth-child(7){margin-left:5px}
+.ivt{display:grid;grid-template-columns:200px 1fr 34px 110px;gap:7px 12px;align-items:center}.ivt-n{font-size:12px;font-weight:600;display:flex;flex-direction:column}.ivt-n i{font-style:normal;font-weight:400;font-size:10px;color:${SLATE}}.ivt-b{height:7px;background:#ECEBE7;position:relative}.ivt-b span{position:absolute;left:0;top:0;bottom:0;background:${INK2}}.ivt b{font-size:13px;text-align:right}.ivt-l{font-size:10.5px;color:${SLATE}}
+.ivs{display:flex;font-size:10.5px;font-weight:600}.ivs span{padding:7px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ivm{display:flex;gap:3px}.ivm>div{display:flex;flex-direction:column;gap:2px;padding:9px 10px;background:#ECEBE7;min-width:0}.ivm>div.on{background:${INK2};color:#FFFFFF}.ivm b{font-size:18px}.ivm span{font-size:10.5px}.ivm i{font-size:9.5px;font-style:normal;color:${LIME};font-weight:600}
+.ivl{display:flex;flex-wrap:wrap;gap:4px}.ivl span{padding:4px 9px;font-size:10.5px;background:#ECEBE7;color:${SLATE}}.ivl span.on{background:${INK2};color:#FFFFFF}
+.ivc{display:grid;grid-template-columns:58px 1fr;gap:8px;font-size:11px;line-height:1.4;border-top:1px solid ${HAIR};padding-top:5px}.ivc b{font-size:9px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${SLATE};padding-top:2px}.ivc b.on{color:${INK2}}.ivc i{display:block;font-size:10px;color:${SLATE}}
 [contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
 .bar-top{position:sticky;top:0;z-index:5;background:${INK2};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK2};border:0;padding:8px 14px;cursor:pointer}
 @media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
 </style></head><body>
 <div class="bar-top"><span>Report draft for ${brand}: ${plan.length + 2} pages. Click any text to edit it, then save as PDF.</span><button type="button" onclick="window.print()">Save as PDF</button></div>
-${cover}${compass}${score}${attrs}${found}${has.outside ? outside : ""}${aiPage}${webPage}${web2Page}${susPage}${recs}${stories}${caps}${back}
+${cover}${compass}${score}${attrs}${found}${has.outside ? outside2 : ""}${aiPage}${webPage}${web2Page}${ivPage}${iv2Page}${susPage}${recs}${stories}${caps}${back}
 <script>
 // Balance each page: spare space is shared between its sections, up to a
 // limit, rather than left at the foot; a page that runs over (after an edit)
@@ -101338,7 +102002,32 @@ function readSections(data, { xLine = null } = {}) {
     }
     out.push({ title: "Behind the four lenses", eyebrow: data.lensHeading || "Trust lenses", items });
   }
-  if (data.thesis) {
+  const iv = data.impactVoice;
+  if (iv?.tests) {
+    const lv = (id) => ({ breaking: "Breaking through", surfacing: "Surfacing", buried: "Buried" })[id] || "Not measured";
+    const items = [{ k: "subhead", kicker: "Impact Voice Index", figure: `${iv.index ?? "-"}`, suffix: "/100", lede: iv.summary || "How well the brand turns real sustainability and impact progress into a story people hear and believe." }];
+    if (iv.verdict) items.push({ k: "verdict", v: iv.verdict, progress: iv.progress, voice: iv.voice });
+    if (iv.goingQuiet) items.push({ k: "para", text: "Going quiet: impact mentions are falling while the progress behind them is real.", style: "body" });
+    items.push({ k: "subhead", kicker: "The four foundations", lede: "Relevance, Authenticity and Reputation carry 30 points each, Trust 10." });
+    (iv.foundations || []).forEach((f) => items.push({ k: "bar", label: f.name, pct: f.score || 0, value: f.score == null ? "-" : String(f.score), strong: f.id === "trust" ? false : (f.score ?? 0) >= 70 }));
+    items.push({ k: "subhead", kicker: "The eight tests", lede: "Each out of 100, from measures taken across the site, its report, the news, the archive and the AI engines." });
+    (iv.tests || []).forEach((t) => items.push({ k: "row", mark: t.score == null ? "-" : String(t.score), tone: levelTone(t.level), title: `${t.name} (${t.weight} points)`, body: t.measures.filter((x) => !x.na).map((x) => `${x.label}${x.value ? `: ${x.value}` : ""}`).join(" \xB7 "), meta: lv(t.level) }));
+    if (iv.quotes?.brake?.length || iv.quotes?.engine?.length) {
+      items.push({ k: "subhead", kicker: "Engine, not brake", lede: iv.framing?.engineShare != null ? `${iv.framing.engineShare}% of impact statements are framed as innovation, exploration or integrity.` : "" });
+      (iv.quotes.engine || []).forEach((q) => items.push({ k: "para", text: `\u201C${q.text}\u201D`, style: "quote" }));
+      (iv.quotes.brake || []).forEach((q) => items.push({ k: "para", text: `\u201C${q.text}\u201D`, style: "muted" }));
+    }
+    if (iv.gaps?.length) {
+      items.push({ k: "subhead", kicker: "The biggest gaps" });
+      iv.gaps.forEach((g) => items.push({ k: "row", mark: "Gap", tone: "mid", title: g }));
+    }
+    if (iv.recommendations?.length) {
+      items.push({ k: "subhead", kicker: "What to do" });
+      iv.recommendations.forEach((r) => items.push({ k: "row", mark: "Do", tone: "good", title: r.title, body: r.detail }));
+    }
+    out.push({ title: "Impact Voice Index", eyebrow: "How the impact story is heard", items });
+  }
+  if (data.thesis && !iv?.tests) {
     const t = data.thesis;
     const items = [{ k: "para", text: t.summary, style: "lead" }];
     if (t.verdict) items.push({ k: "verdict", v: t.verdict, progress: t.progress, voice: t.voice });
@@ -101412,8 +102101,8 @@ function readSections(data, { xLine = null } = {}) {
       const g = o.paid.google;
       const so = o.paid.social;
       items.push({ k: "subhead", kicker: "Paid media", figure: g ? g.total : "-", lede: `${g ? g.total ? `Google ads in the library: ${g.active} shown in the last two weeks; ${g.formats.text} text, ${g.formats.image} image and ${g.formats.video} video${g.first ? `, running since ${g.first}` : ""}.` : "No ads in Google's ads library for the brand's website." : "Google ads not read."}${so ? ` ${FIT_WORDS[so.messageFit] || ""}. ${PURPOSE_PAID_WORDS[so.purposeInPaid] || ""}.` : ""}` });
-      (so?.platforms || []).forEach((x) => items.push({ k: "row", mark: { active: "Running", recent: "Recent", none: "None found", unknown: "Not confirmed" }[x.status] || x.status, tone: x.status === "active" ? "good" : x.status === "recent" ? "mid" : "plain", title: x.platform, body: x.adsSeen ? `${x.adsSeen} ads seen.` : "", meta: x.messages?.length ? x.messages.map((m) => `\u201C${m}\u201D`).join(" \xB7 ") : "" }));
-      if (g?.messages?.length) items.push({ k: "row", mark: "Google text ads", tone: "plain", title: "Recent messages", body: g.messages.map((m) => `\u201C${m}\u201D`).join(" ") });
+      (so?.platforms || []).forEach((x) => items.push({ k: "row", mark: { active: "Running", recent: "Recent", none: "None found", unknown: "Not confirmed" }[x.status] || x.status, tone: x.status === "active" ? "good" : x.status === "recent" ? "mid" : "plain", title: x.platform, body: x.adsSeen ? `${x.adsSeen} ads seen.` : "", meta: x.messages?.length ? x.messages.map((m2) => `\u201C${m2}\u201D`).join(" \xB7 ") : "" }));
+      if (g?.messages?.length) items.push({ k: "row", mark: "Google text ads", tone: "plain", title: "Recent messages", body: g.messages.map((m2) => `\u201C${m2}\u201D`).join(" ") });
       if (so?.fitNote) items.push({ k: "para", text: so.fitNote, style: "muted" });
     }
     if (o.greenClaims) {
@@ -101507,7 +102196,7 @@ init_chatgptView();
 
 // src/lib/outsideInClient.js
 init_outsideIn();
-var post2 = async (body, fetchImpl) => {
+var post3 = async (body, fetchImpl) => {
   const r = await fetchImpl("/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   return r.ok ? j : { error: j.error || `HTTP ${r.status}`, notConfigured: !!j.notConfigured, rateLimited: r.status === 429 };
@@ -101523,7 +102212,7 @@ async function runReadiness(url, fetchImpl = fetch) {
 }
 async function runTimeline({ brand, url, years }, { callClaude: callClaude2, fetchImpl = fetch } = {}) {
   try {
-    const wb = await post2({ check: "wayback", url, years }, fetchImpl);
+    const wb = await post3({ check: "wayback", url, years }, fetchImpl);
     if (wb.error) return { error: wb.error };
     if (!wb.points?.some((p) => p.text)) return { error: `Nothing to compare. ${(wb.notes || []).join(" ") || "No archived copies of the site were found."}` };
     let t = normalizeTimeline(await callClaude2(timelinePrompt({ brand, points: wb.points })), wb.points);
@@ -101549,7 +102238,7 @@ async function runCategory({ questions, entities, sources = CV_SOURCES.map((s5) 
   const jobs = [];
   if (sources.includes("google") || sources.includes("overview")) {
     jobs.push(async () => {
-      const r = await post2({ check: "serp", questions }, fetchImpl);
+      const r = await post3({ check: "serp", questions }, fetchImpl);
       questions.forEach((q, i) => {
         const x = r.results?.[i];
         if (sources.includes("google")) {
@@ -101564,10 +102253,10 @@ async function runCategory({ questions, entities, sources = CV_SOURCES.map((s5) 
     });
   }
   ["chatgpt", "perplexity", "grok"].filter((e) => sources.includes(e)).forEach((engine) => questions.forEach((q, i) => jobs.push(async () => {
-    let r = await post2({ check: "answer", engine, question: q }, fetchImpl);
+    let r = await post3({ check: "answer", engine, question: q }, fetchImpl);
     if (r.rateLimited) {
       await new Promise((res) => setTimeout(res, 8e3));
-      r = await post2({ check: "answer", engine, question: q }, fetchImpl);
+      r = await post3({ check: "answer", engine, question: q }, fetchImpl);
     }
     cells[`${i}:${engine}`] = r.error || !String(r.text || "").trim() ? { ok: false, error: r.error || "Empty answer." } : { ok: true, text: r.text, links: r.links || [] };
     tick();
@@ -101575,7 +102264,7 @@ async function runCategory({ questions, entities, sources = CV_SOURCES.map((s5) 
   if (sources.includes("claude")) questions.forEach((q, i) => jobs.push(async () => {
     try {
       const text = await callClaude2(AI_ANSWER_PROMPT(q), { webSearch: true });
-      cells[`${i}:claude`] = { ok: true, text: String(text || ""), links: [...String(text || "").matchAll(/https?:\/\/[^\s)\]]+/g)].map((m) => m[0]) };
+      cells[`${i}:claude`] = { ok: true, text: String(text || ""), links: [...String(text || "").matchAll(/https?:\/\/[^\s)\]]+/g)].map((m2) => m2[0]) };
     } catch (e) {
       cells[`${i}:claude`] = { ok: false, error: e.message };
     }
@@ -101839,7 +102528,7 @@ init_marketSignals();
 // src/lib/marketSignalsClient.js
 init_outsideIn();
 init_marketSignals();
-var post3 = async (body, fetchImpl = fetch) => {
+var post4 = async (body, fetchImpl = fetch) => {
   try {
     const r = await fetchImpl("/api/outside-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
@@ -101853,7 +102542,7 @@ async function runShareOfSearch({ brand, competitors = [], markets = "", categor
   if (!terms.length) return { error: "No brand name." };
   const geo = geoFor(markets);
   const relTerms = [terms[0], String(category || "").trim()].filter(Boolean);
-  const [d, rel] = await Promise.all([post3({ check: "trends", terms, geo }, fetchImpl), post3({ check: "trendsRelated", terms: relTerms, geo }, fetchImpl)]);
+  const [d, rel] = await Promise.all([post4({ check: "trends", terms, geo }, fetchImpl), post4({ check: "trendsRelated", terms: relTerms, geo }, fetchImpl)]);
   if (d.error) return { error: d.error };
   const t = shapeTrends(d.body, terms, { geo });
   if (!t) return { error: "Google Trends returned no data for these names." };
@@ -101875,7 +102564,7 @@ async function categoryTerm({ brand, url }, callClaude2) {
 async function runGoogleAds({ url }, fetchImpl = fetch) {
   const domain = String(url || "").replace(/^https?:\/\/(www\.)?/i, "").split("/")[0];
   if (!domain) return { error: "No website." };
-  const d = await post3({ check: "ads", domain }, fetchImpl);
+  const d = await post4({ check: "ads", domain }, fetchImpl);
   if (d.error) return { error: d.error };
   const g = shapeGoogleAds(d.body, { domain });
   const messages = (Array.isArray(d.details) ? d.details : []).map(adWords).filter(Boolean);
@@ -102087,24 +102776,24 @@ function youtubeText({ channel = null, metrics = null, read = null, resolvedBy =
   if (!channel) {
     lines.push("OFFICIAL CHANNEL", "- No official channel was found. Add the channel URL in the YouTube section if there is one, and run the check again.", "");
   } else {
-    const m = metrics || {};
+    const m2 = metrics || {};
     lines.push("OFFICIAL CHANNEL");
     lines.push(`- ${channel.title}${channel.url ? ` ${channel.url}` : ""}${resolvedBy ? ` (found ${resolvedBy})` : ""}`);
     lines.push(`- Subscribers: ${channel.hiddenSubscribers ? "hidden" : n2(channel.subscribers)}. Videos: ${n2(channel.videos)}. Lifetime views: ${n2(channel.views)}.`);
     lines.push("");
-    lines.push(`RECENT PERFORMANCE (last ${m.videosRead || 0} uploads)`);
-    lines.push(`- Cadence: ${m.uploads90 || 0} uploads in the last ${YT_WINDOW_DAYS} days (about ${m.postsPerMonth || 0} a month)${m.lastUploadDays != null ? `; last upload ${m.lastUploadDays} days ago` : ""}.`);
-    lines.push(`- Typical views per video: ${n2(m.medianViews)}${m.viewsToSubscribers != null ? ` (${Math.round(m.viewsToSubscribers * 100)}% of subscribers)` : ""}.`);
-    lines.push(`- Typical engagement: ${m.medianEngagementPct ?? "n/a"}% of viewers like or comment.`);
-    if (m.shortFormShare != null) lines.push(`- Short-form (three minutes or less): ${m.shortFormShare}% of uploads.`);
-    if (m.trendPct != null) lines.push(`- Trend: typical views in the last ${YT_WINDOW_DAYS} days are ${m.trendPct >= 0 ? "up" : "down"} ${Math.abs(m.trendPct)}% on the ${YT_WINDOW_DAYS} days before.`);
-    if (m.top?.length) {
+    lines.push(`RECENT PERFORMANCE (last ${m2.videosRead || 0} uploads)`);
+    lines.push(`- Cadence: ${m2.uploads90 || 0} uploads in the last ${YT_WINDOW_DAYS} days (about ${m2.postsPerMonth || 0} a month)${m2.lastUploadDays != null ? `; last upload ${m2.lastUploadDays} days ago` : ""}.`);
+    lines.push(`- Typical views per video: ${n2(m2.medianViews)}${m2.viewsToSubscribers != null ? ` (${Math.round(m2.viewsToSubscribers * 100)}% of subscribers)` : ""}.`);
+    lines.push(`- Typical engagement: ${m2.medianEngagementPct ?? "n/a"}% of viewers like or comment.`);
+    if (m2.shortFormShare != null) lines.push(`- Short-form (three minutes or less): ${m2.shortFormShare}% of uploads.`);
+    if (m2.trendPct != null) lines.push(`- Trend: typical views in the last ${YT_WINDOW_DAYS} days are ${m2.trendPct >= 0 ? "up" : "down"} ${Math.abs(m2.trendPct)}% on the ${YT_WINDOW_DAYS} days before.`);
+    if (m2.top?.length) {
       lines.push("- Best performers:");
-      m.top.forEach((v) => lines.push(`  - ${v.title} (${n2(v.views)} views, ${day(v.publishedAt)}) ${v.url}`));
+      m2.top.forEach((v) => lines.push(`  - ${v.title} (${n2(v.views)} views, ${day(v.publishedAt)}) ${v.url}`));
     }
-    if (m.bottom?.length) {
+    if (m2.bottom?.length) {
       lines.push("- Weakest:");
-      m.bottom.forEach((v) => lines.push(`  - ${v.title} (${n2(v.views)} views, ${day(v.publishedAt)})`));
+      m2.bottom.forEach((v) => lines.push(`  - ${v.title} (${n2(v.views)} views, ${day(v.publishedAt)})`));
     }
     lines.push("");
   }
@@ -102134,29 +102823,29 @@ function youtubeText({ channel = null, metrics = null, read = null, resolvedBy =
 }
 function youtubePromptBlock(insights) {
   if (!insights || !insights.channel && !insights.metrics?.thirdPartyVideos) return "";
-  const { channel, metrics: m = {}, read } = insights;
+  const { channel, metrics: m2 = {}, read } = insights;
   const out = ["YOUTUBE (YouTube Data API, measured; the read of themes and comments is Claude's):"];
   if (channel) {
-    out.push(`Channel ${channel.title}: ${channel.hiddenSubscribers ? "subscribers hidden" : `${n2(channel.subscribers)} subscribers`}; ${m.uploads90 || 0} uploads in ${YT_WINDOW_DAYS} days${m.lastUploadDays != null ? `, last ${m.lastUploadDays} days ago` : ""}; typical views ${n2(m.medianViews)}${m.viewsToSubscribers != null ? ` (${Math.round(m.viewsToSubscribers * 100)}% of subscribers)` : ""}; engagement ${m.medianEngagementPct ?? "n/a"}%${m.trendPct != null ? `; views ${m.trendPct >= 0 ? "up" : "down"} ${Math.abs(m.trendPct)}% on the prior ${YT_WINDOW_DAYS} days` : ""}.`);
-    if (m.commentThreadsRead) out.push(`Comments: ${m.commentThreadsRead} threads read; the brand replied in ${m.brandReplyPct ?? 0}%.${read && read.commentTone !== "none" ? ` Tone ${read.commentTone}. ${read.commentNote}` : ""}`);
+    out.push(`Channel ${channel.title}: ${channel.hiddenSubscribers ? "subscribers hidden" : `${n2(channel.subscribers)} subscribers`}; ${m2.uploads90 || 0} uploads in ${YT_WINDOW_DAYS} days${m2.lastUploadDays != null ? `, last ${m2.lastUploadDays} days ago` : ""}; typical views ${n2(m2.medianViews)}${m2.viewsToSubscribers != null ? ` (${Math.round(m2.viewsToSubscribers * 100)}% of subscribers)` : ""}; engagement ${m2.medianEngagementPct ?? "n/a"}%${m2.trendPct != null ? `; views ${m2.trendPct >= 0 ? "up" : "down"} ${Math.abs(m2.trendPct)}% on the prior ${YT_WINDOW_DAYS} days` : ""}.`);
+    if (m2.commentThreadsRead) out.push(`Comments: ${m2.commentThreadsRead} threads read; the brand replied in ${m2.brandReplyPct ?? 0}%.${read && read.commentTone !== "none" ? ` Tone ${read.commentTone}. ${read.commentNote}` : ""}`);
   } else {
     out.push("No official channel was found.");
   }
   if (read?.themes?.length) out.push(`Themes: ${read.themes.map((t) => t.theme).join("; ")}.${read.purposeCarried ? ` ${read.purposeCarried}` : ""}`);
-  if (m.thirdPartyVideos) out.push(`Videos by others: ${m.thirdPartyVideos}, ${n2(m.thirdPartyViews)} views; the biggest: ${m.thirdPartyTop.slice(0, 3).map((v) => `${tidy7(v.title, 80)} by ${v.channelTitle} (${n2(v.views)})`).join("; ")}.`);
+  if (m2.thirdPartyVideos) out.push(`Videos by others: ${m2.thirdPartyVideos}, ${n2(m2.thirdPartyViews)} views; the biggest: ${m2.thirdPartyTop.slice(0, 3).map((v) => `${tidy7(v.title, 80)} by ${v.channelTitle} (${n2(v.views)})`).join("; ")}.`);
   out.push("Use it as evidence: whether the channel carries the brand's story and purpose for VISIONARY and SENTIENT; cadence, reach and engagement for AWAKE; the audience's voice and whether the brand replies for AWARE and ATTENTIVE; videos by others for AWAKE and REFLECTIVE. Count it once with the social analysis, which has read the same data. A brand with no channel is not penalised beyond what its audiences would expect of it.");
   return out.join("\n");
 }
 function youtubeFigures(insights) {
-  const m = insights?.metrics;
-  if (!insights?.channel || !m) return [];
+  const m2 = insights?.metrics;
+  if (!insights?.channel || !m2) return [];
   return [
     [n2(insights.channel.hiddenSubscribers ? null : insights.channel.subscribers), "subscribers"],
-    [String(m.postsPerMonth ?? 0), "uploads a month"],
-    [n2(m.medianViews), "typical views"],
-    [`${m.medianEngagementPct ?? "n/a"}%`, "engagement"],
-    ...m.trendPct != null ? [[`${m.trendPct >= 0 ? "+" : ""}${m.trendPct}%`, `views vs prior ${YT_WINDOW_DAYS} days`]] : [],
-    ...m.brandReplyPct != null && m.commentThreadsRead ? [[`${m.brandReplyPct}%`, "comment threads with a brand reply"]] : []
+    [String(m2.postsPerMonth ?? 0), "uploads a month"],
+    [n2(m2.medianViews), "typical views"],
+    [`${m2.medianEngagementPct ?? "n/a"}%`, "engagement"],
+    ...m2.trendPct != null ? [[`${m2.trendPct >= 0 ? "+" : ""}${m2.trendPct}%`, `views vs prior ${YT_WINDOW_DAYS} days`]] : [],
+    ...m2.brandReplyPct != null && m2.commentThreadsRead ? [[`${m2.brandReplyPct}%`, "comment threads with a brand reply"]] : []
   ];
 }
 async function fetchYouTubeDeep({ brand, website = "", channelUrl = "" }, fetchImpl = fetch) {
@@ -102504,11 +103193,11 @@ function signalsRuns(text) {
   const out = [];
   const re = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*\*([^*]+)\*\*/g;
   let at = 0;
-  let m;
-  while (m = re.exec(String(text || ""))) {
-    if (m.index > at) out.push({ text: text.slice(at, m.index) });
-    out.push(m[1] ? { text: m[1], link: m[2] } : { text: m[3], bold: true });
-    at = m.index + m[0].length;
+  let m2;
+  while (m2 = re.exec(String(text || ""))) {
+    if (m2.index > at) out.push({ text: text.slice(at, m2.index) });
+    out.push(m2[1] ? { text: m2[1], link: m2[2] } : { text: m2[3], bold: true });
+    at = m2.index + m2[0].length;
   }
   if (at < String(text || "").length) out.push({ text: text.slice(at) });
   return out;
@@ -102547,9 +103236,9 @@ function signalsDocument(docx, draft) {
   const INK3 = "15171A", BODY = "2E3238", MUTED2 = "5B6068", RUST = "C23B22";
   const t = (s5) => noDashes(String(s5 || ""));
   const runs = (text, size = 22) => signalsRuns(t(text)).map((r) => r.link ? new ExternalHyperlink2({ link: r.link, children: [new TextRun2({ text: r.text, font: SERIF2, size, color: RUST, underline: {} })] }) : new TextRun2({ text: r.text, font: SERIF2, size, color: BODY, bold: !!r.bold }));
-  const words2 = wordCount(draft?.body);
+  const words3 = wordCount(draft?.body);
   const children = [
-    new Paragraph2({ spacing: { after: 120 }, children: [new TextRun2({ text: `SIGNALS DRAFT  \xB7  ${t(draft?.month)}  \xB7  ${words2} WORDS, ABOUT ${Math.max(1, Math.round(words2 / 220))} MIN READ`, font: SANS2, size: 16, bold: true, color: MUTED2, characterSpacing: 16 })] }),
+    new Paragraph2({ spacing: { after: 120 }, children: [new TextRun2({ text: `SIGNALS DRAFT  \xB7  ${t(draft?.month)}  \xB7  ${words3} WORDS, ABOUT ${Math.max(1, Math.round(words3 / 220))} MIN READ`, font: SANS2, size: 16, bold: true, color: MUTED2, characterSpacing: 16 })] }),
     new Paragraph2({ spacing: { after: 80 }, children: [new TextRun2({ text: SIGNALS_SERIES.name.toUpperCase(), font: SANS2, size: 18, bold: true, color: RUST, characterSpacing: 16 })] }),
     new Paragraph2({ spacing: { after: 160, line: 240, lineRule: "auto" }, children: [new TextRun2({ text: t(draft?.title), font: SERIF2, size: 56, color: INK3 })] }),
     new Paragraph2({ spacing: { after: 160 }, children: [new TextRun2({ text: t(draft?.dek), font: SERIF2, size: 26, italics: true, color: BODY })] }),
@@ -102571,7 +103260,7 @@ function signalsDocument(docx, draft) {
   });
 }
 var plural5 = (n3, one, many = `${one}s`) => `${n3} ${n3 === 1 ? one : many}`;
-var readMinutes = (words2) => plural5(Math.max(1, Math.round((Number(words2) || 0) / 220)), "minute");
+var readMinutes = (words3) => plural5(Math.max(1, Math.round((Number(words3) || 0) / 220)), "minute");
 
 // src/data/serviceMapping.js
 init_wikipediaCheck();
@@ -103388,9 +104077,9 @@ function getRecommendationsForAttribute(attributeId, score) {
   } else {
     return [];
   }
-  return mappings.filter((m) => m.priority <= maxPriority).map((m) => ({
-    ...m,
-    service: SERVICES[m.serviceKey],
+  return mappings.filter((m2) => m2.priority <= maxPriority).map((m2) => ({
+    ...m2,
+    service: SERVICES[m2.serviceKey],
     priorityLevel: score < THRESHOLDS.CRITICAL ? "critical" : score < THRESHOLDS.MODERATE ? "moderate" : "opportunity"
   })).sort((a, b) => a.priority - b.priority);
 }
@@ -103592,8 +104281,8 @@ var num4 = (v) => typeof v === "number" && Number.isFinite(v) ? v : Number.isFin
 function median2(values) {
   const v = values.map(num4).filter((x) => x !== null).sort((a, b) => a - b);
   if (!v.length) return null;
-  const m = Math.floor(v.length / 2);
-  return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2);
+  const m2 = Math.floor(v.length / 2);
+  return v.length % 2 ? v[m2] : Math.round((v[m2 - 1] + v[m2]) / 2);
 }
 function parseScoringRun(text) {
   if (typeof text !== "string") return null;
@@ -103626,16 +104315,16 @@ function combineRuns(runs) {
   if (levels.length && combined.campaignCoherence) combined.campaignCoherence.level = median2(levels);
   if (combined.footprint?.channels) {
     Object.keys(combined.footprint.channels).forEach((ch) => {
-      const m = median2(valid.map((r) => r?.footprint?.channels?.[ch]?.level));
-      if (m !== null) combined.footprint.channels[ch] = { ...combined.footprint.channels[ch], level: m };
+      const m2 = median2(valid.map((r) => r?.footprint?.channels?.[ch]?.level));
+      if (m2 !== null) combined.footprint.channels[ch] = { ...combined.footprint.channels[ch], level: m2 };
     });
   }
   const tenets = combined.sustainabilityNarrative?.tenets;
   if (tenets && typeof tenets === "object") {
     Object.keys(tenets).forEach((t) => {
       const idx = valid.map((r) => TENET_ORDER.indexOf(r?.sustainabilityNarrative?.tenets?.[t]?.level)).filter((i) => i >= 0);
-      const m = median2(idx);
-      if (m !== null && tenets[t]) tenets[t] = { ...tenets[t], level: TENET_ORDER[m] };
+      const m2 = median2(idx);
+      if (m2 !== null && tenets[t]) tenets[t] = { ...tenets[t], level: TENET_ORDER[m2] };
     });
   }
   const found = valid.filter((r) => Array.isArray(r?.earnedCreative?.activations) && r.earnedCreative.activations.length > 0);
@@ -103799,8 +104488,8 @@ var SCORING_STAGES = [
 ];
 var EXPECTED_CHARS = 21e3;
 var keyAt = (text, key) => {
-  const m = new RegExp(`"${key}"\\s*:`).exec(text);
-  return m ? m.index : -1;
+  const m2 = new RegExp(`"${key}"\\s*:`).exec(text);
+  return m2 ? m2.index : -1;
 };
 function readPassProgress(text = "") {
   const t = String(text || "");
@@ -104019,14 +104708,14 @@ function retagSections(root, win = typeof window !== "undefined" ? window : null
 init_rubric();
 var MINUS = "\u2212";
 var signed = (v) => v > 0 ? `+${v}` : v < 0 ? `${MINUS}${Math.abs(v)}` : "0";
-var clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+var clamp2 = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 function benchmarkPosition(benchmark) {
   const others = Number(benchmark?.count);
   if (!Number.isFinite(others) || others < 1) return null;
   const n3 = others + 1;
   const raw = Number(benchmark.rank);
   const rank = Number.isFinite(raw) ? Math.max(1, Math.min(n3, Math.round(raw))) : null;
-  const percentile = rank ? Math.round(clamp((n3 - rank) / (n3 - 1) * 100)) : null;
+  const percentile = rank ? Math.round(clamp2((n3 - rank) / (n3 - 1) * 100)) : null;
   return { others, n: n3, rank, percentile };
 }
 function cohortWords(benchmark) {
@@ -104040,7 +104729,7 @@ var pt = (i, v) => {
   const a = Math.PI * 2 * i / ATTRIBUTES.length - Math.PI / 2;
   return [CX + Math.cos(a) * R * (v / 100), CY + Math.sin(a) * R * (v / 100)];
 };
-var pts = (vals) => vals.map((v, i) => pt(i, clamp(Number(v) || 0)).map((x) => x.toFixed(1)).join(",")).join(" ");
+var pts = (vals) => vals.map((v, i) => pt(i, clamp2(Number(v) || 0)).map((x) => x.toFixed(1)).join(",")).join(" ");
 function radarGeometry(brandScores, avgScores) {
   const grid = [25, 50, 75, 100].map((level) => pts(ATTRIBUTES.map(() => level)));
   const spokes = ATTRIBUTES.map((a, i) => {
@@ -104061,7 +104750,7 @@ function radarGeometry(brandScores, avgScores) {
 }
 function benchmarkView(benchmark, scores, overall, brand) {
   if (!benchmark) return null;
-  const words2 = cohortWords(benchmark);
+  const words3 = cohortWords(benchmark);
   const pos = benchmarkPosition(benchmark);
   const avg = Number(benchmark.avgScore);
   const range2 = benchmark.scoreRange && Number.isFinite(benchmark.scoreRange.min) && Number.isFinite(benchmark.scoreRange.max) ? benchmark.scoreRange : null;
@@ -104079,18 +104768,18 @@ function benchmarkView(benchmark, scores, overall, brand) {
       avg: hasAvg ? av : null,
       range: rg && Number.isFinite(rg.min) && Number.isFinite(rg.max) ? { left: rg.min, width: Math.max(0, rg.max - rg.min), min: rg.min, max: rg.max } : null,
       delta: hasAvg ? signed(v - av) : "",
-      label: `${a.name}: ${brand} ${v}${hasAvg ? `, ${words2.avgLong} ${av}` : ""}${rg ? `, ${words2.rangeLong} ${rg.min} to ${rg.max}` : ""}`
+      label: `${a.name}: ${brand} ${v}${hasAvg ? `, ${words3.avgLong} ${av}` : ""}${rg ? `, ${words3.rangeLong} ${rg.min} to ${rg.max}` : ""}`
     };
   });
   return {
-    words: words2,
+    words: words3,
     pos,
     brand,
     overall,
     avg,
     range: range2 ? { left: range2.min, width: Math.max(0, range2.max - range2.min), min: range2.min, max: range2.max } : null,
     vsAvg: Number.isFinite(avg) ? signed(overall - avg) : null,
-    scaleLabel: `${brand} ${overall}${Number.isFinite(avg) ? `, ${words2.avgLong} ${avg}` : ""}${range2 ? `, ${words2.rangeLong} ${range2.min} to ${range2.max}` : ""}`,
+    scaleLabel: `${brand} ${overall}${Number.isFinite(avg) ? `, ${words3.avgLong} ${avg}` : ""}${range2 ? `, ${words3.rangeLong} ${range2.min} to ${range2.max}` : ""}`,
     rows,
     radar: radarGeometry(brandScores, avgs)
   };
@@ -104287,9 +104976,9 @@ function linkPath(a, b) {
 }
 function coreLines(name) {
   const clean6 = String(name || "").trim().replace(/\s+/g, " ") || "Brand";
-  const words2 = clean6.split(" ");
+  const words3 = clean6.split(" ");
   let lines;
-  if (words2.length === 1) {
+  if (words3.length === 1) {
     lines = [clean6];
   } else {
     const mid = clean6.length / 2;
@@ -104308,7 +104997,7 @@ function coreLines(name) {
   return lines.map((text, i) => ({ text, y: ys[i], size }));
 }
 var isBrand = (id) => FOOTPRINT_VOICE.brand.includes(id);
-var listJoin2 = (arr3) => arr3.length < 3 ? arr3.join(" and ") : `${arr3.slice(0, -1).join(", ")} and ${arr3[arr3.length - 1]}`;
+var listJoin2 = (arr4) => arr4.length < 3 ? arr4.join(" and ") : `${arr4.slice(0, -1).join(", ")} and ${arr4[arr4.length - 1]}`;
 function cleanLinks(links) {
   if (!Array.isArray(links)) return [];
   const byPair = /* @__PURE__ */ new Map();
@@ -104379,15 +105068,15 @@ function footprintView(footprint, brandName) {
 init_rubric();
 var WEIGHT_CEILING = 40;
 var pct4 = (n3) => `${Math.round(n3 * 100) / 100}%`;
-var clamp2 = (n3) => Math.max(0, Math.min(100, n3));
+var clamp3 = (n3) => Math.max(0, Math.min(100, n3));
 function scaleWindow(scores) {
   const set = scores.filter(Number.isFinite);
   if (!set.length) return { lo: 0, hi: 100, mid: 50 };
   let lo = Math.max(0, Math.floor(Math.min(...set) / 5) * 5 - 5);
   let hi = Math.min(100, Math.ceil(Math.max(...set) / 5) * 5 + 5);
   if (hi - lo < 20) {
-    const m = (hi + lo) / 2;
-    lo = Math.max(0, Math.min(80, Math.round((m - 10) / 5) * 5));
+    const m2 = (hi + lo) / 2;
+    lo = Math.max(0, Math.min(80, Math.round((m2 - 10) / 5) * 5));
     hi = lo + 20;
   }
   return { lo, hi, mid: Math.round((lo + hi) / 2) };
@@ -104397,7 +105086,7 @@ function trustLensView(scores, findings = [], overall) {
   if (!data) return null;
   const hasOverall = Number.isFinite(overall);
   const win = scaleWindow([...data.rows, data.foundation].map((r) => r.score).concat(hasOverall ? [overall] : []));
-  const at = (v) => clamp2((v - win.lo) / (win.hi - win.lo) * 100);
+  const at = (v) => clamp3((v - win.lo) / (win.hi - win.lo) * 100);
   const reach = data.reach.map((a) => ({
     id: a.id,
     code: a.code,
@@ -105001,32 +105690,32 @@ function makeDraw(pdf, fontsReady) {
     pdf.setTextColor(color);
     pdf.setCharSpace(spacing ? pt2(spacing) : 0);
   };
-  const text = (str4, x, y, opts = {}) => {
+  const text = (str5, x, y, opts = {}) => {
     set(opts);
-    const s5 = String(str4 ?? "");
+    const s5 = String(str5 ?? "");
     const align = opts.align || "left";
     const w = pdf.getTextWidth(s5);
     pdf.text(s5, align === "right" ? x - w : align === "center" ? x - w / 2 : x, y);
     pdf.setCharSpace(0);
     return w;
   };
-  const width = (str4, opts = {}) => {
+  const width = (str5, opts = {}) => {
     set(opts);
-    const w = pdf.getTextWidth(String(str4 ?? ""));
+    const w = pdf.getTextWidth(String(str5 ?? ""));
     pdf.setCharSpace(0);
     return w;
   };
-  const paragraph = (str4, x, y, maxW, opts = {}) => {
+  const paragraph = (str5, x, y, maxW, opts = {}) => {
     set(opts);
     const lh = opts.lineHeight || 1.6;
-    const lines = pdf.splitTextToSize(String(str4 ?? ""), maxW);
+    const lines = pdf.splitTextToSize(String(str5 ?? ""), maxW);
     lines.forEach((line, i) => pdf.text(line, x, y + i * opts.size * lh));
     pdf.setCharSpace(0);
     return y + (lines.length ? (lines.length - 1) * opts.size * lh : 0);
   };
-  const paragraphHeight = (str4, maxW, opts = {}) => {
+  const paragraphHeight = (str5, maxW, opts = {}) => {
     set(opts);
-    const lines = pdf.splitTextToSize(String(str4 ?? ""), maxW);
+    const lines = pdf.splitTextToSize(String(str5 ?? ""), maxW);
     pdf.setCharSpace(0);
     return lines.length * opts.size * (opts.lineHeight || 1.6);
   };
@@ -105127,7 +105816,7 @@ function pageShell(d, data, pageNo, total) {
   d.text(`${String(pageNo).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, w - padX, footY, { family: "ui-semi", size: 10.5, color: C4.faint, spacing: 1, align: "right" });
   return { top: padTop + 24, left: padX, right: w - padX, width: w - padX * 2, bottom: footY - 26 };
 }
-var eyebrow2 = (d, str4, x, y, color = C4.muted) => d.text(String(str4).toUpperCase(), x, y, { family: "ui-semi", size: 11, color, spacing: 1.5 });
+var eyebrow2 = (d, str5, x, y, color = C4.muted) => d.text(String(str5).toUpperCase(), x, y, { family: "ui-semi", size: 11, color, spacing: 1.5 });
 function pageSummary(d, data) {
   const a = pageShell(d, data, 1, data.totalPages || 5);
   let y = a.top + 28;
@@ -105438,11 +106127,11 @@ var FLOW_TOP = PAGE.padTop + 24;
 var FLOW_BOTTOM = PAGE.h - PAGE.padBottom - 6 - 26;
 var MARK_W = 136;
 var keep = (b) => Object.assign(b, { keep: true });
-var para2 = (str4, opts, gap = 0) => (d, x, y, w, draw2) => {
-  if (!str4) return 0;
+var para2 = (str5, opts, gap = 0) => (d, x, y, w, draw2) => {
+  if (!str5) return 0;
   const o = { family: "ui", size: 13.5, color: C4.body, lineHeight: 1.5, ...opts };
-  if (draw2) d.paragraph(str4, x, y + o.size, w, o);
-  return d.paragraphHeight(str4, w, o) + gap;
+  if (draw2) d.paragraph(str5, x, y + o.size, w, o);
+  return d.paragraphHeight(str5, w, o) + gap;
 };
 var subhead = ({ kicker, figure = null, suffix = "", lede = "" }) => keep((d, x, y, w, draw2) => {
   if (draw2) {
@@ -105659,6 +106348,7 @@ function methodNote(payload) {
   if (o.shareOfSearch) reads.push("share of search and related searches from Google Trends");
   if (o.greenClaims) reads.push("a green claims risk screen");
   if (payload.channels) reads.push("other channels, leaders and review ratings");
+  if (payload.impactVoice) reads.push("the Impact Voice Index, which moves each attribute by up to 5 points");
   const list2 = `${reads.slice(0, -1).join(", ")} and ${reads.at(-1)}`;
   return `An indicative read against the Conscious Compass framework v${payload.frameworkVersion}, built from publicly observable evidence gathered in a single automated pass: ${list2}. Scores use the Compass rubric, judged on the evidence this read can reach. The full assessment adds answers from all six AI engines, verified channel and analytics data, technical, paid media and third-party proof audits, and expert review.${payload.audienceQuestions?.ideas?.length ? " Audience questions come from the \u201CPeople also ask\u201D questions in Google search, for the niche named from the brand's homepage. Answers were looked for on the homepage and about page only." : ""}`;
 }
@@ -105700,6 +106390,8 @@ function reportData(payload) {
     // The further pages (v5.7.0): everything the web read shows.
     lensEvidence: payload.lensEvidence || null,
     negativeTriggers: payload.negativeTriggers || [],
+    // The Impact Voice Index (v5.11.0): in place of the narrative when run.
+    impactVoice: payload.impactVoice || null,
     thesis: payload.thesis ? {
       present: payload.thesis.present !== false,
       summary: payload.thesis.summary || "",
@@ -106107,12 +106799,12 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.10.3";
+var APP_VERSION = "5.11.0";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
-  const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
-  if (!m || +m[2] < 1 || +m[2] > 12) return "";
-  return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1]} ${m[1]}`;
+  const m2 = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
+  if (!m2 || +m2[2] < 1 || +m2[2] > 12) return "";
+  return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m2[2] - 1]} ${m2[1]}`;
 };
 var CHECK_FIELD = { headline: "the headline", insight: "the story", whyItMatters: "Why it matters", what: "what they did", coverage: "the coverage line" };
 var CHECK_OUTCOME = { kept: "Kept", rewritten: "Rewritten", dropped: "Left out", "not written": "Not written" };
@@ -106291,8 +106983,8 @@ function SetNewPasswordForm({ onDone, audience = "compass" }) {
     const { error: err } = await setNewPassword(pw);
     setBusy(false);
     if (err) {
-      const m = String(err.message || "");
-      setError(/session|expired|invalid|jwt/i.test(m) ? "This reset link has expired or was already used. Ask for a new one from the sign-in page." : /different from the old|same password/i.test(m) ? "Choose a password different from your old one." : m);
+      const m2 = String(err.message || "");
+      setError(/session|expired|invalid|jwt/i.test(m2) ? "This reset link has expired or was already used. Ask for a new one from the sign-in page." : /different from the old|same password/i.test(m2) ? "Choose a password different from your old one." : m2);
       return;
     }
     onDone();
@@ -109040,7 +109732,7 @@ function PaidPanel({ p, compact = false }) {
         " ads seen"
       ] }) : /* @__PURE__ */ jsx("span", { className: "dc-ch-none", children: "-" }) }),
       !compact && /* @__PURE__ */ jsxs("span", { className: "dc-ch-note", children: [
-        x.messages?.length ? x.messages.map((m) => `"${m}"`).join(" \xB7 ") : "",
+        x.messages?.length ? x.messages.map((m2) => `"${m2}"`).join(" \xB7 ") : "",
         /* @__PURE__ */ jsxs("small", { children: [
           x.messages?.length ? " \xB7 " : "",
           "Perplexity, lighter confidence"
@@ -109049,7 +109741,7 @@ function PaidPanel({ p, compact = false }) {
     ] }, x.platform)) }),
     !compact && g?.messages?.length > 0 && /* @__PURE__ */ jsxs("p", { className: "dc-ms-quotes", children: [
       /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Recent Google text ads" }),
-      g.messages.map((m, i) => /* @__PURE__ */ jsx("q", { children: m }, i))
+      g.messages.map((m2, i) => /* @__PURE__ */ jsx("q", { children: m2 }, i))
     ] }),
     !compact && so?.fitNote && /* @__PURE__ */ jsx("p", { className: "dc-oi-note", children: so.fitNote })
   ] });
@@ -109061,6 +109753,158 @@ async function downloadCopyAuditDocx(audit, project) {
   (0, import_file_saver.saveAs)(blob, `${project.brandName.replace(/\s+/g, "_")}_Brand_and_Communications_Audit.docx`);
 }
 var CA_VERDICT = { strong: "is-pass", mixed: "is-warn", weak: "is-fail", yes: "is-pass", partly: "is-warn", no: "is-fail" };
+var IV_TONE = { breaking: "is-good", surfacing: "is-mid", buried: "is-strong" };
+function ImpactVoicePanel({ v, compact = false, adjustments = null }) {
+  if (!v?.tests) return null;
+  const fr = v.framing || {};
+  const brake = ["obligation", "complexity", "compromise"].reduce((t, k) => t + (fr.counts?.[k] || 0), 0);
+  const eng = ["innovation", "exploration", "integrity"].reduce((t, k) => t + (fr.counts?.[k] || 0), 0);
+  return /* @__PURE__ */ jsxs("div", { className: "dc-oi dc-iv", "data-field": "impact-voice", children: [
+    /* @__PURE__ */ jsxs("div", { className: "dc-oi-head", children: [
+      /* @__PURE__ */ jsxs("div", { className: "dc-oi-score", children: [
+        /* @__PURE__ */ jsx("strong", { children: v.index ?? "-" }),
+        /* @__PURE__ */ jsxs("span", { className: "dc-kicker", children: [
+          "Out of 100 \xB7 ",
+          levelWord(v.level)
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { className: "dc-oi-lede", children: [
+        v.verdict && /* @__PURE__ */ jsxs("p", { children: [
+          /* @__PURE__ */ jsxs("b", { children: [
+            v.verdict.label,
+            "."
+          ] }),
+          " ",
+          v.verdict.meaning
+        ] }),
+        v.summary && /* @__PURE__ */ jsx("p", { children: v.summary }),
+        v.goingQuiet && /* @__PURE__ */ jsx("p", { className: "dc-iv-flag", children: "Going quiet: impact mentions are falling while the progress behind them is real." })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsx("div", { className: "dc-iv-found", children: v.foundations.map((f) => /* @__PURE__ */ jsxs("div", { children: [
+      /* @__PURE__ */ jsxs("span", { className: "dc-kicker", children: [
+        f.name,
+        " \xB7 ",
+        f.points,
+        " points"
+      ] }),
+      /* @__PURE__ */ jsx("b", { children: f.score ?? "-" }),
+      /* @__PURE__ */ jsx("span", { className: "dc-ca-t", children: /* @__PURE__ */ jsx("span", { style: { width: `${f.score || 0}%` } }) })
+    ] }, f.id)) }),
+    /* @__PURE__ */ jsx("ul", { className: "dc-iv-tests", children: v.tests.map((t) => /* @__PURE__ */ jsxs("li", { children: [
+      /* @__PURE__ */ jsxs("span", { className: "dc-iv-tn", children: [
+        /* @__PURE__ */ jsx("b", { children: t.name }),
+        /* @__PURE__ */ jsxs("span", { className: "dc-meta", children: [
+          t.weight,
+          " points"
+        ] })
+      ] }),
+      /* @__PURE__ */ jsx("span", { className: "dc-ca-t", children: /* @__PURE__ */ jsx("span", { style: { width: `${t.score || 0}%` } }) }),
+      /* @__PURE__ */ jsx("b", { children: t.score ?? "-" }),
+      /* @__PURE__ */ jsx("span", { className: `dc-iv-lv ${IV_TONE[t.level] || ""}`, children: t.score == null ? "Not measured" : levelWord(t.level) }),
+      !compact && /* @__PURE__ */ jsxs("span", { className: "dc-iv-ms", children: [
+        t.measures.map((x) => `${x.label}: ${x.na ? "not found" : x.value ?? `${Math.round(x.points / x.max * 100)}%`}`).join(" \xB7 "),
+        t.penalty ? ` \xB7 Impact kept apart from the brand (${t.separation === "other-host" ? "a separate site" : "a report only"}), minus ${t.penalty}` : ""
+      ] })
+    ] }, t.id)) }),
+    adjustments && /* @__PURE__ */ jsxs("p", { className: "dc-meta dc-iv-adj", children: [
+      /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Moved in the Compass score" }),
+      " ",
+      ATTRIBUTES.map((a) => `${a.name} ${adjustments[a.id] > 0 ? "+" : ""}${adjustments[a.id] || 0}`).join(" \xB7 ")
+    ] }),
+    !compact && /* @__PURE__ */ jsxs(Fragment, { children: [
+      brake + eng > 0 && /* @__PURE__ */ jsxs("div", { className: "dc-ca-sec", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Engine, not brake" }),
+        /* @__PURE__ */ jsxs("div", { className: "dc-iv-split", children: [
+          /* @__PURE__ */ jsxs("span", { style: { flex: eng || 1e-4 }, children: [
+            "Innovation, exploration, integrity ",
+            eng
+          ] }),
+          /* @__PURE__ */ jsxs("span", { style: { flex: brake || 1e-4 }, children: [
+            "Obligation, complexity, compromise ",
+            brake
+          ] })
+        ] }),
+        (v.quotes?.engine || []).map((q, i) => /* @__PURE__ */ jsx("q", { className: "dc-iv-q", children: q.text }, `e${i}`)),
+        (v.quotes?.brake || []).map((q, i) => /* @__PURE__ */ jsx("q", { className: "dc-iv-q is-brake", children: q.text }, `b${i}`)),
+        fr.flagged && /* @__PURE__ */ jsx("p", { className: "dc-meta", children: "ChatGPT's tags and the word-list check differ by more than 25 points: check the framing by eye." })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { className: "dc-ca-sec", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "The missing middle" }),
+        /* @__PURE__ */ jsxs("p", { children: [
+          "Written for: ",
+          /* @__PURE__ */ jsx("b", { children: AUDIENCE_WORDS[v.audience] || "Not judged" }),
+          ". Reading level ",
+          v.readingGrade ?? "-",
+          " \xB7 ESG jargon ",
+          v.jargonPer1000 ?? "-",
+          " per 1,000 words. Against US audiences of 25% advocates, 64% persuadable middle and 11% skeptics (Yale, Fall 2025)."
+        ] })
+      ] }),
+      v.ladder?.length > 0 && /* @__PURE__ */ jsxs("div", { className: "dc-ca-sec", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "One brand, one story: the ladder" }),
+        /* @__PURE__ */ jsx("ul", { className: "dc-iv-ladder", children: v.ladder.map((l) => /* @__PURE__ */ jsx("li", { className: l.proof ? "is-on" : "", title: l.url, children: l.area }, l.url)) }),
+        v.commercialStory && /* @__PURE__ */ jsxs("p", { className: "dc-meta", children: [
+          /* @__PURE__ */ jsx("b", { children: "Commercial story:" }),
+          " ",
+          v.commercialStory,
+          " ",
+          /* @__PURE__ */ jsx("b", { children: "Impact story:" }),
+          " ",
+          v.impactStory
+        ] })
+      ] }),
+      v.trend?.archive?.some((p) => p.density != null) && /* @__PURE__ */ jsxs("div", { className: "dc-ca-sec", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Not going quiet: impact mentions per 1,000 words" }),
+        /* @__PURE__ */ jsxs("p", { children: [
+          v.trend.archive.filter((p) => p.density != null).sort((x, y) => y.yearsAgo - x.yearsAgo).map((p) => `${p.label} ${p.density}`).join(" \xB7 "),
+          v.trend.change != null ? ` \xB7 change ${v.trend.change >= 0 ? "+" : ""}${Math.round(v.trend.change * 100)}%` : ""
+        ] })
+      ] }),
+      v.scars && /* @__PURE__ */ jsxs("div", { className: "dc-ca-sec", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Show your scars" }),
+        /* @__PURE__ */ jsxs("ul", { className: "dc-oi-ledger", children: [
+          /* @__PURE__ */ jsxs("li", { className: v.scars.datedTargets ? "is-good" : "is-strong", children: [
+            /* @__PURE__ */ jsx("span", { className: "dc-oi-mark", children: v.scars.datedTargets ? "Yes" : "No" }),
+            /* @__PURE__ */ jsx("b", { children: "Dated targets" }),
+            /* @__PURE__ */ jsx("span", {})
+          ] }),
+          /* @__PURE__ */ jsxs("li", { className: v.scars.progressReported ? "is-good" : "is-strong", children: [
+            /* @__PURE__ */ jsx("span", { className: "dc-oi-mark", children: v.scars.progressReported ? "Yes" : "No" }),
+            /* @__PURE__ */ jsx("b", { children: "Progress reported against them" }),
+            /* @__PURE__ */ jsx("span", {})
+          ] }),
+          /* @__PURE__ */ jsxs("li", { className: v.scars.candour === "strong" ? "is-good" : v.scars.candour === "some" ? "is-mid" : "is-strong", children: [
+            /* @__PURE__ */ jsx("span", { className: "dc-oi-mark", children: v.scars.candour }),
+            /* @__PURE__ */ jsx("b", { children: "Candour about misses and hard areas" }),
+            /* @__PURE__ */ jsx("span", { children: v.scars.candourQuote ? `\u201C${v.scars.candourQuote}\u201D` : "" })
+          ] }),
+          (v.verification || []).map((x, i) => /* @__PURE__ */ jsxs("li", { className: "is-good", children: [
+            /* @__PURE__ */ jsx("span", { className: "dc-oi-mark", children: "Found" }),
+            /* @__PURE__ */ jsx("b", { children: x.scheme }),
+            /* @__PURE__ */ jsx("span", { children: /* @__PURE__ */ jsx("a", { href: x.url, target: "_blank", rel: "noreferrer", children: x.status || "source" }) })
+          ] }, i))
+        ] })
+      ] }),
+      (v.outlets?.length > 0 || v.recognition?.length > 0) && /* @__PURE__ */ jsxs("div", { className: "dc-ca-sec", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Earned" }),
+        v.outlets?.length > 0 && /* @__PURE__ */ jsx("p", { children: v.outlets.map((o) => o.source).filter(Boolean).join(", ") }),
+        v.recognition?.length > 0 && /* @__PURE__ */ jsx("p", { children: v.recognition.map((r, i) => /* @__PURE__ */ jsxs("a", { href: r.url, target: "_blank", rel: "noreferrer", children: [
+          r.name,
+          i < v.recognition.length - 1 ? ", " : ""
+        ] }, i)) })
+      ] }),
+      v.recommendations?.length > 0 && /* @__PURE__ */ jsxs("div", { className: "dc-ca-sec", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "What to do" }),
+        /* @__PURE__ */ jsx("ol", { children: v.recommendations.map((r, i) => /* @__PURE__ */ jsxs("li", { children: [
+          /* @__PURE__ */ jsx("b", { children: r.title }),
+          " ",
+          r.detail
+        ] }, i)) })
+      ] })
+    ] })
+  ] });
+}
 function CopyAuditPanel({ a, compact = false }) {
   const strong = new Set(a.strongest);
   const weak = new Set(a.weakest);
@@ -110010,8 +110854,8 @@ var ctxLines = (t) => String(t || "").split("\n");
 var isLabelled = (l) => CONTEXT_LINES.some((c) => c.re.test(l));
 function contextLine(text, f) {
   for (const l of ctxLines(text)) {
-    const m = f.re.exec(l);
-    if (m) return m[1];
+    const m2 = f.re.exec(l);
+    if (m2) return m2[1];
   }
   return "";
 }
@@ -110080,7 +110924,7 @@ function SetupPage({ project, setProject, onNext, onBack }) {
                 value: project.businessModel,
                 onChange: (e) => setProject({ ...project, businessModel: e.target.value }),
                 className: "w-full px-3.5 py-3 border border-[#DEDAD2] bg-[#FBFAF7]",
-                children: BUSINESS_MODELS.map((m) => /* @__PURE__ */ jsx("option", { value: m.id, children: m.name }, m.id))
+                children: BUSINESS_MODELS.map((m2) => /* @__PURE__ */ jsx("option", { value: m2.id, children: m2.name }, m2.id))
               }
             )
           ] }),
@@ -110305,8 +111149,8 @@ End with OVERALL RISK RATING: Low / Medium / High and one sentence explaining wh
     setIsAnalysing(false);
   };
   const extractRisk = (text) => {
-    const m = text?.match(/OVERALL RISK RATING:\s*(Low|Medium|High)/i);
-    return m ? m[1] : null;
+    const m2 = text?.match(/OVERALL RISK RATING:\s*(Low|Medium|High)/i);
+    return m2 ? m2[1] : null;
   };
   const risk = extractRisk(propertyData.consistencyAnalysis);
   return /* @__PURE__ */ jsxs(
@@ -110542,6 +111386,48 @@ function WebsiteAssessment({ assessmentData, setAssessmentData, apiKey, project,
   };
   useEffect7(() => {
     if (assessmentData.copyAuditJob?.id && !caBusy) waitCa(assessmentData.copyAuditJob);
+  }, []);
+  const [ivBusy, setIvBusy] = useState6(false);
+  const [ivMsg, setIvMsg] = useState6("");
+  const [ivError, setIvError] = useState6(null);
+  const waitIv = async (job) => {
+    setIvBusy(true);
+    setIvError(null);
+    const out = await waitForImpact(job.id, job.gathered, { full: true, onProgress: setIvMsg, cancelled: () => !caLive.current });
+    if (!caLive.current) return;
+    setIvBusy(false);
+    setIvMsg("");
+    if (out.impactVoice) setAssessmentData({ impactVoice: out.impactVoice, impactVoiceJob: null });
+    else {
+      setIvError(out.error);
+      if (!out.pending) setAssessmentData({ impactVoiceJob: null });
+    }
+  };
+  const runImpact = async () => {
+    if (!project.websiteUrl) return;
+    setIvBusy(true);
+    setIvError(null);
+    try {
+      const gathered = await gatherImpact({ brand: project.brandName, websiteUrl: project.websiteUrl }, {
+        onProgress: setIvMsg,
+        greenClaims: assessmentData.greenClaims || null,
+        askClaude: (q) => callClaude(q, apiKey, null, [], 0, false, 2500, { webSearch: true, searchUses: 3 })
+      });
+      if (!gathered.pages.length) throw new Error("The website could not be read.");
+      setIvMsg("Starting the ChatGPT pass");
+      const start = await startImpactJob({ brand: project.brandName, url: project.websiteUrl, sector: INDUSTRIES.find((i) => i.id === project.industry)?.name || "" }, gathered, { full: true });
+      if (start.error) throw new Error(start.error);
+      const job = { id: start.id, model: start.model, startedAt: (/* @__PURE__ */ new Date()).toISOString(), gathered };
+      setAssessmentData({ impactVoiceJob: job });
+      await waitIv(job);
+    } catch (e) {
+      setIvBusy(false);
+      setIvMsg("");
+      setIvError(e.message);
+    }
+  };
+  useEffect7(() => {
+    if (assessmentData.impactVoiceJob?.id && !ivBusy) waitIv(assessmentData.impactVoiceJob);
   }, []);
   const [oiBusy, setOiBusy] = useState6({});
   const [oiError, setOiError] = useState6({});
@@ -110787,6 +111673,8 @@ ${timelinePromptBlock(assessmentData.purposeTimeline)}
 ` : ""}${assessmentData.copyAudit ? `
 ${auditPromptBlock(assessmentData.copyAudit)}
 In the written analysis, draw on the audit's findings about positioning, writing, narrative, audiences, differentiation, credibility, trust and coherence, and say where you agree or disagree with it.
+` : ""}${assessmentData.impactVoice ? `
+${impactPromptBlock(assessmentData.impactVoice)}
 ` : ""}
 
 ${seoAssessment ? `SEO VISIBILITY ASSESSMENT (previously generated):
@@ -111064,8 +111952,37 @@ ${seoAssessment ? "- SEO READINESS RATING (1-10): Based on the SEO assessment, r
               " pages found across the site (about, solutions, industries, insights, sustainability, leadership, careers, investors, case studies), scored on twelve standard dimensions, with competitors and outside reputation kept separate. Feeds the website scores and write-up. Three to ten minutes."
             ] }),
             /* @__PURE__ */ jsx("button", { type: "button", onClick: runCopyAudit, disabled: caBusy, "aria-busy": caBusy || void 0, className: "btn-primary is-on-dark", "data-field": "ca-run", children: caBusy ? caMsg || "Working..." : assessmentData.copyAudit ? "Audit again" : "Run the copy audit" })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
+            /* @__PURE__ */ jsxs("p", { children: [
+              /* @__PURE__ */ jsxs("strong", { children: [
+                IMPACT_NAME,
+                "."
+              ] }),
+              " ",
+              /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-recommended", children: "Recommended" }),
+              " How well the brand turns real sustainability and impact progress into a story people hear and believe: eight tests from the Impact Leaders thesis, out of 100, across the site, its sustainability report, three years of news, the Internet Archive and four AI engines, with verification and investor mentions looked up by ChatGPT. Moves each attribute by up to ",
+              MAX_ADJUSTMENT,
+              " points at scoring. Run the green claims screen first so it counts. Five to fifteen minutes."
+            ] }),
+            /* @__PURE__ */ jsx("button", { type: "button", onClick: runImpact, disabled: ivBusy, "aria-busy": ivBusy || void 0, className: "btn-primary is-on-dark", "data-field": "iv-run", children: ivBusy ? ivMsg || "Working..." : assessmentData.impactVoice ? "Run again" : "Run the Impact Voice Index" })
           ] })
         ] }),
+        ivError && /* @__PURE__ */ jsxs("div", { className: "dc-alert is-error", role: "alert", children: [
+          IMPACT_NAME,
+          ": ",
+          ivError
+        ] }),
+        assessmentData.impactVoice && /* @__PURE__ */ jsx(
+          AssessBlock,
+          {
+            title: IMPACT_NAME,
+            status: "Complete",
+            "data-field": "iv-result",
+            desc: `Run ${new Date(assessmentData.impactVoice.ranAt).toLocaleDateString("en-US", { dateStyle: "medium" })} over ${assessmentData.impactVoice.found?.pages ?? "-"} pages${assessmentData.impactVoice.found?.report ? " and the sustainability report" : ""}. It feeds the Compass scoring and moves each attribute by up to ${MAX_ADJUSTMENT} points.`,
+            children: /* @__PURE__ */ jsx(ImpactVoicePanel, { v: assessmentData.impactVoice })
+          }
+        ),
         caError && /* @__PURE__ */ jsxs("div", { className: "dc-alert is-error", role: "alert", children: [
           "Website copy audit: ",
           caError
@@ -111997,7 +112914,7 @@ ${images.length + instagramImages.length > 0 ? `MANDATORY: Begin your response w
               /* @__PURE__ */ jsx("span", { className: "dc-row-tag is-optional", children: "Optional" }),
               " Bluesky, podcasts, the newsletter, Hacker News, review ratings, TikTok, Facebook and Threads, and the leaders' own voices on LinkedIn and X. Through Bluesky, Podcast Index, SerpApi, Perplexity and Grok; a few minutes, and it keeps running while you work."
             ] }),
-            /* @__PURE__ */ jsx("button", { type: "button", onClick: () => ch.run({ confirm: (m) => window.confirm(m) }), disabled: ch.running, "aria-busy": ch.running || void 0, className: "btn-primary is-on-dark", "data-field": "channels-run", children: ch.running ? "Reading channels..." : ch.text ? "Read the channels again" : "Read the other channels" })
+            /* @__PURE__ */ jsx("button", { type: "button", onClick: () => ch.run({ confirm: (m2) => window.confirm(m2) }), disabled: ch.running, "aria-busy": ch.running || void 0, className: "btn-primary is-on-dark", "data-field": "channels-run", children: ch.running ? "Reading channels..." : ch.text ? "Read the channels again" : "Read the other channels" })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "dc-action-foot", children: [
             /* @__PURE__ */ jsxs("p", { children: [
@@ -112426,7 +113343,7 @@ ${reputationFlags}` : ""}`;
       const stamped = `${AUTO_STAMP} ${name} API, ${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}. The API can answer a little differently from the ${name} app.]
 
 ${String(text).trim()}`;
-      setManualInput((m) => ({ ...m, [key]: stamped }));
+      setManualInput((m2) => ({ ...m2, [key]: stamped }));
       setAssessmentData({ [`${key}Manual`]: stamped });
     } catch (e) {
       setAskErrors((er) => ({ ...er, [key]: `${name} could not answer: ${e.message || "unknown error"}. Try again, or copy the prompt and paste its answer.` }));
@@ -112755,7 +113672,7 @@ Write in flowing prose. Refer to the AI engines collectively. Do not state or im
                         value: answer,
                         onChange: (e) => {
                           const val = e.target.value;
-                          setManualInput((m) => ({ ...m, [engine.key]: val }));
+                          setManualInput((m2) => ({ ...m2, [engine.key]: val }));
                           setAssessmentData({ [`${engine.key}Manual`]: val });
                         },
                         placeholder: auto ? `Ask ${engine.name} automatically, or paste its answer here...` : `Paste ${engine.name}'s answer here...`
@@ -114126,6 +115043,8 @@ ${timelinePromptBlock(scoringInputs.website.purposeTimeline)}
 ${greenClaimsPromptBlock(scoringInputs.website.greenClaims)}
 ` : ""}${scoringInputs.website?.copyAudit ? `
 ${auditPromptBlock(scoringInputs.website.copyAudit)}
+` : ""}${scoringInputs.website?.impactVoice ? `
+${impactPromptBlock(scoringInputs.website.impactVoice)}
 ` : ""}
 SOCIAL MEDIA:
 ${scoringInputs.social.noSocialPresence ? `CONFIRMED: This brand has NO social media presence. The assessor verified this. What they checked: ${cap(scoringInputs.social.noSocialNote, 400) || "no detail recorded"}
@@ -114452,7 +115371,7 @@ ${FOOTPRINT_CHANNELS.map((c) => `      "${c.id}": { "level": 0-10, "evidence": "
               );
             }
             const level = parsed.campaignCoherence?.level;
-            const adjusted = applyAiConvergence(applyEarnedCreativeLift(applyCampaignModifiers(parsed, level), FRAMEWORK_VERSION), scoringInputs.aiReputation?.engineScores, FRAMEWORK_VERSION);
+            const adjusted = applyImpactVoice(applyAiConvergence(applyEarnedCreativeLift(applyCampaignModifiers(parsed, level), FRAMEWORK_VERSION), scoringInputs.aiReputation?.engineScores, FRAMEWORK_VERSION), scoringInputs.website?.impactVoice, FRAMEWORK_VERSION);
             adjusted.earnedCreativeOpportunity = parseOpportunity(parsed.earnedCreativeOpportunity);
             adjusted.frameworkVersion = FRAMEWORK_VERSION;
             delete adjusted.earnedCreativeEvidence;
@@ -114858,7 +115777,7 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
       alert("Proposal text copied to clipboard!");
     });
   };
-  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments), channels: channelsFrom(assessments), copyAudit: assessments.website?.copyAudit || null });
+  const buildClientPayload = (assessorNote) => makeClientPayload({ project, scores, benchmark, assessorNote, assessedBy: clientAssessedBy(assessments.quality, profile?.full_name || null, project.date), engineScores: assessments.aiReputation?.engineScores || null, outsideIn: outsideInFrom(assessments), channels: channelsFrom(assessments), copyAudit: assessments.website?.copyAudit || null, impactVoice: assessments.website?.impactVoice || null });
   const generateReportDraft = async () => {
     const win = window.open("", "_blank");
     if (!win) {
@@ -114893,6 +115812,8 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
         conclusion: scores.conclusion || "",
         readouts: { website: `${assessments.website?.copyAudit ? `${auditText(assessments.website.copyAudit)}
 
+` : ""}${assessments.website?.impactVoice ? `${impactText(assessments.website.impactVoice)}
+
 ` : ""}${assessments.website?.content || ""}`, social: assessments.social?.content || "", ai: assessments.aiReputation?.content || "", earned: assessments.earnedMedia?.content || "" },
         outsideText,
         outsideIn: Object.keys(outsideIn).length ? outsideIn : null,
@@ -114900,6 +115821,7 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
         audienceIdeas: clientAudienceQuestions(scores?.audienceQuestions)?.ideas || [],
         aiAnswers: Object.fromEntries(AI_ENGINES.map((e) => [e.key, assessments.aiReputation?.[`${e.key}Manual`] || ""])),
         sustainability: scores?.sustainabilityNarrative || null,
+        impactVoice: assessments.website?.impactVoice || null,
         reddit: assessments.aiReputation?.redditAnswersContent || "",
         eco: scores?.earnedCreativeOpportunity || null,
         convergence: assessments.aiReputation?.engineScores ? convergenceFrom(assessments.aiReputation.engineScores) : null,
@@ -115182,8 +116104,8 @@ ${content.slice(0, 8e3)}`;
       const docxItems = (items) => readSectionItemsDocx(items, { Paragraph: Paragraph2, TextRun: TextRun2, BorderStyle: BorderStyle2 }, { SANS: SANS2, SERIF: SERIF2, INK: INK3, MUTED: MUTED2, POS: POS2, LINE_SPACING, clean: clean6 });
       const furtherSections = (() => {
         const oi = outsideInFrom(assessments);
-        const outside = { ...clientOutsideIn(oi) || {}, ...clientMarketSignals(oi) || {} };
-        return readSections({ outsideIn: Object.keys(outside).length ? outside : null, channels: channelsFrom(assessments) });
+        const outside2 = { ...clientOutsideIn(oi) || {}, ...clientMarketSignals(oi) || {} };
+        return readSections({ outsideIn: Object.keys(outside2).length ? outside2 : null, channels: channelsFrom(assessments), impactVoice: assessments.website?.impactVoice || null });
       })();
       const lensRows = (() => {
         try {
@@ -115466,7 +116388,10 @@ ${content.slice(0, 8e3)}`;
             })() : [],
             ...furtherSections.flatMap((sec) => [...secHead(sec.eyebrow, sec.title), ...docxItems(sec.items)]),
             // ── SUSTAINABILITY NARRATIVE (framework 2.10) ─────────
+            // The Impact Voice Index replaces it when run (v5.11.0): it comes
+            // through the shared sections above.
             ...(() => {
+              if (assessments.website?.impactVoice?.tests) return [];
               const tr = thesisTextRows(scores.sustainabilityNarrative);
               if (!tr) return [];
               return [
@@ -115780,7 +116705,7 @@ ${content.slice(0, 8e3)}`;
   const sectorAvg = benchmark?.scope === "industry" ? benchmark.avgScore : null;
   const packStatus = assessmentPackReady({ overall, heroImage, baselineAvg: sectorAvg });
   if (!packStatus.ready && benchmark && benchmark.scope !== "industry") {
-    packStatus.missing = packStatus.missing.map((m) => m === "an industry average" ? "an industry average (this sector has too few full assessments yet)" : m);
+    packStatus.missing = packStatus.missing.map((m2) => m2 === "an industry average" ? "an industry average (this sector has too few full assessments yet)" : m2);
   }
   const downloadPack = async () => {
     setHeroError(null);
@@ -115812,7 +116737,7 @@ ${content.slice(0, 8e3)}`;
     ...assessments.website?.copyAudit ? ["Website copy and communications"] : [],
     ...hasOutsideIn(assessments) ? ["The view from outside"] : [],
     ...channelsFrom(assessments) ? ["Beyond the main channels"] : [],
-    "Sustainability narrative",
+    assessments.website?.impactVoice?.tests ? IMPACT_NAME : "Sustainability narrative",
     "Benchmark comparison",
     "How earned creative could help",
     "What this brand's audience is asking",
@@ -116103,12 +117028,12 @@ ${content.slice(0, 8e3)}`;
         SectionHeading,
         {
           order: sectionOrder,
-          label: "Sustainability narrative",
+          label: assessments.website?.impactVoice?.tests ? IMPACT_NAME : "Sustainability narrative",
           open: expandedSections.thesis,
           onToggle: () => toggleSection("thesis")
         }
       ),
-      expandedSections.thesis && /* @__PURE__ */ jsx("div", { style: { marginTop: 32 }, children: /* @__PURE__ */ jsx(
+      expandedSections.thesis && /* @__PURE__ */ jsx("div", { style: { marginTop: 32 }, children: assessments.website?.impactVoice?.tests ? /* @__PURE__ */ jsx(ImpactVoicePanel, { v: assessments.website.impactVoice, adjustments: scores.impactVoice?.adjustments || null }) : /* @__PURE__ */ jsx(
         ThesisPanel,
         {
           thesis: scores.sustainabilityNarrative,
@@ -116752,10 +117677,10 @@ function CompassResultsPage({ results: allResults, onUpdateResults, profile, use
     }
   };
   const industryName = (id) => INDUSTRIES.find((x) => x.id === id)?.name || id;
-  const modelName = (id) => BUSINESS_MODELS.find((m) => m.id === id)?.name || String(id || "").toUpperCase();
-  const usedModels = BUSINESS_MODELS.filter((m) => results.some((r) => r.businessModel === m.id));
+  const modelName = (id) => BUSINESS_MODELS.find((m2) => m2.id === id)?.name || String(id || "").toUpperCase();
+  const usedModels = BUSINESS_MODELS.filter((m2) => results.some((r) => r.businessModel === m2.id));
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null;
-  const setScore = (id, v) => setManualEntry((m) => ({ ...m, scores: { ...m.scores, [id]: Math.min(100, Math.max(0, parseInt(v, 10) || 0)) } }));
+  const setScore = (id, v) => setManualEntry((m2) => ({ ...m2, scores: { ...m2.scores, [id]: Math.min(100, Math.max(0, parseInt(v, 10) || 0)) } }));
   return /* @__PURE__ */ jsxs("div", { className: "dc-wrap dc-page", "data-screen": "results", children: [
     /* @__PURE__ */ jsxs("div", { className: "dc-head-row", children: [
       /* @__PURE__ */ jsxs("div", { className: "dc-page-head", children: [
@@ -116796,7 +117721,7 @@ function CompassResultsPage({ results: allResults, onUpdateResults, profile, use
         /* @__PURE__ */ jsx("label", { htmlFor: "res-model", children: "Model" }),
         /* @__PURE__ */ jsxs("select", { className: "dc-select", id: "res-model", value: filterBusinessModel, onChange: (e) => setFilterBusinessModel(e.target.value), children: [
           /* @__PURE__ */ jsx("option", { value: "all", children: "All models" }),
-          usedModels.map((m) => /* @__PURE__ */ jsx("option", { value: m.id, children: m.name }, m.id))
+          usedModels.map((m2) => /* @__PURE__ */ jsx("option", { value: m2.id, children: m2.name }, m2.id))
         ] })
       ] }),
       /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
@@ -116928,7 +117853,7 @@ function CompassResultsPage({ results: allResults, onUpdateResults, profile, use
             /* @__PURE__ */ jsxs("div", { className: "dc-form-grid", children: [
               /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
                 /* @__PURE__ */ jsx("label", { htmlFor: "man-model", children: "Business model" }),
-                /* @__PURE__ */ jsx("select", { id: "man-model", value: manualEntry.businessModel, onChange: (e) => setManualEntry({ ...manualEntry, businessModel: e.target.value }), children: BUSINESS_MODELS.map((m) => /* @__PURE__ */ jsx("option", { value: m.id, children: m.name }, m.id)) })
+                /* @__PURE__ */ jsx("select", { id: "man-model", value: manualEntry.businessModel, onChange: (e) => setManualEntry({ ...manualEntry, businessModel: e.target.value }), children: BUSINESS_MODELS.map((m2) => /* @__PURE__ */ jsx("option", { value: m2.id, children: m2.name }, m2.id)) })
               ] }),
               /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
                 /* @__PURE__ */ jsx("label", { htmlFor: "man-ind", children: "Industry" }),
@@ -118736,7 +119661,8 @@ function ClientLinksModal({ assessments, profile, onClose }) {
       engineScores: src.assessments?.aiReputation?.engineScores || null,
       outsideIn: outsideInFrom(src.assessments || {}),
       channels: channelsFrom(src.assessments || {}),
-      copyAudit: src.assessments?.website?.copyAudit || null
+      copyAudit: src.assessments?.website?.copyAudit || null,
+      impactVoice: src.assessments?.website?.impactVoice || null
     });
     const { error: err } = await resetClientReportPassword({ token: link5.token, payload, password: newPassword });
     if (err) setError("Reset failed: " + err.message);
@@ -119468,8 +120394,10 @@ var channelsFrom = (a = {}) => {
   const s5 = a.social || {};
   return clientChannels({ scan: s5.channelsScan || null, audit: normalizeChannelsAudit(s5.channelsAudit?.audit), leadersX: normalizeLeadersX(s5.channelsLeadersX?.data) });
 };
-function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null, channels = null, copyAudit = null }) {
+function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null, channels = null, copyAudit = null, impactVoice = null }) {
   return {
+    // The Impact Voice Index (v5.11.0), whitelisted in its own module.
+    impactVoice: impactVoice ? clientImpactVoice(impactVoice) : null,
     // The website copy audit (v5.9.0).
     copyAudit: copyAudit ? clientCopyAudit(copyAudit) : null,
     // Channels beyond the main four (v4.28.0), already whitelisted by clientChannels.
@@ -119717,7 +120645,7 @@ function ClientReportView({ payload }) {
     ...payload.copyAudit ? ["Website copy and communications"] : [],
     ...payload.outsideIn ? ["The view from outside"] : [],
     ...payload.channels ? ["Beyond the main channels"] : [],
-    ...scores?.sustainabilityNarrative ? ["Sustainability narrative"] : [],
+    ...payload.impactVoice ? [IMPACT_NAME] : scores?.sustainabilityNarrative ? ["Sustainability narrative"] : [],
     ...payload.eco?.opportunities?.length ? ["How earned creative could help"] : [],
     ...payload.audienceQuestions ? ["What this brand's audience is asking"] : [],
     ...benchmark ? ["Benchmark comparison"] : [],
@@ -119846,7 +120774,10 @@ function ClientReportView({ payload }) {
         /* @__PURE__ */ jsx("p", { className: "dc-oi-intro", children: "The channels past the big four: Bluesky, podcasts, the newsletter, TikTok, Facebook and Threads, what engineers say on Hacker News, review ratings, and whether the leaders carry the purpose themselves." }),
         /* @__PURE__ */ jsx(ChannelsSection, { data: payload.channels })
       ] }),
-      scores?.sustainabilityNarrative && /* @__PURE__ */ jsxs("div", { className: "dc-reveal", "data-section": "thesis", children: [
+      payload.impactVoice ? /* @__PURE__ */ jsxs("div", { className: "dc-reveal", "data-section": "thesis", children: [
+        /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: IMPACT_NAME }),
+        /* @__PURE__ */ jsx("div", { style: { marginTop: 32, marginBottom: 8 }, children: /* @__PURE__ */ jsx(ImpactVoicePanel, { v: payload.impactVoice, adjustments: scores?.impactVoice?.adjustments || null }) })
+      ] }) : scores?.sustainabilityNarrative && /* @__PURE__ */ jsxs("div", { className: "dc-reveal", "data-section": "thesis", children: [
         /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: "Sustainability narrative" }),
         /* @__PURE__ */ jsx("div", { style: { marginTop: 32, marginBottom: 8 }, children: /* @__PURE__ */ jsx(ThesisPanel, { thesis: scores.sustainabilityNarrative }) })
       ] }),
@@ -120186,7 +121117,10 @@ function SharedReportView({ report, onClose }) {
           ] }, i)) })
         ] });
       })(),
-      scores?.sustainabilityNarrative && /* @__PURE__ */ jsxs(Fragment, { children: [
+      (report?.assessments || report?.project?.assessments)?.website?.impactVoice?.tests ? /* @__PURE__ */ jsxs(Fragment, { children: [
+        /* @__PURE__ */ jsx("h3", { className: "text-xl font-semibold text-[#15171A] mt-8 mb-4", children: "IMPACT VOICE INDEX" }),
+        /* @__PURE__ */ jsx("div", { className: "mb-8", children: /* @__PURE__ */ jsx(ImpactVoicePanel, { v: (report.assessments || report.project.assessments).website.impactVoice, adjustments: scores?.impactVoice?.adjustments || null }) })
+      ] }) : scores?.sustainabilityNarrative && /* @__PURE__ */ jsxs(Fragment, { children: [
         /* @__PURE__ */ jsx("h3", { className: "text-xl font-semibold text-[#15171A] mt-8 mb-4", children: "SUSTAINABILITY NARRATIVE" }),
         /* @__PURE__ */ jsx("div", { className: "mb-8", children: /* @__PURE__ */ jsx(ThesisPanel, { thesis: scores.sustainabilityNarrative }) })
       ] }),
@@ -121171,23 +122105,23 @@ function StayConsciousPage({ onBack, isAdmin, publicView = false }) {
     !recovering && gate === "signin" && gateMode !== "forgot" && /* @__PURE__ */ jsxs("section", { className: "dc-np-gate", "aria-labelledby": "gate-h", "data-field": "staff-gate", children: [
       /* @__PURE__ */ jsx("h2", { id: "gate-h", className: "dc-np-gate-h", children: "For Antenna Group staff" }),
       /* @__PURE__ */ jsx("p", { className: "dc-np-gate-p", children: "Stay Conscious is our weekly brand intelligence briefing, open to everyone at Antenna Group." }),
-      /* @__PURE__ */ jsx("div", { className: "dc-np-gate-tabs", role: "tablist", "aria-label": "How to get in", children: [["signin", "Sign in"], ["signup", "Register"]].map(([m, label]) => /* @__PURE__ */ jsx(
+      /* @__PURE__ */ jsx("div", { className: "dc-np-gate-tabs", role: "tablist", "aria-label": "How to get in", children: [["signin", "Sign in"], ["signup", "Register"]].map(([m2, label]) => /* @__PURE__ */ jsx(
         "button",
         {
           type: "button",
           role: "tab",
-          id: `gate-tab-${m}`,
-          "aria-selected": gateMode === m,
+          id: `gate-tab-${m2}`,
+          "aria-selected": gateMode === m2,
           "aria-controls": "gate-panel",
-          className: `dc-np-gate-tab${gateMode === m ? " is-on" : ""}`,
+          className: `dc-np-gate-tab${gateMode === m2 ? " is-on" : ""}`,
           onClick: () => {
-            setGateMode(m);
+            setGateMode(m2);
             setGateError("");
             setGateNote("");
           },
           children: label
         },
-        m
+        m2
       )) }),
       /* @__PURE__ */ jsxs("div", { id: "gate-panel", role: "tabpanel", "aria-labelledby": `gate-tab-${gateMode}`, className: "dc-np-gate-panel", children: [
         /* @__PURE__ */ jsx("p", { className: "dc-np-gate-hint", children: gateMode === "signup" ? "For colleagues who do not use the Conscious Compass. Register with your antennagroup.com email to read the newsletter; we will email you a link to confirm your address. This account is for the newsletter only and does not open the Compass. Compass users do not need to register." : "Compass users: sign in with your Compass email and password, no registration needed. Everyone else: sign in with the account you registered for the newsletter." }),
@@ -121678,7 +122612,10 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
       }) })
     ] }),
     /* @__PURE__ */ jsx("section", { className: "dc-tz-sec", id: "trust-lens", children: /* @__PURE__ */ jsx(TrustLensPanel, { variant: "teaser", scores, findings: scores.trustFindings || [], overall: payload.overall, evidence: lensEvidence }) }),
-    payload.thesis && /* @__PURE__ */ jsxs("section", { className: "dc-tz-sec", "data-field": "thesis", children: [
+    payload.impactVoice ? /* @__PURE__ */ jsxs("section", { className: "dc-tz-sec", "data-field": "impact-voice", children: [
+      /* @__PURE__ */ jsx("h2", { className: "dc-h", children: IMPACT_NAME }),
+      /* @__PURE__ */ jsx(ImpactVoicePanel, { v: payload.impactVoice })
+    ] }) : payload.thesis && /* @__PURE__ */ jsxs("section", { className: "dc-tz-sec", "data-field": "thesis", children: [
       /* @__PURE__ */ jsx("h2", { className: "dc-h", children: THESIS_NAME }),
       /* @__PURE__ */ jsx(ThesisPanel, { thesis: payload.thesis })
     ] }),
@@ -122227,6 +123164,11 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
       runChatGPT: (inp) => teaserChatGPT(inp),
       // What the engines get wrong against the site (v5.6.0, method 2.16).
       runAccuracy: (inp, args) => teaserAccuracy(inp, { ...args, callClaude: (prompt2) => callClaude(prompt2, apiKey, null, [], 0, true, 6e3) }),
+      // The Impact Voice Index (v5.11.0, method 2.17): automatic, no lookups.
+      runImpactVoice: async (inp, { greenClaims }) => {
+        const out = await runImpactVoice({ brand: inp.brandName, websiteUrl: inp.websiteUrl, sector: inp.industryName || "" }, { greenClaims, askClaude: (q) => callClaude(q, apiKey, null, [], 0, false, 2500, { webSearch: true, searchUses: 3 }) }).catch((e) => ({ error: e.message }));
+        return out.impactVoice ? { status: "ok", result: out.impactVoice } : { status: "failed", error: out.error || "The Impact Voice Index could not be run." };
+      },
       onProgress: (id, st) => setStatuses((prev) => ({ ...prev, [id]: st }))
     });
   };
@@ -122647,7 +123589,7 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
               "Business model ",
               /* @__PURE__ */ jsx("span", { className: "dc-req", children: "*" })
             ] }),
-            /* @__PURE__ */ jsx("select", { id: "tz-model", className: "dc-select", value: form.businessModel, disabled: busy, onChange: (e) => setForm({ ...form, businessModel: e.target.value }), children: BUSINESS_MODELS.map((m) => /* @__PURE__ */ jsx("option", { value: m.id, children: m.name }, m.id)) })
+            /* @__PURE__ */ jsx("select", { id: "tz-model", className: "dc-select", value: form.businessModel, disabled: busy, onChange: (e) => setForm({ ...form, businessModel: e.target.value }), children: BUSINESS_MODELS.map((m2) => /* @__PURE__ */ jsx("option", { value: m2.id, children: m2.name }, m2.id)) })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "dc-field", children: [
             /* @__PURE__ */ jsxs("label", { htmlFor: "tz-industry", children: [
@@ -123995,6 +124937,7 @@ export {
   FootprintMap,
   GrokCheck,
   Header3 as Header,
+  ImpactVoicePanel,
   LanguageModal,
   PerplexityCheck,
   ProgressSteps,

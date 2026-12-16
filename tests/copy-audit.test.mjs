@@ -158,7 +158,7 @@ test('the app: run, resume, score, show and export', () => {
   assert.ok(app.includes("${assessmentData.copyAudit ? `\\n${auditPromptBlock(assessmentData.copyAudit)}"), 'the website analysis reads it');
   assert.ok(app.includes("${scoringInputs.website?.copyAudit ? `\\n${auditPromptBlock(scoringInputs.website.copyAudit)}"), 'the Compass scoring reads it');
   assert.ok(app.includes('id="copy-audit"'), 'report section');
-  assert.ok(app.includes("copyAudit: assessments.website?.copyAudit || null });"), 'the client link carries it');
+  assert.ok(app.includes("copyAudit: assessments.website?.copyAudit || null, impactVoice: assessments.website?.impactVoice || null });"), 'the client link carries it');
   assert.ok(app.includes('// ── WEBSITE COPY AND COMMUNICATIONS (v5.9.0)'), 'Word report');
   assert.ok(app.includes('copyAudit: assessments.website?.copyAudit || null,'), 'report draft');
   const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
