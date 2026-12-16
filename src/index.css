@@ -2276,6 +2276,16 @@ button { font: inherit; color: inherit; }
 /* The Impact Voice Index (v5.11.0) */
 .dc-iv-flag { color: var(--cc-ink); font-weight: 600; }
 .dc-iv-found { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.dc-iv-grade strong { letter-spacing: -0.02em; }
+.dc-iv-moved { margin-top: 18px; }
+.dc-iv-moved .dc-iv-found { margin-top: 8px; }
+.dc-iv-found > div.is-up b { color: var(--cc-pos); }
+.dc-iv-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; margin-top: 20px; }
+.dc-iv-group .dc-iv-tests { margin-top: 6px; }
+.dc-iv-tests li { grid-template-columns: 34px minmax(0, 1fr) !important; }
+.dc-iv-letter { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; font-weight: 700; font-size: 15px; background: var(--cc-sand, #EFEDE9); color: var(--cc-ink); }
+.dc-iv-letter.is-good { background: var(--cc-pos); color: #fff; }
+.dc-iv-letter.is-strong { background: var(--cc-ink); color: #fff; }
 .dc-iv-found > div { display: grid; gap: 4px; }
 .dc-iv-found b { font-size: 22px; }
 .dc-iv-tests { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
@@ -2296,4 +2306,4 @@ button { font: inherit; color: inherit; }
 .dc-iv-ladder { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .dc-iv-ladder li { padding: 4px 10px; font-size: 12px; background: var(--cc-sand, #EFEDE9); color: var(--cc-muted); }
 .dc-iv-ladder li.is-on { background: var(--cc-ink); color: #fff; }
-@media (max-width: 720px) { .dc-iv-found { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dc-iv-tests li { grid-template-columns: minmax(0, 1fr) 60px 32px; } .dc-iv-lv { display: none; } }
+@media (max-width: 720px) { .dc-iv-found, .dc-iv-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

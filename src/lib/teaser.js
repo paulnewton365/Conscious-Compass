@@ -816,7 +816,7 @@ export function makeTeaserClientPayload(record) {
       return Object.keys(o).length ? o : null;
     })(),
     // The Impact Voice Index (v5.11.0), whitelisted in its own module.
-    impactVoice: record.evidence?.sources?.impactVoice?.status === 'ok' ? clientImpactVoice(record.evidence.sources.impactVoice.result) : null,
+    impactVoice: record.evidence?.sources?.impactVoice?.status === 'ok' ? clientImpactVoice(record.evidence.sources.impactVoice.result, { shifts: r.scores?.impactVoice?.foundationShifts || null }) : null,
     // Channels beyond the main four (v4.28.0), whitelisted in its own module.
     channels: record.evidence?.sources?.channels?.status === 'ok' ? clientChannels({ scan: record.evidence.sources.channels.scan }) : null,
     frameworkVersion: r.frameworkVersion,

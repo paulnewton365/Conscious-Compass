@@ -83,7 +83,9 @@ test('scoring: levels, the roll-up, missing data spread, and going quiet', () =>
   const r = build({}, { news: { items: Array(10).fill({ title: 'Acme wins order' }), byYear: [{ yearsAgo: 0, total: 10, impact: 1 }, { yearsAgo: 1, total: 10, impact: 1 }, { yearsAgo: 2, total: 10, impact: 4 }], impactItems: [{ source: 'A', title: 'x' }, { source: 'B', title: 'y' }] }, archive: [{ yearsAgo: 0, label: 'Today', density: 4 }, { yearsAgo: 3, label: '3 years ago', density: 8 }], greenClaims: { counts: { high: 1 } } });
   assert.equal(r.version, 'IVI-1');
   assert.ok(r.index >= 0 && r.index <= 100);
-  assert.equal(r.level, iv.levelOf(r.index));
+  assert.equal(r.grade, iv.gradeOf(r.index));
+  assert.equal(r.band, iv.bandOf(r.index));
+  assert.ok(r.tests.every(t => t.score == null ? t.grade === null : /^[A-E]$/.test(t.grade)), 'tests show a plain letter');
   assert.equal(r.tests.length, 8);
   assert.equal(r.goingQuiet, true, 'a fall of 30% or more with strong progress');
   assert.deepEqual(r.verdict, { label: 'Whispering', meaning: 'Real progress, told too quietly to move anyone.' });
@@ -101,7 +103,11 @@ test('scoring: levels, the roll-up, missing data spread, and going quiet', () =>
   // Nothing published on impact scores low on visibility rather than spreading it away.
   const silent = iv.scoreImpact({ pageM: iv.pageMeasures(PAGES, []), judged: null });
   assert.equal(silent.tests.find(t => t.id === 'visible').score, 0);
-  assert.deepEqual(iv.LEVELS.map(l => iv.levelOf(l.max)), ['buried', 'surfacing', 'breaking']);
+  assert.deepEqual([95, 87, 82, 77, 72, 67, 62, 57, 52, 47, 42, 37, 20].map(iv.gradeOf), ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'E']);
+  assert.deepEqual([80, 65, 50, 35, 34].map(iv.bandOf), ['great', 'good', 'satisfactory', 'issue', 'fail']);
+  assert.equal(iv.bandWord('fail'), 'Fail');
+  assert.equal(iv.bandWord('fail', { client: true }), 'Needs urgent attention');
+  assert.equal(iv.bandWord('satisfactory', { client: true }), 'Satisfactory');
 });
 
 test('the attribute adjustment: (average - 50) / 10, never more than 5, gated by the framework', () => {
@@ -126,9 +132,13 @@ test('prompt block, text and client view', () => {
   assert.match(block, /Show your scars \(10 points\)/);
   assert.match(block, /do not adjust a score for the index itself/);
   assert.equal(iv.impactPromptBlock(null), '');
-  assert.match(iv.impactText(r), /^Impact Voice Index \d+\/100/);
-  const c = iv.clientImpactVoice(r);
-  ['found', 'model', 'full', 'ranAt', 'report', 'engines', 'investor', 'progressWhy', 'audienceWhy', 'alignmentWhy'].forEach(k => assert.ok(!(k in c), k));
+  assert.match(iv.impactText(r), /^Impact Voice Index grade [A-E][+-]? \(/);
+  assert.ok(!/\d+\/100/.test(iv.impactText(r)), 'client text carries the grade, not a second score out of 100');
+  assert.match(block, /grade [A-E][+-]? \(\d+\/100/);
+  const c = iv.clientImpactVoice(r, { shifts: [{ id: 'trust', name: 'Trust', delta: 1 }] });
+  assert.equal(c.grade, r.grade);
+  assert.deepEqual(c.foundationShifts, [{ id: 'trust', name: 'Trust', delta: 1 }]);
+  ['index', 'foundations', 'found', 'model', 'full', 'ranAt', 'report', 'engines', 'investor', 'progressWhy', 'audienceWhy', 'alignmentWhy'].forEach(k => assert.ok(!(k in c), k));
   assert.equal(iv.clientImpactVoice(null), null);
 });
 
@@ -202,12 +212,12 @@ test('the shared report sections carry the index in place of the narrative', () 
 test('the report draft swaps the sustainability page for two Impact Voice pages', async () => {
   const m = await import('../src/lib/reportDraft.js');
   const r = build();
-  const input = { brandName: 'Acme', overall: 57, scores: { ...Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 50 }])), impactVoice: { adjustments: iv.impactAdjustments(r) } }, impactVoice: r, sustainability: { present: true, summary: 's', tenets: {} } };
+  const input = { brandName: 'Acme', overall: 57, scores: iv.applyImpactVoice(Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 50 }])), r, '2.20'), impactVoice: r, sustainability: { present: true, summary: 's', tenets: {} } };
   const html = m.draftHtml({ input, draft: m.normalizeDraft('{}', input) });
-  ['How your impact story is heard.', 'Where your impact story breaks through, and where it stalls.', 'Impact Voice Index', 'The missing middle', 'What it moved in your Compass score'].forEach(x => assert.ok(html.includes(x), x));
+  ['How your impact story is heard.', 'Where your impact story breaks through, and where it stalls.', 'Impact Voice Index', 'The missing middle', 'How your impact story moved your foundations', `>${r.grade}<`].forEach(x => assert.ok(html.includes(x), x));
   assert.ok(!html.includes('How you tell your sustainability story.'));
   assert.equal((html.match(/<section class="pg"/g) || []).length, 11);
-  assert.match(m.draftPrompt(input), /THE IMPACT VOICE INDEX\nImpact Voice Index \d+\/100/);
+  assert.match(m.draftPrompt(input), /THE IMPACT VOICE INDEX\nImpact Voice Index grade [A-E]/);
 });
 
 test('the app: automatic in the teaser, a check in the Website step, in scoring and every report', () => {
@@ -220,9 +230,29 @@ test('the app: automatic in the teaser, a check in the Website step, in scoring 
   assert.ok(app.includes('if (assessmentData.impactVoiceJob?.id && !ivBusy) waitIv(assessmentData.impactVoiceJob);'), 'a running job resumes');
   assert.ok(app.includes('scoringInputs.website?.impactVoice, FRAMEWORK_VERSION);'), 'full scores move');
   assert.ok(app.includes('${scoringInputs.website?.impactVoice ? `\\n${impactPromptBlock(scoringInputs.website.impactVoice)}'), 'scoring prompt');
-  assert.ok(app.includes('impactVoice: impactVoice ? clientImpactVoice(impactVoice) : null,'), 'client link');
+  assert.ok(app.includes('impactVoice: impactVoice ? clientImpactVoice(impactVoice, { shifts: scores?.impactVoice?.foundationShifts || null }) : null,'), 'client link');
+  assert.ok(app.includes('<ImpactVoicePanel v={payload.impactVoice} client />'), 'clients see client wording');
   assert.ok(app.includes('impactVoice: assessments.website?.impactVoice || null });'), 'client link payload');
   assert.ok(app.includes("assessments.website?.impactVoice?.tests ? IMPACT_NAME : 'Sustainability narrative'"), 'report section');
-  assert.ok(app.includes('channels: channelsFrom(assessments), impactVoice: assessments.website?.impactVoice || null });'), 'Word report');
+  assert.ok(app.includes('impactVoice: assessments.website?.impactVoice ? { ...assessments.website.impactVoice, foundationShifts: scores?.impactVoice?.foundationShifts || null } : null });'), 'Word report');
   assert.ok(app.includes('impactVoice: assessments.website?.impactVoice || null,'), 'report draft');
+});
+
+test('v5.11.1: grades, and the foundations shown as what moved rather than totals', async () => {
+  const mk = (n) => ({ tests: iv.TESTS.map(t => ({ id: t.id, score: n })) });
+  const scores = Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 60 }]));
+  const up = iv.applyImpactVoice(scores, mk(100), '2.20');
+  const shifts = up.impactVoice.foundationShifts;
+  assert.deepEqual(shifts.map(f => f.id), ['relevance', 'authenticity', 'trust', 'reputation']);
+  assert.ok(shifts.every(f => f.delta === 5 && f.before === 60 && f.after === 65), 'every attribute +5 moves every foundation +5');
+  assert.ok(iv.applyImpactVoice(scores, mk(50), '2.20').impactVoice.foundationShifts.every(f => f.delta === 0));
+  assert.equal(iv.foundationShifts({ AWAKE: { score: 1 } }), null);
+  assert.deepEqual([3, -2, 0, null].map(iv.shiftWord), ['+3', '−2', '0', '-']);
+  const r = build();
+  const secs = readSections({ impactVoice: { ...r, foundationShifts: shifts } });
+  const items = secs[0].items;
+  assert.equal(items[0].figure, r.grade);
+  assert.ok(items.some(i => i.k === 'figures' && i.cells.every(c => c.n === '+5')));
+  assert.ok(!items.some(i => i.k === 'bar'), 'no foundation totals');
+  assert.deepEqual(items.filter(i => i.k === 'subhead').map(i => i.kicker).slice(2, 6), ['Relevance', 'Authenticity', 'Trust', 'Reputation']);
 });

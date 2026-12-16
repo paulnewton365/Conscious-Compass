@@ -56,8 +56,9 @@ test('v5.11.0: the Impact Voice panel renders a full result and the client view'
   const s = iv.impactSentences(pages);
   const judged = iv.normalizeImpact({ summary: 'IV_SUMMARY', tags: s.map(x => ({ n: x.n, frame: x.n === 1 ? 'innovation' : 'obligation', benefit: true })), audience: 'insiders', audienceWhy: '', commercialStory: 'COMM', impactStory: 'IMP', alignment: 5, alignmentWhy: '', progress: 'strong', voice: 'quiet', progressWhy: '', scars: { datedTargets: true, progressReported: false, candour: 'some', candourQuote: '', consistency: 6, consistencyNote: '' }, growth: { valueLink: 'some', valueQuote: '', quantifiedProof: false, proofQuote: '' }, engines: [], newsTone: 'none', verification: [], recognition: [], investor: { mentioned: 'unknown', note: '', url: '' }, gaps: [], recommendations: [{ title: 'IV_REC', detail: 'd' }] }, { material: pages.map(p => p.text).join(' '), sentences: s });
   const v = iv.buildImpactVoice({ gathered: { pageM: iv.pageMeasures(pages, s), sentences: s }, judged });
-  const html = server.renderToStaticMarkup(React.createElement(App.ImpactVoicePanel, { v, adjustments: iv.impactAdjustments(v) }));
-  ['IV_SUMMARY', 'Whispering', 'Relevance', 'Show your scars', 'Investors and regulators', 'IV_REC', 'Moved in the Compass score'].forEach(x => assert.ok(html.includes(x), x));
-  assert.ok(server.renderToStaticMarkup(React.createElement(App.ImpactVoicePanel, { v: iv.clientImpactVoice(v) })).includes('IV_SUMMARY'));
+  const html = server.renderToStaticMarkup(React.createElement(App.ImpactVoicePanel, { v, adjustments: iv.impactAdjustments(v), shifts: [{ id: 'trust', name: 'Trust', delta: 1 }] }));
+  ['IV_SUMMARY', 'Whispering', 'Relevance', 'Show your scars', 'Investors and regulators', 'IV_REC', 'Attribute adjustments', 'How your impact story moved your foundations', 'An issue'].forEach(x => assert.ok(html.includes(x), x));
+  const cl = server.renderToStaticMarkup(React.createElement(App.ImpactVoicePanel, { v: iv.clientImpactVoice(v), client: true, adjustments: iv.impactAdjustments(v) }));
+  assert.ok(cl.includes('IV_SUMMARY') && !cl.includes('Attribute adjustments'), 'clients see no attribute adjustments');
   assert.equal(server.renderToStaticMarkup(React.createElement(App.ImpactVoicePanel, { v: null })), '');
 });

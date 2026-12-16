@@ -16,7 +16,7 @@
 // It replaces the sustainability narrative read from 5.11.0.
 // ─────────────────────────────────────────────────────────────
 
-import { ATTRIBUTES } from '../data/rubric.js';
+import { ATTRIBUTES, computeTrustLenses } from '../data/rubric.js';
 import { progressVoiceVerdict } from '../data/thesis.js';
 import { readJsonLoose } from './outsideIn.js';
 
@@ -55,13 +55,22 @@ export const ATTRIBUTE_TESTS = {
   INTENTIONAL: ['growth', 'visible'],
 };
 
-export const LEVELS = [
-  { id: 'buried', label: 'Buried', max: 39 },
-  { id: 'surfacing', label: 'Surfacing', max: 69 },
-  { id: 'breaking', label: 'Breaking through', max: 100 },
+// Grades (v5.11.1), so the index never reads as a second score out of 100:
+// A is great, B good, C satisfactory, D an issue, E a fail. Plus and minus
+// only on the headline grade; the eight tests show a plain letter. Clients
+// read E as "Needs urgent attention".
+export const BANDS = [
+  { id: 'great', min: 80, letter: 'A', word: 'Great' },
+  { id: 'good', min: 65, letter: 'B', word: 'Good' },
+  { id: 'satisfactory', min: 50, letter: 'C', word: 'Satisfactory' },
+  { id: 'issue', min: 35, letter: 'D', word: 'An issue' },
+  { id: 'fail', min: 0, letter: 'E', word: 'Fail', client: 'Needs urgent attention' },
 ];
-export const levelOf = (n) => (n == null ? null : LEVELS.find(l => n <= l.max)?.id || 'breaking');
-export const levelWord = (id) => LEVELS.find(l => l.id === id)?.label || 'Not rated';
+const STEPS = [[90, 'A+'], [85, 'A'], [80, 'A-'], [75, 'B+'], [70, 'B'], [65, 'B-'], [60, 'C+'], [55, 'C'], [50, 'C-'], [45, 'D+'], [40, 'D'], [35, 'D-'], [0, 'E']];
+export const gradeOf = (n) => (n == null ? null : STEPS.find(([min]) => n >= min)[1]);
+export const bandOf = (n) => (n == null ? null : BANDS.find(b => n >= b.min).id);
+export const letterOf = (n) => (n == null ? null : BANDS.find(b => n >= b.min).letter);
+export const bandWord = (id, { client = false } = {}) => { const b = BANDS.find(x => x.id === id); return b ? (client && b.client) || b.word : 'Not measured'; };
 
 // ── Word lists ──
 export const IMPACT_RE = /\b(sustainab\w*|climate|carbon|emission\w*|net[- ]zero|decarboni[sz]\w*|renewable\w*|clean energy|environment\w*|esg|social impact|positive impact|impact report|biodiversity|circular\w*|recycl\w*|waste|water stewardship|nature[- ]positive|planet|greenhouse|ghg|scope [123]|diversity|inclusion|equity|communit(y|ies)|purpose[- ]driven|responsib(le|ility) sourc\w*|fair trade|living wage|electrif\w*|efficien(t|cy) energy|energy efficien\w*)\b/i;
@@ -360,14 +369,14 @@ export function scoreImpact({ pageM, judged, news, archive, greenClaims, full })
   const penalty = sep === 'other-host' ? 10 : sep === 'pdf-only' ? 5 : 0;
   const rows = TESTS.map(t => {
     const score = testScore(tests[t.id], t.id === 'story' ? penalty : 0);
-    return { id: t.id, name: t.name, idea: t.idea, weight: t.weight, foundation: t.foundation, score, level: levelOf(score), measures: tests[t.id], ...(t.id === 'story' && penalty ? { penalty, separation: sep } : {}) };
+    return { id: t.id, name: t.name, idea: t.idea, weight: t.weight, foundation: t.foundation, score, grade: letterOf(score), band: bandOf(score), measures: tests[t.id], ...(t.id === 'story' && penalty ? { penalty, separation: sep } : {}) };
   });
   const wavg = (xs) => { const h = xs.filter(x => x.score != null); const w = h.reduce((t, x) => t + x.weight, 0); return w ? Math.round(h.reduce((t, x) => t + x.score * x.weight, 0) / w) : null; };
-  const foundations = FOUNDATIONS.map(f => { const s = wavg(rows.filter(r => r.foundation === f.id)); return { ...f, score: s, level: levelOf(s), points: TESTS.filter(t => t.foundation === f.id).reduce((t, x) => t + x.weight, 0) }; });
+  const foundations = FOUNDATIONS.map(f => { const s = wavg(rows.filter(r => r.foundation === f.id)); return { ...f, score: s, band: bandOf(s), points: TESTS.filter(t => t.foundation === f.id).reduce((t, x) => t + x.weight, 0) }; });
   const index = wavg(rows);
   const verdict = judged ? progressVoiceVerdict(j.progress, j.voice) : null;
   return {
-    index, level: levelOf(index), tests: rows, foundations, verdict,
+    index, grade: gradeOf(index), band: bandOf(index), tests: rows, foundations, verdict,
     progress: judged ? j.progress : null, voice: judged ? j.voice : null,
     goingQuiet: change != null && change <= -0.3 && ['moderate', 'strong'].includes(j.progress),
     trend: { change, archive: (archive || []).map(p => ({ yearsAgo: p.yearsAgo, label: p.label, density: p.density })), news: news?.byYear || [] },
@@ -400,15 +409,27 @@ export function applyImpactVoice(scores, impact, frameworkVersion = null) {
     const score = clamp(e.score + d, 0, 100);
     out[a.id] = { ...e, impactVoiceApplied: score - e.score, score };
   });
-  out.impactVoice = { index: impact.index, level: impact.level, adjustments: adj, version: IMPACT_VERSION };
+  out.impactVoice = { index: impact.index, grade: impact.grade ?? gradeOf(impact.index), adjustments: adj, version: IMPACT_VERSION, foundationShifts: foundationShifts(out, frameworkVersion) };
   return out;
 }
 
+// What the index moved in the four foundations (v5.11.1): each foundation
+// worked out from the attribute scores with and without the adjustment.
+export function foundationShifts(scores, frameworkVersion = null) {
+  if (!scores || !ATTRIBUTES.every(a => Number.isFinite(scores[a.id]?.score))) return null;
+  const before = { ...scores };
+  ATTRIBUTES.forEach(a => { before[a.id] = { ...scores[a.id], score: scores[a.id].score - (scores[a.id].impactVoiceApplied || 0) }; });
+  const lens = (sc) => { const l = computeTrustLenses(sc, sc.trustFindings || [], { frameworkVersion }); return l ? { ...Object.fromEntries(l.rows.map(r => [r.id, r.score ?? null])), authenticity: l.foundation?.score ?? null } : {}; };
+  const a = lens(scores), b = lens(before);
+  return FOUNDATIONS.map(f => ({ id: f.id, name: f.name, before: b[f.id] ?? null, after: a[f.id] ?? null, delta: a[f.id] != null && b[f.id] != null ? a[f.id] - b[f.id] : null }));
+}
+export const shiftWord = (d) => (d == null ? '-' : d > 0 ? `+${d}` : d < 0 ? `−${Math.abs(d)}` : '0');
+
 // ── Text for prompts and reports ──
-const testLine = (t) => `${t.name} (${t.weight} points): ${t.score == null ? 'not measured' : `${t.score}/100, ${levelWord(t.level)}`}. ${t.measures.filter(x => !x.na).map(x => `${x.label}${x.value ? ` ${x.value}` : ''}`).join('; ')}`;
+const testLine = (t) => `${t.name} (${t.weight} points): ${t.score == null ? 'not measured' : `grade ${t.grade} (${t.score}/100, ${bandWord(t.band)})`}. ${t.measures.filter(x => !x.na).map(x => `${x.label}${x.value ? ` ${x.value}` : ''}`).join('; ')}`;
 export function impactPromptBlock(iv) {
   if (!iv?.tests) return '';
-  return `IMPACT VOICE INDEX (${IMPACT_VERSION}): ${iv.index ?? '-'}/100, ${levelWord(iv.level)}.${iv.verdict ? ` Verdict: ${iv.verdict.label}, ${iv.verdict.meaning}` : ''}${iv.goingQuiet ? ' The brand is going quiet: impact mentions are falling while progress is real.' : ''}
+  return `IMPACT VOICE INDEX (${IMPACT_VERSION}): grade ${iv.grade ?? '-'} (${iv.index ?? '-'}/100, ${bandWord(iv.band)}).${iv.verdict ? ` Verdict: ${iv.verdict.label}, ${iv.verdict.meaning}` : ''}${iv.goingQuiet ? ' The brand is going quiet: impact mentions are falling while progress is real.' : ''}
 How well the brand turns real sustainability and impact progress into a story people hear and believe. Each test, with the attributes it informs:
 ${iv.tests.map(t => `- ${testLine(t)} -> ${Object.entries(ATTRIBUTE_TESTS).filter(([, ids]) => ids.includes(t.id)).map(([a]) => a).join(', ')}`).join('\n')}
 ${iv.summary ? `Summary: ${iv.summary}` : ''}
@@ -416,7 +437,7 @@ Use this as evidence for the attributes named. Code adds a capped adjustment fro
 }
 export function impactText(iv) {
   if (!iv?.tests) return '';
-  return `Impact Voice Index ${iv.index ?? '-'}/100 (${levelWord(iv.level)})${iv.verdict ? `, ${iv.verdict.label}` : ''}. ${iv.tests.map(t => `${t.name} ${t.score ?? '-'}`).join(', ')}. ${iv.summary || ''} Gaps: ${(iv.gaps || []).join(' ')}`.trim();
+  return `Impact Voice Index grade ${iv.grade ?? '-'} (${bandWord(iv.band, { client: true })})${iv.verdict ? `, ${iv.verdict.label}` : ''}. ${iv.tests.map(t => `${t.name} ${t.grade ?? '-'}`).join(', ')}. ${iv.summary || ''} Gaps: ${(iv.gaps || []).join(' ')}`.trim();
 }
 
 // The whole result, from gathered material and the ChatGPT pass.
@@ -445,11 +466,12 @@ export function buildImpactVoice({ gathered, judged, full = false, model = null 
 }
 
 // What a client may see: whitelisted.
-export function clientImpactVoice(iv) {
+export function clientImpactVoice(iv, { shifts = null } = {}) {
   if (!iv?.tests) return null;
   return JSON.parse(JSON.stringify({
-    version: iv.version, index: iv.index, level: iv.level, verdict: iv.verdict, progress: iv.progress, voice: iv.voice, goingQuiet: iv.goingQuiet,
-    foundations: iv.foundations, tests: iv.tests.map(t => ({ id: t.id, name: t.name, weight: t.weight, foundation: t.foundation, score: t.score, level: t.level, measures: t.measures })),
+    version: iv.version, grade: iv.grade ?? gradeOf(iv.index), band: iv.band ?? bandOf(iv.index), verdict: iv.verdict, progress: iv.progress, voice: iv.voice, goingQuiet: iv.goingQuiet,
+    foundationShifts: shifts || null,
+    tests: iv.tests.map(t => ({ id: t.id, name: t.name, weight: t.weight, foundation: t.foundation, grade: t.grade ?? letterOf(t.score), band: t.band ?? bandOf(t.score), measures: t.measures })),
     trend: iv.trend, framing: iv.framing, quotes: iv.quotes, audience: iv.audience, readingGrade: iv.readingGrade, jargonPer1000: iv.jargonPer1000,
     ladder: iv.ladder, scars: iv.scars, growth: iv.growth, verification: iv.verification, recognition: iv.recognition,
     summary: iv.summary, gaps: iv.gaps, recommendations: iv.recommendations, outlets: iv.outlets, commercialStory: iv.commercialStory, impactStory: iv.impactStory,

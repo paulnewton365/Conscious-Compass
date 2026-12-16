@@ -19,7 +19,7 @@ import { DEFAULT_CONTACT } from './draftContact.js';
 import { THESIS_TENETS, levelLabel } from '../data/thesis.js';
 import { AI_ENGINES } from './aiConvergence.js';
 import { COPY_KIND_WORDS } from './copyAudit.js';
-import { impactText, levelWord as ivLevel, AUDIENCE_WORDS as IV_AUDIENCE } from './impactVoice.js';
+import { impactText, gradeOf, bandOf, letterOf, bandWord, shiftWord, FOUNDATIONS as IV_FOUNDATIONS, AUDIENCE_WORDS as IV_AUDIENCE } from './impactVoice.js';
 
 export const DRAFT_PAGES = 9;
 const INK = '#0E161D', LIME = '#DDE22F', SLATE = '#475B64', SAND = '#EFEDE9', HAIR = '#D7D8DA', POS = '#2F6B55', AMBER = '#9A6A12';
@@ -601,20 +601,22 @@ ${(audit?.copy || []).length ? `<div class="sec"><span class="sec-t">How it coul
 <div class="g2">${audit.copy.slice(0, 2).map(c => `<div class="rw"><span class="lbl" style="color:${SLATE}">${esc(COPY_KIND_WORDS[c.kind] || 'Rewrite')}</span>${c.original ? `<p class="rw-o"><b>Today:</b> ${esc(clip(c.original, 170))}</p>` : ''}${ed('p', clip(c.proposed, 220), 'class="rw-p"')}${c.why ? `<p class="rw-w">${esc(clip(clientVoice(c.why), 160))}</p>` : ''}</div>`).join('')}</div>` : ''}
 ${(audit?.gaps || []).length ? `<div style="background:${SAND};padding:14px 18px;display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${SLATE}">What your website does not yet say</span>${audit.gaps.slice(0, 3).map(g => `<p style="font-size:11.5px;line-height:1.42">${esc(clip(clientVoice(g), 170))}</p>`).join('')}</div>` : ''}`);
 
-  const ivAdj = input.scores?.impactVoice?.adjustments || null;
+  const ivShifts = input.scores?.impactVoice?.foundationShifts || null;
+  const ivGrade = iv ? (iv.grade ?? gradeOf(iv.index)) : null;
+  const ivBand = iv ? (iv.band ?? bandOf(iv.index)) : null;
+  const ivTone = (b) => ({ great: 'on', good: 'on', issue: 'low', fail: 'low' }[b] || '');
   const ivPage = !iv ? '' : page(num.iv, 'Your impact voice', `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Your impact voice</span>
 <h1 class="h1">How your impact story is heard.</h1>
 ${ed('p', draft.ivLede || clip(clientVoice(iv.summary), 340), 'class="lede"')}</div>
 <div class="tx-sky" style="background-color:${INK};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:center">
-<div style="display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${LIME}">Impact Voice Index</span><span style="font-size:60px;font-weight:600;line-height:1;letter-spacing:-0.03em">${iv.index ?? '-'}<span style="font-size:16px;font-weight:400;color:rgba(255,255,255,0.7)"> /100</span></span><span style="font-size:13px;font-weight:600">${esc(ivLevel(iv.level))}</span></div>
-<div style="display:flex;flex-direction:column;gap:8px">${iv.verdict ? `<p style="font-size:20px;font-weight:600;line-height:1.2">${esc(iv.verdict.label)}</p><p style="font-size:13px;line-height:1.45;color:rgba(255,255,255,0.85)">${esc(iv.verdict.meaning)}</p>` : ''}${iv.goingQuiet ? `<p style="font-size:11.5px;color:${LIME};font-weight:600">Going quiet: impact mentions are falling while the progress behind them is real.</p>` : ''}<p style="font-size:10.5px;line-height:1.45;color:rgba(255,255,255,0.7)">How well real sustainability and impact progress becomes a story people hear and believe: eight tests from Antenna's Impact Leaders thesis.</p></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${LIME}">Impact Voice Index</span><span style="font-size:68px;font-weight:600;line-height:1;letter-spacing:-0.03em">${esc(ivGrade || '-')}</span><span style="font-size:13px;font-weight:600">${esc(bandWord(ivBand, { client: true }))}</span></div>
+<div style="display:flex;flex-direction:column;gap:8px">${iv.verdict ? `<p style="font-size:20px;font-weight:600;line-height:1.2">${esc(iv.verdict.label)}</p><p style="font-size:13px;line-height:1.45;color:rgba(255,255,255,0.85)">${esc(iv.verdict.meaning)}</p>` : ''}${iv.goingQuiet ? `<p style="font-size:11.5px;color:${LIME};font-weight:600">Going quiet: impact mentions are falling while the progress behind them is real.</p>` : ''}<p style="font-size:10.5px;line-height:1.45;color:rgba(255,255,255,0.7)">How well real sustainability and impact progress becomes a story people hear and believe: eight tests from Antenna's Impact Leaders thesis. A is great, B good, C satisfactory, D an issue, E needs urgent attention.</p></div>
 </div>
-<div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Relevance, Authenticity and Reputation 30 points each, Trust 10</span></div>
-<div class="g4">${iv.foundations.map(f => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc(f.name)}</span><span class="lens-n">${f.score ?? '-'}</span></div><span class="att-b"><span style="width:${f.score || 0}%"></span></span><span class="lens-d">${esc(f.line)}</span></div>`).join('')}</div>
-<div class="sec"><span class="sec-t">The eight tests</span><span class="sec-m">Out of 100 · Buried, Surfacing, Breaking through</span></div>
-<div class="ivt">${iv.tests.map(t => `<span class="ivt-n">${esc(t.name)}<i>${t.weight} points</i></span><span class="ivt-b"><span style="width:${t.score || 0}%"></span></span><b>${t.score ?? '-'}</b><span class="ivt-l">${t.score == null ? 'Not measured' : esc(ivLevel(t.level))}</span>`).join('')}</div>
-${ivAdj ? `<p style="font-size:10.5px;line-height:1.45;color:${SLATE}"><b style="color:${INK}">What it moved in your Compass score:</b> ${ATTRIBUTES.map(a => `${esc(a.name)} ${ivAdj[a.id] > 0 ? '+' : ''}${ivAdj[a.id] || 0}`).join(' · ')}. Each attribute moves by up to 5 points from the tests that inform it.</p>` : ''}`);
+${ivShifts ? `<div class="sec"><span class="sec-t">How your impact story moved your foundations</span><span class="sec-m">Points, against the same scores without it</span></div>
+<div class="g4">${ivShifts.map(f => `<div class="ivf ${f.delta > 0 ? 'up' : f.delta < 0 ? 'down' : ''}"><span class="lens-t">${esc(f.name)}</span><b>${esc(shiftWord(f.delta))}</b><span class="lens-d">${f.after != null ? `Now ${f.after}` : ''}</span></div>`).join('')}</div>` : ''}
+<div class="sec"><span class="sec-t">The eight tests</span><span class="sec-m">By the foundation each one moves</span></div>
+<div class="g2" style="gap:12px 28px">${IV_FOUNDATIONS.map(f => { const ts = iv.tests.filter(t => t.foundation === f.id); return ts.length ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${SLATE}">${esc(f.name)}</span>${ts.map(t => { const g = t.grade ?? letterOf(t.score); const b = t.band ?? bandOf(t.score); return `<div class="ivg"><span class="ivg-l ${ivTone(b)}">${esc(g || '-')}</span><span><b>${esc(t.name)}</b><i>${g ? esc(bandWord(b, { client: true })) : 'Not measured'}</i></span></div>`; }).join('')}</div>` : ''; }).join('')}</div>`);
 
   const ivF = iv?.framing?.counts || {};
   const ivEng = ['innovation', 'exploration', 'integrity'].reduce((t, k) => t + (ivF[k] || 0), 0);
@@ -762,6 +764,8 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .ivm{display:flex;gap:3px}.ivm>div{display:flex;flex-direction:column;gap:2px;padding:9px 10px;background:#ECEBE7;min-width:0}.ivm>div.on{background:${INK};color:#FFFFFF}.ivm b{font-size:18px}.ivm span{font-size:10.5px}.ivm i{font-size:9.5px;font-style:normal;color:${LIME};font-weight:600}
 .ivl{display:flex;flex-wrap:wrap;gap:4px}.ivl span{padding:4px 9px;font-size:10.5px;background:#ECEBE7;color:${SLATE}}.ivl span.on{background:${INK};color:#FFFFFF}
 .ivc{display:grid;grid-template-columns:58px 1fr;gap:8px;font-size:11px;line-height:1.4;border-top:1px solid ${HAIR};padding-top:5px}.ivc b{font-size:9px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${SLATE};padding-top:2px}.ivc b.on{color:${INK}}.ivc i{display:block;font-size:10px;color:${SLATE}}
+.ivf{display:flex;flex-direction:column;gap:4px;border-top:4px solid ${HAIR};padding-top:10px}.ivf b{font-size:30px;font-weight:600;letter-spacing:-0.02em}.ivf.up{border-top-color:${LIME}}.ivf.down{border-top-color:${INK}}
+.ivg{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;border-top:1px solid ${HAIR};padding-top:6px}.ivg-l{display:flex;align-items:center;justify-content:center;height:30px;font-size:15px;font-weight:700;background:#ECEBE7}.ivg-l.on{background:${LIME}}.ivg-l.low{background:${INK};color:#FFFFFF}.ivg span:last-child{display:flex;flex-direction:column;font-size:12px}.ivg i{font-style:normal;font-size:10.5px;color:${SLATE}}
 [contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
 .bar-top{position:sticky;top:0;z-index:5;background:${INK};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK};border:0;padding:8px 14px;cursor:pointer}
 @media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}

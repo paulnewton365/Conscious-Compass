@@ -2095,7 +2095,7 @@ function scoreImpact({ pageM, judged, news, archive, greenClaims, full }) {
   const penalty = sep === "other-host" ? 10 : sep === "pdf-only" ? 5 : 0;
   const rows = TESTS.map((t) => {
     const score = testScore(tests[t.id], t.id === "story" ? penalty : 0);
-    return { id: t.id, name: t.name, idea: t.idea, weight: t.weight, foundation: t.foundation, score, level: levelOf(score), measures: tests[t.id], ...t.id === "story" && penalty ? { penalty, separation: sep } : {} };
+    return { id: t.id, name: t.name, idea: t.idea, weight: t.weight, foundation: t.foundation, score, grade: letterOf(score), band: bandOf(score), measures: tests[t.id], ...t.id === "story" && penalty ? { penalty, separation: sep } : {} };
   });
   const wavg = (xs) => {
     const h = xs.filter((x) => x.score != null);
@@ -2104,13 +2104,14 @@ function scoreImpact({ pageM, judged, news, archive, greenClaims, full }) {
   };
   const foundations = FOUNDATIONS.map((f) => {
     const s5 = wavg(rows.filter((r) => r.foundation === f.id));
-    return { ...f, score: s5, level: levelOf(s5), points: TESTS.filter((t) => t.foundation === f.id).reduce((t, x) => t + x.weight, 0) };
+    return { ...f, score: s5, band: bandOf(s5), points: TESTS.filter((t) => t.foundation === f.id).reduce((t, x) => t + x.weight, 0) };
   });
   const index = wavg(rows);
   const verdict = judged ? progressVoiceVerdict(j.progress, j.voice) : null;
   return {
     index,
-    level: levelOf(index),
+    grade: gradeOf(index),
+    band: bandOf(index),
     tests: rows,
     foundations,
     verdict,
@@ -2142,12 +2143,25 @@ function applyImpactVoice(scores, impact, frameworkVersion = null) {
     const score = clamp(e.score + d, 0, 100);
     out[a.id] = { ...e, impactVoiceApplied: score - e.score, score };
   });
-  out.impactVoice = { index: impact.index, level: impact.level, adjustments: adj, version: IMPACT_VERSION };
+  out.impactVoice = { index: impact.index, grade: impact.grade ?? gradeOf(impact.index), adjustments: adj, version: IMPACT_VERSION, foundationShifts: foundationShifts(out, frameworkVersion) };
   return out;
+}
+function foundationShifts(scores, frameworkVersion = null) {
+  if (!scores || !ATTRIBUTES.every((a2) => Number.isFinite(scores[a2.id]?.score))) return null;
+  const before = { ...scores };
+  ATTRIBUTES.forEach((a2) => {
+    before[a2.id] = { ...scores[a2.id], score: scores[a2.id].score - (scores[a2.id].impactVoiceApplied || 0) };
+  });
+  const lens = (sc) => {
+    const l = computeTrustLenses(sc, sc.trustFindings || [], { frameworkVersion });
+    return l ? { ...Object.fromEntries(l.rows.map((r) => [r.id, r.score ?? null])), authenticity: l.foundation?.score ?? null } : {};
+  };
+  const a = lens(scores), b = lens(before);
+  return FOUNDATIONS.map((f) => ({ id: f.id, name: f.name, before: b[f.id] ?? null, after: a[f.id] ?? null, delta: a[f.id] != null && b[f.id] != null ? a[f.id] - b[f.id] : null }));
 }
 function impactPromptBlock(iv) {
   if (!iv?.tests) return "";
-  return `IMPACT VOICE INDEX (${IMPACT_VERSION}): ${iv.index ?? "-"}/100, ${levelWord(iv.level)}.${iv.verdict ? ` Verdict: ${iv.verdict.label}, ${iv.verdict.meaning}` : ""}${iv.goingQuiet ? " The brand is going quiet: impact mentions are falling while progress is real." : ""}
+  return `IMPACT VOICE INDEX (${IMPACT_VERSION}): grade ${iv.grade ?? "-"} (${iv.index ?? "-"}/100, ${bandWord(iv.band)}).${iv.verdict ? ` Verdict: ${iv.verdict.label}, ${iv.verdict.meaning}` : ""}${iv.goingQuiet ? " The brand is going quiet: impact mentions are falling while progress is real." : ""}
 How well the brand turns real sustainability and impact progress into a story people hear and believe. Each test, with the attributes it informs:
 ${iv.tests.map((t) => `- ${testLine(t)} -> ${Object.entries(ATTRIBUTE_TESTS).filter(([, ids]) => ids.includes(t.id)).map(([a]) => a).join(", ")}`).join("\n")}
 ${iv.summary ? `Summary: ${iv.summary}` : ""}
@@ -2155,7 +2169,7 @@ Use this as evidence for the attributes named. Code adds a capped adjustment fro
 }
 function impactText(iv) {
   if (!iv?.tests) return "";
-  return `Impact Voice Index ${iv.index ?? "-"}/100 (${levelWord(iv.level)})${iv.verdict ? `, ${iv.verdict.label}` : ""}. ${iv.tests.map((t) => `${t.name} ${t.score ?? "-"}`).join(", ")}. ${iv.summary || ""} Gaps: ${(iv.gaps || []).join(" ")}`.trim();
+  return `Impact Voice Index grade ${iv.grade ?? "-"} (${bandWord(iv.band, { client: true })})${iv.verdict ? `, ${iv.verdict.label}` : ""}. ${iv.tests.map((t) => `${t.name} ${t.grade ?? "-"}`).join(", ")}. ${iv.summary || ""} Gaps: ${(iv.gaps || []).join(" ")}`.trim();
 }
 function buildImpactVoice({ gathered, judged, full = false, model = null }) {
   const score = scoreImpact({ pageM: gathered.pageM, judged, news: gathered.news, archive: gathered.archive, greenClaims: gathered.greenClaims, full });
@@ -2191,18 +2205,18 @@ function buildImpactVoice({ gathered, judged, full = false, model = null }) {
     ranAt: (/* @__PURE__ */ new Date()).toISOString()
   };
 }
-function clientImpactVoice(iv) {
+function clientImpactVoice(iv, { shifts = null } = {}) {
   if (!iv?.tests) return null;
   return JSON.parse(JSON.stringify({
     version: iv.version,
-    index: iv.index,
-    level: iv.level,
+    grade: iv.grade ?? gradeOf(iv.index),
+    band: iv.band ?? bandOf(iv.index),
     verdict: iv.verdict,
     progress: iv.progress,
     voice: iv.voice,
     goingQuiet: iv.goingQuiet,
-    foundations: iv.foundations,
-    tests: iv.tests.map((t) => ({ id: t.id, name: t.name, weight: t.weight, foundation: t.foundation, score: t.score, level: t.level, measures: t.measures })),
+    foundationShifts: shifts || null,
+    tests: iv.tests.map((t) => ({ id: t.id, name: t.name, weight: t.weight, foundation: t.foundation, grade: t.grade ?? letterOf(t.score), band: t.band ?? bandOf(t.score), measures: t.measures })),
     trend: iv.trend,
     framing: iv.framing,
     quotes: iv.quotes,
@@ -2222,7 +2236,7 @@ function clientImpactVoice(iv) {
     impactStory: iv.impactStory
   }));
 }
-var IMPACT_VERSION, IMPACT_FROM, IMPACT_NAME, MAX_ADJUSTMENT, FOUNDATIONS, TESTS, ATTRIBUTE_TESTS, LEVELS, levelOf, levelWord, IMPACT_RE, BRAKE_RE, ENGINE_RE, JARGON, COMMERCIAL_AREAS, clamp, r1, words2, syllables, hasProof, isImpactNews, FRAMES, ENGINE_FRAMES, str4, obj4, arr, en, IMPACT_SCHEMA, clipT, normQ, quoted, isUrl, m, yn, lin, testScore, versionAtLeastLocal, testLine, AUDIENCE_WORDS;
+var IMPACT_VERSION, IMPACT_FROM, IMPACT_NAME, MAX_ADJUSTMENT, FOUNDATIONS, TESTS, ATTRIBUTE_TESTS, BANDS, STEPS, gradeOf, bandOf, letterOf, bandWord, IMPACT_RE, BRAKE_RE, ENGINE_RE, JARGON, COMMERCIAL_AREAS, clamp, r1, words2, syllables, hasProof, isImpactNews, FRAMES, ENGINE_FRAMES, str4, obj4, arr, en, IMPACT_SCHEMA, clipT, normQ, quoted, isUrl, m, yn, lin, testScore, versionAtLeastLocal, shiftWord, testLine, AUDIENCE_WORDS;
 var init_impactVoice = __esm({
   "src/lib/impactVoice.js"() {
     init_rubric();
@@ -2258,13 +2272,21 @@ var init_impactVoice = __esm({
       VISIONARY: ["engine"],
       INTENTIONAL: ["growth", "visible"]
     };
-    LEVELS = [
-      { id: "buried", label: "Buried", max: 39 },
-      { id: "surfacing", label: "Surfacing", max: 69 },
-      { id: "breaking", label: "Breaking through", max: 100 }
+    BANDS = [
+      { id: "great", min: 80, letter: "A", word: "Great" },
+      { id: "good", min: 65, letter: "B", word: "Good" },
+      { id: "satisfactory", min: 50, letter: "C", word: "Satisfactory" },
+      { id: "issue", min: 35, letter: "D", word: "An issue" },
+      { id: "fail", min: 0, letter: "E", word: "Fail", client: "Needs urgent attention" }
     ];
-    levelOf = (n3) => n3 == null ? null : LEVELS.find((l) => n3 <= l.max)?.id || "breaking";
-    levelWord = (id) => LEVELS.find((l) => l.id === id)?.label || "Not rated";
+    STEPS = [[90, "A+"], [85, "A"], [80, "A-"], [75, "B+"], [70, "B"], [65, "B-"], [60, "C+"], [55, "C"], [50, "C-"], [45, "D+"], [40, "D"], [35, "D-"], [0, "E"]];
+    gradeOf = (n3) => n3 == null ? null : STEPS.find(([min2]) => n3 >= min2)[1];
+    bandOf = (n3) => n3 == null ? null : BANDS.find((b) => n3 >= b.min).id;
+    letterOf = (n3) => n3 == null ? null : BANDS.find((b) => n3 >= b.min).letter;
+    bandWord = (id, { client = false } = {}) => {
+      const b = BANDS.find((x) => x.id === id);
+      return b ? client && b.client || b.word : "Not measured";
+    };
     IMPACT_RE = /\b(sustainab\w*|climate|carbon|emission\w*|net[- ]zero|decarboni[sz]\w*|renewable\w*|clean energy|environment\w*|esg|social impact|positive impact|impact report|biodiversity|circular\w*|recycl\w*|waste|water stewardship|nature[- ]positive|planet|greenhouse|ghg|scope [123]|diversity|inclusion|equity|communit(y|ies)|purpose[- ]driven|responsib(le|ility) sourc\w*|fair trade|living wage|electrif\w*|efficien(t|cy) energy|energy efficien\w*)\b/i;
     BRAKE_RE = /\b(compl(y|ies|iance|iant)|regulat\w*|obligat\w*|requirement\w*|mandat\w*|disclos\w*|mitigat\w*|burden\w*|sacrific\w*|trade-?offs?|compromis\w*|complex\w*|challeng\w*|constrain\w*|pressure\w*|risk\w*|duty|must)\b/i;
     ENGINE_RE = /\b(innovat\w*|breakthrough\w*|pioneer\w*|advantage\w*|growth|opportunit\w*|better|faster|cheaper|perform\w*|explor\w*|discover\w*|invent\w*|build\w*|creat\w*|integrity|honest\w*|transparen\w*|proof|proven|verified|lead\w*|future)\b/i;
@@ -2331,7 +2353,8 @@ var init_impactVoice = __esm({
       }
       return true;
     };
-    testLine = (t) => `${t.name} (${t.weight} points): ${t.score == null ? "not measured" : `${t.score}/100, ${levelWord(t.level)}`}. ${t.measures.filter((x) => !x.na).map((x) => `${x.label}${x.value ? ` ${x.value}` : ""}`).join("; ")}`;
+    shiftWord = (d) => d == null ? "-" : d > 0 ? `+${d}` : d < 0 ? `\u2212${Math.abs(d)}` : "0";
+    testLine = (t) => `${t.name} (${t.weight} points): ${t.score == null ? "not measured" : `grade ${t.grade} (${t.score}/100, ${bandWord(t.band)})`}. ${t.measures.filter((x) => !x.na).map((x) => `${x.label}${x.value ? ` ${x.value}` : ""}`).join("; ")}`;
     AUDIENCE_WORDS = { advocates: "Advocates", middle: "The persuadable middle", skeptics: "Skeptics", insiders: "Investors and regulators", none: "No clear audience" };
   }
 });
@@ -38729,7 +38752,7 @@ function makeTeaserClientPayload(record) {
       return Object.keys(o).length ? o : null;
     })(),
     // The Impact Voice Index (v5.11.0), whitelisted in its own module.
-    impactVoice: record.evidence?.sources?.impactVoice?.status === "ok" ? clientImpactVoice(record.evidence.sources.impactVoice.result) : null,
+    impactVoice: record.evidence?.sources?.impactVoice?.status === "ok" ? clientImpactVoice(record.evidence.sources.impactVoice.result, { shifts: r.scores?.impactVoice?.foundationShifts || null }) : null,
     // Channels beyond the main four (v4.28.0), whitelisted in its own module.
     channels: record.evidence?.sources?.channels?.status === "ok" ? clientChannels({ scan: record.evidence.sources.channels.scan }) : null,
     frameworkVersion: r.frameworkVersion
@@ -101713,20 +101736,29 @@ ${recsSorted.length ? `<div class="sec"><span class="sec-t">What we recommend</s
 ${(audit?.copy || []).length ? `<div class="sec"><span class="sec-t">How it could read</span><span class="sec-m">Illustrative rewrites</span></div>
 <div class="g2">${audit.copy.slice(0, 2).map((c) => `<div class="rw"><span class="lbl" style="color:${SLATE}">${esc2(COPY_KIND_WORDS[c.kind] || "Rewrite")}</span>${c.original ? `<p class="rw-o"><b>Today:</b> ${esc2(clip6(c.original, 170))}</p>` : ""}${ed("p", clip6(c.proposed, 220), 'class="rw-p"')}${c.why ? `<p class="rw-w">${esc2(clip6(clientVoice(c.why), 160))}</p>` : ""}</div>`).join("")}</div>` : ""}
 ${(audit?.gaps || []).length ? `<div style="background:${SAND2};padding:14px 18px;display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${SLATE}">What your website does not yet say</span>${audit.gaps.slice(0, 3).map((g) => `<p style="font-size:11.5px;line-height:1.42">${esc2(clip6(clientVoice(g), 170))}</p>`).join("")}</div>` : ""}`);
-  const ivAdj = input.scores?.impactVoice?.adjustments || null;
+  const ivShifts = input.scores?.impactVoice?.foundationShifts || null;
+  const ivGrade = iv ? iv.grade ?? gradeOf(iv.index) : null;
+  const ivBand = iv ? iv.band ?? bandOf(iv.index) : null;
+  const ivTone = (b) => ({ great: "on", good: "on", issue: "low", fail: "low" })[b] || "";
   const ivPage = !iv ? "" : page(num7.iv, "Your impact voice", `
 <div class="ph"><span class="lbl" style="color:${SLATE}">Your impact voice</span>
 <h1 class="h1">How your impact story is heard.</h1>
 ${ed("p", draft.ivLede || clip6(clientVoice(iv.summary), 340), 'class="lede"')}</div>
 <div class="tx-sky" style="background-color:${INK2};color:#FFFFFF;padding:20px 24px;display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:center">
-<div style="display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${LIME}">Impact Voice Index</span><span style="font-size:60px;font-weight:600;line-height:1;letter-spacing:-0.03em">${iv.index ?? "-"}<span style="font-size:16px;font-weight:400;color:rgba(255,255,255,0.7)"> /100</span></span><span style="font-size:13px;font-weight:600">${esc2(levelWord(iv.level))}</span></div>
-<div style="display:flex;flex-direction:column;gap:8px">${iv.verdict ? `<p style="font-size:20px;font-weight:600;line-height:1.2">${esc2(iv.verdict.label)}</p><p style="font-size:13px;line-height:1.45;color:rgba(255,255,255,0.85)">${esc2(iv.verdict.meaning)}</p>` : ""}${iv.goingQuiet ? `<p style="font-size:11.5px;color:${LIME};font-weight:600">Going quiet: impact mentions are falling while the progress behind them is real.</p>` : ""}<p style="font-size:10.5px;line-height:1.45;color:rgba(255,255,255,0.7)">How well real sustainability and impact progress becomes a story people hear and believe: eight tests from Antenna's Impact Leaders thesis.</p></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:${LIME}">Impact Voice Index</span><span style="font-size:68px;font-weight:600;line-height:1;letter-spacing:-0.03em">${esc2(ivGrade || "-")}</span><span style="font-size:13px;font-weight:600">${esc2(bandWord(ivBand, { client: true }))}</span></div>
+<div style="display:flex;flex-direction:column;gap:8px">${iv.verdict ? `<p style="font-size:20px;font-weight:600;line-height:1.2">${esc2(iv.verdict.label)}</p><p style="font-size:13px;line-height:1.45;color:rgba(255,255,255,0.85)">${esc2(iv.verdict.meaning)}</p>` : ""}${iv.goingQuiet ? `<p style="font-size:11.5px;color:${LIME};font-weight:600">Going quiet: impact mentions are falling while the progress behind them is real.</p>` : ""}<p style="font-size:10.5px;line-height:1.45;color:rgba(255,255,255,0.7)">How well real sustainability and impact progress becomes a story people hear and believe: eight tests from Antenna's Impact Leaders thesis. A is great, B good, C satisfactory, D an issue, E needs urgent attention.</p></div>
 </div>
-<div class="sec"><span class="sec-t">The four foundations</span><span class="sec-m">Relevance, Authenticity and Reputation 30 points each, Trust 10</span></div>
-<div class="g4">${iv.foundations.map((f) => `<div class="lens"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lens-t">${esc2(f.name)}</span><span class="lens-n">${f.score ?? "-"}</span></div><span class="att-b"><span style="width:${f.score || 0}%"></span></span><span class="lens-d">${esc2(f.line)}</span></div>`).join("")}</div>
-<div class="sec"><span class="sec-t">The eight tests</span><span class="sec-m">Out of 100 \xB7 Buried, Surfacing, Breaking through</span></div>
-<div class="ivt">${iv.tests.map((t) => `<span class="ivt-n">${esc2(t.name)}<i>${t.weight} points</i></span><span class="ivt-b"><span style="width:${t.score || 0}%"></span></span><b>${t.score ?? "-"}</b><span class="ivt-l">${t.score == null ? "Not measured" : esc2(levelWord(t.level))}</span>`).join("")}</div>
-${ivAdj ? `<p style="font-size:10.5px;line-height:1.45;color:${SLATE}"><b style="color:${INK2}">What it moved in your Compass score:</b> ${ATTRIBUTES.map((a) => `${esc2(a.name)} ${ivAdj[a.id] > 0 ? "+" : ""}${ivAdj[a.id] || 0}`).join(" \xB7 ")}. Each attribute moves by up to 5 points from the tests that inform it.</p>` : ""}`);
+${ivShifts ? `<div class="sec"><span class="sec-t">How your impact story moved your foundations</span><span class="sec-m">Points, against the same scores without it</span></div>
+<div class="g4">${ivShifts.map((f) => `<div class="ivf ${f.delta > 0 ? "up" : f.delta < 0 ? "down" : ""}"><span class="lens-t">${esc2(f.name)}</span><b>${esc2(shiftWord(f.delta))}</b><span class="lens-d">${f.after != null ? `Now ${f.after}` : ""}</span></div>`).join("")}</div>` : ""}
+<div class="sec"><span class="sec-t">The eight tests</span><span class="sec-m">By the foundation each one moves</span></div>
+<div class="g2" style="gap:12px 28px">${FOUNDATIONS.map((f) => {
+    const ts = iv.tests.filter((t) => t.foundation === f.id);
+    return ts.length ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:${SLATE}">${esc2(f.name)}</span>${ts.map((t) => {
+      const g = t.grade ?? letterOf(t.score);
+      const b = t.band ?? bandOf(t.score);
+      return `<div class="ivg"><span class="ivg-l ${ivTone(b)}">${esc2(g || "-")}</span><span><b>${esc2(t.name)}</b><i>${g ? esc2(bandWord(b, { client: true })) : "Not measured"}</i></span></div>`;
+    }).join("")}</div>` : "";
+  }).join("")}</div>`);
   const ivF = iv?.framing?.counts || {};
   const ivEng = ["innovation", "exploration", "integrity"].reduce((t, k) => t + (ivF[k] || 0), 0);
   const ivBrake = ["obligation", "complexity", "compromise"].reduce((t, k) => t + (ivF[k] || 0), 0);
@@ -101870,6 +101902,8 @@ html,body{margin:0;background:#D9D7D2;font-family:'Inter',sans-serif;color:${INK
 .ivm{display:flex;gap:3px}.ivm>div{display:flex;flex-direction:column;gap:2px;padding:9px 10px;background:#ECEBE7;min-width:0}.ivm>div.on{background:${INK2};color:#FFFFFF}.ivm b{font-size:18px}.ivm span{font-size:10.5px}.ivm i{font-size:9.5px;font-style:normal;color:${LIME};font-weight:600}
 .ivl{display:flex;flex-wrap:wrap;gap:4px}.ivl span{padding:4px 9px;font-size:10.5px;background:#ECEBE7;color:${SLATE}}.ivl span.on{background:${INK2};color:#FFFFFF}
 .ivc{display:grid;grid-template-columns:58px 1fr;gap:8px;font-size:11px;line-height:1.4;border-top:1px solid ${HAIR};padding-top:5px}.ivc b{font-size:9px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${SLATE};padding-top:2px}.ivc b.on{color:${INK2}}.ivc i{display:block;font-size:10px;color:${SLATE}}
+.ivf{display:flex;flex-direction:column;gap:4px;border-top:4px solid ${HAIR};padding-top:10px}.ivf b{font-size:30px;font-weight:600;letter-spacing:-0.02em}.ivf.up{border-top-color:${LIME}}.ivf.down{border-top-color:${INK2}}
+.ivg{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;border-top:1px solid ${HAIR};padding-top:6px}.ivg-l{display:flex;align-items:center;justify-content:center;height:30px;font-size:15px;font-weight:700;background:#ECEBE7}.ivg-l.on{background:${LIME}}.ivg-l.low{background:${INK2};color:#FFFFFF}.ivg span:last-child{display:flex;flex-direction:column;font-size:12px}.ivg i{font-style:normal;font-size:10.5px;color:${SLATE}}
 [contenteditable]:hover{outline:1px dashed rgba(71,91,100,0.5);outline-offset:2px}[contenteditable]:focus{outline:2px solid ${LIME};outline-offset:2px}
 .bar-top{position:sticky;top:0;z-index:5;background:${INK2};color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:13px}.bar-top button{font:inherit;font-weight:600;background:${LIME};color:${INK2};border:0;padding:8px 14px;cursor:pointer}
 @media print{html,body{background:#FFFFFF}.pg{margin:0;box-shadow:none}.bar-top{display:none}[contenteditable]{outline:none!important}}
@@ -101973,6 +102007,7 @@ function draftWaitingHtml(origin = "") {
 init_outsideIn();
 init_marketSignals();
 init_channels();
+init_impactVoice();
 var lensTone = (n3) => n3 > 0 ? "mid" : "good";
 var levelTone = (id) => id === "breaking" ? "good" : id === "surfacing" ? "mid" : id === "buried" ? "strong" : "plain";
 var sevTone = { high: "strong", medium: "mid", low: "good" };
@@ -102004,14 +102039,26 @@ function readSections(data, { xLine = null } = {}) {
   }
   const iv = data.impactVoice;
   if (iv?.tests) {
-    const lv = (id) => ({ breaking: "Breaking through", surfacing: "Surfacing", buried: "Buried" })[id] || "Not measured";
-    const items = [{ k: "subhead", kicker: "Impact Voice Index", figure: `${iv.index ?? "-"}`, suffix: "/100", lede: iv.summary || "How well the brand turns real sustainability and impact progress into a story people hear and believe." }];
+    const grade = iv.grade ?? gradeOf(iv.index);
+    const band = iv.band ?? bandOf(iv.index);
+    const tone = (b) => ({ great: "good", good: "good", satisfactory: "mid", issue: "strong", fail: "strong" })[b] || "plain";
+    const items = [{ k: "subhead", kicker: "Impact Voice Index", figure: grade || "-", suffix: bandWord(band, { client: true }), lede: iv.summary || "How well the brand turns real sustainability and impact progress into a story people hear and believe." }];
     if (iv.verdict) items.push({ k: "verdict", v: iv.verdict, progress: iv.progress, voice: iv.voice });
     if (iv.goingQuiet) items.push({ k: "para", text: "Going quiet: impact mentions are falling while the progress behind them is real.", style: "body" });
-    items.push({ k: "subhead", kicker: "The four foundations", lede: "Relevance, Authenticity and Reputation carry 30 points each, Trust 10." });
-    (iv.foundations || []).forEach((f) => items.push({ k: "bar", label: f.name, pct: f.score || 0, value: f.score == null ? "-" : String(f.score), strong: f.id === "trust" ? false : (f.score ?? 0) >= 70 }));
-    items.push({ k: "subhead", kicker: "The eight tests", lede: "Each out of 100, from measures taken across the site, its report, the news, the archive and the AI engines." });
-    (iv.tests || []).forEach((t) => items.push({ k: "row", mark: t.score == null ? "-" : String(t.score), tone: levelTone(t.level), title: `${t.name} (${t.weight} points)`, body: t.measures.filter((x) => !x.na).map((x) => `${x.label}${x.value ? `: ${x.value}` : ""}`).join(" \xB7 "), meta: lv(t.level) }));
+    if (iv.foundationShifts?.length) {
+      items.push({ k: "subhead", kicker: "How the impact story moved the four foundations", lede: "Each foundation worked out with and without the index, which moves each attribute by up to 5 points." });
+      items.push({ k: "figures", cells: iv.foundationShifts.map((f) => ({ n: shiftWord(f.delta), label: f.name, tone: f.delta > 0 ? "good" : f.delta < 0 ? "strong" : "plain" })) });
+    }
+    FOUNDATIONS.forEach((f) => {
+      const ts = (iv.tests || []).filter((t) => t.foundation === f.id);
+      if (!ts.length) return;
+      items.push({ k: "subhead", kicker: f.name });
+      ts.forEach((t) => {
+        const g = t.grade ?? letterOf(t.score);
+        const b = t.band ?? bandOf(t.score);
+        items.push({ k: "row", mark: g || "-", tone: tone(b), title: t.name, body: t.measures.filter((x) => !x.na).map((x) => `${x.label}${x.value ? `: ${x.value}` : ""}`).join(" \xB7 "), meta: g ? bandWord(b, { client: true }) : "Not measured" });
+      });
+    });
     if (iv.quotes?.brake?.length || iv.quotes?.engine?.length) {
       items.push({ k: "subhead", kicker: "Engine, not brake", lede: iv.framing?.engineShare != null ? `${iv.framing.engineShare}% of impact statements are framed as innovation, exploration or integrity.` : "" });
       (iv.quotes.engine || []).forEach((q) => items.push({ k: "para", text: `\u201C${q.text}\u201D`, style: "quote" }));
@@ -106799,7 +106846,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.11.0";
+var APP_VERSION = "5.11.1";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m2 = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -109753,20 +109800,20 @@ async function downloadCopyAuditDocx(audit, project) {
   (0, import_file_saver.saveAs)(blob, `${project.brandName.replace(/\s+/g, "_")}_Brand_and_Communications_Audit.docx`);
 }
 var CA_VERDICT = { strong: "is-pass", mixed: "is-warn", weak: "is-fail", yes: "is-pass", partly: "is-warn", no: "is-fail" };
-var IV_TONE = { breaking: "is-good", surfacing: "is-mid", buried: "is-strong" };
-function ImpactVoicePanel({ v, compact = false, adjustments = null }) {
+var IV_TONE = { great: "is-good", good: "is-good", satisfactory: "is-mid", issue: "is-strong", fail: "is-strong" };
+function ImpactVoicePanel({ v, compact = false, adjustments = null, shifts = null, client = false }) {
   if (!v?.tests) return null;
   const fr = v.framing || {};
   const brake = ["obligation", "complexity", "compromise"].reduce((t, k) => t + (fr.counts?.[k] || 0), 0);
   const eng = ["innovation", "exploration", "integrity"].reduce((t, k) => t + (fr.counts?.[k] || 0), 0);
+  const grade = v.grade ?? gradeOf(v.index);
+  const band = v.band ?? bandOf(v.index);
+  const moved = shifts || v.foundationShifts || null;
   return /* @__PURE__ */ jsxs("div", { className: "dc-oi dc-iv", "data-field": "impact-voice", children: [
     /* @__PURE__ */ jsxs("div", { className: "dc-oi-head", children: [
-      /* @__PURE__ */ jsxs("div", { className: "dc-oi-score", children: [
-        /* @__PURE__ */ jsx("strong", { children: v.index ?? "-" }),
-        /* @__PURE__ */ jsxs("span", { className: "dc-kicker", children: [
-          "Out of 100 \xB7 ",
-          levelWord(v.level)
-        ] })
+      /* @__PURE__ */ jsxs("div", { className: "dc-oi-score dc-iv-grade", children: [
+        /* @__PURE__ */ jsx("strong", { children: grade || "-" }),
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: bandWord(band, { client }) })
       ] }),
       /* @__PURE__ */ jsxs("div", { className: "dc-oi-lede", children: [
         v.verdict && /* @__PURE__ */ jsxs("p", { children: [
@@ -109781,36 +109828,38 @@ function ImpactVoicePanel({ v, compact = false, adjustments = null }) {
         v.goingQuiet && /* @__PURE__ */ jsx("p", { className: "dc-iv-flag", children: "Going quiet: impact mentions are falling while the progress behind them is real." })
       ] })
     ] }),
-    /* @__PURE__ */ jsx("div", { className: "dc-iv-found", children: v.foundations.map((f) => /* @__PURE__ */ jsxs("div", { children: [
-      /* @__PURE__ */ jsxs("span", { className: "dc-kicker", children: [
-        f.name,
-        " \xB7 ",
-        f.points,
-        " points"
-      ] }),
-      /* @__PURE__ */ jsx("b", { children: f.score ?? "-" }),
-      /* @__PURE__ */ jsx("span", { className: "dc-ca-t", children: /* @__PURE__ */ jsx("span", { style: { width: `${f.score || 0}%` } }) })
+    moved && /* @__PURE__ */ jsxs("div", { className: "dc-iv-moved", children: [
+      /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "How your impact story moved your foundations" }),
+      /* @__PURE__ */ jsx("div", { className: "dc-iv-found", children: moved.map((f) => /* @__PURE__ */ jsxs("div", { className: f.delta > 0 ? "is-up" : f.delta < 0 ? "is-down" : "", children: [
+        /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: f.name }),
+        /* @__PURE__ */ jsx("b", { children: shiftWord(f.delta) })
+      ] }, f.id)) })
+    ] }),
+    /* @__PURE__ */ jsx("div", { className: "dc-iv-groups", children: FOUNDATIONS.map((f) => /* @__PURE__ */ jsxs("div", { className: "dc-iv-group", children: [
+      /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: f.name }),
+      /* @__PURE__ */ jsx("ul", { className: "dc-iv-tests", children: v.tests.filter((t) => t.foundation === f.id).map((t) => {
+        const g = t.grade ?? letterOf(t.score);
+        const b = t.band ?? bandOf(t.score);
+        return /* @__PURE__ */ jsxs("li", { children: [
+          /* @__PURE__ */ jsx("span", { className: `dc-iv-letter ${IV_TONE[b] || ""}`, children: g || "-" }),
+          /* @__PURE__ */ jsxs("span", { className: "dc-iv-tn", children: [
+            /* @__PURE__ */ jsx("b", { children: t.name }),
+            /* @__PURE__ */ jsx("span", { className: "dc-meta", children: g ? bandWord(b, { client }) : "Not measured" })
+          ] }),
+          !compact && /* @__PURE__ */ jsxs("span", { className: "dc-iv-ms", children: [
+            t.measures.map((x) => `${x.label}: ${x.na ? "not found" : x.value ?? `${Math.round(x.points / x.max * 100)}%`}`).join(" \xB7 "),
+            t.penalty ? ` \xB7 Impact kept apart from the brand (${t.separation === "other-host" ? "a separate site" : "a report only"})` : ""
+          ] })
+        ] }, t.id);
+      }) })
     ] }, f.id)) }),
-    /* @__PURE__ */ jsx("ul", { className: "dc-iv-tests", children: v.tests.map((t) => /* @__PURE__ */ jsxs("li", { children: [
-      /* @__PURE__ */ jsxs("span", { className: "dc-iv-tn", children: [
-        /* @__PURE__ */ jsx("b", { children: t.name }),
-        /* @__PURE__ */ jsxs("span", { className: "dc-meta", children: [
-          t.weight,
-          " points"
-        ] })
-      ] }),
-      /* @__PURE__ */ jsx("span", { className: "dc-ca-t", children: /* @__PURE__ */ jsx("span", { style: { width: `${t.score || 0}%` } }) }),
-      /* @__PURE__ */ jsx("b", { children: t.score ?? "-" }),
-      /* @__PURE__ */ jsx("span", { className: `dc-iv-lv ${IV_TONE[t.level] || ""}`, children: t.score == null ? "Not measured" : levelWord(t.level) }),
-      !compact && /* @__PURE__ */ jsxs("span", { className: "dc-iv-ms", children: [
-        t.measures.map((x) => `${x.label}: ${x.na ? "not found" : x.value ?? `${Math.round(x.points / x.max * 100)}%`}`).join(" \xB7 "),
-        t.penalty ? ` \xB7 Impact kept apart from the brand (${t.separation === "other-host" ? "a separate site" : "a report only"}), minus ${t.penalty}` : ""
-      ] })
-    ] }, t.id)) }),
-    adjustments && /* @__PURE__ */ jsxs("p", { className: "dc-meta dc-iv-adj", children: [
-      /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Moved in the Compass score" }),
+    adjustments && !client && /* @__PURE__ */ jsxs("p", { className: "dc-meta dc-iv-adj", children: [
+      /* @__PURE__ */ jsx("span", { className: "dc-kicker", children: "Attribute adjustments" }),
       " ",
-      ATTRIBUTES.map((a) => `${a.name} ${adjustments[a.id] > 0 ? "+" : ""}${adjustments[a.id] || 0}`).join(" \xB7 ")
+      ATTRIBUTES.map((a) => `${a.name} ${shiftWord(adjustments[a.id] || 0)}`).join(" \xB7 "),
+      ". Index ",
+      v.index ?? "-",
+      "/100."
     ] }),
     !compact && /* @__PURE__ */ jsxs(Fragment, { children: [
       brake + eng > 0 && /* @__PURE__ */ jsxs("div", { className: "dc-ca-sec", children: [
@@ -116105,7 +116154,7 @@ ${content.slice(0, 8e3)}`;
       const furtherSections = (() => {
         const oi = outsideInFrom(assessments);
         const outside2 = { ...clientOutsideIn(oi) || {}, ...clientMarketSignals(oi) || {} };
-        return readSections({ outsideIn: Object.keys(outside2).length ? outside2 : null, channels: channelsFrom(assessments), impactVoice: assessments.website?.impactVoice || null });
+        return readSections({ outsideIn: Object.keys(outside2).length ? outside2 : null, channels: channelsFrom(assessments), impactVoice: assessments.website?.impactVoice ? { ...assessments.website.impactVoice, foundationShifts: scores?.impactVoice?.foundationShifts || null } : null });
       })();
       const lensRows = (() => {
         try {
@@ -117033,7 +117082,7 @@ ${content.slice(0, 8e3)}`;
           onToggle: () => toggleSection("thesis")
         }
       ),
-      expandedSections.thesis && /* @__PURE__ */ jsx("div", { style: { marginTop: 32 }, children: assessments.website?.impactVoice?.tests ? /* @__PURE__ */ jsx(ImpactVoicePanel, { v: assessments.website.impactVoice, adjustments: scores.impactVoice?.adjustments || null }) : /* @__PURE__ */ jsx(
+      expandedSections.thesis && /* @__PURE__ */ jsx("div", { style: { marginTop: 32 }, children: assessments.website?.impactVoice?.tests ? /* @__PURE__ */ jsx(ImpactVoicePanel, { v: assessments.website.impactVoice, adjustments: scores.impactVoice?.adjustments || null, shifts: scores.impactVoice?.foundationShifts || null }) : /* @__PURE__ */ jsx(
         ThesisPanel,
         {
           thesis: scores.sustainabilityNarrative,
@@ -120397,7 +120446,7 @@ var channelsFrom = (a = {}) => {
 function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null, channels = null, copyAudit = null, impactVoice = null }) {
   return {
     // The Impact Voice Index (v5.11.0), whitelisted in its own module.
-    impactVoice: impactVoice ? clientImpactVoice(impactVoice) : null,
+    impactVoice: impactVoice ? clientImpactVoice(impactVoice, { shifts: scores?.impactVoice?.foundationShifts || null }) : null,
     // The website copy audit (v5.9.0).
     copyAudit: copyAudit ? clientCopyAudit(copyAudit) : null,
     // Channels beyond the main four (v4.28.0), already whitelisted by clientChannels.
@@ -120776,7 +120825,7 @@ function ClientReportView({ payload }) {
       ] }),
       payload.impactVoice ? /* @__PURE__ */ jsxs("div", { className: "dc-reveal", "data-section": "thesis", children: [
         /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: IMPACT_NAME }),
-        /* @__PURE__ */ jsx("div", { style: { marginTop: 32, marginBottom: 8 }, children: /* @__PURE__ */ jsx(ImpactVoicePanel, { v: payload.impactVoice, adjustments: scores?.impactVoice?.adjustments || null }) })
+        /* @__PURE__ */ jsx("div", { style: { marginTop: 32, marginBottom: 8 }, children: /* @__PURE__ */ jsx(ImpactVoicePanel, { v: payload.impactVoice, client: true }) })
       ] }) : scores?.sustainabilityNarrative && /* @__PURE__ */ jsxs("div", { className: "dc-reveal", "data-section": "thesis", children: [
         /* @__PURE__ */ jsx(SectionHeading, { order: clientSections, label: "Sustainability narrative" }),
         /* @__PURE__ */ jsx("div", { style: { marginTop: 32, marginBottom: 8 }, children: /* @__PURE__ */ jsx(ThesisPanel, { thesis: scores.sustainabilityNarrative }) })
@@ -121119,7 +121168,7 @@ function SharedReportView({ report, onClose }) {
       })(),
       (report?.assessments || report?.project?.assessments)?.website?.impactVoice?.tests ? /* @__PURE__ */ jsxs(Fragment, { children: [
         /* @__PURE__ */ jsx("h3", { className: "text-xl font-semibold text-[#15171A] mt-8 mb-4", children: "IMPACT VOICE INDEX" }),
-        /* @__PURE__ */ jsx("div", { className: "mb-8", children: /* @__PURE__ */ jsx(ImpactVoicePanel, { v: (report.assessments || report.project.assessments).website.impactVoice, adjustments: scores?.impactVoice?.adjustments || null }) })
+        /* @__PURE__ */ jsx("div", { className: "mb-8", children: /* @__PURE__ */ jsx(ImpactVoicePanel, { v: (report.assessments || report.project.assessments).website.impactVoice, shifts: scores?.impactVoice?.foundationShifts || null, client: true }) })
       ] }) : scores?.sustainabilityNarrative && /* @__PURE__ */ jsxs(Fragment, { children: [
         /* @__PURE__ */ jsx("h3", { className: "text-xl font-semibold text-[#15171A] mt-8 mb-4", children: "SUSTAINABILITY NARRATIVE" }),
         /* @__PURE__ */ jsx("div", { className: "mb-8", children: /* @__PURE__ */ jsx(ThesisPanel, { thesis: scores.sustainabilityNarrative }) })
@@ -122614,7 +122663,7 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
     /* @__PURE__ */ jsx("section", { className: "dc-tz-sec", id: "trust-lens", children: /* @__PURE__ */ jsx(TrustLensPanel, { variant: "teaser", scores, findings: scores.trustFindings || [], overall: payload.overall, evidence: lensEvidence }) }),
     payload.impactVoice ? /* @__PURE__ */ jsxs("section", { className: "dc-tz-sec", "data-field": "impact-voice", children: [
       /* @__PURE__ */ jsx("h2", { className: "dc-h", children: IMPACT_NAME }),
-      /* @__PURE__ */ jsx(ImpactVoicePanel, { v: payload.impactVoice })
+      /* @__PURE__ */ jsx(ImpactVoicePanel, { v: payload.impactVoice, client: true })
     ] }) : payload.thesis && /* @__PURE__ */ jsxs("section", { className: "dc-tz-sec", "data-field": "thesis", children: [
       /* @__PURE__ */ jsx("h2", { className: "dc-h", children: THESIS_NAME }),
       /* @__PURE__ */ jsx(ThesisPanel, { thesis: payload.thesis })
@@ -123467,11 +123516,11 @@ function TeaserPage({ user, profile, apiKey, onConvert }) {
   list2.forEach((t) => (t.campaign_id && byCampaign.has(t.campaign_id) ? byCampaign.get(t.campaign_id) : unassigned).push(t));
   const groups = campaigns.filter((c) => filter === "all" || filter === c.id).map((c) => ({ campaign: c, teasers: byCampaign.get(c.id) }));
   const showUnassigned = unassigned.length > 0 && (filter === "all" || filter === "unassigned");
-  const bandOf = (score) => getMaturityStage(score);
+  const bandOf2 = (score) => getMaturityStage(score);
   const bandId = (stage) => String(stage?.name || "").toLowerCase().replace(/\s+/g, "-");
   const teaserRow = (t) => {
     const r = t.result;
-    const stage = r ? bandOf(r.overall) : null;
+    const stage = r ? bandOf2(r.overall) : null;
     const LENS_CODES = { trust: "TRS", reputation: "REP", relevance: "RLV", authenticity: "AUT" };
     const ls = r ? lensScoresFor(r) : {};
     const lenses = lensListFor().map(([id]) => [LENS_CODES[id], ls[id]]);

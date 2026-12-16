@@ -8,7 +8,7 @@ import { runAccuracy, teaserAccuracy, accuracyText, accuracyPromptBlock, KIND_WO
 import { auditPromptBlock, auditText, MAX_PAGES, COPY_KIND_WORDS, scoreWord, clientCopyAudit } from './lib/copyAudit.js';
 import { discoverSite, startCopyAudit, waitForCopyAudit } from './lib/copyAuditClient.js';
 import { runImpactVoice, gatherImpact, startImpactJob, waitForImpact } from './lib/impactVoiceClient.js';
-import { impactPromptBlock, impactText, applyImpactVoice, clientImpactVoice, levelWord as impactLevelWord, AUDIENCE_WORDS as IMPACT_AUDIENCE_WORDS, IMPACT_NAME, MAX_ADJUSTMENT } from './lib/impactVoice.js';
+import { impactPromptBlock, impactText, applyImpactVoice, clientImpactVoice, bandWord as impactBandWord, gradeOf as impactGradeOf, letterOf as impactLetterOf, bandOf as impactBandOf, shiftWord as impactShiftWord, FOUNDATIONS as IMPACT_FOUNDATIONS, AUDIENCE_WORDS as IMPACT_AUDIENCE_WORDS, IMPACT_NAME, MAX_ADJUSTMENT } from './lib/impactVoice.js';
 import { copyAuditDocument } from './lib/copyAuditDocx.js';
 import { draftPrompt, normalizeDraft, draftHtml, draftWaitingHtml } from './lib/reportDraft.js';
 import { readSections, readSectionItemsDocx } from './lib/readSections.js';
@@ -3249,39 +3249,48 @@ const CA_VERDICT = { strong: 'is-pass', mixed: 'is-warn', weak: 'is-fail', yes: 
 // The Impact Voice Index (v5.11.0): the index, its verdict, the four
 // foundations, the eight tests and the evidence. `adjustments` shows what it
 // moved in the attribute scores, when a report passes them.
-const IV_TONE = { breaking: 'is-good', surfacing: 'is-mid', buried: 'is-strong' };
-function ImpactVoicePanel({ v, compact = false, adjustments = null }) {
+const IV_TONE = { great: 'is-good', good: 'is-good', satisfactory: 'is-mid', issue: 'is-strong', fail: 'is-strong' };
+function ImpactVoicePanel({ v, compact = false, adjustments = null, shifts = null, client = false }) {
   if (!v?.tests) return null;
   const fr = v.framing || {};
   const brake = ['obligation', 'complexity', 'compromise'].reduce((t, k) => t + (fr.counts?.[k] || 0), 0);
   const eng = ['innovation', 'exploration', 'integrity'].reduce((t, k) => t + (fr.counts?.[k] || 0), 0);
+  const grade = v.grade ?? impactGradeOf(v.index);
+  const band = v.band ?? impactBandOf(v.index);
+  const moved = shifts || v.foundationShifts || null;
   return (
     <div className="dc-oi dc-iv" data-field="impact-voice">
       <div className="dc-oi-head">
-        <div className="dc-oi-score"><strong>{v.index ?? '-'}</strong><span className="dc-kicker">Out of 100 · {impactLevelWord(v.level)}</span></div>
+        <div className="dc-oi-score dc-iv-grade"><strong>{grade || '-'}</strong><span className="dc-kicker">{impactBandWord(band, { client })}</span></div>
         <div className="dc-oi-lede">
           {v.verdict && <p><b>{v.verdict.label}.</b> {v.verdict.meaning}</p>}
           {v.summary && <p>{v.summary}</p>}
           {v.goingQuiet && <p className="dc-iv-flag">Going quiet: impact mentions are falling while the progress behind them is real.</p>}
         </div>
       </div>
-      <div className="dc-iv-found">
-        {v.foundations.map(f => (
-          <div key={f.id}><span className="dc-kicker">{f.name} · {f.points} points</span><b>{f.score ?? '-'}</b><span className="dc-ca-t"><span style={{ width: `${f.score || 0}%` }} /></span></div>
+      {moved && <div className="dc-iv-moved"><span className="dc-kicker">How your impact story moved your foundations</span>
+        <div className="dc-iv-found">{moved.map(f => <div key={f.id} className={f.delta > 0 ? 'is-up' : f.delta < 0 ? 'is-down' : ''}><span className="dc-kicker">{f.name}</span><b>{impactShiftWord(f.delta)}</b></div>)}</div></div>}
+      <div className="dc-iv-groups">
+        {IMPACT_FOUNDATIONS.map(f => (
+          <div key={f.id} className="dc-iv-group">
+            <span className="dc-kicker">{f.name}</span>
+            <ul className="dc-iv-tests">
+              {v.tests.filter(t => t.foundation === f.id).map(t => {
+                const g = t.grade ?? impactLetterOf(t.score);
+                const b = t.band ?? impactBandOf(t.score);
+                return (
+                  <li key={t.id}>
+                    <span className={`dc-iv-letter ${IV_TONE[b] || ''}`}>{g || '-'}</span>
+                    <span className="dc-iv-tn"><b>{t.name}</b><span className="dc-meta">{g ? impactBandWord(b, { client }) : 'Not measured'}</span></span>
+                    {!compact && <span className="dc-iv-ms">{t.measures.map(x => `${x.label}: ${x.na ? 'not found' : x.value ?? `${Math.round(x.points / x.max * 100)}%`}`).join(' · ')}{t.penalty ? ` · Impact kept apart from the brand (${t.separation === 'other-host' ? 'a separate site' : 'a report only'})` : ''}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         ))}
       </div>
-      <ul className="dc-iv-tests">
-        {v.tests.map(t => (
-          <li key={t.id}>
-            <span className="dc-iv-tn"><b>{t.name}</b><span className="dc-meta">{t.weight} points</span></span>
-            <span className="dc-ca-t"><span style={{ width: `${t.score || 0}%` }} /></span>
-            <b>{t.score ?? '-'}</b>
-            <span className={`dc-iv-lv ${IV_TONE[t.level] || ''}`}>{t.score == null ? 'Not measured' : impactLevelWord(t.level)}</span>
-            {!compact && <span className="dc-iv-ms">{t.measures.map(x => `${x.label}: ${x.na ? 'not found' : x.value ?? `${Math.round(x.points / x.max * 100)}%`}`).join(' · ')}{t.penalty ? ` · Impact kept apart from the brand (${t.separation === 'other-host' ? 'a separate site' : 'a report only'}), minus ${t.penalty}` : ''}</span>}
-          </li>
-        ))}
-      </ul>
-      {adjustments && <p className="dc-meta dc-iv-adj"><span className="dc-kicker">Moved in the Compass score</span> {ATTRIBUTES.map(a => `${a.name} ${adjustments[a.id] > 0 ? '+' : ''}${adjustments[a.id] || 0}`).join(' · ')}</p>}
+      {adjustments && !client && <p className="dc-meta dc-iv-adj"><span className="dc-kicker">Attribute adjustments</span> {ATTRIBUTES.map(a => `${a.name} ${impactShiftWord(adjustments[a.id] || 0)}`).join(' · ')}. Index {v.index ?? '-'}/100.</p>}
       {!compact && (
         <>
           {brake + eng > 0 && <div className="dc-ca-sec"><span className="dc-kicker">Engine, not brake</span>
@@ -9132,7 +9141,7 @@ ${content.slice(0, 8000)}`;
       const furtherSections = (() => {
         const oi = outsideInFrom(assessments);
         const outside = { ...(clientOutsideIn(oi) || {}), ...(clientMarketSignals(oi) || {}) };
-        return readSections({ outsideIn: Object.keys(outside).length ? outside : null, channels: channelsFrom(assessments), impactVoice: assessments.website?.impactVoice || null });
+        return readSections({ outsideIn: Object.keys(outside).length ? outside : null, channels: channelsFrom(assessments), impactVoice: assessments.website?.impactVoice ? { ...assessments.website.impactVoice, foundationShifts: scores?.impactVoice?.foundationShifts || null } : null });
       })();
       const lensRows = (() => { try { return computeTrustLenses(scores); } catch { return null; } })();
       const pillars = lensRows ? [
@@ -10002,7 +10011,7 @@ ${content.slice(0, 8000)}`;
           <div style={{ marginTop: 32 }}>
             {/* The Impact Voice Index replaces the narrative read when it has run (v5.11.0). */}
             {assessments.website?.impactVoice?.tests
-              ? <ImpactVoicePanel v={assessments.website.impactVoice} adjustments={scores.impactVoice?.adjustments || null} />
+              ? <ImpactVoicePanel v={assessments.website.impactVoice} adjustments={scores.impactVoice?.adjustments || null} shifts={scores.impactVoice?.foundationShifts || null} />
               : <ThesisPanel thesis={scores.sustainabilityNarrative}
                   onRegenerate={() => { setScores(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
           </div>
@@ -13462,7 +13471,7 @@ const channelsFrom = (a = {}) => {
 function makeClientPayload({ project, scores, benchmark, assessorNote = null, assessedBy = null, engineScores = null, outsideIn = null, channels = null, copyAudit = null, impactVoice = null }) {
   return {
     // The Impact Voice Index (v5.11.0), whitelisted in its own module.
-    impactVoice: impactVoice ? clientImpactVoice(impactVoice) : null,
+    impactVoice: impactVoice ? clientImpactVoice(impactVoice, { shifts: scores?.impactVoice?.foundationShifts || null }) : null,
     // The website copy audit (v5.9.0).
     copyAudit: copyAudit ? clientCopyAudit(copyAudit) : null,
     // Channels beyond the main four (v4.28.0), already whitelisted by clientChannels.
@@ -13908,7 +13917,7 @@ function ClientReportView({ payload }) {
           <div className="dc-reveal" data-section="thesis">
             <SectionHeading order={clientSections} label={IMPACT_NAME} />
             <div style={{ marginTop: 32, marginBottom: 8 }}>
-              <ImpactVoicePanel v={payload.impactVoice} adjustments={scores?.impactVoice?.adjustments || null} />
+              <ImpactVoicePanel v={payload.impactVoice} client />
             </div>
           </div>
         ) : scores?.sustainabilityNarrative && (
@@ -14319,7 +14328,7 @@ function SharedReportView({ report, onClose }) {
         {(report?.assessments || report?.project?.assessments)?.website?.impactVoice?.tests ? (
           <>
             <h3 className="text-xl font-semibold text-[#15171A] mt-8 mb-4">IMPACT VOICE INDEX</h3>
-            <div className="mb-8"><ImpactVoicePanel v={(report.assessments || report.project.assessments).website.impactVoice} adjustments={scores?.impactVoice?.adjustments || null} /></div>
+            <div className="mb-8"><ImpactVoicePanel v={(report.assessments || report.project.assessments).website.impactVoice} shifts={scores?.impactVoice?.foundationShifts || null} client /></div>
           </>
         ) : scores?.sustainabilityNarrative && (
           <>
@@ -15755,7 +15764,7 @@ function TeaserClientView({ payload, heroImage = null, baseline = null }) {
       {payload.impactVoice ? (
         <section className="dc-tz-sec" data-field="impact-voice">
           <h2 className="dc-h">{IMPACT_NAME}</h2>
-          <ImpactVoicePanel v={payload.impactVoice} />
+          <ImpactVoicePanel v={payload.impactVoice} client />
         </section>
       ) : payload.thesis && (
         <section className="dc-tz-sec" data-field="thesis">

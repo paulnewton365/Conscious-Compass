@@ -15,6 +15,7 @@
 import { CV_SOURCES, STABILITY_WORDS, PROOF_STATUS_WORDS, CHALLENGE_WORDS, proofCounts } from './outsideIn.js';
 import { TREND_WORDS, FIT_WORDS, PURPOSE_PAID_WORDS } from './marketSignals.js';
 import { STATUS_WORDS as CHANNEL_STATUS_WORDS, PURPOSE_WORDS } from './channels.js';
+import { FOUNDATIONS, gradeOf, bandOf, letterOf, bandWord, shiftWord } from './impactVoice.js';
 
 const lensTone = (n) => (n > 0 ? 'mid' : 'good');
 const levelTone = (id) => (id === 'breaking' ? 'good' : id === 'surfacing' ? 'mid' : id === 'buried' ? 'strong' : 'plain');
@@ -53,14 +54,22 @@ export function readSections(data, { xLine = null } = {}) {
   // narrative when it has run.
   const iv = data.impactVoice;
   if (iv?.tests) {
-    const lv = (id) => ({ breaking: 'Breaking through', surfacing: 'Surfacing', buried: 'Buried' }[id] || 'Not measured');
-    const items = [{ k: 'subhead', kicker: 'Impact Voice Index', figure: `${iv.index ?? '-'}`, suffix: '/100', lede: iv.summary || 'How well the brand turns real sustainability and impact progress into a story people hear and believe.' }];
+    const grade = iv.grade ?? gradeOf(iv.index);
+    const band = iv.band ?? bandOf(iv.index);
+    const tone = (b) => ({ great: 'good', good: 'good', satisfactory: 'mid', issue: 'strong', fail: 'strong' }[b] || 'plain');
+    const items = [{ k: 'subhead', kicker: 'Impact Voice Index', figure: grade || '-', suffix: bandWord(band, { client: true }), lede: iv.summary || 'How well the brand turns real sustainability and impact progress into a story people hear and believe.' }];
     if (iv.verdict) items.push({ k: 'verdict', v: iv.verdict, progress: iv.progress, voice: iv.voice });
     if (iv.goingQuiet) items.push({ k: 'para', text: 'Going quiet: impact mentions are falling while the progress behind them is real.', style: 'body' });
-    items.push({ k: 'subhead', kicker: 'The four foundations', lede: 'Relevance, Authenticity and Reputation carry 30 points each, Trust 10.' });
-    (iv.foundations || []).forEach(f => items.push({ k: 'bar', label: f.name, pct: f.score || 0, value: f.score == null ? '-' : String(f.score), strong: f.id === 'trust' ? false : (f.score ?? 0) >= 70 }));
-    items.push({ k: 'subhead', kicker: 'The eight tests', lede: 'Each out of 100, from measures taken across the site, its report, the news, the archive and the AI engines.' });
-    (iv.tests || []).forEach(t => items.push({ k: 'row', mark: t.score == null ? '-' : String(t.score), tone: levelTone(t.level), title: `${t.name} (${t.weight} points)`, body: t.measures.filter(x => !x.na).map(x => `${x.label}${x.value ? `: ${x.value}` : ''}`).join(' · '), meta: lv(t.level) }));
+    if (iv.foundationShifts?.length) {
+      items.push({ k: 'subhead', kicker: 'How the impact story moved the four foundations', lede: 'Each foundation worked out with and without the index, which moves each attribute by up to 5 points.' });
+      items.push({ k: 'figures', cells: iv.foundationShifts.map(f => ({ n: shiftWord(f.delta), label: f.name, tone: f.delta > 0 ? 'good' : f.delta < 0 ? 'strong' : 'plain' })) });
+    }
+    FOUNDATIONS.forEach(f => {
+      const ts = (iv.tests || []).filter(t => t.foundation === f.id);
+      if (!ts.length) return;
+      items.push({ k: 'subhead', kicker: f.name });
+      ts.forEach(t => { const g = t.grade ?? letterOf(t.score); const b = t.band ?? bandOf(t.score); items.push({ k: 'row', mark: g || '-', tone: tone(b), title: t.name, body: t.measures.filter(x => !x.na).map(x => `${x.label}${x.value ? `: ${x.value}` : ''}`).join(' · '), meta: g ? bandWord(b, { client: true }) : 'Not measured' }); });
+    });
     if (iv.quotes?.brake?.length || iv.quotes?.engine?.length) {
       items.push({ k: 'subhead', kicker: 'Engine, not brake', lede: iv.framing?.engineShare != null ? `${iv.framing.engineShare}% of impact statements are framed as innovation, exploration or integrity.` : '' });
       (iv.quotes.engine || []).forEach(q => items.push({ k: 'para', text: `“${q.text}”`, style: 'quote' }));
