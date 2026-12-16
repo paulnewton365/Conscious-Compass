@@ -480,3 +480,46 @@ export function clientImpactVoice(iv, { shifts = null } = {}) {
 
 export const AUDIENCE_WORDS = { advocates: 'Advocates', middle: 'The persuadable middle', skeptics: 'Skeptics', insiders: 'Investors and regulators', none: 'No clear audience' };
 export const FRAME_WORDS = { obligation: 'Obligation', complexity: 'Complexity', compromise: 'Compromise', innovation: 'Innovation', exploration: 'Exploration', integrity: 'Integrity', neutral: 'Neutral' };
+
+// Refreshing a past assessment for the index (v5.12.0). The report keeps a
+// snapshot of the scores taken before the refresh, so the assessor sees what
+// moved: the whole scoring pass runs again, so a change can come from the
+// index, from the current framework or from ordinary run-to-run variation.
+const scored = (scores) => ATTRIBUTES.filter(a => typeof scores?.[a.id]?.score === 'number');
+
+export function needsImpactRefresh(scores) {
+  return !!scores && scored(scores).length > 0 && !scores.impactVoice;
+}
+
+export function scoreSnapshot(scores, at = new Date().toISOString()) {
+  const attrs = Object.fromEntries(scored(scores).map(a => [a.id, scores[a.id].score]));
+  const vals = Object.values(attrs);
+  return {
+    at,
+    frameworkVersion: scores?.frameworkVersion || null,
+    overall: vals.length ? Math.round(vals.reduce((t, v) => t + v, 0) / ATTRIBUTES.length) : null,
+    attributes: attrs,
+  };
+}
+
+export function impactRefreshDiff(scores) {
+  const before = scores?.impactRefresh?.before;
+  if (!before || !scores?.impactVoice) return null;
+  const after = scoreSnapshot(scores, null);
+  const attributes = ATTRIBUTES.map(a => {
+    const b = before.attributes?.[a.id] ?? null;
+    const n = after.attributes[a.id] ?? null;
+    return { id: a.id, name: a.name, before: b, after: n,
+      change: b != null && n != null ? n - b : null,
+      fromIndex: scores[a.id]?.impactVoiceApplied ?? 0 };
+  });
+  return {
+    at: scores.impactRefresh.at,
+    frameworkBefore: before.frameworkVersion,
+    frameworkAfter: scores.frameworkVersion || null,
+    overall: { before: before.overall, after: after.overall,
+      change: before.overall != null && after.overall != null ? after.overall - before.overall : null },
+    grade: scores.impactVoice.grade ?? gradeOf(scores.impactVoice.index),
+    attributes,
+  };
+}

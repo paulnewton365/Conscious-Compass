@@ -62,3 +62,23 @@ test('v5.11.0: the Impact Voice panel renders a full result and the client view'
   assert.ok(cl.includes('IV_SUMMARY') && !cl.includes('Attribute adjustments'), 'clients see no attribute adjustments');
   assert.equal(server.renderToStaticMarkup(React.createElement(App.ImpactVoicePanel, { v: null })), '');
 });
+
+test('v5.12.0: the refresh panel offers the refresh, then shows before and after', async () => {
+  const { ATTRIBUTES } = await import('../src/data/rubric.js');
+  const iv = await import('../src/lib/impactVoice.js');
+  const old = Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 50 }]));
+  const st = { busy: false, msg: '', error: null };
+  const offer = server.renderToStaticMarkup(React.createElement(App.ImpactRefreshPanel, { scores: old, state: st }));
+  assert.match(offer, /Refresh for Impact Voice/);
+  assert.match(offer, /data-field="iv-refresh-run"/);
+  const after = Object.fromEntries(ATTRIBUTES.map((a, i) => [a.id, { score: i === 0 ? 54 : 51, impactVoiceApplied: i === 0 ? 4 : 0 }]));
+  Object.assign(after, { frameworkVersion: '2.20', impactVoice: { index: 66 }, impactRefresh: { at: '2026-12-16T10:00:00Z', before: iv.scoreSnapshot(old) } });
+  const shown = server.renderToStaticMarkup(React.createElement(App.ImpactRefreshPanel, { scores: after, state: st }));
+  assert.match(shown, /data-field="iv-refresh-result"/);
+  assert.match(shown, /From the index/);
+  assert.match(shown, /\+4/);
+  assert.match(shown, /run-to-run variation/);
+  const done = Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 50 }]));
+  done.impactVoice = { index: 66 };
+  assert.equal(server.renderToStaticMarkup(React.createElement(App.ImpactRefreshPanel, { scores: done, state: st })), '');
+});

@@ -2236,7 +2236,49 @@ function clientImpactVoice(iv, { shifts = null } = {}) {
     impactStory: iv.impactStory
   }));
 }
-var IMPACT_VERSION, IMPACT_FROM, IMPACT_NAME, MAX_ADJUSTMENT, FOUNDATIONS, TESTS, ATTRIBUTE_TESTS, BANDS, STEPS, gradeOf, bandOf, letterOf, bandWord, IMPACT_RE, BRAKE_RE, ENGINE_RE, JARGON, COMMERCIAL_AREAS, clamp, r1, words2, syllables, hasProof, isImpactNews, FRAMES, ENGINE_FRAMES, str4, obj4, arr, en, IMPACT_SCHEMA, clipT, normQ, quoted, isUrl, m, yn, lin, testScore, versionAtLeastLocal, shiftWord, testLine, AUDIENCE_WORDS;
+function needsImpactRefresh(scores) {
+  return !!scores && scored(scores).length > 0 && !scores.impactVoice;
+}
+function scoreSnapshot(scores, at = (/* @__PURE__ */ new Date()).toISOString()) {
+  const attrs = Object.fromEntries(scored(scores).map((a) => [a.id, scores[a.id].score]));
+  const vals = Object.values(attrs);
+  return {
+    at,
+    frameworkVersion: scores?.frameworkVersion || null,
+    overall: vals.length ? Math.round(vals.reduce((t, v) => t + v, 0) / ATTRIBUTES.length) : null,
+    attributes: attrs
+  };
+}
+function impactRefreshDiff(scores) {
+  const before = scores?.impactRefresh?.before;
+  if (!before || !scores?.impactVoice) return null;
+  const after = scoreSnapshot(scores, null);
+  const attributes = ATTRIBUTES.map((a) => {
+    const b = before.attributes?.[a.id] ?? null;
+    const n3 = after.attributes[a.id] ?? null;
+    return {
+      id: a.id,
+      name: a.name,
+      before: b,
+      after: n3,
+      change: b != null && n3 != null ? n3 - b : null,
+      fromIndex: scores[a.id]?.impactVoiceApplied ?? 0
+    };
+  });
+  return {
+    at: scores.impactRefresh.at,
+    frameworkBefore: before.frameworkVersion,
+    frameworkAfter: scores.frameworkVersion || null,
+    overall: {
+      before: before.overall,
+      after: after.overall,
+      change: before.overall != null && after.overall != null ? after.overall - before.overall : null
+    },
+    grade: scores.impactVoice.grade ?? gradeOf(scores.impactVoice.index),
+    attributes
+  };
+}
+var IMPACT_VERSION, IMPACT_FROM, IMPACT_NAME, MAX_ADJUSTMENT, FOUNDATIONS, TESTS, ATTRIBUTE_TESTS, BANDS, STEPS, gradeOf, bandOf, letterOf, bandWord, IMPACT_RE, BRAKE_RE, ENGINE_RE, JARGON, COMMERCIAL_AREAS, clamp, r1, words2, syllables, hasProof, isImpactNews, FRAMES, ENGINE_FRAMES, str4, obj4, arr, en, IMPACT_SCHEMA, clipT, normQ, quoted, isUrl, m, yn, lin, testScore, versionAtLeastLocal, shiftWord, testLine, AUDIENCE_WORDS, scored;
 var init_impactVoice = __esm({
   "src/lib/impactVoice.js"() {
     init_rubric();
@@ -2356,6 +2398,7 @@ var init_impactVoice = __esm({
     shiftWord = (d) => d == null ? "-" : d > 0 ? `+${d}` : d < 0 ? `\u2212${Math.abs(d)}` : "0";
     testLine = (t) => `${t.name} (${t.weight} points): ${t.score == null ? "not measured" : `grade ${t.grade} (${t.score}/100, ${bandWord(t.band)})`}. ${t.measures.filter((x) => !x.na).map((x) => `${x.label}${x.value ? ` ${x.value}` : ""}`).join("; ")}`;
     AUDIENCE_WORDS = { advocates: "Advocates", middle: "The persuadable middle", skeptics: "Skeptics", insiders: "Investors and regulators", none: "No clear audience" };
+    scored = (scores) => ATTRIBUTES.filter((a) => typeof scores?.[a.id]?.score === "number");
   }
 });
 
@@ -27287,7 +27330,7 @@ function pickAboutLinks(links, homeUrl, { max: max2 = 3 } = {}) {
     return [];
   }
   const homeKey = home.pathname.replace(/\/$/, "");
-  const scored = [];
+  const scored2 = [];
   (links || []).forEach((l) => {
     let u;
     try {
@@ -27309,10 +27352,10 @@ function pickAboutLinks(links, homeUrl, { max: max2 = 3 } = {}) {
       if (re.test(path)) byPath = Math.max(byPath, w);
     });
     const score = Math.max(byText, byPath) + (byText && byPath ? 2 : 0);
-    if (score > 0) scored.push({ url: `${u.origin}${u.pathname.replace(/\/$/, "")}`, text: l.text, score });
+    if (score > 0) scored2.push({ url: `${u.origin}${u.pathname.replace(/\/$/, "")}`, text: l.text, score });
   });
   const seen = /* @__PURE__ */ new Set();
-  return scored.sort((a, b) => b.score - a.score || a.url.length - b.url.length).filter((x) => seen.has(x.url) ? false : (seen.add(x.url), true)).slice(0, max2);
+  return scored2.sort((a, b) => b.score - a.score || a.url.length - b.url.length).filter((x) => seen.has(x.url) ? false : (seen.add(x.url), true)).slice(0, max2);
 }
 function homepageHasAbout(text) {
   return /(^|\n)\s*(#{1,4}\s*)?(about(\s+us)?|who\s+we\s+are|our\s+story|our\s+mission|our\s+purpose|what\s+we\s+believe|why\s+we\s+exist)\s*\n/i.test(String(text || ""));
@@ -37194,15 +37237,15 @@ function buildCampaignRows(teasers, baselines = {}) {
       method: isCurrentMethod(r) ? `Calibrated v${TEASER_VERSION}` : `Earlier v${r.teaserVersion || "1.0"}, rescore`
     };
   });
-  const scored = rows.filter((r) => r.overall !== null).sort((a, b) => b.overall - a.overall || a.brand.localeCompare(b.brand));
+  const scored2 = rows.filter((r) => r.overall !== null).sort((a, b) => b.overall - a.overall || a.brand.localeCompare(b.brand));
   const unscored = rows.filter((r) => r.overall === null).sort((a, b) => a.brand.localeCompare(b.brand));
-  return [...scored, ...unscored];
+  return [...scored2, ...unscored];
 }
 function campaignSummary(rows) {
-  const scored = rows.filter((r) => r.overall !== null);
-  const avg = scored.length ? Math.round(scored.reduce((t, r) => t + r.overall, 0) / scored.length) : null;
-  const outdated = scored.filter((r) => r.method && !r.method.startsWith("Calibrated")).length;
-  return { brands: rows.length, scored: scored.length, averageOverall: avg, outdated };
+  const scored2 = rows.filter((r) => r.overall !== null);
+  const avg = scored2.length ? Math.round(scored2.reduce((t, r) => t + r.overall, 0) / scored2.length) : null;
+  const outdated = scored2.filter((r) => r.method && !r.method.startsWith("Calibrated")).length;
+  return { brands: rows.length, scored: scored2.length, averageOverall: avg, outdated };
 }
 function scoresSheet(campaignName, rows, exportedAt, cols = EXPORT_COLUMNS) {
   const sum = campaignSummary(rows);
@@ -104612,8 +104655,8 @@ var keyAt = (text, key) => {
 function readPassProgress(text = "") {
   const t = String(text || "");
   const found = SCORING_SECTIONS.map((s5) => ({ ...s5, at: keyAt(t, s5.key) })).filter((s5) => s5.at >= 0).sort((a, b) => a.at - b.at);
-  const scored = ATTRIBUTE_IDS.filter((id) => new RegExp(`"${id}"\\s*:\\s*\\{\\s*"score"\\s*:\\s*\\d`).test(t));
-  if (!found.length) return { progress: 0, section: null, group: null, scored, doneGroups: [] };
+  const scored2 = ATTRIBUTE_IDS.filter((id) => new RegExp(`"${id}"\\s*:\\s*\\{\\s*"score"\\s*:\\s*\\d`).test(t));
+  if (!found.length) return { progress: 0, section: null, group: null, scored: scored2, doneGroups: [] };
   const current = found[found.length - 1];
   const before = found.slice(0, -1).reduce((sum, s5) => sum + s5.weight, 0);
   const within = Math.min(current.weight * 0.9, (t.length - current.at) / EXPECTED_CHARS);
@@ -104621,7 +104664,7 @@ function readPassProgress(text = "") {
   const order = SCORING_STAGES.map((g) => g.id);
   const at = order.indexOf(current.group);
   const doneGroups = order.filter((g, i) => g !== current.group && (i < at || found.some((s5) => s5.group === g)));
-  return { progress, section: current.key, group: current.group, scored, doneGroups };
+  return { progress, section: current.key, group: current.group, scored: scored2, doneGroups };
 }
 function pacingIndex(passes = []) {
   const live = passes.map((p, i) => ({ ...p, i })).filter((p) => p.status !== "failed" && p.status !== "skipped");
@@ -106917,7 +106960,7 @@ async function embedReportFonts(blob, { JSZip: JSZip2, fetchImpl = fetch, fonts 
 
 // src/App.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var APP_VERSION = "5.11.1";
+var APP_VERSION = "5.11.2";
 var OUTCOME_HOLD_MS = 1400;
 var ecMonth = (d) => {
   const m2 = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(d || ""));
@@ -109872,6 +109915,72 @@ async function downloadCopyAuditDocx(audit, project) {
 }
 var CA_VERDICT = { strong: "is-pass", mixed: "is-warn", weak: "is-fail", yes: "is-pass", partly: "is-warn", no: "is-fail" };
 var IV_TONE = { great: "is-good", good: "is-good", satisfactory: "is-mid", issue: "is-strong", fail: "is-strong" };
+var signed2 = (n3) => n3 == null ? "\u2013" : n3 > 0 ? `+${n3}` : String(n3);
+function ImpactRefreshPanel({ scores, state: state2, onRun, onHide }) {
+  const diff = impactRefreshDiff(scores);
+  if (diff) {
+    const other = diff.attributes.some((a) => a.change != null && a.change !== a.fromIndex);
+    return /* @__PURE__ */ jsxs("section", { className: "dc-section dc-iv-refresh", "data-field": "iv-refresh-result", children: [
+      /* @__PURE__ */ jsx("p", { className: "lbl", children: "Impact Voice refresh" }),
+      /* @__PURE__ */ jsxs("h3", { children: [
+        "Overall ",
+        diff.overall.before,
+        " to ",
+        diff.overall.after,
+        " ",
+        /* @__PURE__ */ jsxs("span", { className: "dc-meta", children: [
+          "(",
+          signed2(diff.overall.change),
+          ")"
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxs("p", { className: "dc-meta", children: [
+        "Impact Voice grade ",
+        diff.grade,
+        ". Scored under framework ",
+        diff.frameworkAfter,
+        diff.frameworkBefore && diff.frameworkBefore !== diff.frameworkAfter ? `, previously ${diff.frameworkBefore}` : "",
+        ". Refreshed ",
+        new Date(diff.at).toLocaleDateString(),
+        "."
+      ] }),
+      /* @__PURE__ */ jsxs("table", { className: "dc-iv-refresh-table", children: [
+        /* @__PURE__ */ jsx("thead", { children: /* @__PURE__ */ jsxs("tr", { children: [
+          /* @__PURE__ */ jsx("th", { children: "Attribute" }),
+          /* @__PURE__ */ jsx("th", { children: "Before" }),
+          /* @__PURE__ */ jsx("th", { children: "After" }),
+          /* @__PURE__ */ jsx("th", { children: "Change" }),
+          /* @__PURE__ */ jsx("th", { children: "From the index" })
+        ] }) }),
+        /* @__PURE__ */ jsx("tbody", { children: diff.attributes.map((a) => /* @__PURE__ */ jsxs("tr", { children: [
+          /* @__PURE__ */ jsx("td", { children: a.name }),
+          /* @__PURE__ */ jsx("td", { children: a.before ?? "\u2013" }),
+          /* @__PURE__ */ jsx("td", { children: a.after ?? "\u2013" }),
+          /* @__PURE__ */ jsx("td", { children: signed2(a.change) }),
+          /* @__PURE__ */ jsx("td", { children: signed2(a.fromIndex) })
+        ] }, a.id)) })
+      ] }),
+      other && /* @__PURE__ */ jsx("p", { className: "dc-note", children: "The rest of each change comes from rescoring: the current framework and ordinary run-to-run variation." }),
+      /* @__PURE__ */ jsx("button", { type: "button", className: "dc-link-btn", onClick: onHide, children: "Hide this comparison" })
+    ] });
+  }
+  if (!needsImpactRefresh(scores)) return null;
+  return /* @__PURE__ */ jsxs("section", { className: "dc-section dc-iv-refresh", "data-field": "iv-refresh", children: [
+    /* @__PURE__ */ jsxs("p", { className: "lbl", children: [
+      "New: ",
+      IMPACT_NAME
+    ] }),
+    /* @__PURE__ */ jsxs("h3", { children: [
+      "This assessment was scored before the ",
+      IMPACT_NAME
+    ] }),
+    /* @__PURE__ */ jsx("p", { children: "Refreshing runs the index on the live website, news, archive and AI engines, then rescores the assessment. The scores from before are kept here so you can see what moved. Green claims risk runs first if this assessment does not have it." }),
+    /* @__PURE__ */ jsx("p", { className: "dc-meta", children: "The whole scoring pass runs again, so scores can move for reasons beyond the index. Note the current overall score before refreshing work a client has seen. It takes a few minutes." }),
+    /* @__PURE__ */ jsx("button", { type: "button", className: "btn-primary", onClick: onRun, disabled: state2.busy, "aria-busy": state2.busy || void 0, "data-field": "iv-refresh-run", children: state2.busy ? "Refreshing\u2026" : "Refresh for Impact Voice" }),
+    state2.busy && state2.msg && /* @__PURE__ */ jsx("p", { className: "dc-meta", role: "status", children: state2.msg }),
+    state2.error && /* @__PURE__ */ jsx("p", { className: "dc-note is-warn", children: state2.error })
+  ] });
+}
 function ImpactVoicePanel({ v, compact = false, adjustments = null, shifts = null, client = false }) {
   if (!v?.tests) return null;
   const fr = v.framing || {};
@@ -114769,6 +114878,7 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
   const [heroError, setHeroError] = useState6(null);
   const [packing, setPacking] = useState6(false);
   const [drafting, setDrafting] = useState6(false);
+  const [ivRefresh, setIvRefresh] = useState6({ busy: false, msg: "", error: null });
   const scoresRef = useRef7(scores);
   scoresRef.current = scores;
   const [aqRunning, setAqRunning] = useState6(false);
@@ -115030,7 +115140,7 @@ ${JSON.stringify(extractLanguageText(source), null, 2)}`;
   const toggleSection = (section) => {
     setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
-  const runScoring = async ({ assessmentsData = null, challengeContext = null, consistencyCheck = 0 } = {}) => {
+  const runScoring = async ({ assessmentsData = null, challengeContext = null, consistencyCheck = 0, impactRefresh = null } = {}) => {
     let scoringInputs = assessmentsData || assessments;
     const challenges = challengeContext ? [...project.challenges || [], challengeContext] : project.challenges || [];
     if (!apiKey) {
@@ -115494,6 +115604,7 @@ ${FOOTPRINT_CHANNELS.map((c) => `      "${c.id}": { "level": 0-10, "evidence": "
             const adjusted = applyImpactVoice(applyAiConvergence(applyEarnedCreativeLift(applyCampaignModifiers(parsed, level), FRAMEWORK_VERSION), scoringInputs.aiReputation?.engineScores, FRAMEWORK_VERSION), scoringInputs.website?.impactVoice, FRAMEWORK_VERSION);
             adjusted.earnedCreativeOpportunity = parseOpportunity(parsed.earnedCreativeOpportunity);
             adjusted.frameworkVersion = FRAMEWORK_VERSION;
+            if (impactRefresh) adjusted.impactRefresh = { at: (/* @__PURE__ */ new Date()).toISOString(), before: impactRefresh };
             delete adjusted.earnedCreativeEvidence;
             adjusted.sustainabilityNarrative = parseThesis(parsed.sustainabilityNarrative);
             adjusted.campaignCoherence = {
@@ -115573,6 +115684,46 @@ ${FOOTPRINT_CHANNELS.map((c) => `      "${c.id}": { "level": 0-10, "evidence": "
     } finally {
       if (!consistencyCheck) setIsScoring(false);
     }
+  };
+  const refreshImpact = async () => {
+    if (!project.websiteUrl) {
+      setIvRefresh({ busy: false, msg: "", error: "This assessment has no website address." });
+      return;
+    }
+    if (!apiKey) {
+      setIvRefresh({ busy: false, msg: "", error: "An API key is needed. Add it in Setup." });
+      return;
+    }
+    const before = scoreSnapshot(scores);
+    const say = (msg) => setIvRefresh({ busy: true, msg, error: null });
+    try {
+      let website = assessments?.website || {};
+      if (!website.greenClaims && website.websiteContent) {
+        say("Checking green claims risk");
+        const g = await runGreenClaims({ brand: project.brandName, url: project.websiteUrl, businessModel: project.businessModel || "", markets: contextLine(project.assessorContext, CONTEXT_LINES[3]), text: website.websiteContent }, { callClaude: (prompt2) => callClaude(prompt2, apiKey, null, [], 0, true, 5e3) }).catch(() => null);
+        if (g && !g.error) website = { ...website, greenClaims: g, greenClaimsContent: greenClaimsText(g, { ranAt: g.checkedAt }) };
+      }
+      say("Reading the website");
+      const out = await runImpactVoice({ brand: project.brandName, websiteUrl: project.websiteUrl, sector: INDUSTRIES.find((i) => i.id === project.industry)?.name || "" }, {
+        full: true,
+        greenClaims: website.greenClaims || null,
+        onProgress: say,
+        askClaude: (q) => callClaude(q, apiKey, null, [], 0, false, 2500, { webSearch: true, searchUses: 3 })
+      });
+      if (!out.impactVoice) throw new Error(out.error || "The Impact Voice check did not finish.");
+      const next = { ...assessments || {}, website: { ...website, impactVoice: out.impactVoice, impactVoiceJob: null } };
+      setAssessments(next);
+      setIvRefresh({ busy: false, msg: "", error: null });
+      await runScoring({ assessmentsData: next, impactRefresh: before });
+    } catch (e) {
+      setIvRefresh({ busy: false, msg: "", error: e.message });
+    }
+  };
+  const hideImpactRefresh = async () => {
+    const next = { ...scores };
+    delete next.impactRefresh;
+    setScores(next);
+    await onSave({ quiet: true, scoresOverride: next });
   };
   const submitChallenge = async (challenge) => {
     setIsChallenging(true);
@@ -116972,6 +117123,7 @@ ${content.slice(0, 8e3)}`;
         heroError && /* @__PURE__ */ jsx("p", { className: "dc-note is-warn", children: heroError })
       ] })
     ] }),
+    /* @__PURE__ */ jsx(ImpactRefreshPanel, { scores, state: ivRefresh, onRun: refreshImpact, onHide: hideImpactRefresh }),
     /* @__PURE__ */ jsxs("section", { className: "dc-reveal dc-keep-white", children: [
       /* @__PURE__ */ jsx(SectionHeading, { order: sectionOrder, label: "Results at a glance" }),
       /* @__PURE__ */ jsx(
@@ -125057,6 +125209,7 @@ export {
   FootprintMap,
   GrokCheck,
   Header3 as Header,
+  ImpactRefreshPanel,
   ImpactVoicePanel,
   LanguageModal,
   PerplexityCheck,

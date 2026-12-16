@@ -270,3 +270,25 @@ test('v5.11.2: the draft counts its checks and sources from one list', async () 
   assert.ok(html.includes(`<span class="proof-n">${CHECK_COUNTS.checks}</span><span class="proof-l">evidence checks</span>`));
   assert.ok(html.includes(`<span class="proof-n">${CHECK_COUNTS.sources}</span><span class="proof-l">live data sources</span>`));
 });
+
+test('v5.12.0: refreshing a past assessment keeps the scores from before', () => {
+  const old = Object.fromEntries(ATTRIBUTES.map((a, i) => [a.id, { score: 50 + i }]));
+  old.frameworkVersion = '2.19';
+  assert.equal(iv.needsImpactRefresh(old), true);
+  assert.equal(iv.needsImpactRefresh(null), false);
+  const snap = iv.scoreSnapshot(old, 'T');
+  assert.equal(snap.overall, Math.round(ATTRIBUTES.reduce((t, a, i) => t + 50 + i, 0) / ATTRIBUTES.length));
+  assert.equal(snap.frameworkVersion, '2.19');
+  // After: every attribute +2, the first +3 of which the index gave 3.
+  const after = Object.fromEntries(ATTRIBUTES.map((a, i) => [a.id, { score: 52 + i + (i === 0 ? 1 : 0), impactVoiceApplied: i === 0 ? 3 : 0 }]));
+  Object.assign(after, { frameworkVersion: FRAMEWORK_VERSION, impactVoice: { index: 70 }, impactRefresh: { at: 'T', before: snap } });
+  assert.equal(iv.needsImpactRefresh(after), false);
+  const d = iv.impactRefreshDiff(after);
+  assert.equal(d.attributes[0].change, 3);
+  assert.equal(d.attributes[0].fromIndex, 3);
+  assert.equal(d.attributes[1].change, 2);
+  assert.equal(d.attributes[1].fromIndex, 0);
+  assert.equal(d.frameworkBefore, '2.19');
+  assert.equal(d.grade, iv.gradeOf(70));
+  assert.equal(iv.impactRefreshDiff({ ...after, impactRefresh: undefined }), null);
+});

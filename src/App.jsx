@@ -8,7 +8,7 @@ import { runAccuracy, teaserAccuracy, accuracyText, accuracyPromptBlock, KIND_WO
 import { auditPromptBlock, auditText, MAX_PAGES, COPY_KIND_WORDS, scoreWord, clientCopyAudit } from './lib/copyAudit.js';
 import { discoverSite, startCopyAudit, waitForCopyAudit } from './lib/copyAuditClient.js';
 import { runImpactVoice, gatherImpact, startImpactJob, waitForImpact } from './lib/impactVoiceClient.js';
-import { impactPromptBlock, impactText, applyImpactVoice, clientImpactVoice, bandWord as impactBandWord, gradeOf as impactGradeOf, letterOf as impactLetterOf, bandOf as impactBandOf, shiftWord as impactShiftWord, FOUNDATIONS as IMPACT_FOUNDATIONS, AUDIENCE_WORDS as IMPACT_AUDIENCE_WORDS, IMPACT_NAME, MAX_ADJUSTMENT } from './lib/impactVoice.js';
+import { impactPromptBlock, impactText, applyImpactVoice, clientImpactVoice, bandWord as impactBandWord, gradeOf as impactGradeOf, letterOf as impactLetterOf, bandOf as impactBandOf, shiftWord as impactShiftWord, FOUNDATIONS as IMPACT_FOUNDATIONS, AUDIENCE_WORDS as IMPACT_AUDIENCE_WORDS, IMPACT_NAME, MAX_ADJUSTMENT, needsImpactRefresh, scoreSnapshot, impactRefreshDiff } from './lib/impactVoice.js';
 import { copyAuditDocument } from './lib/copyAuditDocx.js';
 import { draftPrompt, normalizeDraft, draftHtml, draftWaitingHtml } from './lib/reportDraft.js';
 import { readSections, readSectionItemsDocx } from './lib/readSections.js';
@@ -35,7 +35,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.11.2';
+const APP_VERSION = '5.12.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -3250,6 +3250,48 @@ const CA_VERDICT = { strong: 'is-pass', mixed: 'is-warn', weak: 'is-fail', yes: 
 // foundations, the eight tests and the evidence. `adjustments` shows what it
 // moved in the attribute scores, when a report passes them.
 const IV_TONE = { great: 'is-good', good: 'is-good', satisfactory: 'is-mid', issue: 'is-strong', fail: 'is-strong' };
+// Refresh for Impact Voice (v5.12.0). On a past assessment with no index it
+// offers the refresh; after one it shows the scores before and after, and how
+// much of each change came from the index. Internal report only.
+const signed = (n) => (n == null ? '\u2013' : n > 0 ? `+${n}` : String(n));
+function ImpactRefreshPanel({ scores, state, onRun, onHide }) {
+  const diff = impactRefreshDiff(scores);
+  if (diff) {
+    const other = diff.attributes.some(a => a.change != null && a.change !== a.fromIndex);
+    return (
+      <section className="dc-section dc-iv-refresh" data-field="iv-refresh-result">
+        <p className="lbl">Impact Voice refresh</p>
+        <h3>Overall {diff.overall.before} to {diff.overall.after} <span className="dc-meta">({signed(diff.overall.change)})</span></h3>
+        <p className="dc-meta">Impact Voice grade {diff.grade}. Scored under framework {diff.frameworkAfter}{diff.frameworkBefore && diff.frameworkBefore !== diff.frameworkAfter ? `, previously ${diff.frameworkBefore}` : ''}. Refreshed {new Date(diff.at).toLocaleDateString()}.</p>
+        <table className="dc-iv-refresh-table">
+          <thead><tr><th>Attribute</th><th>Before</th><th>After</th><th>Change</th><th>From the index</th></tr></thead>
+          <tbody>
+            {diff.attributes.map(a => (
+              <tr key={a.id}><td>{a.name}</td><td>{a.before ?? '\u2013'}</td><td>{a.after ?? '\u2013'}</td><td>{signed(a.change)}</td><td>{signed(a.fromIndex)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        {other && <p className="dc-note">The rest of each change comes from rescoring: the current framework and ordinary run-to-run variation.</p>}
+        <button type="button" className="dc-link-btn" onClick={onHide}>Hide this comparison</button>
+      </section>
+    );
+  }
+  if (!needsImpactRefresh(scores)) return null;
+  return (
+    <section className="dc-section dc-iv-refresh" data-field="iv-refresh">
+      <p className="lbl">New: {IMPACT_NAME}</p>
+      <h3>This assessment was scored before the {IMPACT_NAME}</h3>
+      <p>Refreshing runs the index on the live website, news, archive and AI engines, then rescores the assessment. The scores from before are kept here so you can see what moved. Green claims risk runs first if this assessment does not have it.</p>
+      <p className="dc-meta">The whole scoring pass runs again, so scores can move for reasons beyond the index. Note the current overall score before refreshing work a client has seen. It takes a few minutes.</p>
+      <button type="button" className="btn-primary" onClick={onRun} disabled={state.busy} aria-busy={state.busy || undefined} data-field="iv-refresh-run">
+        {state.busy ? 'Refreshing\u2026' : 'Refresh for Impact Voice'}
+      </button>
+      {state.busy && state.msg && <p className="dc-meta" role="status">{state.msg}</p>}
+      {state.error && <p className="dc-note is-warn">{state.error}</p>}
+    </section>
+  );
+}
+
 function ImpactVoicePanel({ v, compact = false, adjustments = null, shifts = null, client = false }) {
   if (!v?.tests) return null;
   const fr = v.framing || {};
@@ -7553,6 +7595,9 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
   const [heroError, setHeroError] = useState(null);
   const [packing, setPacking] = useState(false);
   const [drafting, setDrafting] = useState(false);
+  // Refresh for Impact Voice (v5.12.0): runs the index on a past assessment,
+  // then rescores, keeping the scores from before so the change shows.
+  const [ivRefresh, setIvRefresh] = useState({ busy: false, msg: '', error: null });
   // What the audience is asking (v4.15.0). The run takes a minute, so the
   // scores it saves into are read from a ref when it finishes, never from the
   // snapshot it started with: a challenge or rescore meanwhile is kept.
@@ -7854,7 +7899,7 @@ ${JSON.stringify(extractLanguageText(source), null, 2)}`;
   // before React has flushed the new state.
   // consistencyCheck (v3.112.0): run the scoring pass that many times on the
   // saved evidence and report the spread, without saving or changing anything.
-  const runScoring = async ({ assessmentsData = null, challengeContext = null, consistencyCheck = 0 } = {}) => {
+  const runScoring = async ({ assessmentsData = null, challengeContext = null, consistencyCheck = 0, impactRefresh = null } = {}) => {
     let scoringInputs = assessmentsData || assessments;
     const challenges = challengeContext
       ? [...(project.challenges || []), challengeContext]
@@ -8314,6 +8359,9 @@ ${FOOTPRINT_CHANNELS.map(c => `      "${c.id}": { "level": 0-10, "evidence": "ma
             // The framework these scores were produced under (2.15): it decides
             // the Reputation weights and the lift whenever they are read again.
             adjusted.frameworkVersion = FRAMEWORK_VERSION;
+            // The scores before an Impact Voice refresh (v5.12.0), so the
+            // report can show what moved. A later rescore drops it.
+            if (impactRefresh) adjusted.impactRefresh = { at: new Date().toISOString(), before: impactRefresh };
             delete adjusted.earnedCreativeEvidence;
             // Sustainability narrative read (framework 2.10). Parsed, never
             // guessed: missing means the report offers to regenerate.
@@ -8402,6 +8450,41 @@ ${FOOTPRINT_CHANNELS.map(c => `      "${c.id}": { "level": 0-10, "evidence": "ma
       else setScoringError(e.message);
     }
     finally { if (!consistencyCheck) setIsScoring(false); }
+  };
+
+  const refreshImpact = async () => {
+    if (!project.websiteUrl) { setIvRefresh({ busy: false, msg: '', error: 'This assessment has no website address.' }); return; }
+    if (!apiKey) { setIvRefresh({ busy: false, msg: '', error: 'An API key is needed. Add it in Setup.' }); return; }
+    const before = scoreSnapshot(scores);
+    const say = (msg) => setIvRefresh({ busy: true, msg, error: null });
+    try {
+      let website = assessments?.website || {};
+      // Green claims risk feeds the Trust test. Older assessments may not
+      // have it, so it runs first when the website text is there.
+      if (!website.greenClaims && website.websiteContent) {
+        say('Checking green claims risk');
+        const g = await runGreenClaims({ brand: project.brandName, url: project.websiteUrl, businessModel: project.businessModel || '', markets: contextLine(project.assessorContext, CONTEXT_LINES[3]), text: website.websiteContent }, { callClaude: (prompt) => callClaude(prompt, apiKey, null, [], 0, true, 5000) }).catch(() => null);
+        if (g && !g.error) website = { ...website, greenClaims: g, greenClaimsContent: greenClaimsText(g, { ranAt: g.checkedAt }) };
+      }
+      say('Reading the website');
+      const out = await runImpactVoice({ brand: project.brandName, websiteUrl: project.websiteUrl, sector: INDUSTRIES.find(i => i.id === project.industry)?.name || '' }, {
+        full: true, greenClaims: website.greenClaims || null, onProgress: say,
+        askClaude: (q) => callClaude(q, apiKey, null, [], 0, false, 2500, { webSearch: true, searchUses: 3 }),
+      });
+      if (!out.impactVoice) throw new Error(out.error || 'The Impact Voice check did not finish.');
+      const next = { ...(assessments || {}), website: { ...website, impactVoice: out.impactVoice, impactVoiceJob: null } };
+      setAssessments(next);
+      setIvRefresh({ busy: false, msg: '', error: null });
+      await runScoring({ assessmentsData: next, impactRefresh: before });
+    } catch (e) {
+      setIvRefresh({ busy: false, msg: '', error: e.message });
+    }
+  };
+  const hideImpactRefresh = async () => {
+    const next = { ...scores };
+    delete next.impactRefresh;
+    setScores(next);
+    await onSave({ quiet: true, scoresOverride: next });
   };
 
   // ── Challenge loop ──────────────────────────────────────────
@@ -9862,6 +9945,8 @@ ${content.slice(0, 8000)}`;
         )}
 
       </header>
+
+      <ImpactRefreshPanel scores={scores} state={ivRefresh} onRun={refreshImpact} onHide={hideImpactRefresh} />
 
       {/* ── 01 Results at a glance ───────────────────────────── */}
       <section className="dc-reveal dc-keep-white">

@@ -2307,3 +2307,11 @@ button { font: inherit; color: inherit; }
 .dc-iv-ladder li { padding: 4px 10px; font-size: 12px; background: var(--cc-sand, #EFEDE9); color: var(--cc-muted); }
 .dc-iv-ladder li.is-on { background: var(--cc-ink); color: #fff; }
 @media (max-width: 720px) { .dc-iv-found, .dc-iv-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Refresh for Impact Voice (v5.12.0) */
+.dc-iv-refresh { border: 1px solid var(--line, #E4E0D8); padding: 20px 24px; margin: 16px 0 24px; background: #fff; }
+.dc-iv-refresh h3 { margin: 4px 0 8px; }
+.dc-iv-refresh-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-variant-numeric: tabular-nums; }
+.dc-iv-refresh-table th, .dc-iv-refresh-table td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line, #E4E0D8); }
+.dc-iv-refresh-table th:first-child, .dc-iv-refresh-table td:first-child { text-align: left; }
+.dc-iv-refresh-table th { font-weight: 600; font-size: 0.85em; }
