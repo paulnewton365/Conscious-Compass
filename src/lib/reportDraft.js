@@ -394,7 +394,7 @@ const tenetChip = (id) => {
 // ── The document ──
 // The back page's contact line: the signed-in assessor's email, or Paul's.
 export { DEFAULT_CONTACT };
-export function draftHtml({ input, draft, origin = '', assessor = null, contact = null, date = new Date() }) {
+export function draftHtml({ input, draft, origin = '', assessor = null, contact = null, date = new Date(), version = null }) {
   const A = (f) => `${origin}/report-draft/${f}`;
   const month = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const brand = esc(input.brandName);
@@ -708,7 +708,7 @@ ${ed('p', `${input.brandName} scored ${input.overall} out of 100. Talk to us abo
 </section>`;
 
   const font = (w, style, file) => `@font-face{font-family:'Inter';src:url('${A(file)}') format('woff2');font-weight:${w};font-style:${style};font-display:block}`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${brand} · Conscious Compass report draft</title>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${brand} · Conscious Compass report draft${version ? ` ${Number(version)}` : ''}</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&display=block"><style>
 ${font(300, 'normal', 'inter-latin-300-normal.woff2')}${font(400, 'normal', 'inter-latin-400-normal.woff2')}${font(500, 'normal', 'inter-latin-500-normal.woff2')}${font(600, 'normal', 'inter-latin-600-normal.woff2')}${font(700, 'normal', 'inter-latin-700-normal.woff2')}${font(400, 'italic', 'inter-latin-400-italic.woff2')}
 @page{size:8.5in 11in;margin:0}

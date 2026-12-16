@@ -578,7 +578,7 @@ test('the report toolbar is a row of text buttons, as the export has it', () => 
     assert.ok(!head.includes(t), `${t} still in the toolbar`));
   // v3.118.0: Copy full report removed; Check consistency's class is a template
   // (greyed once run), so five plain secondaries remain.
-  assert.equal((head.match(/className="btn-secondary"/g) || []).length, 6, 'Challenge, Language, Save, Client link, Export DOCX (v3.119.0), Report draft (v5.8.0)');
+  assert.equal((head.match(/className="btn-secondary"/g) || []).length, 7, 'Challenge, Language, Save, Client link, Export DOCX (v3.119.0), Report draft (v5.8.0), Review comments (v5.13.0)');
   assert.ok(head.includes("className={`btn-secondary${checkDone ? ' is-spent' : ''}`}"), 'Check consistency greys once run');
   assert.equal((head.match(/className="btn-primary"/g) || []).length, 1, 'one primary');
 });
@@ -649,7 +649,7 @@ test('sections sit on the page stack, not on 80px margins of their own', () => {
 test('the report toolbar keeps every action wired', () => {
   // the welcome hero uses the same class, so anchor on the report's own row
   const at = app.indexOf('dc-head-actions', app.indexOf('<header className="dc-page-head">'));
-  const bar = app.slice(at, at + 3200);
+  const bar = app.slice(at, at + 6000);
   const wired = [
     ['Challenge scores', 'setShowChallenge(true)'],
     ['Wording', 'setShowLanguage(true)'],

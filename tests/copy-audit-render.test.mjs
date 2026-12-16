@@ -82,3 +82,21 @@ test('v5.12.0: the refresh panel offers the refresh, then shows before and after
   done.impactVoice = { index: 66 };
   assert.equal(server.renderToStaticMarkup(React.createElement(App.ImpactRefreshPanel, { scores: done, state: st })), '');
 });
+
+test('v5.13.0: the review panel shows each comment, and asks for verification where the rule needs it', async () => {
+  const dr = await import('../src/lib/draftReview.js');
+  const comments = [{ id: 'c1', page: 3, author: 'K', comment: 'Into a cohesive story.', anchor: 'a story' }, { id: 'c2', page: 14, author: 'K', comment: 'Can we remove all of this?', anchor: 'Talk to us' }, { id: 'c3', page: 9, author: 'K', comment: 'Lost', anchor: 'nowhere' }];
+  const located = { c1: { found: true, exact: true, confidence: 1, page: 'Your score', text: 'Into a story. Scores 52.', scopes: [] }, c2: { found: true, exact: true, confidence: 1, page: 'Back page', text: 'Talk to us about your 52.', scopes: [{ level: 0, up: 0, text: 'Talk to us about your 52.' }, { level: 1, up: 1, text: 'Let’s talk. Talk to us about your 52.' }] }, c3: { found: false } };
+  const revisions = { c1: { action: 'rewrite', kind: 'wording', text: 'Into a cohesive story. Scores 52.', note: '', check: '' }, c2: { action: 'remove', kind: 'remove-copy', text: '', note: '', check: '' } };
+  const items = dr.buildReview({ comments, located, revisions });
+  const html = server.renderToStaticMarkup(React.createElement(App.DraftReviewPanel, { review: { items, base: { v: 2 }, matched: true, file: 'x.pdf' }, setReview: () => {}, onApply: () => {}, onOpen: () => {} }));
+  assert.match(html, /3 comments on x\.pdf/);
+  assert.match(html, /Matched to draft 2/);
+  assert.match(html, /Needs your verification: Removes copy, with 52/);
+  assert.match(html, /The block around it/);
+  assert.match(html, /could not be matched/);
+  assert.match(html, /Accept a revision to make the next draft/);
+  const done = server.renderToStaticMarkup(React.createElement(App.DraftReviewPanel, { review: { items, base: { v: 2 }, done: 3, checks: [] }, setReview: () => {}, onApply: () => {}, onOpen: () => {} }));
+  assert.match(done, /Draft 3 is saved/);
+  assert.equal(server.renderToStaticMarkup(React.createElement(App.DraftReviewPanel, { review: null })), '');
+});

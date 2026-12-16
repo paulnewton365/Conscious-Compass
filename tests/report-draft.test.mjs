@@ -68,7 +68,7 @@ test('the report page offers the draft next to the Word document', () => {
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.ok(app.includes('data-field="report-draft"'));
   assert.ok(app.includes("const win = window.open('', '_blank');"), 'the tab opens on the click');
-  assert.ok(app.includes('draftHtml({ input, draft, origin: window.location.origin'));
+  assert.ok(app.includes('draftHtml({ input, draft: version.draft, version: version.v, origin: window.location.origin'));
 });
 
 test('v5.8.1: the more useful fields, with fallbacks so every page still fills', () => {

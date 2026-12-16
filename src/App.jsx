@@ -11,6 +11,7 @@ import { runImpactVoice, gatherImpact, startImpactJob, waitForImpact } from './l
 import { impactPromptBlock, impactText, applyImpactVoice, clientImpactVoice, bandWord as impactBandWord, gradeOf as impactGradeOf, letterOf as impactLetterOf, bandOf as impactBandOf, shiftWord as impactShiftWord, FOUNDATIONS as IMPACT_FOUNDATIONS, AUDIENCE_WORDS as IMPACT_AUDIENCE_WORDS, IMPACT_NAME, MAX_ADJUSTMENT, needsImpactRefresh, scoreSnapshot, impactRefreshDiff } from './lib/impactVoice.js';
 import { copyAuditDocument } from './lib/copyAuditDocx.js';
 import { draftPrompt, normalizeDraft, draftHtml, draftWaitingHtml } from './lib/reportDraft.js';
+import { readPdfComments, locate as locateInDraft, revisePrompt, parseRevisions, buildReview, checkRevision, canApply as canApplyDraftItem, editsFrom as draftEditsFrom, applyEdits as applyDraftEdits, changeLog as draftChangeLog, MAX_DRAFT_VERSIONS } from './lib/draftReview.js';
 import { readSections, readSectionItemsDocx } from './lib/readSections.js';
 import { teaserChatGPT } from './lib/chatgptView.js';
 import { runReadiness, runTimeline, suggestQuestions, runCategory, teaserCategory, teaserReadiness, teaserTimeline } from './lib/outsideInClient.js';
@@ -35,7 +36,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.12.0';
+const APP_VERSION = '5.13.0';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -3250,6 +3251,100 @@ const CA_VERDICT = { strong: 'is-pass', mixed: 'is-warn', weak: 'is-fail', yes: 
 // foundations, the eight tests and the evidence. `adjustments` shows what it
 // moved in the attribute scores, when a report passes them.
 const IV_TONE = { great: 'is-good', good: 'is-good', satisfactory: 'is-mid', issue: 'is-strong', fail: 'is-strong' };
+// Review comments (v5.13.0). One card per comment on the uploaded PDF: the
+// comment, the passage, the proposed revision (editable) and, where the change
+// drops or adds a figure, removes copy or brings in the reviewer's context, a
+// verification the assessor must tick before it can be accepted.
+const REVIEW_KIND_WORDS = { wording: 'Wording', reframe: 'Reframe', 'remove-copy': 'Remove copy', 'cut-finding': 'Cut a finding', context: 'Reviewer context', dispute: 'Disputes a finding', question: 'Question' };
+function DraftReviewPanel({ review, setReview, onApply, onOpen }) {
+  if (!review) return null;
+  const close = () => setReview(null);
+  if (review.busy && !review.items) {
+    return <section className="dc-section dc-dr" data-field="draft-review-panel"><p className="lbl">Review comments</p><p className="dc-meta" role="status">{review.busy}…</p></section>;
+  }
+  if (review.error) {
+    return (
+      <section className="dc-section dc-dr" data-field="draft-review-panel">
+        <p className="lbl">Review comments</p>
+        <p className="dc-note is-warn">{review.error}</p>
+        <button type="button" className="dc-link-btn" onClick={close}>Close</button>
+      </section>
+    );
+  }
+  const items = review.items || [];
+  const set = (id, patch) => setReview(r => ({ ...r, items: r.items.map(it => {
+    if (it.id !== id) return it;
+    const next = { ...it, ...patch };
+    if ('proposed' in patch || 'scope' in patch) Object.assign(next, checkRevision(next.original, next.proposed, { remove: next.action === 'remove', kind: next.kind }), { verified: false });
+    return next;
+  }) }));
+  const ready = items.filter(canApplyDraftItem).length;
+  const checks = items.filter(i => i.check);
+  if (review.done) {
+    return (
+      <section className="dc-section dc-dr" data-field="draft-review-done">
+        <p className="lbl">Review comments</p>
+        <h3>Draft {review.done} is saved and open in a new tab.</h3>
+        {checks.length > 0 && <><p className="dc-meta">To check before it goes to the client:</p><ul className="dc-dr-checks">{checks.map((c, i) => <li key={i}><b>{c.page}.</b> {c.check}</li>)}</ul></>}
+        <div className="dc-row"><button type="button" className="btn-secondary is-sm" onClick={() => onOpen(review.done)}>Open draft {review.done} again</button><button type="button" className="dc-link-btn" onClick={close}>Close</button></div>
+      </section>
+    );
+  }
+  return (
+    <section className="dc-section dc-dr" data-field="draft-review-panel">
+      <p className="lbl">Review comments</p>
+      <h3>{items.length} comment{items.length === 1 ? '' : 's'} on {review.file}</h3>
+      <p className="dc-meta">
+        {review.matched ? `Matched to draft ${review.base.v}.` : review.pdfVersion ? `Draft ${review.pdfVersion} is no longer saved, so the comments are matched to the closest passages in draft ${review.base.v}.` : `This PDF does not say which draft it is, so the comments are matched to the closest passages in draft ${review.base.v}.`}
+        {' '}Findings and scores never change. Nothing is applied until you accept it.
+      </p>
+      {items.map(it => (
+        <article key={it.id} className={`dc-dr-item is-${it.decision}`} data-field="draft-review-item">
+          <header className="dc-row">
+            <span className="dc-pill">{it.page}</span>
+            {it.found && <span className="dc-meta">{REVIEW_KIND_WORDS[it.kind] || it.kind}</span>}
+            {it.found && !it.exact && <span className="dc-meta">{`Closest passage (${Math.round(it.confidence * 100)}% of words shared)`}</span>}
+          </header>
+          <p className="dc-dr-comment"><b>{it.author || 'Reviewer'}:</b> {it.comment}</p>
+          {it.anchor && <p className="dc-meta">On: “{it.anchor}”</p>}
+          {!it.found ? <p className="dc-note">This comment could not be matched to a passage in the draft. Make the change by hand if it is needed.</p> : <>
+            <div className="dc-dr-cols">
+              <div><span className="dc-meta">Now</span><p>{it.original}</p></div>
+              <div><span className="dc-meta">{it.action === 'remove' ? 'Remove' : it.action === 'none' ? 'No change proposed' : 'Proposed'}</span>
+                {it.action === 'rewrite' && <textarea value={it.proposed} rows={Math.min(12, Math.max(3, Math.ceil(it.proposed.length / 55) + 1))} onChange={e => set(it.id, { proposed: e.target.value })} aria-label="Proposed revision" />}
+                {it.action === 'remove' && it.scopes.map((sc, i) => (
+                  <label key={i} className="dc-dr-scope"><input type="radio" name={`scope-${it.id}`} checked={it.scope === i} onChange={() => set(it.id, { scope: i })} /> {i === 0 ? 'This passage' : i === 1 ? 'The block around it' : 'The wider block'}: <span className="dc-meta">{sc.text.length > 160 ? `${sc.text.slice(0, 160)}…` : sc.text}</span></label>
+                ))}
+              </div>
+            </div>
+            {it.note && <p className="dc-meta">{it.note}</p>}
+            {it.check && <p className="dc-note">To check: {it.check}</p>}
+            {it.long && <p className="dc-meta">This is longer than the passage it replaces and may not fit the page.</p>}
+            {it.action !== 'none' && <>
+              {it.verify && (
+                <label className="dc-dr-verify">
+                  <input type="checkbox" checked={it.verified} onChange={e => set(it.id, { verified: e.target.checked })} data-field="draft-review-verify" />
+                  {' '}Needs your verification: {it.reasons.join('; ')}. I have checked this change.
+                </label>
+              )}
+              <div className="dc-row">
+                <button type="button" className={it.decision === 'accept' ? 'btn-primary is-sm' : 'btn-secondary is-sm'} onClick={() => set(it.id, { decision: 'accept' })} disabled={it.verify && !it.verified} aria-pressed={it.decision === 'accept'}>Accept</button>
+                <button type="button" className="btn-secondary is-sm" onClick={() => set(it.id, { decision: 'reject' })} aria-pressed={it.decision === 'reject'}>Reject</button>
+              </div>
+            </>}
+          </>}
+        </article>
+      ))}
+      <div className="dc-row">
+        <button type="button" className="btn-primary" disabled={!ready || !!review.busy} onClick={onApply} data-field="draft-review-apply">
+          {review.busy ? `${review.busy}…` : ready ? `Make draft ${(review.base?.v || 0) + 1} with ${ready} revision${ready === 1 ? '' : 's'}` : 'Accept a revision to make the next draft'}
+        </button>
+        <button type="button" className="dc-link-btn" onClick={close}>Cancel</button>
+      </div>
+    </section>
+  );
+}
+
 // Refresh for Impact Voice (v5.12.0). On a past assessment with no index it
 // offers the refresh; after one it shows the scores before and after, and how
 // much of each change came from the index. Internal report only.
@@ -7598,6 +7693,11 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
   // Refresh for Impact Voice (v5.12.0): runs the index on a past assessment,
   // then rescores, keeping the scores from before so the change shows.
   const [ivRefresh, setIvRefresh] = useState({ busy: false, msg: '', error: null });
+  const [draftReview, setDraftReview] = useState(null);
+  const reviewFileRef = useRef(null);
+  // Read when a draft version is saved, so two saves in a row never lose one.
+  const assessmentsNow = useRef(assessments);
+  assessmentsNow.current = assessments;
   // What the audience is asking (v4.15.0). The run takes a minute, so the
   // scores it saves into are read from a ref when it finishes, never from the
   // snapshot it started with: a challenge or rescore meanwhile is kept.
@@ -8890,6 +8990,25 @@ Return the complete revised readout as prose. No preamble, no notes about what y
     win.document.close();
     setDrafting(true);
     try {
+      const input = draftInput();
+      let raw = null;
+      try { raw = await callClaude(draftPrompt(input), apiKey, null, [], 0, true, 6500); } catch { raw = null; }
+      const draft = normalizeDraft(raw, input);
+      // Each draft is kept as a version (v5.13.0), so a commented PDF of it
+      // can be matched back to its text and revised.
+      const saved = await saveDraftVersion({ draft, edits: [], log: [], from: null });
+      writeDraft(win, input, saved);
+    } catch (e) {
+      win.document.body.innerHTML = '<div style="font-family:Inter,system-ui,sans-serif;padding:60px 40px;max-width:520px;margin:0 auto;color:#EDEFF0"><h1 style="font-size:20px">The report draft could not be made</h1><p id="err" style="color:#B9C2C8;line-height:1.5"></p><p style="color:#8A959C;font-size:13px">Close this tab and try Report draft again.</p></div>';
+        win.document.getElementById('err').textContent = e.message;
+    } finally {
+      setDrafting(false);
+    }
+  };
+
+  // The draft's input, read from the assessment as it stands.
+  const draftInput = () => {
+    {
       const lensData = (() => { try { const t = computeTrustLenses(scores); return t ? [...t.rows, t.foundation].map(l => ({ name: l.name, score: l.score })) : []; } catch { return []; } })();
       const oi = outsideInFrom(assessments);
       const outsideIn = { ...(clientOutsideIn(oi) || {}), ...(clientMarketSignals(oi) || {}) };
@@ -8913,18 +9032,74 @@ Return the complete revised readout as prose. No preamble, no notes about what y
         recommendations: recommendations.slice(0, 6).map(r => ({ title: r.title, description: r.description, impact: r.impact })),
         counts: { signals: ATTRIBUTES.reduce((n, a) => n + Object.values(a.signals || {}).flat().length, 0) },
       };
-      let raw = null;
-      try { raw = await callClaude(draftPrompt(input), apiKey, null, [], 0, true, 6500); } catch { raw = null; }
-      const draft = normalizeDraft(raw, input);
-      win.document.open();
-      win.document.write(draftHtml({ input, draft, origin: window.location.origin, assessor: profile?.full_name || null, contact: profile?.email || null }));
-      win.document.close();
-    } catch (e) {
-      win.document.body.innerHTML = '<div style="font-family:Inter,system-ui,sans-serif;padding:60px 40px;max-width:520px;margin:0 auto;color:#EDEFF0"><h1 style="font-size:20px">The report draft could not be made</h1><p id="err" style="color:#B9C2C8;line-height:1.5"></p><p style="color:#8A959C;font-size:13px">Close this tab and try Report draft again.</p></div>';
-        win.document.getElementById('err').textContent = e.message;
-    } finally {
-      setDrafting(false);
+      return input;
     }
+  };
+
+  // A saved version, rendered with its accepted edits applied.
+  const draftDocHtml = (input, version) => {
+    const html = draftHtml({ input, draft: version.draft, version: version.v, origin: window.location.origin, assessor: profile?.full_name || null, contact: profile?.email || null });
+    if (!version.edits?.length) return { html, missed: [] };
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const { missed } = applyDraftEdits(doc, version.edits);
+    return { html: `<!doctype html>${doc.documentElement.outerHTML}`, missed };
+  };
+  const writeDraft = (win, input, version) => {
+    const { html } = draftDocHtml(input, version);
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+  };
+  const saveDraftVersion = async ({ draft, edits, log, from }) => {
+    const list = assessmentsNow.current?.reportDrafts || [];
+    const v = (list.reduce((m, d) => Math.max(m, d.v || 0), 0)) + 1;
+    const version = { id: `d${Date.now().toString(36)}`, v, at: new Date().toISOString(), overall, draft, edits, log, from };
+    const next = { ...(assessmentsNow.current || {}), reportDrafts: [...list, version].slice(-MAX_DRAFT_VERSIONS) };
+    assessmentsNow.current = next;
+    setAssessments(next);
+    await onSave({ quiet: true, assessmentsOverride: next });
+    return version;
+  };
+  const openDraftVersion = (version) => {
+    const win = window.open('', '_blank');
+    if (!win) { alert('Your browser blocked the new tab. Allow pop-ups for this site and try again.'); return; }
+    writeDraft(win, draftInput(), version);
+  };
+
+  // Review a commented PDF (v5.13.0): read its comments, match each to the
+  // passage of the saved draft it is about, and propose revisions. Nothing
+  // changes until the assessor accepts, and verifies where asked.
+  const reviewPdf = async (file) => {
+    setDraftReview({ busy: 'Reading the comments', items: null, error: null });
+    try {
+      const pdfjs = await import('pdfjs-dist');
+      pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+      const read = await readPdfComments(new Uint8Array(await file.arrayBuffer()), pdfjs);
+      if (!read.comments.length) throw new Error('This PDF has no comments. Add comments or highlights in your PDF reader and upload it again.');
+      const list = assessmentsNow.current?.reportDrafts || [];
+      if (!list.length) throw new Error('This assessment has no saved report draft to revise. Make one with Report draft, then upload the commented PDF again: each comment will be matched to the closest passage.');
+      const base = list.find(d => d.v === read.version) || list[list.length - 1];
+      const input = draftInput();
+      const doc = new DOMParser().parseFromString(draftDocHtml(input, base).html, 'text/html');
+      const located = Object.fromEntries(read.comments.map(c => [c.id, locateInDraft(doc, c)]));
+      setDraftReview({ busy: `Proposing revisions for ${read.comments.length} comment${read.comments.length === 1 ? '' : 's'}`, items: null, error: null });
+      const items = read.comments.filter(c => located[c.id].found).map(c => ({ id: c.id, page: located[c.id].page, comment: c.comment, author: c.author, anchor: c.anchor, text: located[c.id].text }));
+      let revisions = {};
+      if (items.length) revisions = parseRevisions(await callClaude(revisePrompt({ brand: project.brandName, items }), apiKey, null, [], 0, true, 6000));
+      const review = buildReview({ comments: read.comments, located, revisions });
+      setDraftReview({ busy: null, error: null, items: review, base, file: file.name, matched: read.version === base.v, pdfVersion: read.version });
+    } catch (e) {
+      setDraftReview({ busy: null, items: null, error: e.message });
+    }
+  };
+  const applyDraftReview = async () => {
+    const r = draftReview;
+    const edits = draftEditsFrom(r.items);
+    if (!edits.length) return;
+    setDraftReview({ ...r, busy: 'Saving the new version' });
+    const version = await saveDraftVersion({ draft: r.base.draft, edits: [...(r.base.edits || []), ...edits], log: draftChangeLog(edits), from: r.base.v });
+    setDraftReview({ ...r, busy: null, done: version.v, checks: r.items.filter(i => i.check).map(i => ({ page: i.page, check: i.check })) });
+    openDraftVersion(version);
   };
 
   const generateDocx = async ({ save = true } = {}) => {
@@ -9892,6 +10067,21 @@ ${content.slice(0, 8000)}`;
                 title="A nine-page client report in the Antenna template, written from this assessment. Opens in a new tab to edit and save as PDF.">
                 {drafting ? 'Writing\u2026' : 'Report draft'}
               </button>
+              <input ref={reviewFileRef} type="file" accept="application/pdf,.pdf" hidden
+                onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) reviewPdf(f); }} />
+              <button type="button" onClick={() => reviewFileRef.current?.click()} disabled={!!draftReview?.busy} className="btn-secondary" data-field="draft-review"
+                title="Upload a report draft PDF with comments. Each comment becomes a proposed revision you can accept; findings and scores never change.">
+                {draftReview?.busy ? 'Reading\u2026' : 'Review comments'}
+              </button>
+              {(assessments?.reportDrafts || []).length > 0 && (
+                <select className="dc-select is-sm" value="" aria-label="Open a saved report draft" data-field="draft-versions"
+                  onChange={e => { const d = assessments.reportDrafts.find(x => String(x.v) === e.target.value); if (d) openDraftVersion(d); }}>
+                  <option value="">Saved drafts</option>
+                  {[...assessments.reportDrafts].reverse().map(d => (
+                    <option key={d.id} value={d.v}>{`Draft ${d.v} \u00b7 ${new Date(d.at).toLocaleDateString()}${d.edits?.length ? ` \u00b7 ${d.edits.length} revision${d.edits.length === 1 ? '' : 's'}` : ''}`}</option>
+                  ))}
+                </select>
+              )}
               <button type="button" onClick={downloadPack} disabled={packing || isGenerating} className="btn-primary" data-field="download-pack"
                 title={packStatus.ready ? 'A zip holding the full report, the printed card and the slide' : `A zip holding the full report. For the card and slide, add ${packStatus.missing.join(' and ')}.`}>
                 {packing ? 'Preparing\u2026' : 'Download Assessment Pack'}
@@ -9946,6 +10136,8 @@ ${content.slice(0, 8000)}`;
 
       </header>
 
+      <DraftReviewPanel review={draftReview} setReview={setDraftReview} onApply={applyDraftReview}
+        onOpen={(v) => { const d = (assessments?.reportDrafts || []).find(x => x.v === v); if (d) openDraftVersion(d); }} />
       <ImpactRefreshPanel scores={scores} state={ivRefresh} onRun={refreshImpact} onHide={hideImpactRefresh} />
 
       {/* ── 01 Results at a glance ───────────────────────────── */}
