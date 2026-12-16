@@ -256,3 +256,17 @@ test('v5.11.1: grades, and the foundations shown as what moved rather than total
   assert.ok(!items.some(i => i.k === 'bar'), 'no foundation totals');
   assert.deepEqual(items.filter(i => i.k === 'subhead').map(i => i.kicker).slice(2, 6), ['Relevance', 'Authenticity', 'Trust', 'Reputation']);
 });
+
+test('v5.11.2: the draft counts its checks and sources from one list', async () => {
+  const { EVIDENCE_CHECKS, LIVE_SOURCES, CHECK_COUNTS } = await import('../src/data/evidenceChecks.js');
+  assert.equal(new Set(EVIDENCE_CHECKS.map(c => c.id)).size, EVIDENCE_CHECKS.length, 'ids unique');
+  assert.ok(EVIDENCE_CHECKS.some(c => c.id === 'impact-voice') && EVIDENCE_CHECKS.some(c => c.id === 'copy-audit'));
+  assert.equal(CHECK_COUNTS.checks, EVIDENCE_CHECKS.length);
+  assert.equal(CHECK_COUNTS.sources, LIVE_SOURCES.length);
+  assert.ok(CHECK_COUNTS.automatic < CHECK_COUNTS.checks);
+  const m = await import('../src/lib/reportDraft.js');
+  const input = { brandName: 'Acme', overall: 57, scores: Object.fromEntries(ATTRIBUTES.map(a => [a.id, { score: 50 }])) };
+  const html = m.draftHtml({ input, draft: m.normalizeDraft('{}', input) });
+  assert.ok(html.includes(`<span class="proof-n">${CHECK_COUNTS.checks}</span><span class="proof-l">evidence checks</span>`));
+  assert.ok(html.includes(`<span class="proof-n">${CHECK_COUNTS.sources}</span><span class="proof-l">live data sources</span>`));
+});

@@ -100968,6 +100968,77 @@ function campaignCoherenceView(coherence, { showCampaigns = true, showConfidence
 // src/lib/draftContact.js
 var DEFAULT_CONTACT = "paul.newton@antennagroup.com";
 
+// src/data/evidenceChecks.js
+var EVIDENCE_CHECKS = [
+  // Website
+  { id: "website-text", step: "website", name: "Website text", auto: true, via: "Site scrape and Jina" },
+  { id: "website-auto", step: "website", name: "Website auto-assessment", auto: true, via: "Claude" },
+  { id: "website-perplexity", step: "website", name: "Perplexity website audit", auto: true, via: "Perplexity" },
+  { id: "website-grok", step: "website", name: "Claims against the X conversation", auto: true, via: "Grok" },
+  { id: "screenshots", step: "website", name: "Screenshots", auto: false, via: "Assessor" },
+  { id: "pagespeed", step: "website", name: "Technical performance audit", auto: true, via: "Google PageSpeed" },
+  { id: "properties", step: "website", name: "Digital property consistency", auto: true, via: "Google PageSpeed" },
+  { id: "readiness", step: "website", name: "AI readiness", auto: true, via: "Site files" },
+  { id: "timeline", step: "website", name: "Purpose over time", auto: true, via: "Internet Archive" },
+  { id: "green", step: "website", name: "Green claims risk", auto: true, via: "Claude" },
+  { id: "copy-audit", step: "website", name: "Website copy audit", auto: true, via: "ChatGPT" },
+  { id: "impact-voice", step: "website", name: "Impact Voice Index", auto: true, via: "ChatGPT, SerpApi, Internet Archive, four AI engines" },
+  // Social
+  { id: "social-health", step: "social", name: "Social media health check", auto: true, via: "Claude" },
+  { id: "linkedin", step: "social", name: "LinkedIn", auto: true, via: "Claude" },
+  { id: "x", step: "social", name: "X", auto: true, via: "Claude" },
+  { id: "instagram", step: "social", name: "Instagram", auto: true, via: "Claude" },
+  { id: "youtube", step: "social", name: "YouTube", auto: true, via: "YouTube Data API" },
+  { id: "other-platforms", step: "social", name: "Facebook, TikTok, Bluesky and Substack", auto: true, via: "Claude" },
+  { id: "channels", step: "social", name: "Channels beyond the main four", auto: true, via: "Bluesky, Podcast Index, Hacker News" },
+  { id: "glassdoor", step: "social", name: "Glassdoor", auto: true, via: "Claude" },
+  { id: "campaigns", step: "social", name: "Campaigns", auto: true, via: "Claude" },
+  { id: "wipo", step: "social", name: "Trademark (WIPO)", auto: false, via: "Assessor" },
+  { id: "social-perplexity", step: "social", name: "Perplexity social audit", auto: true, via: "Perplexity" },
+  { id: "social-grok", step: "social", name: "X conversation audit", auto: true, via: "Grok" },
+  { id: "paid", step: "social", name: "Paid media", auto: true, via: "Google Ads Transparency (SerpApi), Perplexity" },
+  { id: "share-of-search", step: "social", name: "Share of search", auto: true, via: "Google Trends (SerpApi)" },
+  { id: "related-searches", step: "social", name: "Related searches", auto: true, via: "Google Trends (SerpApi)" },
+  // AI reputation
+  { id: "claude", step: "aiReputation", name: "Claude", auto: true, via: "Anthropic" },
+  { id: "chatgpt", step: "aiReputation", name: "ChatGPT", auto: true, via: "OpenAI" },
+  { id: "perplexity", step: "aiReputation", name: "Perplexity", auto: true, via: "Perplexity" },
+  { id: "grok", step: "aiReputation", name: "Grok", auto: true, via: "xAI" },
+  { id: "gemini", step: "aiReputation", name: "Gemini", auto: false, via: "Assessor" },
+  { id: "copilot", step: "aiReputation", name: "Copilot", auto: false, via: "Assessor" },
+  { id: "agreement", step: "aiReputation", name: "Where the engines agree and differ", auto: true, via: "Claude" },
+  { id: "accuracy", step: "aiReputation", name: "AI accuracy check", auto: true, via: "Claude" },
+  { id: "category", step: "aiReputation", name: "Category visibility", auto: true, via: "SerpApi, ChatGPT, Perplexity, Grok, Claude" },
+  { id: "wikipedia", step: "aiReputation", name: "Wikipedia", auto: true, via: "Wikipedia and Wikidata" },
+  { id: "reddit", step: "aiReputation", name: "Reddit", auto: false, via: "Assessor" },
+  { id: "trustpilot", step: "aiReputation", name: "Trustpilot", auto: true, via: "Claude" },
+  { id: "google-search", step: "aiReputation", name: "Google search page", auto: true, via: "SerpApi" },
+  { id: "google-news", step: "aiReputation", name: "Google News", auto: true, via: "SerpApi" },
+  { id: "knowledge-graph", step: "aiReputation", name: "Google Knowledge Graph", auto: true, via: "Google Knowledge Graph" },
+  { id: "ai-overview", step: "aiReputation", name: "AI Overview citations", auto: true, via: "SerpApi" },
+  { id: "autocomplete", step: "aiReputation", name: "Brand search and autocomplete", auto: true, via: "SerpApi" },
+  { id: "synthesis", step: "aiReputation", name: "AI reputation synthesis", auto: true, via: "Claude" },
+  // Earned media
+  { id: "earned-auto", step: "earnedMedia", name: "Earned media auto-assessment", auto: true, via: "Claude" },
+  { id: "media-audit", step: "earnedMedia", name: "Media audit", auto: true, via: "Perplexity" },
+  { id: "earned-grok", step: "earnedMedia", name: "Social pickup on X", auto: true, via: "Grok" },
+  { id: "proof", step: "earnedMedia", name: "Third-party proof", auto: true, via: "Perplexity" },
+  { id: "audience", step: "earnedMedia", name: "What the audience is asking", auto: true, via: "SerpApi" },
+  { id: "coverage", step: "earnedMedia", name: "Additional coverage", auto: false, via: "Assessor" },
+  { id: "recognition", step: "earnedMedia", name: "Recognition and credentials", auto: false, via: "Assessor" },
+  // Scoring
+  { id: "coherence", step: "scoring", name: "Campaign coherence", auto: true, via: "Claude" },
+  { id: "footprint", step: "scoring", name: "Brand footprint", auto: true, via: "Claude" },
+  { id: "earned-creative", step: "scoring", name: "Earned creative opportunity", auto: true, via: "Claude" },
+  { id: "sector-lens", step: "scoring", name: "Sector lens", auto: true, via: "Claude" }
+];
+var LIVE_SOURCES = ["Anthropic (Claude)", "OpenAI (ChatGPT)", "Perplexity", "xAI (Grok)", "SerpApi (Google search, News, AI Overviews, Trends, Ads Transparency)", "Google PageSpeed", "YouTube Data API", "Google Knowledge Graph", "Internet Archive", "Jina reader", "Wikipedia", "Wikidata", "Bluesky", "Hacker News", "Podcast Index"];
+var CHECK_COUNTS = {
+  checks: EVIDENCE_CHECKS.length,
+  automatic: EVIDENCE_CHECKS.filter((c) => c.auto).length,
+  sources: LIVE_SOURCES.length
+};
+
 // src/lib/reportDraft.js
 init_thesis();
 
@@ -101598,7 +101669,7 @@ ${ed("p", draft.coverLine, 'style="font-size:20px;line-height:1.35;font-weight:3
 <div class="g4">${ATTRIBUTES.map((a) => `<div class="att0"><span class="att0-t">${esc2(a.name)}</span><span class="att0-d">${esc2(ATTRIBUTE_LINES[a.id] || a.fullName)}</span></div>`).join("")}</div>
 <div class="sec"><span class="sec-t">How we read a brand</span></div>
 <p style="font-size:12px;line-height:1.5;max-width:700px">Each assessment reads the brand from the outside in: its website, its social and other channels, what six AI engines say about it, its earned media, search behavior, third-party proof and the claims it makes. Every score traces back to a quote, a search, an answer or a source.</p>
-<div class="tx-sky proof">${[[input.counts?.checks ?? 45, "evidence checks"], [input.counts?.signals ?? 154, "signals"], [6, "AI engines"], [input.counts?.sources ?? 13, "live data sources"]].map(([n3, l]) => `<div><span class="proof-n">${n3}</span><span class="proof-l">${esc2(l)}</span></div>`).join("")}</div>
+<div class="tx-sky proof">${[[input.counts?.checks ?? CHECK_COUNTS.checks, "evidence checks"], [input.counts?.signals ?? 154, "signals"], [6, "AI engines"], [input.counts?.sources ?? CHECK_COUNTS.sources, "live data sources"]].map(([n3, l]) => `<div><span class="proof-n">${n3}</span><span class="proof-l">${esc2(l)}</span></div>`).join("")}</div>
 <div class="sec"><span class="sec-t">What the scores mean</span><span class="sec-m">Six stages of brand maturity</span></div>
 <div class="g3">${MATURITY_STAGES.map((st) => `<div class="stg${st.name === stage.name ? " on" : ""}"><span class="stg-t">${esc2(st.name)}</span><span class="stg-r">${st.min} to ${st.max}</span><span class="stg-d">${esc2(STAGE_LINES[st.name] || "")}</span></div>`).join("")}</div>`);
   const lensTiles = (input.lenses || []).map((l) => `<div style="border-top:3px solid ${LIME};padding-top:6px;display:flex;flex-direction:column;gap:3px"><span style="font-size:22px;font-weight:600;line-height:1">${l.score}</span><span style="font-size:8.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:rgba(255,255,255,0.75)">${esc2(l.name)}</span></div>`).join("");

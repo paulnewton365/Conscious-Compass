@@ -16,6 +16,7 @@
 import { ATTRIBUTES, MATURITY_STAGES, getMaturityStage } from '../data/rubric.js';
 import { campaignCoherenceView } from './campaignCoherence.js';
 import { DEFAULT_CONTACT } from './draftContact.js';
+import { CHECK_COUNTS } from '../data/evidenceChecks.js';
 import { THESIS_TENETS, levelLabel } from '../data/thesis.js';
 import { AI_ENGINES } from './aiConvergence.js';
 import { COPY_KIND_WORDS } from './copyAudit.js';
@@ -464,7 +465,7 @@ ${ed('p', draft.coverLine, 'style="font-size:20px;line-height:1.35;font-weight:3
 <div class="g4">${ATTRIBUTES.map(a => `<div class="att0"><span class="att0-t">${esc(a.name)}</span><span class="att0-d">${esc(ATTRIBUTE_LINES[a.id] || a.fullName)}</span></div>`).join('')}</div>
 <div class="sec"><span class="sec-t">How we read a brand</span></div>
 <p style="font-size:12px;line-height:1.5;max-width:700px">Each assessment reads the brand from the outside in: its website, its social and other channels, what six AI engines say about it, its earned media, search behavior, third-party proof and the claims it makes. Every score traces back to a quote, a search, an answer or a source.</p>
-<div class="tx-sky proof">${[[input.counts?.checks ?? 45, 'evidence checks'], [input.counts?.signals ?? 154, 'signals'], [6, 'AI engines'], [input.counts?.sources ?? 13, 'live data sources']].map(([n, l]) => `<div><span class="proof-n">${n}</span><span class="proof-l">${esc(l)}</span></div>`).join('')}</div>
+<div class="tx-sky proof">${[[input.counts?.checks ?? CHECK_COUNTS.checks, 'evidence checks'], [input.counts?.signals ?? 154, 'signals'], [6, 'AI engines'], [input.counts?.sources ?? CHECK_COUNTS.sources, 'live data sources']].map(([n, l]) => `<div><span class="proof-n">${n}</span><span class="proof-l">${esc(l)}</span></div>`).join('')}</div>
 <div class="sec"><span class="sec-t">What the scores mean</span><span class="sec-m">Six stages of brand maturity</span></div>
 <div class="g3">${MATURITY_STAGES.map(st => `<div class="stg${st.name === stage.name ? ' on' : ''}"><span class="stg-t">${esc(st.name)}</span><span class="stg-r">${st.min} to ${st.max}</span><span class="stg-d">${esc(STAGE_LINES[st.name] || '')}</span></div>`).join('')}</div>`);
 
