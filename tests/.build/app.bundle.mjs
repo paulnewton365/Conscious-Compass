@@ -172245,7 +172245,7 @@ function DraftReviewPanel({ review, setReview, onApply, onOpen }) {
   if (!review) return null;
   const close = () => setReview(null);
   if (review.busy && !review.items) {
-    return /* @__PURE__ */ jsxs("section", { className: "dc-section dc-dr", "data-field": "draft-review-panel", children: [
+    return /* @__PURE__ */ jsxs("section", { id: "dc-draft-review", className: "dc-section dc-dr", "data-field": "draft-review-panel", children: [
       /* @__PURE__ */ jsx("p", { className: "lbl", children: "Review comments" }),
       /* @__PURE__ */ jsxs("p", { className: "dc-meta", role: "status", children: [
         review.busy,
@@ -172254,7 +172254,7 @@ function DraftReviewPanel({ review, setReview, onApply, onOpen }) {
     ] });
   }
   if (review.error) {
-    return /* @__PURE__ */ jsxs("section", { className: "dc-section dc-dr", "data-field": "draft-review-panel", children: [
+    return /* @__PURE__ */ jsxs("section", { id: "dc-draft-review", className: "dc-section dc-dr", "data-field": "draft-review-panel", children: [
       /* @__PURE__ */ jsx("p", { className: "lbl", children: "Review comments" }),
       /* @__PURE__ */ jsx("p", { className: "dc-note is-warn", children: review.error }),
       /* @__PURE__ */ jsx("button", { type: "button", className: "dc-link-btn", onClick: close, children: "Close" })
@@ -172270,7 +172270,7 @@ function DraftReviewPanel({ review, setReview, onApply, onOpen }) {
   const ready = items.filter(canApply).length;
   const checks = items.filter((i2) => i2.check);
   if (review.done) {
-    return /* @__PURE__ */ jsxs("section", { className: "dc-section dc-dr", "data-field": "draft-review-done", children: [
+    return /* @__PURE__ */ jsxs("section", { id: "dc-draft-review", className: "dc-section dc-dr", "data-field": "draft-review-done", children: [
       /* @__PURE__ */ jsx("p", { className: "lbl", children: "Review comments" }),
       /* @__PURE__ */ jsxs("h3", { children: [
         "Draft ",
@@ -172298,7 +172298,7 @@ function DraftReviewPanel({ review, setReview, onApply, onOpen }) {
       ] })
     ] });
   }
-  return /* @__PURE__ */ jsxs("section", { className: "dc-section dc-dr", "data-field": "draft-review-panel", children: [
+  return /* @__PURE__ */ jsxs("section", { id: "dc-draft-review", className: "dc-section dc-dr", "data-field": "draft-review-panel", children: [
     /* @__PURE__ */ jsx("p", { className: "lbl", children: "Review comments" }),
     /* @__PURE__ */ jsxs("h3", { children: [
       items.length,
@@ -177341,6 +177341,10 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
   const [drafting, setDrafting] = useState6(false);
   const [ivRefresh, setIvRefresh] = useState6({ busy: false, msg: "", error: null });
   const [draftReview, setDraftReview] = useState6(null);
+  const reviewStage = !draftReview ? 0 : draftReview.done ? 4 : draftReview.error ? 3 : draftReview.items ? 2 : 1;
+  useEffect7(() => {
+    if (reviewStage) document.getElementById("dc-draft-review")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [reviewStage]);
   const reviewFileRef = useRef7(null);
   const assessmentsNow = useRef7(assessments);
   assessmentsNow.current = assessments;
@@ -178624,8 +178628,19 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
       pdfjs.GlobalWorkerOptions.workerSrc = (await Promise.resolve().then(() => (init_pdf_worker_min(), pdf_worker_min_exports))).default;
       const read = await readPdfComments(new Uint8Array(await file.arrayBuffer()), pdfjs);
       if (!read.comments.length) throw new Error("This PDF has no comments. Add comments or highlights in your PDF reader and upload it again.");
-      const list2 = assessmentsNow.current?.reportDrafts || [];
-      if (!list2.length) throw new Error("This assessment has no saved report draft to revise. Make one with Report draft, then upload the commented PDF again: each comment will be matched to the closest passage.");
+      let list2 = assessmentsNow.current?.reportDrafts || [];
+      if (!list2.length) {
+        setDraftReview({ busy: `Found ${read.comments.length} comment${read.comments.length === 1 ? "" : "s"}. There is no saved draft to match them to, so writing one now. This takes about a minute`, items: null, error: null });
+        const input0 = draftInput();
+        let raw0 = null;
+        try {
+          raw0 = await callClaude(draftPrompt(input0), apiKey, null, [], 0, true, 6500);
+        } catch {
+          raw0 = null;
+        }
+        await saveDraftVersion({ draft: normalizeDraft(raw0, input0), edits: [], log: [], from: null });
+        list2 = assessmentsNow.current?.reportDrafts || [];
+      }
       const base = list2.find((d2) => d2.v === read.version) || list2[list2.length - 1];
       const input = draftInput();
       const doc = new DOMParser().parseFromString(draftDocHtml(input, base).html, "text/html");
@@ -178633,7 +178648,14 @@ Conscious Compass \xB7 Antenna Group \xB7 Framework v${FRAMEWORK_VERSION}
       setDraftReview({ busy: `Proposing revisions for ${read.comments.length} comment${read.comments.length === 1 ? "" : "s"}`, items: null, error: null });
       const items = read.comments.filter((c2) => located[c2.id].found).map((c2) => ({ id: c2.id, page: located[c2.id].page, comment: c2.comment, author: c2.author, anchor: c2.anchor, text: located[c2.id].text }));
       let revisions = {};
-      if (items.length) revisions = parseRevisions(await callClaude(revisePrompt({ brand: project.brandName, items }), apiKey, null, [], 0, true, 6e3));
+      for (let attempt = 0; items.length && attempt < 2 && !Object.keys(revisions).length; attempt++) {
+        try {
+          revisions = parseRevisions(await callClaude(revisePrompt({ brand: project.brandName, items }), apiKey, null, [], 0, true, 8e3));
+        } catch {
+          revisions = {};
+        }
+      }
+      if (items.length && !Object.keys(revisions).length) throw new Error("The comments were read, but the suggested revisions could not be. Click Review comments and choose the PDF again.");
       const review = buildReview({ comments: read.comments, located, revisions });
       setDraftReview({ busy: null, error: null, items: review, base, file: file.name, matched: read.version === base.v, pdfVersion: read.version });
     } catch (e2) {

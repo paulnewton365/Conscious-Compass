@@ -36,7 +36,7 @@ import { saveAs } from 'file-saver';
 import { createPortal } from 'react-dom';
 import { createClientReport, fetchClientReport, decryptPayload, listClientReports, revokeClientReport, resetClientReportPassword, isRecoveryVisit, onRecovery, resetLandingUrl, sendPasswordReset, setNewPassword, clearRecoveryUrl, confirmTokenFromUrl, confirmEmail, authLinkError, clearAuthUrl, resendConfirmation } from './lib/supabase';
 
-const APP_VERSION = '5.13.0';
+const APP_VERSION = '5.13.1';
 // How long the waiting screen shows how the passes ended before the report
 // replaces it (v3.114.0).
 const OUTCOME_HOLD_MS = 1400;
@@ -3260,11 +3260,11 @@ function DraftReviewPanel({ review, setReview, onApply, onOpen }) {
   if (!review) return null;
   const close = () => setReview(null);
   if (review.busy && !review.items) {
-    return <section className="dc-section dc-dr" data-field="draft-review-panel"><p className="lbl">Review comments</p><p className="dc-meta" role="status">{review.busy}…</p></section>;
+    return <section id="dc-draft-review" className="dc-section dc-dr" data-field="draft-review-panel"><p className="lbl">Review comments</p><p className="dc-meta" role="status">{review.busy}…</p></section>;
   }
   if (review.error) {
     return (
-      <section className="dc-section dc-dr" data-field="draft-review-panel">
+      <section id="dc-draft-review" className="dc-section dc-dr" data-field="draft-review-panel">
         <p className="lbl">Review comments</p>
         <p className="dc-note is-warn">{review.error}</p>
         <button type="button" className="dc-link-btn" onClick={close}>Close</button>
@@ -3282,7 +3282,7 @@ function DraftReviewPanel({ review, setReview, onApply, onOpen }) {
   const checks = items.filter(i => i.check);
   if (review.done) {
     return (
-      <section className="dc-section dc-dr" data-field="draft-review-done">
+      <section id="dc-draft-review" className="dc-section dc-dr" data-field="draft-review-done">
         <p className="lbl">Review comments</p>
         <h3>Draft {review.done} is saved and open in a new tab.</h3>
         {checks.length > 0 && <><p className="dc-meta">To check before it goes to the client:</p><ul className="dc-dr-checks">{checks.map((c, i) => <li key={i}><b>{c.page}.</b> {c.check}</li>)}</ul></>}
@@ -3291,7 +3291,7 @@ function DraftReviewPanel({ review, setReview, onApply, onOpen }) {
     );
   }
   return (
-    <section className="dc-section dc-dr" data-field="draft-review-panel">
+    <section id="dc-draft-review" className="dc-section dc-dr" data-field="draft-review-panel">
       <p className="lbl">Review comments</p>
       <h3>{items.length} comment{items.length === 1 ? '' : 's'} on {review.file}</h3>
       <p className="dc-meta">
@@ -7694,6 +7694,12 @@ function ReportPage({ project, setProject, scores, setScores, assessments, setAs
   // then rescores, keeping the scores from before so the change shows.
   const [ivRefresh, setIvRefresh] = useState({ busy: false, msg: '', error: null });
   const [draftReview, setDraftReview] = useState(null);
+  // Bring the review into view when it starts, when suggestions arrive and
+  // when it finishes, wherever the page is scrolled to.
+  const reviewStage = !draftReview ? 0 : draftReview.done ? 4 : draftReview.error ? 3 : draftReview.items ? 2 : 1;
+  useEffect(() => {
+    if (reviewStage) document.getElementById('dc-draft-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [reviewStage]);
   const reviewFileRef = useRef(null);
   // Read when a draft version is saved, so two saves in a row never lose one.
   const assessmentsNow = useRef(assessments);
@@ -9076,8 +9082,16 @@ Return the complete revised readout as prose. No preamble, no notes about what y
       pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
       const read = await readPdfComments(new Uint8Array(await file.arrayBuffer()), pdfjs);
       if (!read.comments.length) throw new Error('This PDF has no comments. Add comments or highlights in your PDF reader and upload it again.');
-      const list = assessmentsNow.current?.reportDrafts || [];
-      if (!list.length) throw new Error('This assessment has no saved report draft to revise. Make one with Report draft, then upload the commented PDF again: each comment will be matched to the closest passage.');
+      let list = assessmentsNow.current?.reportDrafts || [];
+      // No saved draft (a PDF from before v5.13.0): write one to match against.
+      if (!list.length) {
+        setDraftReview({ busy: `Found ${read.comments.length} comment${read.comments.length === 1 ? '' : 's'}. There is no saved draft to match them to, so writing one now. This takes about a minute`, items: null, error: null });
+        const input0 = draftInput();
+        let raw0 = null;
+        try { raw0 = await callClaude(draftPrompt(input0), apiKey, null, [], 0, true, 6500); } catch { raw0 = null; }
+        await saveDraftVersion({ draft: normalizeDraft(raw0, input0), edits: [], log: [], from: null });
+        list = assessmentsNow.current?.reportDrafts || [];
+      }
       const base = list.find(d => d.v === read.version) || list[list.length - 1];
       const input = draftInput();
       const doc = new DOMParser().parseFromString(draftDocHtml(input, base).html, 'text/html');
@@ -9085,7 +9099,12 @@ Return the complete revised readout as prose. No preamble, no notes about what y
       setDraftReview({ busy: `Proposing revisions for ${read.comments.length} comment${read.comments.length === 1 ? '' : 's'}`, items: null, error: null });
       const items = read.comments.filter(c => located[c.id].found).map(c => ({ id: c.id, page: located[c.id].page, comment: c.comment, author: c.author, anchor: c.anchor, text: located[c.id].text }));
       let revisions = {};
-      if (items.length) revisions = parseRevisions(await callClaude(revisePrompt({ brand: project.brandName, items }), apiKey, null, [], 0, true, 6000));
+      // One retry if the reply cannot be read, then say so rather than show
+      // every comment as "No change proposed".
+      for (let attempt = 0; items.length && attempt < 2 && !Object.keys(revisions).length; attempt++) {
+        try { revisions = parseRevisions(await callClaude(revisePrompt({ brand: project.brandName, items }), apiKey, null, [], 0, true, 8000)); } catch { revisions = {}; }
+      }
+      if (items.length && !Object.keys(revisions).length) throw new Error('The comments were read, but the suggested revisions could not be. Click Review comments and choose the PDF again.');
       const review = buildReview({ comments: read.comments, located, revisions });
       setDraftReview({ busy: null, error: null, items: review, base, file: file.name, matched: read.version === base.v, pdfVersion: read.version });
     } catch (e) {
